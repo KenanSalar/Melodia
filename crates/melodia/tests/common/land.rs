@@ -5,23 +5,21 @@
 
 use std::time::{Duration, Instant};
 
-use melodia_playback::player::playback::output::mixer::MixerPull;
-
 /// Wall clock, since the wait is on a thread being woken; past it is only a hang.
 const BUDGET: Duration = Duration::from_secs(5);
 
-/// Runs `op` on its own thread while servicing `pull`, and hands back what it returned.
+/// Runs `op` on its own thread, calling `service` until it lands, and hands back what it returned.
 ///
 /// Spawned rather than scoped: a scope waits out a hung op, where this fails at [`BUDGET`].
 pub fn land<T: Send + 'static>(
-    pull: &mut MixerPull,
+    mut service: impl FnMut(),
     op: impl FnOnce() -> T + Send + 'static,
 ) -> std::io::Result<T> {
     let landing = std::thread::spawn(op);
     let began = Instant::now();
     while !landing.is_finished() {
         assert!(began.elapsed() < BUDGET, "a deck op never landed");
-        pull.service();
+        service();
         // On a contended runner the op waits for a core this loop would otherwise keep.
         std::thread::yield_now();
     }

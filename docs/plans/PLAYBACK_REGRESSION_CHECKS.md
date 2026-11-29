@@ -1,6 +1,6 @@
 # Plan: Playback regression checks (an allocation-free audio thread, effect fingerprints, build-to-build cost)
 
-Status: **in progress** (phase 0 done) · Owner: Kenan · Created: 2026-11-29 · Issue #185, branch `chore/playback-regression-checks`
+Status: **in progress** (phases 0 and 1 done) · Owner: Kenan · Created: 2026-11-29 · Issue #185, branch `chore/playback-regression-checks`
 
 > **Validated 2026-11-29** against `8d1f17d1` (the branch head, equal to `main`): read-only traces of
 > Melodia's output path, its tooling, CI and lint policy, and nori's player and engine tests, plus
@@ -141,7 +141,8 @@ or sharpening before phase 1.
 2. **The suite measures the pulling thread's own calls.**
    - What is measured: `fill`, `service`, and `encode` for every `DeviceFormat` (S16, S24Packed,
      S24Low, S24High, S32, F32).
-   - Control ops run unmeasured on another thread, as in the app.
+   - Control ops run outside the count: setters between callbacks, blocking ops on `land`'s
+     thread.
    - `collect_spent` runs after each transition, as the monitor's tick does.
 3. **No exemptions.** The first run is the measurement.
    - Each allocation or free it finds is fixed at its site in phase 1.
@@ -171,11 +172,12 @@ or sharpening before phase 1.
 
 | File | Owns |
 |---|---|
-| `crates/melodia/tests/common/mod.rs` | `shape`, `pull`; its header names every binary that mounts the rig |
+| `crates/melodia/tests/common/mod.rs` | `shape`; its header names every binary that mounts the rig |
+| `crates/melodia/tests/common/pull.rs` (new, P1) | `pull`, moved out of `mod.rs`: the allocation suite and the example fill a block of their own, so they don't mount it |
 | `crates/melodia/tests/common/wav.rs` (new, P0) | `write_wav`, moved from `bit_perfect.rs` |
-| `crates/melodia/tests/common/land.rs` (new, P0) | `land`: runs a blocking op on another thread while this one calls `service`, moved from `bit_perfect.rs`'s `play_through` |
-| `crates/melodia/tests/common/signal.rs` (new, P2) | the seeded test signal: partials and noise, channels that differ, a non-zero first frame |
-| `crates/melodia/tests/common/effects.rs` (new, P2) | the case table: name, mixer rate, and how each case sets its effect on a `PlaybackEngine`; read by the fingerprint suite and the example |
+| `crates/melodia/tests/common/land.rs` (new, P0) | `land`: runs a blocking op on another thread while this one calls the `service` closure it is handed (a closure since P1, so the allocation suite counts each call), moved from `bit_perfect.rs`'s `play_through` |
+| `crates/melodia/tests/common/signal.rs` (new, P2) | the seeded test signal: partials and noise, channels that differ, a non-zero first frame; moved out of `audio_thread_allocations.rs` |
+| `crates/melodia/tests/common/effects.rs` (new, P2) | how each effect is set on a `PlaybackEngine`, moved out of `audio_thread_allocations.rs`, and the case table: name, mixer rate and setter; read by the fingerprint suite and the example |
 | `crates/melodia/tests/audio_thread_allocations.rs` (new, P1) | the only binary with the per-thread counter, and the scenarios |
 | `crates/melodia/tests/effect_fingerprints.rs` (new, P2) | the expected hashes and each case's run |
 | `crates/melodia/examples/playback_cost.rs` (new, P3) | the only binary with the process-wide counter; plays music per case and prints JSON |
@@ -218,11 +220,13 @@ deliberately plays none.
 
 ## Phase 1: An allocation or free on the audio thread fails a test
 
-- [ ] Add `allocation-counter = "0.8.1"`, with one manifest line saying why a crate and not our
+- [x] Add `allocation-counter = "0.8.1"`, with one manifest line saying why a crate and not our
       own `GlobalAlloc`.
-- [ ] One measured pull, asserting that `count_total` and `count_current` are both zero, with the
-      scenario named in the message.
-- [ ] One test per scenario:
+- [x] Split `pull` into `common/pull.rs`, and have `land` take the service call as a closure.
+- [x] One measured pull, asserting that `count_total` and `count_current` are both zero, with the
+      scenario named in the message. Spelled as `AllocationInfo::default()`, which is the same
+      condition: the crate has no `realloc`, so the default's alloc and free are both counted.
+- [x] One test per scenario:
   - a track playing through with every effect off;
   - a track playing through with every effect on: EQ bands and preamp, ReplayGain, correction,
     crossfeed, 44.1 kHz into 48 kHz band-limited, and speed 1.25;
@@ -233,25 +237,33 @@ deliberately plays none.
   - a speed change mid-track;
   - one test for each settings change mid-track: EQ band, preamp, correction set and switch,
     crossfeed amount, ReplayGain mode, resampler, volume.
-- [ ] Fix what the first run finds, at its site (decision 3).
-- [ ] Break it on purpose and check that exactly the scenarios reaching the break fail, then
+- [x] Fix what the first run finds, at its site (decision 3). It found nothing: all 15 green.
+- [x] Break it on purpose and check that exactly the scenarios reaching the break fail, then
       revert. Two breaks: a push onto a `Vec` in `EqSource::next_active`, and dropping a spent
-      source in `retire` instead of queueing it.
-- [ ] Check that the counter stays in its binary: `nm` on another suite's binary finds no
-      `allocation_counter` symbol.
-- [ ] Read cpal 0.18.2 for a bound on the block size a host hands over.
+      source in `retire` instead of queueing it. The first failed exactly the 7 with a DSP stage
+      engaged, the second exactly the 6 that retire a source; the seek's failure was frees alone.
+- [x] Check that the counter stays in its binary: `nm` on another suite's binary finds no
+      `allocation_counter` symbol. None in `bit_perfect`; the suite's own carries them.
+- [x] Read cpal 0.18.2 for a bound on the block size a host hands over. **Unbounded:** WASAPI
+      hands `max_frames_in_buffer - GetCurrentPadding()` frames, and ALSA's `Default` rung takes
+      the device's own period.
   - **Bounded:** `staging` (`device.rs:496-498`) is sized to the bound at open, and the grow goes.
   - **Unbounded:** the suite's header names the grow among what it can't see.
   - WASAPI's `restart()` allocation stays either way: it sits in a recovery path that already
     restarts the stream.
-- [ ] Docs:
+- [x] Docs:
   - The suite's `//!` header: which calls it measures, what it can't reach, and why frees count.
   - One line in `testing.md`'s toolbox: allocation counting is `allocation-counter`, in that one
     binary.
 
 ## Phase 2: Pinned fingerprints with each effect on
 
-- [ ] Add `blake3` as a dev-dependency of `melodia`. Add `common/signal.rs` and `common/effects.rs`.
+- [ ] Add `blake3` as a dev-dependency of `melodia`.
+- [ ] Move `write_signal` and the effect setters (`equalizer`, `replaygain`, `correction`,
+      `crossfeed` and their map builders) out of `audio_thread_allocations.rs` into
+      `common/signal.rs` and `common/effects.rs`, then add the case table. Every binary mounting
+      `effects.rs` must use all of it, so the table goes where the allocation suite reads it or in
+      a file only its readers mount.
 - [ ] One test per case:
   - equalizer, bands and preamp;
   - limiter, driven by a boost;
@@ -325,7 +337,9 @@ deliberately plays none.
 ## Verification
 
 - **Phase 1 hand check:** you read one deliberate failure's message and judge whether it says
-  where to look.
+  where to look. Done: three planted allocations (the correction bank's design, the converter's
+  weighing, one encoder format) were each found from the messages and the set of failing tests
+  alone. The message now gives the block's frame count, so a count reads as per frame or not.
 - **Phase 2 hand check:** one deliberate failure, plus the update protocol followed once end to
   end.
 - **Phase 3 hand check:** you run `python3 scripts/compare-playback.py --music <dir>` on your own

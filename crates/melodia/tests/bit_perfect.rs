@@ -20,6 +20,8 @@ use melodia_playback::player::playback::replaygain::TrackReplayGain;
 mod common;
 #[path = "common/land.rs"]
 mod land;
+#[path = "common/pull.rs"]
+mod pull;
 #[path = "common/wav.rs"]
 mod wav;
 
@@ -78,9 +80,10 @@ fn play_through(path: &Path, case: &Case, eq_on: bool) -> std::io::Result<Vec<u8
 
     let starting = Arc::clone(&engine);
     let audio = whole_file(&path.to_string_lossy());
-    land(&mut pull, move || {
-        starting.play_media(&audio, 1.0, 1.0, None, TrackReplayGain::default())
-    })?
+    land(
+        || pull.service(),
+        move || starting.play_media(&audio, 1.0, 1.0, None, TrackReplayGain::default()),
+    )?
     .map_err(std::io::Error::other)?;
     let mut out = drain(&mut pull);
 
@@ -94,8 +97,8 @@ fn play_through(path: &Path, case: &Case, eq_on: bool) -> std::io::Result<Vec<u8
 }
 
 /// The track and a block of the silence after it.
-fn drain(pull: &mut MixerPull) -> Vec<f32> {
-    common::pull(pull, (FRAMES + 4_096) * usize::from(CHANNELS))
+fn drain(mix: &mut MixerPull) -> Vec<f32> {
+    pull::pull(mix, (FRAMES + 4_096) * usize::from(CHANNELS))
 }
 
 /// Where `expected` starts inside `output`, if it appears there whole.

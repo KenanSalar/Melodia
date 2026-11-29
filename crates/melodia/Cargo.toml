@@ -114,8 +114,8 @@ winresource.workspace = true
 [dev-dependencies]
 tokio = { workspace = true, features = ["test-util"] }
 melodia-testkit = { path = "../melodia-testkit" }
-# `crossfade`, `stream_rate` and `common/` drive the two lower audio tiers directly,
-# which is the only thing in this package that reaches below `melodia-engine`.
+# The suites mounting `tests/common/` drive the two lower audio tiers directly, the only
+# thing in this package that reaches below `melodia-engine`.
 melodia-audio = { path = "../melodia-audio" }
 melodia-playback = { path = "../melodia-playback" }
 tempfile.workspace = true
@@ -131,6 +131,9 @@ skrifa.workspace = true
 # The same file derives the decomposed spellings of each alphabet the font build merges, as
 # `scripts/patch_vazirmatn.py` asks `unicodedata` for them.
 unicode-normalization.workspace = true
+# `tests/audio_thread_allocations.rs`'s counter: one of our own is an `unsafe impl GlobalAlloc`,
+# and `unsafe` is kept to platform FFI.
+allocation-counter.workspace = true
 
 # Workspace-level and inherited by every package, so no member can sit outside the
 # gate; `melodia-ui`'s generated module carries a blanket `#[allow]`.

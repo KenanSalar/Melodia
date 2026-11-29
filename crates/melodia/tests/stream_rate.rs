@@ -17,7 +17,11 @@ use melodia_playback::player::playback::decks::DECK_COUNT;
 use melodia_playback::player::playback::output::mixer;
 
 mod common;
-use common::{pull, shape};
+#[path = "common/pull.rs"]
+mod pull;
+
+use common::shape;
+use pull::pull;
 
 /// The device rate everything is resampled to.
 const OUT_RATE: u32 = 48_000;

@@ -26,6 +26,8 @@ use melodia_playback::player::playback::output::mixer::{self, MixerPull};
 use melodia_playback::player::playback::replaygain::TrackReplayGain;
 
 mod common;
+#[path = "common/pull.rs"]
+mod pull;
 #[path = "common/wav.rs"]
 mod wav;
 
@@ -124,9 +126,9 @@ fn pcm_sample(amplitude: f32) -> i16 {
     (amplitude * f32::from(i16::MAX)) as i16
 }
 
-/// [`common::pull`] in frames rather than samples, this suite counting the former throughout.
+/// [`pull::pull`] in frames rather than samples, this suite counting the former throughout.
 fn fill(src: &mut MixerPull, frames: usize) -> Vec<f32> {
-    common::pull(src, frames * usize::from(CHANNELS))
+    pull::pull(src, frames * usize::from(CHANNELS))
 }
 
 /// Pull `frames` frames and return the per-frame amplitude of channel 0.
