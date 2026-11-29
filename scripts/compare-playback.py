@@ -11,7 +11,8 @@ the PR. Standard library only:
 The base defaults to where the branch left main, and has to carry the example: an older one is
 refused rather than patched. It is checked out in a detached worktree under target/, kept for the
 next run (git worktree remove deletes it), and both builds share the repo's target directory, so
-dependencies build once. Two identical binaries end the run, there being nothing to compare.
+dependencies build once; the workspace's own crates rebuild for each side, whose artifacts replace
+the other's. Two identical binaries end the run, there being nothing to compare.
 
 Each case plays the folder's audio files back to back, gapless, at the settings the effect
 fingerprints pin, each file decoding whole before it plays. Music at 44.1 kHz keeps the cases that
@@ -190,8 +191,8 @@ def measure_all(builds: tuple[Build, Build], cases: list[str], settings: Setting
     for case in cases:
         print(f"Measuring {case}", file=sys.stderr)
         for index in range(settings.runs):
-            for build in builds if index % 2 == 0 else reversed(builds):
-                runs[build.label][case].append(measure(build, case, settings.music))
+            for side in builds if index % 2 == 0 else reversed(builds):
+                runs[side.label][case].append(measure(side, case, settings.music))
     return runs
 
 
@@ -264,10 +265,10 @@ def main(argv: list[str] | None = None) -> int:
             f"against {builds[0].label}: built in {build_minutes:.1f} min, measured in "
             f"{measure_minutes:.1f} min."
         )
-        for build, own, other in zip(builds, listed, reversed(listed)):
+        for side, own, other in zip(builds, listed, reversed(listed)):
             unshared = [case for case in own if case not in other]
             if unshared:
-                print(f"Only {build.label} knows: {', '.join(unshared)}.")
+                print(f"Only {side.label} knows: {', '.join(unshared)}.")
         return 0
     except Failure as failure:
         print(f"ERROR: {failure}", file=sys.stderr)
