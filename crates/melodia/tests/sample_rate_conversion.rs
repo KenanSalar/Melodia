@@ -12,7 +12,11 @@ use melodia_playback::player::playback::output::convert::Resampler;
 use melodia_playback::player::playback::output::mixer;
 
 mod common;
-use common::{pull, shape};
+#[path = "common/pull.rs"]
+mod pull;
+
+use common::shape;
+use pull::pull;
 
 const SOURCE_RATE: u32 = 96_000;
 const DEVICE_RATE: u32 = 48_000;

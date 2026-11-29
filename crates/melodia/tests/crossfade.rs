@@ -14,7 +14,6 @@
 //! thread services them, so a control op that makes one must run on a separate thread while this
 //! one keeps pulling. See [`drive_until`].
 
-use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -27,7 +26,13 @@ use melodia_playback::player::playback::output::mixer::{self, MixerPull};
 use melodia_playback::player::playback::replaygain::TrackReplayGain;
 
 mod common;
+#[path = "common/pull.rs"]
+mod pull;
+#[path = "common/wav.rs"]
+mod wav;
+
 use common::shape;
+use wav::write_wav;
 
 const RATE: u32 = 44_100;
 const CHANNELS: u16 = 2;
@@ -104,36 +109,13 @@ fn frames_at(rate: u32, ms: u64) -> usize {
     usize::try_from(u64::from(rate) * ms / 1_000).unwrap_or(0)
 }
 
-/// Write a 16-bit PCM WAV of constant amplitude. Hand-rolled — the project has
-/// no WAV encoder dependency and the canonical header is 44 bytes.
+/// Write a 16-bit PCM WAV of constant amplitude.
 /// `left` and `right` are separate so a fixture can tell its channels apart — the crossfade cases
 /// want them equal, [`seeking_never_swaps_the_stereo_image`] wants them not to be.
 fn write_dc_wav(path: &Path, seconds: u32, left: f32, right: f32) -> std::io::Result<()> {
-    let frames = RATE * seconds;
-    let data_len = frames * u32::from(CHANNELS) * 2;
-    let mut buf = Vec::with_capacity(44 + data_len as usize);
-
-    buf.extend_from_slice(b"RIFF");
-    buf.extend_from_slice(&(36 + data_len).to_le_bytes());
-    buf.extend_from_slice(b"WAVEfmt ");
-    buf.extend_from_slice(&16u32.to_le_bytes()); // PCM fmt chunk size
-    buf.extend_from_slice(&1u16.to_le_bytes()); // PCM
-    buf.extend_from_slice(&CHANNELS.to_le_bytes());
-    buf.extend_from_slice(&RATE.to_le_bytes());
-    buf.extend_from_slice(&(RATE * u32::from(CHANNELS) * 2).to_le_bytes()); // byte rate
-    buf.extend_from_slice(&(CHANNELS * 2).to_le_bytes()); // block align
-    buf.extend_from_slice(&16u16.to_le_bytes()); // bits per sample
-    buf.extend_from_slice(b"data");
-    buf.extend_from_slice(&data_len.to_le_bytes());
-
-    let (left, right) = (pcm_sample(left), pcm_sample(right));
-    for _ in 0..frames {
-        buf.extend_from_slice(&left.to_le_bytes());
-        buf.extend_from_slice(&right.to_le_bytes());
-    }
-
-    let mut f = std::fs::File::create(path)?;
-    f.write_all(&buf)
+    let frames = usize::try_from(RATE * seconds).map_err(std::io::Error::other)?;
+    let frame = [pcm_sample(left).to_le_bytes(), pcm_sample(right).to_le_bytes()];
+    write_wav(path, shape(CHANNELS, RATE), 16, &frame.as_flattened().repeat(frames))
 }
 
 #[expect(
@@ -144,9 +126,9 @@ fn pcm_sample(amplitude: f32) -> i16 {
     (amplitude * f32::from(i16::MAX)) as i16
 }
 
-/// [`common::pull`] in frames rather than samples, this suite counting the former throughout.
+/// [`pull::pull`] in frames rather than samples, this suite counting the former throughout.
 fn fill(src: &mut MixerPull, frames: usize) -> Vec<f32> {
-    common::pull(src, frames * usize::from(CHANNELS))
+    pull::pull(src, frames * usize::from(CHANNELS))
 }
 
 /// Pull `frames` frames and return the per-frame amplitude of channel 0.
@@ -167,8 +149,8 @@ fn pull(src: &mut MixerPull, frames: usize) -> Vec<f32> {
 
 /// Pull `frames` frames as `(left, right)` pairs, for the one fixture whose channels differ.
 ///
-/// [`pull`] collapses a frame to channel 0 after checking the two track, which is right for the DC
-/// fixtures and blind to the two being swapped.
+/// [`pull()`] collapses a frame to channel 0 after checking the two track, which is right for the
+/// DC fixtures and blind to the two being swapped.
 fn pull_stereo(src: &mut MixerPull, frames: usize) -> Vec<(f32, f32)> {
     fill(src, frames)
         .chunks_exact(usize::from(CHANNELS))
@@ -190,7 +172,7 @@ fn pull_lenient(src: &mut MixerPull, frames: usize) {
 /// `clear()` and `try_seek()` return only once the deck's own callback has serviced them, and that
 /// callback is whoever pulls the mixer — in production the audio thread, here us. Pulls
 /// *leniently*, whatever is landing being a transition by definition; a caller
-/// asserts [`pull`]'s steady-state coupling after this returns, not during it.
+/// asserts [`pull()`]'s steady-state coupling after this returns, not during it.
 fn pull_until(src: &mut MixerPull, what: &str, mut done: impl FnMut() -> bool) {
     let started = Instant::now();
     let mut next_turn = started;
@@ -797,7 +779,7 @@ async fn a_seek_over_an_unclaimed_handover_is_refused() -> std::io::Result<()> {
 /// crossfade caught halfway has to finish as if the device had never moved: the sum still flat,
 /// the outgoing deck still draining on its own ramp, and the clock still counting media time.
 ///
-/// Rate only, because the channel count is what [`pull`] reads a frame by. The ratio is the
+/// Rate only, because the channel count is what [`pull()`] reads a frame by. The ratio is the
 /// half of this a reopen can get wrong: a converter left stepping at the old one would play the
 /// rest of the fade pitched, which the position below would show as time running fast or slow.
 /// Both resamplers, the reshape moving each from copying the source to interpolating it.

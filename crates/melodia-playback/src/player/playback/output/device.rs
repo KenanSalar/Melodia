@@ -6,7 +6,7 @@
 //! looking like a scan bug.
 //!
 //! The walk runs twice, [`TARGET_BUFFER`] first and the host's own block size behind it, `Fixed`
-//! being the least portable request here (on ALSA a period, checked against a range for the whole
+//! being the least portable request here (on ALSA a period, whose double has to fit the largest
 //! buffer). It is device-wide, so a first pass failing at the default fails at every rung and the
 //! second lands back on the default.
 
@@ -365,22 +365,21 @@ fn target_frames(supported: &cpal::SupportedStreamConfig) -> cpal::FrameCount {
     cpal::FrameCount::try_from(target).unwrap_or(cpal::FrameCount::MAX)
 }
 
-/// [`target_frames`] held under half the reported maximum: on ALSA the range bounds the buffer while
-/// `Fixed` is a period cpal doubles, and asking for all of it opens a stream that underruns rather
-/// than failing over. `min` then `max` rather than `clamp`, which asserts on a driver reporting its
-/// bounds backwards.
+/// [`target_frames`] held inside the reported range. ALSA's maximum is already a period, at most
+/// half the largest buffer, so a period there still double-buffers. `min` then `max` rather than
+/// `clamp`, which asserts on a driver reporting its bounds backwards.
 fn period_frames(supported: &cpal::SupportedStreamConfig) -> cpal::FrameCount {
     let target = target_frames(supported);
     let held = match supported.buffer_size() {
-        cpal::SupportedBufferSize::Range { min, max } => target.min(max / 2).max(*min),
+        cpal::SupportedBufferSize::Range { min, max } => target.min(*max).max(*min),
         cpal::SupportedBufferSize::Unknown => target,
     };
     // cpal refuses a zero period before the driver sees it; one frame a driver can round up.
     held.max(1)
 }
 
-/// At least [`TARGET_BUFFER`]'s worth and at least the period, so neither a host-chosen block nor a
-/// high device floor makes the first callback allocate on the audio thread.
+/// At least [`TARGET_BUFFER`]'s worth and at least the period, so a block of either size never
+/// grows it on the audio thread. cpal caps no block at either.
 fn staging_samples(supported: &cpal::SupportedStreamConfig) -> usize {
     let frames = target_frames(supported).max(period_frames(supported));
     frames as usize * usize::from(supported.channels())

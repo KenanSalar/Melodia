@@ -1,8 +1,8 @@
 //! Summing the voices into one block of device frames, unclamped: a crossfade's complementary
 //! ramps over already-clamped sources sum inside ±1, and a ceiling would only ever flatten a fade.
 //!
-//! [`pair`] builds the two halves with no device between them, which is how `crossfade.rs` and
-//! `stream_rate.rs` drive the whole chain on the test thread with no sound card.
+//! [`pair`] builds the two halves with no device between them, which is how the suites mounting
+//! `crates/melodia/tests/common/` drive the whole chain on the test thread with no sound card.
 
 use std::sync::Arc;
 use std::time::Duration;

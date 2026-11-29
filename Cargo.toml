@@ -143,7 +143,7 @@ walkdir = "2.5.1"
 notify = "9.0.0"
 notify-debouncer-full = "0.8.0"
 rayon = "1.12"
-blake3 = "1.8.7"
+blake3 = "1.8.8"
 natord = "1.0.9"
 # Accent folding, so filter boxes narrow on the same spellings `tracks_fts`'s
 # `remove_diacritics 2` tokenizer does.
@@ -269,6 +269,10 @@ glob = "0.3.4"
 # Test-only: the translations pin reads the bundled faces' character maps, which needs
 # nothing of the defaults but `std`.
 skrifa = { version = "0.50.0", default-features = false, features = ["std"] }
+# Test-only: the audio-thread suite counts what the pulling thread allocates and frees.
+allocation-counter = "0.8.1"
+# Test-only: the playback cost example counts what the whole process allocates.
+stats_alloc = "0.1.10"
 
 # Platform-specific, each declared under a `[target.'cfg(…)']` table in the member that
 # takes it: a call site gated wider than its dependency fails to resolve on the platforms
