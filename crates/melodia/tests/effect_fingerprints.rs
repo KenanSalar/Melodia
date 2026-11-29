@@ -47,7 +47,12 @@ mod pinned {
     pub const LIMITER: Fingerprint<'static> = Fingerprint {
         level: -9.80,
         peak: 0.00,
-        hash: "389c1312a3910017c5683706c267591c112e2f2522e16d43aef01f94480f1d04",
+        hash: cfg_select! {
+            target_os = "windows" => {
+                "229ca93e9d7ecda6d296f236f1ab8e3c4adac82d8ef1aecbb49a35fbafbbb66a"
+            }
+            _ => "389c1312a3910017c5683706c267591c112e2f2522e16d43aef01f94480f1d04",
+        },
     };
     pub const REPLAYGAIN: Fingerprint<'static> = Fingerprint {
         level: -18.35,

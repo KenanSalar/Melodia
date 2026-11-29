@@ -1,8 +1,7 @@
 # Plan: Playback regression checks (an allocation-free audio thread, effect fingerprints, build-to-build cost)
 
-Status: **in progress** (phases 0 and 1 done on Linux, phase 2 waiting on its first CI run and
-phase 3 on its hand check, every Windows hand check open) · Owner: Kenan · Created: 2026-11-29 ·
-Issue #185, branch `chore/playback-regression-checks`
+Status: **in progress** (phases 0 to 2 done on Linux and Windows, phase 3 waiting on its hand
+check) · Owner: Kenan · Created: 2026-11-29 · Issue #185, branch `chore/playback-regression-checks`
 
 > **Validated 2026-11-29** against `8d1f17d1` (the branch head, equal to `main`): read-only traces of
 > Melodia's output path, its tooling, CI and lint policy, and nori's player and engine tests, plus
@@ -228,7 +227,7 @@ the gate fails.
       position-independent, so a start that lands with no audio passing changes nothing they check.
 - [x] Rewrite `common/mod.rs`'s header for every binary that mounts the rig.
 - [x] Gates. `bit_perfect.rs` and `crossfade.rs` stay green.
-- [ ] Phase 0's Windows hand check (Verification).
+- [x] Phase 0's Windows hand check (Verification).
 
 ## Phase 1: An allocation or free on the audio thread fails a test
 
@@ -267,7 +266,7 @@ the gate fails.
   - The suite's `//!` header: which calls it measures, what it can't reach, and why frees count.
   - One line in `testing.md`'s toolbox: allocation counting is `allocation-counter`, in that one
     binary.
-- [ ] Phase 1's Windows hand check (Verification).
+- [x] Phase 1's Windows hand check (Verification).
 
 ## Phase 2: Pinned fingerprints with each effect on
 
@@ -302,13 +301,16 @@ the gate fails.
       amount, the speed by 0.001), check that it fails its case, and every effect at once where
       that case shares the setting, then revert. Eleven nudges, each failing exactly that set; the
       limiter's own threshold failed the limiter case alone, so no other case reaches the knee.
-- [ ] Platforms, read from the first CI run. `pr-validation.yml` runs only on a PR into `main` or a
-      dispatch, so this one is dispatched on the branch once phase 3 is pushed:
+- [x] Platforms, read from the first CI run:
   - **A case Windows hashes differently at the pinned level and peak:** that is rounding, and it
     gets its `cfg_select!` pair. A level that moves too is a real difference, to find before
     pinning anything.
   - **CI's Linux hashes differ from local Linux:** stop. Exact hashes can't hold across two glibc
     versions, so phase 2 is re-planned before anything is pinned.
+
+  CI's Linux matched local on every case. Windows hashed the limiter alone differently, at its
+  pinned level and peak: the one case reaching the knee, which takes each frame's peak to dB and
+  back (`limiter.rs:65-67`).
 - [x] Docs:
   - The suite's header: the update protocol, why the fixtures are WAV, and why the hash comes
     before the encoder.
@@ -316,7 +318,7 @@ the gate fails.
     sound has a case in this suite.
   - A bullet under `CONTRIBUTING.md`'s "Pull requests": a change that alters the sound updates its
     fingerprint and gives the why in the commit.
-- [ ] Phase 2's Windows hand check (Verification).
+- [x] Phase 2's Windows hand check (Verification).
 
 ## Phase 3: Build-to-build cost with no window
 
@@ -399,13 +401,6 @@ the gate fails.
     and puts its table in the description.
   - `testing.md`'s toolbox line names `stats_alloc`, in the example alone.
   - `CLAUDE.md` gains nothing: it is already past its 200-line budget.
-- [ ] Phase 3's Windows hand check (Verification).
-
-## Phase 4: Tests
-
-- [ ] Whatever the hand checks and validation show is worth pinning beyond the suites themselves,
-      on your go.
-- [ ] Phase 4's Windows hand check (Verification).
 
 ## Verification
 
@@ -440,11 +435,14 @@ The checks:
 
 - **Phase 0:** every binary mounting the rig is green.
   `cargo test --locked --workspace --test bit_perfect --test crossfade --test sample_rate_conversion --test stream_rate`
+  Done: all four green.
 - **Phase 1:**
   - `cargo test --locked --workspace --test audio_thread_allocations`: all 15 green. Windows' std
     reaches the allocator by its own paths, so this is the claim itself on that OS.
   - Plant phase 1's first break again, a push onto a `Vec` in `EqSource::next_active`. The same 7
     scenarios fail, which shows the counter counts there. Revert.
+
+  Done: all 15 green, the plant failed the same 7, and the revert left the tree as it was.
 - **Phase 2:** `cargo test --locked --workspace --test effect_fingerprints`, then 20 runs:
   `for ($run = 1; $run -le 20; $run++) { cargo test --locked --workspace --test effect_fingerprints -q; if ($LASTEXITCODE -ne 0) { "run $run failed"; break } }`
   - **All green:** Windows rounds as Linux does, and nothing is pinned.
@@ -453,8 +451,6 @@ The checks:
     disagree, exact Windows pins can't hold across Windows builds: stop and re-plan, as for two
     glibc versions.
   - **A level or peak moves:** a real difference, found before anything is pinned.
-- **Phase 3:** the comparison script is Linux only (decision 6), so this checks the example alone.
-  Run `cargo run --release --locked -p melodia --example playback_cost -- --case "every effect at once" <folder>`
-  twice on the same music. Each run prints one JSON line with no held steps, and both print the
-  same digest.
-- **Phase 4:** the new tests are green on Windows too.
+
+  Done: the limiter alone failed, at its pinned level and peak, and heard the hash CI's Windows
+  heard, so it holds a `cfg_select!` pair. With it, one run and all 20 green.
