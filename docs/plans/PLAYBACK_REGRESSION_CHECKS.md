@@ -1,6 +1,7 @@
 # Plan: Playback regression checks (an allocation-free audio thread, effect fingerprints, build-to-build cost)
 
-Status: **in progress** (phases 0 and 1 done) · Owner: Kenan · Created: 2026-11-29 · Issue #185, branch `chore/playback-regression-checks`
+Status: **in progress** (phases 0 and 1 done on Linux, phase 2 waiting on its first CI run, every
+Windows hand check open) · Owner: Kenan · Created: 2026-11-29 · Issue #185, branch `chore/playback-regression-checks`
 
 > **Validated 2026-11-29** against `8d1f17d1` (the branch head, equal to `main`): read-only traces of
 > Melodia's output path, its tooling, CI and lint policy, and nori's player and engine tests, plus
@@ -149,8 +150,9 @@ or sharpening before phase 1.
    - A site too large for that gets its own phase, never an `opt_out`.
 4. **A fingerprint is exact.**
    - It is blake3 (already `blake3 = "1.8.7"`) over the mixer's f32 output as little-endian bytes.
-   - There is one case per effect, with the hashes as hex literals in one table.
-   - There is no tolerance: it would pass the small changes the check exists to catch.
+   - There is one case per effect, with the hashes as hex literals in one table, each beside its
+     case's level and peak to two decimals, so a failure shows what moved.
+   - There is no tolerance on the hash: it would pass the small changes the check exists to catch.
    - A case Windows hashes differently gets a `cfg_select!` pair, each value exact.
 5. **Determinism is by construction.**
    - **No decks hold:** decode-ahead runs deeper than the fixture, as at `crossfade.rs:46`, so no
@@ -176,10 +178,11 @@ or sharpening before phase 1.
 | `crates/melodia/tests/common/pull.rs` (new, P1) | `pull`, moved out of `mod.rs`: the allocation suite and the example fill a block of their own, so they don't mount it |
 | `crates/melodia/tests/common/wav.rs` (new, P0) | `write_wav`, moved from `bit_perfect.rs` |
 | `crates/melodia/tests/common/land.rs` (new, P0) | `land`: runs a blocking op on another thread while this one calls the `service` closure it is handed (a closure since P1, so the allocation suite counts each call), moved from `bit_perfect.rs`'s `play_through` |
-| `crates/melodia/tests/common/signal.rs` (new, P2) | the seeded test signal: partials and noise, channels that differ, a non-zero first frame; moved out of `audio_thread_allocations.rs` |
-| `crates/melodia/tests/common/effects.rs` (new, P2) | how each effect is set on a `PlaybackEngine`, moved out of `audio_thread_allocations.rs`, and the case table: name, mixer rate and setter; read by the fingerprint suite and the example |
+| `crates/melodia/tests/common/signal.rs` (new, P2) | the seeded test signal (sawtooths and noise, channels that differ, a non-zero first frame) written to a `Fixture`, and the `Device` (rate and resampler) whose `engine()` builds a device-free engine deep enough to decode it whole; moved out of `audio_thread_allocations.rs` |
+| `crates/melodia/tests/common/effects.rs` (new, P2) | how each effect is set on a `PlaybackEngine`, its settings and `every_effect`, moved out of `audio_thread_allocations.rs` |
+| `crates/melodia/tests/common/cases.rs` (new, P3) | the case table (`Case`: name, device, speed, settings), moved out of `effect_fingerprints.rs` when the example becomes its second reader |
 | `crates/melodia/tests/audio_thread_allocations.rs` (new, P1) | the only binary with the per-thread counter, and the scenarios |
-| `crates/melodia/tests/effect_fingerprints.rs` (new, P2) | the expected hashes and each case's run |
+| `crates/melodia/tests/effect_fingerprints.rs` (new, P2) | the pinned fingerprints (level, peak and hash), each case's run, and the case table until P3 |
 | `crates/melodia/examples/playback_cost.rs` (new, P3) | the only binary with the process-wide counter; plays music per case and prints JSON |
 | `scripts/compare-playback.py` (new, P3) | builds both revisions, runs them, reports |
 
@@ -217,6 +220,7 @@ deliberately plays none.
       position-independent, so a start that lands with no audio passing changes nothing they check.
 - [x] Rewrite `common/mod.rs`'s header for every binary that mounts the rig.
 - [x] Gates. `bit_perfect.rs` and `crossfade.rs` stay green.
+- [ ] Phase 0's Windows hand check (Verification).
 
 ## Phase 1: An allocation or free on the audio thread fails a test
 
@@ -255,18 +259,23 @@ deliberately plays none.
   - The suite's `//!` header: which calls it measures, what it can't reach, and why frees count.
   - One line in `testing.md`'s toolbox: allocation counting is `allocation-counter`, in that one
     binary.
+- [ ] Phase 1's Windows hand check (Verification).
 
 ## Phase 2: Pinned fingerprints with each effect on
 
-- [ ] Add `blake3` as a dev-dependency of `melodia`.
-- [ ] Move `write_signal` and the effect setters (`equalizer`, `replaygain`, `correction`,
+- [x] Add `blake3` as a dev-dependency of `melodia`. It inherits the workspace's 1.8.7; 1.8.8 is
+      out, and the bump is its own change, since it moves the shipped binary.
+- [x] Move `write_signal` and the effect setters (`equalizer`, `replaygain`, `correction`,
       `crossfeed` and their map builders) out of `audio_thread_allocations.rs` into
-      `common/signal.rs` and `common/effects.rs`, then add the case table. Every binary mounting
-      `effects.rs` must use all of it, so the table goes where the allocation suite reads it or in
-      a file only its readers mount.
-- [ ] One test per case:
+      `common/signal.rs` and `common/effects.rs`. The case table stays in the suite, its only
+      reader until P3. Two settings were retuned so each single-effect case stays under the
+      limiter's knee (−3 dBFS; the signal peaks at −7.55):
+  - the EQ preamp is a cut;
+  - the tags overstate the track peak, so clipping prevention binds.
+- [x] One test per case:
   - equalizer, bands and preamp;
-  - limiter, driven by a boost;
+  - limiter, driven by a boost: ReplayGain's, uncapped, since the EQ preamp clamps at +6 dB,
+    inside the knee;
   - ReplayGain: track gain, preamp and clipping prevention;
   - headphone correction;
   - crossfeed;
@@ -274,26 +283,38 @@ deliberately plays none.
   - sample-rate conversion, 44.1 kHz into 48 kHz, band-limited and linear;
   - speed above and below 1×;
   - every effect at once.
-- [ ] A failure prints the case, the hash it got, and the output's level and peak. It also says
-      that an intended change pastes the new hash and gives the why in its commit message.
-- [ ] Prove it repeats: run the suite 20 times locally under the default test threads, every run
+- [x] A failure prints the case, and what it heard (level, peak and hash) against what is pinned.
+      It also says that an intended change pastes what it heard and gives the why in its commit
+      message. A deck that held fails first, so feeder timing never reads as a changed sound. A
+      pinned level left stale beside a new hash fails too.
+- [x] Prove it repeats: run the suite 20 times locally under the default test threads, every run
       green.
-- [ ] Prove each case can fail: nudge one parameter per case (a band by 0.01 dB, the crossfeed
-      amount, the speed by 0.001), check that only that case fails, then revert.
-- [ ] Platforms, read from the first CI run after you push:
-  - **A case Windows hashes differently:** it gets its `cfg_select!` pair.
+- [x] Prove each case can fail: nudge one parameter per case (a band by 0.01 dB, the crossfeed
+      amount, the speed by 0.001), check that it fails its case, and every effect at once where
+      that case shares the setting, then revert. Eleven nudges, each failing exactly that set; the
+      limiter's own threshold failed the limiter case alone, so no other case reaches the knee.
+- [ ] Platforms, read from the first CI run. A push alone starts none: `pr-validation.yml` runs on
+      a pull request or a dispatch (`gh workflow run pr-validation.yml --ref
+      chore/playback-regression-checks`), which runs every job.
+  - **A case Windows hashes differently at the pinned level and peak:** that is rounding, and it
+    gets its `cfg_select!` pair. A level that moves too is a real difference, to find before
+    pinning anything.
   - **CI's Linux hashes differ from local Linux:** stop. Exact hashes can't hold across two glibc
     versions, so phase 2 is re-planned before anything is pinned.
-- [ ] Docs:
+- [x] Docs:
   - The suite's header: the update protocol, why the fixtures are WAV, and why the hash comes
     before the encoder.
-  - One line in `player/playback/mod.rs`'s stage-order doc (`:3-6`): every stage has a case in this
-    suite.
+  - One line in `player/playback/mod.rs`'s stage-order doc (`:3-6`): a stage that shapes the
+    sound has a case in this suite.
   - A bullet under `CONTRIBUTING.md`'s "Pull requests": a change that alters the sound updates its
     fingerprint and gives the why in the commit.
+- [ ] Phase 2's Windows hand check (Verification).
 
 ## Phase 3: Build-to-build cost with no window
 
+- [ ] Move `Case` and its table out of `effect_fingerprints.rs` into `common/cases.rs`, which the
+      suite and the example mount. The crossfade case stays in the suite: its test makes the
+      transition, which the example's gapless run can't.
 - [ ] Add `stats_alloc = "0.1.10"`.
 - [ ] `playback_cost.rs --case <name> <files…>`:
   - Plays the files back to back, gapless, through the rig at the case's settings.
@@ -328,11 +349,13 @@ deliberately plays none.
   - A bullet under `CONTRIBUTING.md`'s "Pull requests": a PR touching playback runs the comparison
     and puts its table in the description.
   - `CLAUDE.md` gains nothing: it is already past its 200-line budget.
+- [ ] Phase 3's Windows hand check (Verification).
 
 ## Phase 4: Tests
 
 - [ ] Whatever the hand checks and validation show is worth pinning beyond the suites themselves,
       on your go.
+- [ ] Phase 4's Windows hand check (Verification).
 
 ## Verification
 
@@ -341,7 +364,47 @@ deliberately plays none.
   weighing, one encoder format) were each found from the messages and the set of failing tests
   alone. The message now gives the block's frame count, so a count reads as per frame or not.
 - **Phase 2 hand check:** one deliberate failure, plus the update protocol followed once end to
-  end.
+  end. Done:
+  - Three planted production changes were each found from the set of failing tests alone: the
+    crossfeed's cutoff, a digit swap in the band-limited kernel's window, and an off-by-one in the
+    crossfade ramp.
+  - Their messages printed a level and peak with nothing to compare against. So the table now
+    pins both beside the hash, and a failure prints heard against pinned.
+  - The cutoff change, taken as intended, was pasted from its message and ran green, then
+    reverted.
 - **Phase 3 hand check:** you run `python3 scripts/compare-playback.py --music <dir>` on your own
   music, base against base first.
 - **Before the PR:** `/validate-changes` on the branch, `/code-review`, then `/doc-style branch`.
+
+### Windows hand checks
+
+On your Windows machine, with the branch pulled. CI's `windows-latest` runs the same suites, but
+two things it can't settle:
+
+- **Green isn't proof.** CI only shows them green, and a counter that never counts would be green
+  too.
+- **Its Windows is a server image.** The UCRT that carries Windows' maths ships with the OS, so its
+  hashes and yours can disagree, as two glibc versions can.
+
+The checks:
+
+- **Phase 0:** every binary mounting the rig is green.
+  `cargo test --locked --workspace --test bit_perfect --test crossfade --test sample_rate_conversion --test stream_rate`
+- **Phase 1:**
+  - `cargo test --locked --workspace --test audio_thread_allocations`: all 15 green. Windows' std
+    reaches the allocator by its own paths, so this is the claim itself on that OS.
+  - Plant phase 1's first break again, a push onto a `Vec` in `EqSource::next_active`. The same 7
+    scenarios fail, which shows the counter counts there. Revert.
+- **Phase 2:** `cargo test --locked --workspace --test effect_fingerprints`, then 20 runs:
+  `for ($run = 1; $run -le 20; $run++) { cargo test --locked --workspace --test effect_fingerprints -q; if ($LASTEXITCODE -ne 0) { "run $run failed"; break } }`
+  - **All green:** Windows rounds as Linux does, and nothing is pinned.
+  - **A case fails at the pinned level and peak:** rounding. Compare its heard hash with CI's
+    Windows run. If they agree, that hash gets the case's `cfg_select!` pair. If the two Windows
+    disagree, exact Windows pins can't hold across Windows builds: stop and re-plan, as for two
+    glibc versions.
+  - **A level or peak moves:** a real difference, found before anything is pinned.
+- **Phase 3:** the comparison script is Linux only (decision 6), so this checks the example alone.
+  Run `cargo run --release --locked -p melodia --example playback_cost -- --case <name> <files…>`
+  twice on the same music. Each run prints one JSON line with no held steps, and both print the
+  same digest.
+- **Phase 4:** the new tests are green on Windows too.

@@ -5,7 +5,8 @@
 //! then the visualizer tap. [`output`] is everything below that: the cpal stream, the two voices,
 //! rate and channel conversion, the clock. [`decks`] is what `engine` takes off it.
 //!
-//! Each module argues its own place in that order and its own numbers.
+//! Each module argues its own place in that order and its own numbers. A stage that shapes the
+//! sound has a case in `crates/melodia/tests/effect_fingerprints.rs`.
 
 pub mod correction;
 pub mod crossfade;

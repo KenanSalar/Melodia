@@ -10,43 +10,34 @@
 
 use std::fmt;
 use std::io;
-use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
 use allocation_counter::AllocationInfo;
 use melodia_audio::player::source::audio::{Sample, SampleRate, Shape, frames_in};
-use melodia_core::entities::correction::{
-    Correction, CorrectionFilter, CorrectionFilters, CorrectionOrigin, FilterKind,
-};
-use melodia_core::entities::crossfeed::{CrossfeedSetting, CrossfeedStrength};
-use melodia_core::entities::device_map::DeviceMap;
-use melodia_core::entities::loudness::GainOrigin;
-use melodia_core::entities::track::TrackAudio;
+use melodia_core::entities::correction::{CorrectionFilter, FilterKind};
+use melodia_core::entities::crossfeed::CrossfeedStrength;
 use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine};
-use melodia_engine::player::engine::fixtures::whole_file;
-use melodia_playback::player::playback::decks::DECK_COUNT;
-use melodia_playback::player::playback::equalizer::NUM_BANDS;
 use melodia_playback::player::playback::output::convert::Resampler;
 use melodia_playback::player::playback::output::encode::{BlockEncoder, DeviceFormat};
-use melodia_playback::player::playback::output::mixer::{self, MixerPull};
-use melodia_playback::player::playback::replaygain::{RgMode, TrackReplayGain};
+use melodia_playback::player::playback::output::mixer::MixerPull;
+use melodia_playback::player::playback::replaygain::RgMode;
 
 mod common;
+#[path = "common/effects.rs"]
+mod effects;
 #[path = "common/land.rs"]
 mod land;
+#[path = "common/signal.rs"]
+mod signal;
 #[path = "common/wav.rs"]
 mod wav;
 
-use common::shape;
-use wav::write_wav;
-
-const CHANNELS: u16 = 2;
-const FILE_RATE: u32 = 44_100;
-const FIXTURE: Duration = Duration::from_secs(1);
-
-/// Deeper than the fixture, so it decodes whole before it mounts and no deck holds.
-const DECODE_AHEAD: Duration = FIXTURE.saturating_add(Duration::from_secs(1));
+use effects::{
+    BAKED_GAIN, CROSSFADE_MS, FASTER, SLOWER, correction, corrections, crossfeed, crossfeed_at,
+    equalizer, every_effect, replaygain,
+};
+use signal::{CONVERTING, Device, FIXTURE, Fixture, MATCHING};
 
 /// A host's block, not a whole number of lockstep steps, so the short last step is counted too.
 const CALLBACK_FRAMES: usize = 1_000;
@@ -74,49 +65,10 @@ const PAST_THE_SKIPPED_END: Duration = FIXTURE.saturating_sub(Duration::from_mil
 /// Past what [`LEAD_IN`] and [`SETTLE`] play together, so only a landed seek reaches it.
 const SEEK_TO_MS: u64 = 600;
 
-const CROSSFADE_MS: u64 = 300;
-
-const FASTER: f64 = 1.25;
-const SLOWER: f64 = 0.8;
-
-const EQ_GAINS: [f32; NUM_BANDS] = [5.0, 3.0, 1.5, -1.0, -2.0, 1.0, 2.0, -1.5, 3.0, 6.0];
-const EQ_PREAMP_DB: f32 = 6.0;
-
-/// Track and album gains apart, so a mode change moves the level.
-const BAKED_GAIN: TrackReplayGain = TrackReplayGain {
-    track_gain: Some(-3.0),
-    track_peak: Some(0.45),
-    album_gain: Some(2.0),
-    album_peak: Some(0.5),
-    origin: GainOrigin::Tagged,
-};
-const RG_PREAMP_DB: f32 = 4.0;
-
-const CORRECTION: [CorrectionFilter; 2] = [
-    CorrectionFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 4.0, q: 0.7 },
-    CorrectionFilter { kind: FilterKind::Peaking, freq_hz: 3_000.0, gain_db: -3.5, q: 1.4 },
-];
 const OTHER_CORRECTION: [CorrectionFilter; 1] =
     [CorrectionFilter { kind: FilterKind::HighShelf, freq_hz: 8_000.0, gain_db: -5.0, q: 0.7 }];
 
 const OTHER_CROSSFEED_STRENGTH: f32 = 0.3;
-
-/// Each channel's two sawtooth periods in frames, primes so neither channel repeats the other.
-const SAW_PERIODS: [[i64; 2]; 2] = [[101, 449], [167, 733]];
-const SAW_PEAK: i64 = 6_000;
-const NOISE_SEED: i32 = 0x2545_F491;
-
-#[derive(Clone, Copy)]
-struct Device {
-    rate: u32,
-    resampler: Resampler,
-}
-
-/// The file's rate, so nothing converts.
-const MATCHING: Device = Device { rate: FILE_RATE, resampler: Resampler::Linear };
-
-/// Above the file's rate through the band-limited kernel, as Linux plays by default.
-const CONVERTING: Device = Device { rate: 48_000, resampler: Resampler::BandLimited };
 
 #[derive(Clone, Copy)]
 enum Call {
@@ -222,20 +174,20 @@ impl AudioThread {
 
 struct Rig {
     engine: Arc<PlaybackEngine>,
-    track: TrackAudio,
+    fixture: Fixture,
     thread: AudioThread,
-    _fixture: tempfile::TempDir,
 }
 
 impl Rig {
     fn start(&self) -> io::Result<()> {
-        self.engine.play_media(&self.track, 1.0, 1.0, None, BAKED_GAIN).map_err(io::Error::other)
+        let track = &self.fixture.track;
+        self.engine.play_media(track, 1.0, 1.0, None, BAKED_GAIN).map_err(io::Error::other)
     }
 
     /// A track start onto a deck already playing, which waits for its clear.
     fn land_start(&mut self) -> io::Result<()> {
         let engine = Arc::clone(&self.engine);
-        let track = self.track.clone();
+        let track = self.fixture.track.clone();
         self.thread
             .land(move || engine.play_media(&track, 1.0, 1.0, None, BAKED_GAIN))?
             .map_err(io::Error::other)
@@ -243,7 +195,7 @@ impl Rig {
 
     fn land_seek(&mut self, position_ms: u64) -> io::Result<()> {
         let engine = Arc::clone(&self.engine);
-        let track = self.track.clone();
+        let track = self.fixture.track.clone();
         self.thread.land(move || engine.seek(&track, position_ms, BAKED_GAIN))
     }
 
@@ -263,84 +215,9 @@ fn run(
 }
 
 fn rig(scenario: &'static str, device: Device) -> io::Result<Rig> {
-    let fixture = tempfile::tempdir()?;
-    let path = fixture.path().join("signal.wav");
-    write_signal(&path)?;
-
-    let device_shape = shape(CHANNELS, device.rate);
-    let (mixer, pull) = mixer::pair(DECK_COUNT, device_shape);
-    let engine = PlaybackEngine::new(&mixer, tokio::runtime::Handle::current(), DECODE_AHEAD)
-        .map(Arc::new)
-        .map_err(io::Error::other)?;
-    engine.set_resampler(device.resampler);
-
-    Ok(Rig {
-        engine,
-        track: whole_file(&path.to_string_lossy()),
-        thread: AudioThread::new(scenario, pull, device_shape),
-        _fixture: fixture,
-    })
-}
-
-/// [`FIXTURE`] of two sawtooths per channel under seeded noise, the channels different and the
-/// first frame not zero. Integers alone, so the bytes are the same on every platform.
-fn write_signal(path: &Path) -> io::Result<()> {
-    let shape = shape(CHANNELS, FILE_RATE);
-    let frames = i64::try_from(frames_in(FIXTURE, shape.rate)).map_err(io::Error::other)?;
-    let mut noise = NOISE_SEED;
-    let mut pcm = Vec::new();
-    for frame in 0..frames {
-        for [low, high] in SAW_PERIODS {
-            noise = noise.wrapping_mul(1_103_515_245).wrapping_add(12_345);
-            let level = saw(frame, low) + saw(frame, high) + i64::from(noise >> 20);
-            pcm.extend_from_slice(&i16::try_from(level).map_err(io::Error::other)?.to_le_bytes());
-        }
-    }
-    write_wav(path, shape, 16, &pcm)
-}
-
-/// Starts at its trough, which keeps the first frame off zero.
-fn saw(frame: i64, period: i64) -> i64 {
-    -SAW_PEAK + 2 * SAW_PEAK * frame.rem_euclid(period) / period
-}
-
-fn equalizer(engine: &PlaybackEngine) {
-    engine.set_eq_enabled(true);
-    engine.set_eq_gains(&EQ_GAINS);
-    engine.set_eq_preamp(EQ_PREAMP_DB);
-}
-
-fn replaygain(engine: &PlaybackEngine) {
-    engine.set_replaygain_enabled(true);
-    engine.set_replaygain_mode(RgMode::Track);
-    engine.set_replaygain_preamp(RG_PREAMP_DB);
-    engine.set_replaygain_prevent_clipping(true);
-}
-
-fn correction(engine: &PlaybackEngine) -> io::Result<()> {
-    engine.set_corrections(corrections(&CORRECTION)?);
-    engine.set_correction_enabled(true);
-    Ok(())
-}
-
-fn crossfeed(engine: &PlaybackEngine) {
-    engine.set_crossfeed(crossfeed_at(CrossfeedStrength::default()));
-}
-
-fn corrections(filters: &[CorrectionFilter]) -> io::Result<DeviceMap<Correction>> {
-    let filters = CorrectionFilters::try_from(filters.to_vec()).map_err(io::Error::other)?;
-    Ok(system_default(Correction { origin: CorrectionOrigin::Paste, device_name: None, filters }))
-}
-
-fn crossfeed_at(strength: CrossfeedStrength) -> DeviceMap<CrossfeedSetting> {
-    system_default(CrossfeedSetting { enabled: true, strength })
-}
-
-/// System default's entry alone, the one a device-free engine plays.
-fn system_default<T>(value: T) -> DeviceMap<T> {
-    let mut map = DeviceMap::default();
-    map.insert(None, value);
-    map
+    let fixture = Fixture::write()?;
+    let (engine, pull) = device.engine()?;
+    Ok(Rig { engine, fixture, thread: AudioThread::new(scenario, pull, device.shape()) })
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -360,10 +237,7 @@ async fn a_track_with_every_effect_off_plays_through_without_reaching_the_alloca
 async fn a_track_with_every_effect_on_plays_through_without_reaching_the_allocator()
 -> io::Result<()> {
     run("every effect on", CONVERTING, |rig| {
-        equalizer(&rig.engine);
-        replaygain(&rig.engine);
-        correction(&rig.engine)?;
-        crossfeed(&rig.engine);
+        every_effect(&rig.engine)?;
         rig.engine.set_visualizer_enabled(true);
         rig.start()?;
         rig.engine.set_speed(FASTER);
@@ -407,7 +281,7 @@ async fn a_gapless_handover_never_reaches_the_allocator() -> io::Result<()> {
     run("a gapless handover", CONVERTING, |rig| {
         rig.start()?;
         rig.thread.play(LEAD_IN);
-        rig.engine.preload_gapless(&rig.track, BAKED_GAIN);
+        rig.engine.preload_gapless(&rig.fixture.track, BAKED_GAIN);
         assert!(rig.engine.is_gapless_preloaded(), "the next track was never staged");
         rig.thread.play(FIXTURE);
 
@@ -426,7 +300,7 @@ async fn a_crossfade_never_reaches_the_allocator_through_its_overlap_and_drain()
         rig.start()?;
         rig.thread.play(LEAD_IN);
         rig.engine
-            .begin_crossfade(&rig.track, BAKED_GAIN, CROSSFADE_MS, 1.0, 1.0)
+            .begin_crossfade(&rig.fixture.track, BAKED_GAIN, CROSSFADE_MS, 1.0, 1.0)
             .map_err(io::Error::other)?;
         assert!(rig.engine.is_crossfading(), "the next track cut in rather than fading");
         rig.thread.play(Duration::from_millis(CROSSFADE_MS).saturating_add(SETTLE));

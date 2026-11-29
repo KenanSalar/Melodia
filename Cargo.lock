@@ -3449,6 +3449,7 @@ version = "0.24.0"
 dependencies = [
  "allocation-counter",
  "async-compat",
+ "blake3",
  "glob",
  "log",
  "melodia-app",

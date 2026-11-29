@@ -134,6 +134,8 @@ unicode-normalization.workspace = true
 # `tests/audio_thread_allocations.rs`'s counter: one of our own is an `unsafe impl GlobalAlloc`,
 # and `unsafe` is kept to platform FFI.
 allocation-counter.workspace = true
+# `tests/effect_fingerprints.rs` hashes what each case plays.
+blake3.workspace = true
 
 # Workspace-level and inherited by every package, so no member can sit outside the
 # gate; `melodia-ui`'s generated module carries a blanket `#[allow]`.
