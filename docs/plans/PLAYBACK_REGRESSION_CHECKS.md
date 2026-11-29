@@ -1,7 +1,8 @@
 # Plan: Playback regression checks (an allocation-free audio thread, effect fingerprints, build-to-build cost)
 
-Status: **in progress** (phases 0, 1 and 3 done on Linux, phase 2 waiting on its first CI run, every
-Windows hand check open) · Owner: Kenan · Created: 2026-11-29 · Issue #185, branch `chore/playback-regression-checks`
+Status: **in progress** (phases 0 and 1 done on Linux, phase 2 waiting on its first CI run and
+phase 3 on its hand check, every Windows hand check open) · Owner: Kenan · Created: 2026-11-29 ·
+Issue #185, branch `chore/playback-regression-checks`
 
 > **Validated 2026-11-29** against `8d1f17d1` (the branch head, equal to `main`): read-only traces of
 > Melodia's output path, its tooling, CI and lint policy, and nori's player and engine tests, plus
@@ -366,15 +367,13 @@ the gate fails.
 
     A footer gives the music's length and the build and measuring wall times.
   - Checked: the refusals, and the measuring and report half, with one debug binary as both sides.
-    The build half waits on a base that carries the example.
 - [x] Run with head at the base revision. Base against base stops at the `cmp` guard if two builds
       of one revision come out identical, and each side's range across runs already is the noise
       floor.
   - **Identical binaries:** the guard works.
   - **Different binaries:** the build differs between checkouts, and this run is the noise floor.
 
-  Identical: the worktree's build and the repo's are the same binary, and the script stopped. The
-  first attempt failed on a loop variable shadowing `build()`, now renamed.
+  Identical: the worktree's build and the repo's are the same binary, and the script stopped.
 - [x] Add a deliberate cost (the EQ run twice per sample) and check three things:
   - the CPU column rises above base's range in the two cases that engage the EQ;
   - their output reads **differs**;
@@ -383,9 +382,13 @@ the gate fails.
   Reverted. On three generated minutes, 5 runs each:
   - All three held, the two EQ cases rising far past base's range (the equalizer from 180 to
     290 ms/min).
-  - The limiter, ReplayGain and correction cases rose past it too, by under a tenth, with output
-    identical. That is the plant's own cost: they run `next_active`, where the doubled loop walks
-    the ten inactive bands twice per sample. The cases that skip it stayed inside their range.
+  - The limiter, ReplayGain and correction cases rose past it too, with output identical. That is
+    the plant's own cost: they run `next_active`, where the doubled loop walks the ten inactive
+    bands twice per sample. The cases that skip it stayed inside their range.
+  - The crossfeed case runs it too (an engaged crossfeed clears `bypass`). Over 21 runs per build
+    its median rose by about 2%, and the plant's fastest run was slower than base's median, but
+    that median stayed inside base's range, which one slow base run widened. The range rule takes
+    more runs to show a shift that small.
   - Each side's range sat within about 1%.
   - Allocations, KiB and peak RSS didn't move.
   - Building both sides took about 5 minutes, since each checkout's workspace crates replace the
