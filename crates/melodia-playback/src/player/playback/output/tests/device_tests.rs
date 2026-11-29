@@ -69,8 +69,7 @@ fn an_unknown_range_is_left_at_the_target() {
 
 /// The multiply happens in `u128`, so even the widest rate a config can name divides back down
 /// instead of wrapping to a tiny block. Nothing reaches the saturating fallback at this target: it
-/// is there so that raising [`TARGET_BUFFER`] cannot quietly turn an overflow into a 3-frame
-/// period.
+/// keeps a raised [`TARGET_BUFFER`] from quietly turning an overflow into a 3-frame period.
 ///
 /// [`TARGET_BUFFER`]: super::TARGET_BUFFER
 #[test]

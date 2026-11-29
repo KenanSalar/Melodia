@@ -71,7 +71,7 @@ const PAST_THE_END: Duration = FIXTURE.saturating_add(Duration::from_millis(500)
 /// Past where a track skipped after [`LEAD_IN`] would have ended, short of its successor's end.
 const PAST_THE_SKIPPED_END: Duration = FIXTURE.saturating_sub(Duration::from_millis(100));
 
-/// Past [`LEAD_IN`], so a position beyond it shows the swap landed.
+/// Past what [`LEAD_IN`] and [`SETTLE`] play together, so only a landed seek reaches it.
 const SEEK_TO_MS: u64 = 600;
 
 const CROSSFADE_MS: u64 = 300;
@@ -106,7 +106,6 @@ const SAW_PERIODS: [[i64; 2]; 2] = [[101, 449], [167, 733]];
 const SAW_PEAK: i64 = 6_000;
 const NOISE_SEED: i32 = 0x2545_F491;
 
-/// What the device side runs at.
 #[derive(Clone, Copy)]
 struct Device {
     rate: u32,
@@ -429,6 +428,7 @@ async fn a_crossfade_never_reaches_the_allocator_through_its_overlap_and_drain()
         rig.engine
             .begin_crossfade(&rig.track, BAKED_GAIN, CROSSFADE_MS, 1.0, 1.0)
             .map_err(io::Error::other)?;
+        assert!(rig.engine.is_crossfading(), "the next track cut in rather than fading");
         rig.thread.play(Duration::from_millis(CROSSFADE_MS).saturating_add(SETTLE));
 
         assert!(!rig.engine.is_crossfading(), "the outgoing deck never drained");

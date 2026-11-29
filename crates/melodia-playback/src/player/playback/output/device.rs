@@ -6,7 +6,7 @@
 //! looking like a scan bug.
 //!
 //! The walk runs twice, [`TARGET_BUFFER`] first and the host's own block size behind it, `Fixed`
-//! being the least portable request here (on ALSA a period, checked against a range for the whole
+//! being the least portable request here (on ALSA a period, whose double has to fit the largest
 //! buffer). It is device-wide, so a first pass failing at the default fails at every rung and the
 //! second lands back on the default.
 
@@ -378,7 +378,8 @@ fn period_frames(supported: &cpal::SupportedStreamConfig) -> cpal::FrameCount {
     held.max(1)
 }
 
-/// At least [`TARGET_BUFFER`]'s worth and at least the period; cpal caps no block at either.
+/// At least [`TARGET_BUFFER`]'s worth and at least the period, so a block of either size never
+/// grows it on the audio thread. cpal caps no block at either.
 fn staging_samples(supported: &cpal::SupportedStreamConfig) -> usize {
     let frames = target_frames(supported).max(period_frames(supported));
     frames as usize * usize::from(supported.channels())

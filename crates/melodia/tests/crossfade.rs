@@ -149,8 +149,8 @@ fn pull(src: &mut MixerPull, frames: usize) -> Vec<f32> {
 
 /// Pull `frames` frames as `(left, right)` pairs, for the one fixture whose channels differ.
 ///
-/// [`pull`] collapses a frame to channel 0 after checking the two track, which is right for the DC
-/// fixtures and blind to the two being swapped.
+/// [`pull()`] collapses a frame to channel 0 after checking the two track, which is right for the
+/// DC fixtures and blind to the two being swapped.
 fn pull_stereo(src: &mut MixerPull, frames: usize) -> Vec<(f32, f32)> {
     fill(src, frames)
         .chunks_exact(usize::from(CHANNELS))
@@ -172,7 +172,7 @@ fn pull_lenient(src: &mut MixerPull, frames: usize) {
 /// `clear()` and `try_seek()` return only once the deck's own callback has serviced them, and that
 /// callback is whoever pulls the mixer — in production the audio thread, here us. Pulls
 /// *leniently*, whatever is landing being a transition by definition; a caller
-/// asserts [`pull`]'s steady-state coupling after this returns, not during it.
+/// asserts [`pull()`]'s steady-state coupling after this returns, not during it.
 fn pull_until(src: &mut MixerPull, what: &str, mut done: impl FnMut() -> bool) {
     let started = Instant::now();
     let mut next_turn = started;
@@ -779,7 +779,7 @@ async fn a_seek_over_an_unclaimed_handover_is_refused() -> std::io::Result<()> {
 /// crossfade caught halfway has to finish as if the device had never moved: the sum still flat,
 /// the outgoing deck still draining on its own ramp, and the clock still counting media time.
 ///
-/// Rate only, because the channel count is what [`pull`] reads a frame by. The ratio is the
+/// Rate only, because the channel count is what [`pull()`] reads a frame by. The ratio is the
 /// half of this a reopen can get wrong: a converter left stepping at the old one would play the
 /// rest of the fade pitched, which the position below would show as time running fast or slow.
 /// Both resamplers, the reshape moving each from copying the source to interpolating it.
