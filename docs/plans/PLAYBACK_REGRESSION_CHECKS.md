@@ -40,7 +40,7 @@ or sharpening before phase 1.
 
 **What holds:**
 
-- **The bit-perfect test:** `bit_perfect.rs:141-155`, with its negative control at `:157`.
+- **The bit-perfect test:** `bit_perfect.rs:114-128`, with its negative control at `:130`.
 - **Per-effect suites:** `playback/tests/{equalizer,limiter,replaygain,crossfeed,crossfade}_tests.rs`,
   `correction/tests/bank_tests.rs` and `output/tests/convert_tests.rs`, plus the integration
   binaries `crossfade.rs`, `sample_rate_conversion.rs` and `stream_rate.rs`.
@@ -152,7 +152,7 @@ or sharpening before phase 1.
    - There is no tolerance: it would pass the small changes the check exists to catch.
    - A case Windows hashes differently gets a `cfg_select!` pair, each value exact.
 5. **Determinism is by construction.**
-   - **No decks hold:** decode-ahead runs deeper than the fixture, as at `crossfade.rs:43`, so no
+   - **No decks hold:** decode-ahead runs deeper than the fixture, as at `crossfade.rs:46`, so no
      feeder runs.
    - **Blocking ops** land through `service` with no audio passing.
    - **Non-blocking ops** are issued from the pulling thread at fixed frame counts. Every pull is a
@@ -172,8 +172,8 @@ or sharpening before phase 1.
 | File | Owns |
 |---|---|
 | `crates/melodia/tests/common/mod.rs` | `shape`, `pull`; its header names every binary that mounts the rig |
-| `crates/melodia/tests/common/wav.rs` (new, P0) | `write_wav`, moved from `bit_perfect.rs:64-82` |
-| `crates/melodia/tests/common/land.rs` (new, P0) | `land`: runs a blocking op on another thread while this one calls `service`, moved from `bit_perfect.rs:99-111` |
+| `crates/melodia/tests/common/wav.rs` (new, P0) | `write_wav`, moved from `bit_perfect.rs` |
+| `crates/melodia/tests/common/land.rs` (new, P0) | `land`: runs a blocking op on another thread while this one calls `service`, moved from `bit_perfect.rs`'s `play_through` |
 | `crates/melodia/tests/common/signal.rs` (new, P2) | the seeded test signal: partials and noise, channels that differ, a non-zero first frame |
 | `crates/melodia/tests/common/effects.rs` (new, P2) | the case table: name, mixer rate, and how each case sets its effect on a `PlaybackEngine`; read by the fingerprint suite and the example |
 | `crates/melodia/tests/audio_thread_allocations.rs` (new, P1) | the only binary with the per-thread counter, and the scenarios |
@@ -191,7 +191,7 @@ binary leaves unused is a `dead_code` warning, which the gate fails.
   `write_wav`.
 
 **Not collapsed:** `crossfade.rs`'s paced `drive_until`/`pull_until`. Some of its cases wait on
-audio playing out, such as a faded stop's deferred clear (`crossfade.rs:628-656`), and `land`
+audio playing out, such as a faded stop's deferred clear (`crossfade.rs:608-636`), and `land`
 deliberately plays none.
 
 ## Every phase

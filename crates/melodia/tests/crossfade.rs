@@ -26,9 +26,10 @@ use melodia_playback::player::playback::output::mixer::{self, MixerPull};
 use melodia_playback::player::playback::replaygain::TrackReplayGain;
 
 mod common;
-use common::shape;
 #[path = "common/wav.rs"]
 mod wav;
+
+use common::shape;
 use wav::write_wav;
 
 const RATE: u32 = 44_100;

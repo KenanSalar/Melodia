@@ -1,7 +1,7 @@
 //! The device-free rig the mixer-driving binaries share: `bit_perfect`, `crossfade`,
 //! `sample_rate_conversion` and `stream_rate`.
 //!
-//! `crates/melodia-playback/src/player/playback/tests/helpers.rs` holds the same two answers for the
+//! `crates/melodia-playback/src/player/playback/tests/helpers.rs` holds the same `shape` for the
 //! unit suites, behind a `#[cfg(test)]` no integration binary can reach. A binary declares
 //! `mod common;`, and mounts each sibling file it uses with `#[path]`: an item it leaves unused is
 //! a `dead_code` warning.
