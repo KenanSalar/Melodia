@@ -15,11 +15,13 @@ use std::time::Duration;
 use melodia_audio::player::source::audio::{Sample, Shape, frames_in};
 use melodia_engine::player::engine::backend::PlaybackEngine;
 use melodia_playback::player::playback::decks::DECK_COUNT;
-use melodia_playback::player::playback::output::convert::Resampler;
 use melodia_playback::player::playback::output::mixer::MixerPull;
-use melodia_playback::player::playback::replaygain::RgMode;
 
+#[path = "common/cases.rs"]
+mod cases;
 mod common;
+#[path = "common/device.rs"]
+mod device;
 #[path = "common/effects.rs"]
 mod effects;
 #[path = "common/pull.rs"]
@@ -29,11 +31,10 @@ mod signal;
 #[path = "common/wav.rs"]
 mod wav;
 
-use effects::{
-    BAKED_GAIN, CROSSFADE_MS, FASTER, SLOWER, correction, crossfeed, equalizer, every_effect,
-    replaygain,
-};
-use signal::{CONVERTING, Device, FILE_RATE, Fixture, MATCHING};
+use cases::Case;
+use device::MATCHING;
+use effects::BAKED_GAIN;
+use signal::{DECODE_AHEAD, Fixture};
 
 mod pinned {
     use super::Fingerprint;
@@ -128,103 +129,11 @@ const SPAN: Duration = Duration::from_secs(2);
 /// Mid-track, so both decks carry the signal through the whole overlap.
 const CROSSFADE_AT: Duration = Duration::from_millis(400);
 
-/// With the track's gain, carries the signal's peaks past the top of the limiter's knee.
-const LIMITER_BOOST_DB: f32 = 12.0;
-
-const CONVERTING_LINEARLY: Device = Device { resampler: Resampler::Linear, ..CONVERTING };
-
-/// The file's rate, so only the speed converts, through the kernel Linux plays by default.
-const MATCHING_BAND_LIMITED: Device = Device { rate: FILE_RATE, resampler: Resampler::BandLimited };
-
-struct Case {
-    name: &'static str,
-    device: Device,
-    speed: f64,
-    settings: fn(&PlaybackEngine) -> io::Result<()>,
-}
-
-const EQUALIZER: Case = Case {
-    name: "the equalizer",
-    device: MATCHING,
-    speed: 1.0,
-    settings: |engine| {
-        equalizer(engine);
-        Ok(())
-    },
-};
-
-/// `ReplayGain`'s boost with nothing capping it, a plain gain ahead of the limiter. The equalizer's
-/// preamp clamps short of the knee's top.
-const LIMITER: Case = Case {
-    name: "the limiter",
-    device: MATCHING,
-    speed: 1.0,
-    settings: |engine| {
-        engine.set_replaygain_enabled(true);
-        engine.set_replaygain_mode(RgMode::Track);
-        engine.set_replaygain_preamp(LIMITER_BOOST_DB);
-        engine.set_replaygain_prevent_clipping(false);
-        Ok(())
-    },
-};
-
-const REPLAYGAIN: Case = Case {
-    name: "ReplayGain",
-    device: MATCHING,
-    speed: 1.0,
-    settings: |engine| {
-        replaygain(engine);
-        Ok(())
-    },
-};
-
-const CORRECTION: Case =
-    Case { name: "the headphone correction", device: MATCHING, speed: 1.0, settings: correction };
-
-const CROSSFEED: Case = Case {
-    name: "crossfeed",
-    device: MATCHING,
-    speed: 1.0,
-    settings: |engine| {
-        crossfeed(engine);
-        Ok(())
-    },
-};
+const CROSSFADE_MS: u64 = 300;
 
 /// Nothing set: its test makes the transition.
 const CROSSFADE: Case =
     Case { name: "a crossfade", device: MATCHING, speed: 1.0, settings: |_| Ok(()) };
-
-const BAND_LIMITED: Case =
-    Case { name: "band-limited conversion", device: CONVERTING, speed: 1.0, settings: |_| Ok(()) };
-
-const LINEAR: Case = Case {
-    name: "linear conversion",
-    device: CONVERTING_LINEARLY,
-    speed: 1.0,
-    settings: |_| Ok(()),
-};
-
-const FASTER_SPEED: Case = Case {
-    name: "a faster speed",
-    device: MATCHING_BAND_LIMITED,
-    speed: FASTER,
-    settings: |_| Ok(()),
-};
-
-const SLOWER_SPEED: Case = Case {
-    name: "a slower speed",
-    device: MATCHING_BAND_LIMITED,
-    speed: SLOWER,
-    settings: |_| Ok(()),
-};
-
-const EVERY_EFFECT: Case = Case {
-    name: "every effect at once",
-    device: CONVERTING,
-    speed: FASTER,
-    settings: every_effect,
-};
 
 /// One case from its start, and what its mixer has played so far.
 struct Run {
@@ -239,7 +148,7 @@ struct Run {
 impl Run {
     fn start(case: &Case) -> io::Result<Self> {
         let fixture = Fixture::write()?;
-        let (engine, pull) = case.device.engine()?;
+        let (engine, pull) = case.device.engine(DECODE_AHEAD)?;
         (case.settings)(&engine)?;
         engine
             .play_media(&fixture.track, 1.0, case.speed, None, BAKED_GAIN)
@@ -310,27 +219,27 @@ fn dbfs(linear: f64) -> f64 {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_equalizer_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&EQUALIZER, &pinned::EQUALIZER)
+    plays_as_pinned(&cases::EQUALIZER, &pinned::EQUALIZER)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_limiter_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&LIMITER, &pinned::LIMITER)
+    plays_as_pinned(&cases::LIMITER, &pinned::LIMITER)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn replaygain_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&REPLAYGAIN, &pinned::REPLAYGAIN)
+    plays_as_pinned(&cases::REPLAYGAIN, &pinned::REPLAYGAIN)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_headphone_correction_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&CORRECTION, &pinned::CORRECTION)
+    plays_as_pinned(&cases::CORRECTION, &pinned::CORRECTION)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn crossfeed_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&CROSSFEED, &pinned::CROSSFEED)
+    plays_as_pinned(&cases::CROSSFEED, &pinned::CROSSFEED)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -349,25 +258,25 @@ async fn a_crossfade_plays_as_pinned() -> io::Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn band_limited_conversion_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&BAND_LIMITED, &pinned::BAND_LIMITED)
+    plays_as_pinned(&cases::BAND_LIMITED, &pinned::BAND_LIMITED)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn linear_conversion_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&LINEAR, &pinned::LINEAR)
+    plays_as_pinned(&cases::LINEAR, &pinned::LINEAR)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_faster_speed_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&FASTER_SPEED, &pinned::FASTER_SPEED)
+    plays_as_pinned(&cases::FASTER_SPEED, &pinned::FASTER_SPEED)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_slower_speed_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&SLOWER_SPEED, &pinned::SLOWER_SPEED)
+    plays_as_pinned(&cases::SLOWER_SPEED, &pinned::SLOWER_SPEED)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn every_effect_at_once_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&EVERY_EFFECT, &pinned::EVERY_EFFECT)
+    plays_as_pinned(&cases::EVERY_EFFECT, &pinned::EVERY_EFFECT)
 }

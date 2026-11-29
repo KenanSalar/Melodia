@@ -1,5 +1,6 @@
 //! The device-free rig the mixer-driving binaries share: `audio_thread_allocations`,
-//! `bit_perfect`, `crossfade`, `effect_fingerprints`, `sample_rate_conversion` and `stream_rate`.
+//! `bit_perfect`, `crossfade`, `effect_fingerprints`, `sample_rate_conversion`, `stream_rate` and
+//! the `playback_cost` example.
 //!
 //! `crates/melodia-playback/src/player/playback/tests/helpers.rs` holds the same `shape` for the
 //! unit suites, behind a `#[cfg(test)]` no integration binary can reach. A binary declares

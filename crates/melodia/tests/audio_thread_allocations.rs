@@ -24,6 +24,8 @@ use melodia_playback::player::playback::output::mixer::MixerPull;
 use melodia_playback::player::playback::replaygain::RgMode;
 
 mod common;
+#[path = "common/device.rs"]
+mod device;
 #[path = "common/effects.rs"]
 mod effects;
 #[path = "common/land.rs"]
@@ -33,11 +35,12 @@ mod signal;
 #[path = "common/wav.rs"]
 mod wav;
 
+use device::{CONVERTING, Device, MATCHING};
 use effects::{
-    BAKED_GAIN, CROSSFADE_MS, FASTER, SLOWER, correction, corrections, crossfeed, crossfeed_at,
-    equalizer, every_effect, replaygain,
+    BAKED_GAIN, FASTER, SLOWER, correction, corrections, crossfeed, crossfeed_at, equalizer,
+    every_effect, replaygain,
 };
-use signal::{CONVERTING, Device, FIXTURE, Fixture, MATCHING};
+use signal::{DECODE_AHEAD, FIXTURE, Fixture};
 
 /// A host's block, not a whole number of lockstep steps, so the short last step is counted too.
 const CALLBACK_FRAMES: usize = 1_000;
@@ -64,6 +67,8 @@ const PAST_THE_SKIPPED_END: Duration = FIXTURE.saturating_sub(Duration::from_mil
 
 /// Past what [`LEAD_IN`] and [`SETTLE`] play together, so only a landed seek reaches it.
 const SEEK_TO_MS: u64 = 600;
+
+const CROSSFADE_MS: u64 = 300;
 
 const OTHER_CORRECTION: [CorrectionFilter; 1] =
     [CorrectionFilter { kind: FilterKind::HighShelf, freq_hz: 8_000.0, gain_db: -5.0, q: 0.7 }];
@@ -216,7 +221,7 @@ fn run(
 
 fn rig(scenario: &'static str, device: Device) -> io::Result<Rig> {
     let fixture = Fixture::write()?;
-    let (engine, pull) = device.engine()?;
+    let (engine, pull) = device.engine(DECODE_AHEAD)?;
     Ok(Rig { engine, fixture, thread: AudioThread::new(scenario, pull, device.shape()) })
 }
 

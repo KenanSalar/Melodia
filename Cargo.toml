@@ -271,6 +271,8 @@ glob = "0.3.4"
 skrifa = { version = "0.50.0", default-features = false, features = ["std"] }
 # Test-only: the audio-thread suite counts what the pulling thread allocates and frees.
 allocation-counter = "0.8.1"
+# Test-only: the playback cost example counts what the whole process allocates.
+stats_alloc = "0.1.10"
 
 # Platform-specific, each declared under a `[target.'cfg(…)']` table in the member that
 # takes it: a call site gated wider than its dependency fails to resolve on the platforms

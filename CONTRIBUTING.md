@@ -72,6 +72,8 @@ one.
 - **A change that alters the sound updates its fingerprint** in
   `crates/melodia/tests/effect_fingerprints.rs`: what the failure heard, and the why in the
   commit message.
+- **A change to playback runs `scripts/compare-playback.py`** on Linux and pastes its table
+  into the description, so a review sees what it costs against its base.
 
 Before pushing:
 

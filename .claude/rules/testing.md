@@ -252,6 +252,7 @@ cases (`rstest`), a faster runner (`nextest`), fuzzing (`cargo-fuzz`), UB detect
   matching DSL costs to learn is not a saving.
 - **This workspace deliberately runs none of them**, so proposing one is an argument to
   make on its merits rather than a default to reach for.
-- **Allocation counting is `allocation-counter`, named by `audio_thread_allocations.rs` alone.**
-  It replaces the global allocator in any binary that names it, so one binary is the design,
-  not drift.
+- **Allocation counting is `allocation-counter` per thread, named by
+  `audio_thread_allocations.rs` alone, and `stats_alloc` per process, named by the
+  `playback_cost` example alone.** Each replaces the global allocator in any binary that names
+  it, so one binary apiece is the design, not drift.

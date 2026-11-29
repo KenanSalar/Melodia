@@ -18,8 +18,6 @@ use melodia_playback::player::playback::replaygain::{RgMode, TrackReplayGain};
 pub const FASTER: f64 = 1.25;
 pub const SLOWER: f64 = 0.8;
 
-pub const CROSSFADE_MS: u64 = 300;
-
 const EQ_GAINS: [f32; NUM_BANDS] = [5.0, 3.0, 1.5, -1.0, -2.0, 1.0, 2.0, -1.5, 3.0, 6.0];
 const EQ_PREAMP_DB: f32 = -6.0;
 

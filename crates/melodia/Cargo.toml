@@ -136,6 +136,9 @@ unicode-normalization.workspace = true
 allocation-counter.workspace = true
 # `tests/effect_fingerprints.rs` hashes what each case plays.
 blake3.workspace = true
+# `examples/playback_cost.rs`'s counter, process-wide where `allocation-counter` counts one
+# thread; one of our own is the same `unsafe impl GlobalAlloc`.
+stats_alloc.workspace = true
 
 # Workspace-level and inherited by every package, so no member can sit outside the
 # gate; `melodia-ui`'s generated module carries a blanket `#[allow]`.

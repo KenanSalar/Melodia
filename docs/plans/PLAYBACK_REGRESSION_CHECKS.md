@@ -1,7 +1,8 @@
 # Plan: Playback regression checks (an allocation-free audio thread, effect fingerprints, build-to-build cost)
 
-Status: **in progress** (phases 0 and 1 done on Linux, phase 2 waiting on its first CI run, every
-Windows hand check open) · Owner: Kenan · Created: 2026-11-29 · Issue #185, branch `chore/playback-regression-checks`
+Status: **in progress** (phases 0 and 1 done on Linux, phase 2 waiting on its first CI run, phase 3
+built and its two self-checks waiting on a base that carries the example, every Windows hand check
+open) · Owner: Kenan · Created: 2026-11-29 · Issue #185, branch `chore/playback-regression-checks`
 
 > **Validated 2026-11-29** against `8d1f17d1` (the branch head, equal to `main`): read-only traces of
 > Melodia's output path, its tooling, CI and lint policy, and nori's player and engine tests, plus
@@ -179,16 +180,18 @@ or sharpening before phase 1.
 | `crates/melodia/tests/common/pull.rs` (new, P1) | `pull`, moved out of `mod.rs`: the allocation suite and the example fill a block of their own, so they don't mount it |
 | `crates/melodia/tests/common/wav.rs` (new, P0) | `write_wav`, moved from `bit_perfect.rs` |
 | `crates/melodia/tests/common/land.rs` (new, P0) | `land`: runs a blocking op on another thread while this one calls the `service` closure it is handed (a closure since P1, so the allocation suite counts each call), moved from `bit_perfect.rs`'s `play_through` |
-| `crates/melodia/tests/common/signal.rs` (new, P2) | the seeded test signal (sawtooths and noise, channels that differ, a non-zero first frame) written to a `Fixture`, and the `Device` (rate and resampler) whose `engine()` builds a device-free engine deep enough to decode it whole; moved out of `audio_thread_allocations.rs` |
-| `crates/melodia/tests/common/effects.rs` (new, P2) | how each effect is set on a `PlaybackEngine`, its settings and `every_effect`, moved out of `audio_thread_allocations.rs` |
-| `crates/melodia/tests/common/cases.rs` (new, P3) | the case table (`Case`: name, device, speed, settings), moved out of `effect_fingerprints.rs` when the example becomes its second reader |
+| `crates/melodia/tests/common/signal.rs` (new, P2) | the seeded test signal (sawtooths and noise, channels that differ, a non-zero first frame) written to a `Fixture` in `MATCHING`'s shape, and `DECODE_AHEAD`, deep enough to decode it whole; moved out of `audio_thread_allocations.rs` |
+| `crates/melodia/tests/common/device.rs` (new, P3) | the `Device` (rate and resampler), `MATCHING`, `CONVERTING`, and `engine(decode_ahead)`, which builds a device-free engine; moved out of `signal.rs`, since the example plays music rather than the signal |
+| `crates/melodia/tests/common/effects.rs` (new, P2) | how each effect is set on a `PlaybackEngine`, its settings and `every_effect`, moved out of `audio_thread_allocations.rs`. Each suite holds its own crossfade length since P3, the example making no transition |
+| `crates/melodia/tests/common/cases.rs` (new, P3) | `Case` (name, device, speed, settings) and the ten cases besides the crossfade, moved out of `effect_fingerprints.rs` when the example became their second reader. Each binary lists its cases itself, since a list here would be dead in the suite |
 | `crates/melodia/tests/audio_thread_allocations.rs` (new, P1) | the only binary with the per-thread counter, and the scenarios |
-| `crates/melodia/tests/effect_fingerprints.rs` (new, P2) | the pinned fingerprints (level, peak and hash), each case's run, and the case table until P3 |
-| `crates/melodia/examples/playback_cost.rs` (new, P3) | the only binary with the process-wide counter; plays music per case and prints JSON |
+| `crates/melodia/tests/effect_fingerprints.rs` (new, P2) | the pinned fingerprints (level, peak and hash), each case's run, and the crossfade case |
+| `crates/melodia/examples/playback_cost.rs` (new, P3) | the only binary with the process-wide counter, its case list (the shared ten plus every effect off), the gapless play loop and the JSON line |
 | `scripts/compare-playback.py` (new, P3) | builds both revisions, runs them, reports |
 
-**How the rig is mounted.** Each binary mounts the `common/` files it uses with `#[path]`. An item a
-binary leaves unused is a `dead_code` warning, which the gate fails.
+**How the rig is mounted.** Each binary mounts the `common/` files it uses with `#[path]`, the
+example through `../tests/common/`. An item a binary leaves unused is a `dead_code` warning, which
+the gate fails.
 
 **Duplication collapsed first (P0):**
 
@@ -196,9 +199,13 @@ binary leaves unused is a `dead_code` warning, which the gate fails.
 - `crossfade.rs`'s header writing: `write_dc_wav` keeps building its DC samples and hands them to
   `write_wav`.
 
-**Not collapsed:** `crossfade.rs`'s paced `drive_until`/`pull_until`. Some of its cases wait on
-audio playing out, such as a faded stop's deferred clear (`crossfade.rs:608-636`), and `land`
-deliberately plays none.
+**Not collapsed:**
+
+- `crossfade.rs`'s paced `drive_until`/`pull_until`. Some of its cases wait on audio playing out,
+  such as a faded stop's deferred clear (`crossfade.rs:608-636`), and `land` deliberately plays
+  none.
+- The suite's `hash_of` and the example's streamed blake3. The suite keeps its output for level
+  and peak, and the example's is minutes long.
 
 ## Every phase
 
@@ -295,7 +302,8 @@ deliberately plays none.
       amount, the speed by 0.001), check that it fails its case, and every effect at once where
       that case shares the setting, then revert. Eleven nudges, each failing exactly that set; the
       limiter's own threshold failed the limiter case alone, so no other case reaches the knee.
-- [ ] Platforms, read from the first CI run:
+- [ ] Platforms, read from the first CI run. `pr-validation.yml` runs only on a PR into `main` or a
+      dispatch, so this one is dispatched on the branch once phase 3 is pushed:
   - **A case Windows hashes differently at the pinned level and peak:** that is rounding, and it
     gets its `cfg_select!` pair. A level that moves too is a real difference, to find before
     pinning anything.
@@ -312,42 +320,70 @@ deliberately plays none.
 
 ## Phase 3: Build-to-build cost with no window
 
-- [ ] Move `Case` and its table out of `effect_fingerprints.rs` into `common/cases.rs`, which the
+- [x] Split `Device` out of `signal.rs` into `common/device.rs`, its `engine` taking the
+      decode-ahead depth, and move `CROSSFADE_MS` out of `effects.rs` into each suite. Mounted
+      whole, both files would leave the example items it never uses.
+- [x] Move `Case` and its table out of `effect_fingerprints.rs` into `common/cases.rs`, which the
       suite and the example mount. The crossfade case stays in the suite: its test makes the
-      transition, which the example's gapless run can't.
-- [ ] Add `stats_alloc = "0.1.10"`.
-- [ ] `playback_cost.rs --case <name> <files…>`:
-  - Plays the files back to back, gapless, through the rig at the case's settings.
-  - Pulls one lockstep step at a time. A step the deck held (`PlaybackEngine::held_steps`,
-    `backend/reads.rs:58`) is counted and left out of the digest.
-  - Prints one JSON line: minutes of music, allocations, bytes allocated, held steps and a blake3
-    digest.
-  - Writes through a locked stdout, since `print_stdout` fails the gate.
-- [ ] `compare-playback.py --music DIR [--base REV] [--runs N]`, where the base defaults to the
+      transition, which the example's gapless run can't. Every pinned hash held through the move.
+- [x] Add `stats_alloc = "0.1.10"`.
+- [x] `playback_cost.rs --list | --case <name> <folder>`:
+  - Plays the folder's top-level audio (the app's `is_audio_extension`), sorted by name, back to
+    back and gapless at the case's settings, `BAKED_GAIN` on every file. After each block it
+    advances as the monitor's tick does: claim the handover, `collect_spent`, preload the next.
+  - **Each file decodes whole before it mounts**, the depth past the longest file. At the app's
+    depth a pull faster than real time drains the ring while its feeder naps for a tenth of that
+    depth (`sample_ring.rs:151`, `decode_ahead.rs:57`), and the deck holds. So no feeder thread
+    runs, and nothing in the output depends on timing. The cost is peak RSS holding two whole
+    files: it compares builds, not the app's footprint.
+  - Pulls host-sized blocks and streams them into blake3. Held steps are reported as a guard and
+    stay at zero.
+  - Its list adds every effect off, the path a default listener plays.
+  - Prints one JSON line: music length, allocations (reallocations included), bytes allocated,
+    held steps and the digest. Writes through a locked stdout, since `print_stdout` fails the
+    gate.
+  - Checked by hand:
+    - Two runs give one digest and one allocation count.
+    - With every effect off, three generated FLACs digest the same as one file holding all three:
+      the run is gapless and sample-exact.
+- [x] `compare-playback.py --music DIR [--base REV] [--runs N]`, where the base defaults to the
       merge base with `main`.
   - **Build:**
-    - The base goes in a detached worktree under `target/`.
+    - The base goes in a detached worktree at `target/compare-playback/base`, kept between runs.
     - Both build with `cargo build --release --locked -p melodia --example playback_cost` into one
       shared target directory, so dependencies build once. Each binary is copied out after its
       build.
     - The two binaries are compared with `cmp` first. Identical binaries are reported, and the
       script stops.
     - A base without the example is refused.
-  - **Run:** base and head alternate, one process per case and run.
+  - **Run:** one process per case and run, reaped with `os.wait4`. Base and head alternate, the
+    first of each pair flipping every run. The cases are those both binaries' `--list` names.
   - **Report**, per case:
     - median and range of CPU milliseconds per minute of music;
     - allocations and KiB allocated per minute;
     - peak RSS;
     - output **identical**, **differs**, or **unstable** (a side disagrees with itself, or a run
-      held);
-    - the run's wall time.
-- [ ] Run base against base once to show the noise floor. The figures go in the PR.
-- [ ] Add a deliberate cost (the EQ run twice per sample) and check two things: the CPU column
-      rises above the base-against-base spread, and the output reads **differs**. Revert.
-- [ ] Docs:
+      held).
+
+    A footer gives the music's length and the build and measuring wall times.
+  - Checked: the refusals, and the measuring and report half, with one debug binary as both sides.
+    The build half waits on a base that carries the example.
+- [ ] Run with head at the base revision. Base against base stops at the `cmp` guard if two builds
+      of one revision come out identical, and each side's range across runs already is the noise
+      floor.
+  - **Identical binaries:** the guard works.
+  - **Different binaries:** the build differs between checkouts, and this run is the noise floor.
+- [ ] Add a deliberate cost (the EQ run twice per sample) and check three things:
+  - the CPU column rises above base's range in the two cases that engage the EQ;
+  - their output reads **differs**;
+  - every other case reads **identical**.
+
+  Revert.
+- [x] Docs:
   - The script's docstring is its usage, as `measure-footprint.py`'s is.
   - A bullet under `CONTRIBUTING.md`'s "Pull requests": a PR touching playback runs the comparison
     and puts its table in the description.
+  - `testing.md`'s toolbox line names `stats_alloc`, in the example alone.
   - `CLAUDE.md` gains nothing: it is already past its 200-line budget.
 - [ ] Phase 3's Windows hand check (Verification).
 
@@ -372,8 +408,8 @@ deliberately plays none.
     pins both beside the hash, and a failure prints heard against pinned.
   - The cutoff change, taken as intended, was pasted from its message and ran green, then
     reverted.
-- **Phase 3 hand check:** you run `python3 scripts/compare-playback.py --music <dir>` on your own
-  music, base against base first.
+- **Phase 3 hand check:** you run `python3 scripts/compare-playback.py --music <dir>` on a folder
+  of your own music, and judge whether the table says what a change costs.
 - **Before the PR:** `/validate-changes` on the branch, `/code-review`, then `/doc-style branch`.
 
 ### Windows hand checks
@@ -404,7 +440,7 @@ The checks:
     glibc versions.
   - **A level or peak moves:** a real difference, found before anything is pinned.
 - **Phase 3:** the comparison script is Linux only (decision 6), so this checks the example alone.
-  Run `cargo run --release --locked -p melodia --example playback_cost -- --case <name> <files…>`
+  Run `cargo run --release --locked -p melodia --example playback_cost -- --case "every effect at once" <folder>`
   twice on the same music. Each run prints one JSON line with no held steps, and both print the
   same digest.
 - **Phase 4:** the new tests are green on Windows too.
