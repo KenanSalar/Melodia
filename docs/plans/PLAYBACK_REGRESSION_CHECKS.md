@@ -27,8 +27,9 @@ file's own samples. Three things nothing checks:
 
 **What you will see after.**
 
-- **Unchanged:** everything the app does; `bit_perfect.rs`'s three tests and what they assert; the
-  release binary, since release jobs build neither test binaries nor examples.
+- **Unchanged:** everything the app does; `bit_perfect.rs`'s three tests and what they assert.
+- **Changed:** blake3, 1.8.7 to 1.8.8. It is the one change here that reaches the release binary,
+  release jobs building neither test binaries nor examples, and it computes every hash as before.
 - **Added:** two integration binaries, one example, one script, two dev-dependencies and the shared
   rig files they mount.
 - **Removed:** `bit_perfect.rs`'s own WAV writer and start loop, and `crossfade.rs`'s copy of the
@@ -263,8 +264,9 @@ deliberately plays none.
 
 ## Phase 2: Pinned fingerprints with each effect on
 
-- [x] Add `blake3` as a dev-dependency of `melodia`, inheriting the workspace's version. Its bump
-      to 1.8.8 is its own change, since it moves the shipped binary.
+- [x] Add `blake3` as a dev-dependency of `melodia`, inheriting the workspace's version, which this
+      branch bumps to 1.8.8. The store's build pins the blake3 of 14 shipped migrations and still
+      builds, and the 48 kHz fingerprints match across both versions.
 - [x] Move `write_signal` and the effect setters (`equalizer`, `replaygain`, `correction`,
       `crossfeed` and their map builders) out of `audio_thread_allocations.rs` into
       `common/signal.rs` and `common/effects.rs`. The case table stays in the suite, its only
@@ -293,6 +295,7 @@ deliberately plays none.
       amount, the speed by 0.001), check that it fails its case, and every effect at once where
       that case shares the setting, then revert. Eleven nudges, each failing exactly that set; the
       limiter's own threshold failed the limiter case alone, so no other case reaches the knee.
+- [ ] Platforms, read from the first CI run:
   - **A case Windows hashes differently at the pinned level and peak:** that is rounding, and it
     gets its `cfg_select!` pair. A level that moves too is a real difference, to find before
     pinning anything.
