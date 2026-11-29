@@ -1,6 +1,6 @@
 # Plan: Playback regression checks (an allocation-free audio thread, effect fingerprints, build-to-build cost)
 
-Status: **proposed** · Owner: Kenan · Created: 2026-11-29 · Issue #185, branch `chore/playback-regression-checks`
+Status: **in progress** (phase 0 done) · Owner: Kenan · Created: 2026-11-29 · Issue #185, branch `chore/playback-regression-checks`
 
 > **Validated 2026-11-29** against `8d1f17d1` (the branch head, equal to `main`): read-only traces of
 > Melodia's output path, its tooling, CI and lint policy, and nori's player and engine tests, plus
@@ -208,13 +208,13 @@ deliberately plays none.
 
 ## Phase 0: One rig for the device-free suites
 
-- [ ] Move `write_wav` into `common/wav.rs`. `bit_perfect.rs` and `crossfade.rs`'s `write_dc_wav`
+- [x] Move `write_wav` into `common/wav.rs`. `bit_perfect.rs` and `crossfade.rs`'s `write_dc_wav`
       call it.
-- [ ] Move the start loop into `common/land.rs` as `land`, and have `bit_perfect.rs`'s
+- [x] Move the start loop into `common/land.rs` as `land`, and have `bit_perfect.rs`'s
       `play_through` call it. Its three tests and their assertions stay as they are: `find` is
       position-independent, so a start that lands with no audio passing changes nothing they check.
-- [ ] Rewrite `common/mod.rs`'s header for every binary that mounts the rig.
-- [ ] Gates. `bit_perfect.rs` and `crossfade.rs` stay green.
+- [x] Rewrite `common/mod.rs`'s header for every binary that mounts the rig.
+- [x] Gates. `bit_perfect.rs` and `crossfade.rs` stay green.
 
 ## Phase 1: An allocation or free on the audio thread fails a test
 

@@ -8,7 +8,6 @@
 
 use std::path::Path;
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 
 use melodia_audio::player::source::decode_ahead;
 use melodia_engine::player::engine::backend::PlaybackEngine;
@@ -19,12 +18,16 @@ use melodia_playback::player::playback::output::mixer::{self, MixerPull};
 use melodia_playback::player::playback::replaygain::TrackReplayGain;
 
 mod common;
+#[path = "common/land.rs"]
+mod land;
+#[path = "common/wav.rs"]
+mod wav;
+
+use land::land;
+use wav::write_wav;
 
 const CHANNELS: u16 = 2;
 const FRAMES: usize = 8_192;
-
-/// How long an append may take to land while the mixer is turned by hand.
-const START_BUDGET: Duration = Duration::from_secs(5);
 
 /// A writer's block, the default period at 48 kHz. Its size only decides which samples share a
 /// block, and a bit-perfect stream has none for the dither to move.
@@ -61,30 +64,7 @@ fn pcm(samples: &[i32], bits: u8) -> Vec<u8> {
     samples.iter().flat_map(|s| s.to_le_bytes()[..width].to_vec()).collect()
 }
 
-fn write_wav(path: &Path, rate: u32, bits: u8, data: &[u8]) -> std::io::Result<()> {
-    let block_align = CHANNELS * u16::from(bits / 8);
-    let data_len = u32::try_from(data.len()).map_err(std::io::Error::other)?;
-    let mut wav = Vec::with_capacity(44 + data.len());
-    wav.extend_from_slice(b"RIFF");
-    wav.extend_from_slice(&(36 + data_len).to_le_bytes());
-    wav.extend_from_slice(b"WAVEfmt ");
-    wav.extend_from_slice(&16_u32.to_le_bytes());
-    wav.extend_from_slice(&1_u16.to_le_bytes());
-    wav.extend_from_slice(&CHANNELS.to_le_bytes());
-    wav.extend_from_slice(&rate.to_le_bytes());
-    wav.extend_from_slice(&(rate * u32::from(block_align)).to_le_bytes());
-    wav.extend_from_slice(&block_align.to_le_bytes());
-    wav.extend_from_slice(&u16::from(bits).to_le_bytes());
-    wav.extend_from_slice(b"data");
-    wav.extend_from_slice(&data_len.to_le_bytes());
-    wav.extend_from_slice(data);
-    std::fs::write(path, wav)
-}
-
 /// Starts `path` on a fresh engine and returns everything the mixer produced, as `format` bytes.
-///
-/// The append only lands once the mixer is pulled, and the pulling is ours, so the start runs on
-/// another thread and every block pulled while waiting is kept: the track begins inside them.
 fn play_through(path: &Path, case: &Case, eq_on: bool) -> std::io::Result<Vec<u8>> {
     let (mixer, mut pull) = mixer::pair(DECK_COUNT, common::shape(CHANNELS, case.rate));
     let engine =
@@ -98,18 +78,11 @@ fn play_through(path: &Path, case: &Case, eq_on: bool) -> std::io::Result<Vec<u8
 
     let starting = Arc::clone(&engine);
     let audio = whole_file(&path.to_string_lossy());
-    let start = std::thread::spawn(move || {
+    land(&mut pull, move || {
         starting.play_media(&audio, 1.0, 1.0, None, TrackReplayGain::default())
-    });
-    let mut out = Vec::new();
-    let began = Instant::now();
-    while !start.is_finished() {
-        assert!(began.elapsed() < START_BUDGET, "the track never started");
-        out.extend(common::pull(&mut pull, 256));
-    }
-    let started = start.join().map_err(|_| std::io::Error::other("play_media panicked"))?;
-    started.map_err(std::io::Error::other)?;
-    out.extend(drain(&mut pull));
+    })?
+    .map_err(std::io::Error::other)?;
+    let mut out = drain(&mut pull);
 
     let block_samples = WRITER_BLOCK_FRAMES * usize::from(CHANNELS);
     let mut encoder = BlockEncoder::new(case.format, block_samples);
@@ -120,7 +93,7 @@ fn play_through(path: &Path, case: &Case, eq_on: bool) -> std::io::Result<Vec<u8
     Ok(bytes)
 }
 
-/// The rest of the track and a block of the silence after it.
+/// The track and a block of the silence after it.
 fn drain(pull: &mut MixerPull) -> Vec<f32> {
     common::pull(pull, (FRAMES + 4_096) * usize::from(CHANNELS))
 }
@@ -134,7 +107,7 @@ fn round_trip(case: &Case, eq_on: bool) -> std::io::Result<(Vec<u8>, Vec<u8>)> {
     let dir = tempfile::tempdir()?;
     let path = dir.path().join(format!("noise-{}.wav", case.bits));
     let expected = pcm(&noise(case.bits), case.bits);
-    write_wav(&path, case.rate, case.bits, &expected)?;
+    write_wav(&path, common::shape(CHANNELS, case.rate), case.bits, &expected)?;
     Ok((play_through(&path, case, eq_on)?, expected))
 }
 

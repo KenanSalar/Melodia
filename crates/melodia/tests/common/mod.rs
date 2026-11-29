@@ -1,9 +1,10 @@
-//! What both mixer-driving integration binaries need.
+//! The device-free rig the mixer-driving binaries share: `bit_perfect`, `crossfade`,
+//! `sample_rate_conversion` and `stream_rate`.
 //!
-//! `crates/melodia-playback/src/player/playback/tests/helpers.rs` already holds these for the unit
-//! suites, but a `#[cfg(test)]` module is not reachable from an integration binary, so this is
-//! where the same two answers live for the other side of the wall. Each binary declares
-//! `mod common;`, which compiles it into that binary rather than into a test target of its own.
+//! `crates/melodia-playback/src/player/playback/tests/helpers.rs` holds the same two answers for the
+//! unit suites, behind a `#[cfg(test)]` no integration binary can reach. A binary declares
+//! `mod common;`, and mounts each sibling file it uses with `#[path]`: an item it leaves unused is
+//! a `dead_code` warning.
 
 use std::num::NonZero;
 
