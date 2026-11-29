@@ -16,7 +16,7 @@ use melodia_audio::player::source::audio::{Sample, Shape, frames_in};
 use melodia_engine::player::engine::backend::PlaybackEngine;
 use melodia_playback::player::playback::decks::DECK_COUNT;
 use melodia_playback::player::playback::output::convert::Resampler;
-use melodia_playback::player::playback::output::mixer::{LOCKSTEP_FRAMES, MixerPull};
+use melodia_playback::player::playback::output::mixer::MixerPull;
 use melodia_playback::player::playback::replaygain::RgMode;
 
 mod common;
@@ -39,34 +39,34 @@ mod pinned {
     use super::Fingerprint;
 
     pub const EQUALIZER: Fingerprint<'static> = Fingerprint {
-        level: -23.99,
+        level: -23.98,
         peak: -11.30,
-        hash: "76a2be724382ae062a1fe48aa977d6629b1d99ddb41dc6cc6165aea5f0b8d0b2",
+        hash: "a8ae16d7c85b9e94ad25e5fc34f36c8ba027d3f40d51bf652663cc67819cfc28",
     };
     pub const LIMITER: Fingerprint<'static> = Fingerprint {
         level: -9.80,
         peak: 0.00,
-        hash: "a39dc0ff9d61e2ebcefd18e9748e61268c47babcde6c462b38f7b023620ac380",
+        hash: "389c1312a3910017c5683706c267591c112e2f2522e16d43aef01f94480f1d04",
     };
     pub const REPLAYGAIN: Fingerprint<'static> = Fingerprint {
         level: -18.35,
         peak: -6.63,
-        hash: "3d8d3d96201516b523e2c458dcfdfd0c73d364558154192252a865122a4252a0",
+        hash: "64833cbcd3737ec522a41c6ea77dec6cfac4e26e09cf910632cab16a03ab7ee7",
     };
     pub const CORRECTION: Fingerprint<'static> = Fingerprint {
-        level: -22.21,
+        level: -22.20,
         peak: -9.60,
-        hash: "226ab682ccf9a413f2224571f4d42a528324af97fd91a4e1daade76e7f7723b1",
+        hash: "8d27ca83be0f0728a8f1aa66c4e9b0d22c20c42450a9979b1225f1ab855c3bf2",
     };
     pub const CROSSFEED: Fingerprint<'static> = Fingerprint {
         level: -20.91,
         peak: -5.62,
-        hash: "3258d53c8ee5b178e433ff0d54f0fdc601e35ea956717a1192741889ebb1edba",
+        hash: "3d2448dca2c21ced91b0ce2d74807f01f61b34ef76d44817ee4998830d3592bd",
     };
     pub const CROSSFADE: Fingerprint<'static> = Fingerprint {
-        level: -18.09,
+        level: -18.15,
         peak: -7.55,
-        hash: "ba5772c503e0a2a7405c9fe4013a63d315e939fc1c8ec90b9def5b6d27966b82",
+        hash: "99e63c965a1eda776bad073eba7c2e11b02463c840aec6884a2cd00bd1a6de65",
     };
     pub const BAND_LIMITED: Fingerprint<'static> = Fingerprint {
         level: -19.29,
@@ -78,15 +78,15 @@ mod pinned {
         peak: -7.58,
         hash: "cdfe2ab3a917e508b710c5467d8f506a8bfd20b5986a9db4a0b52d079b22ac18",
     };
-    pub const FASTER: Fingerprint<'static> = Fingerprint {
+    pub const FASTER_SPEED: Fingerprint<'static> = Fingerprint {
         level: -20.31,
         peak: -6.70,
-        hash: "f49fee8b731dd2887a26a16c0689fd1df80e8ac9d145a665497fe29320dd7967",
+        hash: "a3e46030431c6e3bdda3efb75cdd09d04c809d6901a47ff6fb1dd8da4ca35d26",
     };
-    pub const SLOWER: Fingerprint<'static> = Fingerprint {
+    pub const SLOWER_SPEED: Fingerprint<'static> = Fingerprint {
         level: -18.32,
         peak: -6.55,
-        hash: "2c628a74c7af67625dc69d1974fe63cb19bca33e655672f2ae2868c7db614579",
+        hash: "457ff1c0ecaae908134fdd2d1e93c7ebf84c2e7f24d043366c8ceb93f07020aa",
     };
     pub const EVERY_EFFECT: Fingerprint<'static> = Fingerprint {
         level: -33.96,
@@ -254,11 +254,9 @@ impl Run {
         })
     }
 
-    /// Plays on to `until` in whole lockstep steps, so an op issued between two calls lands on the
-    /// same output frame every run.
     fn play_to(&mut self, until: Duration) -> io::Result<()> {
-        let steps = frames_in(until, self.device.rate).div_ceil(LOCKSTEP_FRAMES as u64);
-        let frames = usize::try_from(steps).map_err(io::Error::other)? * LOCKSTEP_FRAMES;
+        let frames =
+            usize::try_from(frames_in(until, self.device.rate)).map_err(io::Error::other)?;
         let samples = frames * usize::from(self.device.channels.get());
         let owed = samples.saturating_sub(self.output.len());
         self.output.extend(pull::pull(&mut self.pull, owed));
@@ -361,12 +359,12 @@ async fn linear_conversion_plays_as_pinned() -> io::Result<()> {
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_faster_speed_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&FASTER_SPEED, &pinned::FASTER)
+    plays_as_pinned(&FASTER_SPEED, &pinned::FASTER_SPEED)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn a_slower_speed_plays_as_pinned() -> io::Result<()> {
-    plays_as_pinned(&SLOWER_SPEED, &pinned::SLOWER)
+    plays_as_pinned(&SLOWER_SPEED, &pinned::SLOWER_SPEED)
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

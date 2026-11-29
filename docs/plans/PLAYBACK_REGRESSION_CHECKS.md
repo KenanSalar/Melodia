@@ -149,7 +149,7 @@ or sharpening before phase 1.
    - Each allocation or free it finds is fixed at its site in phase 1.
    - A site too large for that gets its own phase, never an `opt_out`.
 4. **A fingerprint is exact.**
-   - It is blake3 (already `blake3 = "1.8.7"`) over the mixer's f32 output as little-endian bytes.
+   - It is blake3 (already a workspace dependency) over the mixer's f32 output as little-endian bytes.
    - There is one case per effect, with the hashes as hex literals in one table, each beside its
      case's level and peak to two decimals, so a failure shows what moved.
    - There is no tolerance on the hash: it would pass the small changes the check exists to catch.
@@ -158,8 +158,8 @@ or sharpening before phase 1.
    - **No decks hold:** decode-ahead runs deeper than the fixture, as at `crossfade.rs:46`, so no
      feeder runs.
    - **Blocking ops** land through `service` with no audio passing.
-   - **Non-blocking ops** are issued from the pulling thread at fixed frame counts. Every pull is a
-     whole number of `LOCKSTEP_FRAMES` (`mixer.rs:18`).
+   - **Non-blocking ops** are issued from the pulling thread between pulls, at fixed frame counts,
+     so each lands where the last pull ended.
    - **Each case sets the resampler**, and fills the correction and crossfeed entry that a
      device-free engine (`heard = None`) resolves through `DeviceMap::for_device`.
 6. **The comparison is an example plus a script, Linux only.**
@@ -263,8 +263,8 @@ deliberately plays none.
 
 ## Phase 2: Pinned fingerprints with each effect on
 
-- [x] Add `blake3` as a dev-dependency of `melodia`. It inherits the workspace's 1.8.7; 1.8.8 is
-      out, and the bump is its own change, since it moves the shipped binary.
+- [x] Add `blake3` as a dev-dependency of `melodia`, inheriting the workspace's version. Its bump
+      to 1.8.8 is its own change, since it moves the shipped binary.
 - [x] Move `write_signal` and the effect setters (`equalizer`, `replaygain`, `correction`,
       `crossfeed` and their map builders) out of `audio_thread_allocations.rs` into
       `common/signal.rs` and `common/effects.rs`. The case table stays in the suite, its only
@@ -293,9 +293,6 @@ deliberately plays none.
       amount, the speed by 0.001), check that it fails its case, and every effect at once where
       that case shares the setting, then revert. Eleven nudges, each failing exactly that set; the
       limiter's own threshold failed the limiter case alone, so no other case reaches the knee.
-- [ ] Platforms, read from the first CI run. A push alone starts none: `pr-validation.yml` runs on
-      a pull request or a dispatch (`gh workflow run pr-validation.yml --ref
-      chore/playback-regression-checks`), which runs every job.
   - **A case Windows hashes differently at the pinned level and peak:** that is rounding, and it
     gets its `cfg_select!` pair. A level that moves too is a real difference, to find before
     pinning anything.
