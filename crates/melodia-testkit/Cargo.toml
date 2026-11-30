@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Shared test fixtures and corpus walkers for the Melodia workspace"
+description = "Shared test fixtures, corpus walkers and seeded random input for the Melodia workspace"
 publish = false
 
 [lib]

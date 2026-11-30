@@ -168,7 +168,9 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
    - **Shared hostile values live once, in testkit:**
      - absurd numbers: `-1`, `0`, values past `u32` and `u64`, `NaN`, `inf`, `1e309`;
      - hostile characters: `İ` (which grows when lowercased), NUL, a lone CR, a BOM, a combining
-       mark, a four-byte character, U+FFFD.
+       mark, a four-byte character, U+FFFD;
+     - for byte input, invalid UTF-8 too: a lone continuation byte, a cut-off lead byte, an
+       encoded surrogate, `0xFF`.
    - **Each parser's table** holds only its seed documents and its format's tokens.
 3. **Inputs stay under the cap the caller enforces**: 64 KiB for a pointer playlist
    (`stream_source.rs:66-67`), 256 KiB for a cue sheet (`cue/text.rs:15`), and so on. A larger input
@@ -176,8 +178,10 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 4. **The check is "no panic".** The ICY sweep also checks that the audio read out equals the audio
    planted, which is the property 0.6.0 broke. The generator knows exactly what it planted, and no
    other parser has an oracle that cheap.
-5. **The runner catches each panic and groups them by message.** It fails once, printing the seed
-   and, for each message, the first input as a Rust literal ready to paste.
+5. **The runner catches each panic and groups them by location.** An index message carries the
+   values, so grouping by message would split one bug across its inputs. It fails once, printing
+   the seed and, for each location, its count, its message and its shortest input as a Rust
+   literal ready to paste.
 6. **One sweep per parser, in that parser's existing `tests/<name>_tests.rs`.**
    - Private entry points are reachable there.
    - libtest runs the sweeps in parallel (`.cargo/config.toml:10`).
@@ -230,15 +234,16 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 
 ## Phase 0: One generator and one runner
 
-- [ ] Add `random_input.rs`, holding SplitMix64, the hostile values, the input generators and the
+- [x] Add `random_input.rs`, holding SplitMix64, the hostile values, the input generators and the
       runner, and export it from `lib.rs`.
-- [ ] The known-answer test.
-- [ ] `bit_perfect.rs` and `cover_embed_tests.rs` draw from it, and both stay green.
-- [ ] `testing.md`:
+- [x] The known-answer test.
+- [x] `bit_perfect.rs` and `cover_embed_tests.rs` draw from it, and both stay green.
+- [x] `testing.md`:
   - the toolbox section names `random_input` as the workspace's source of random input and says
     `rand` is not used for it;
   - "Seed anything random" points to it.
-- [ ] Gates.
+- [x] Gates.
+- [x] The hand check (Verification).
 
 ## Phase 1: What a station sends
 

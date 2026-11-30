@@ -1,4 +1,4 @@
-//! Shared test fixtures and corpus walkers for every crate in the workspace.
+//! Shared test fixtures, corpus walkers and seeded random input for every crate in the workspace.
 //!
 //! Every other member dev-depends on this one, so it names none of them: `Cargo.toml` says why.
 
@@ -6,6 +6,7 @@ mod env;
 mod fixtures;
 pub mod http;
 mod lex;
+pub mod random_input;
 mod slint;
 mod walk;
 

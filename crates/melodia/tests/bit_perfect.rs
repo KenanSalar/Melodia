@@ -16,6 +16,7 @@ use melodia_playback::player::playback::decks::DECK_COUNT;
 use melodia_playback::player::playback::output::encode::{BlockEncoder, DeviceFormat};
 use melodia_playback::player::playback::output::mixer::{self, MixerPull};
 use melodia_playback::player::playback::replaygain::TrackReplayGain;
+use melodia_testkit::random_input::{SEED, SplitMix64};
 
 mod common;
 #[path = "common/land.rs"]
@@ -48,14 +49,12 @@ const S24: Case = Case { rate: 96_000, bits: 24, format: DeviceFormat::S24Packed
 /// `FRAMES` frames of noise from a fixed seed, the two extremes of a `bits`-wide integer first.
 fn noise(bits: u8) -> Vec<i32> {
     let max = (1_i32 << (bits - 1)) - 1;
-    let span = 1_i64 << bits;
-    let mut state: u64 = 0x9E37_79B9_7F4A_7C15;
+    let span = 1_usize << bits;
+    let mut rng = SplitMix64::new(SEED);
     let mut samples = vec![max, -max - 1];
     while samples.len() < FRAMES * usize::from(CHANNELS) {
-        state =
-            state.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
-        let drawn = i64::try_from(state >> 33).unwrap_or(0) % span - span / 2;
-        samples.push(i32::try_from(drawn).unwrap_or(0));
+        let drawn = i32::try_from(rng.below(span)).unwrap_or(0);
+        samples.push(drawn - max - 1);
     }
     samples
 }
