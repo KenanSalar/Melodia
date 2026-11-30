@@ -1,0 +1,339 @@
+# Plan: Parser random-input checks (no file or station panics a parser)
+
+Status: **proposed** · Owner: Kenan · Created: 2026-11-30 · Issue #187, branch `chore/parser-random-input-checks`
+
+> **Validated 2026-11-30** against `ef7075ee` (the branch head, equal to `main`): read-only traces of
+> every parser that reads a file or a stream, the test tooling, CI and the lint posture; nori's
+> random and corrupt-input tests, Symphonia's and termusic's; and the sources of `icy-metadata`
+> 0.6.0 and 0.6.1, `stream-download` 0.24.4, `serde-saphyr` 2.2.0 and `rand` 0.10.4 as published.
+
+Working doc. Delete when the last phase lands.
+
+## Context
+
+**What you see today.**
+
+- **One crash.** A station whose stream ends cleanly just after a title block can close Melodia
+  (correction 1).
+- **Nothing else visible.** The remaining work is about what a pull request can catch:
+  - Lyrics, cue sheets, playlists, station lists and correction files are tested with hand-picked
+    examples only.
+  - The same holds for what a station sends: pointer playlists, HLS playlists and segments, and
+    stream titles.
+
+A release build aborts on any panic, on any thread (`Cargo.toml:395`, ADR 25), so a parser panic
+closes the whole app.
+
+**Why now.** Past parser panics were each found one at a time, by a user or by reading:
+
+- `0f580211`, an LRC minute field that overflowed;
+- `1b54026e`, `#EXT-X-TARGETDURATION:inf`;
+- `18728735`, a title cut inside a character, on the UI thread.
+
+Each was one sample of a class a sweep reaches.
+
+**What you will see after.**
+
+- **Unchanged:** every file and stream that reads today reads the same way. That includes every
+  station's titles and audio across the `icy-metadata` bump: it changes only what happens on a
+  short read.
+- **Fixed:** the stream-end crash. Anything a sweep finds becomes whatever its parser already does
+  with other bad input.
+- **Added:** one testkit module, one sweep per parser beside its existing tests, and a kept case
+  for each panic found.
+
+## Is #187 right?
+
+Yes, and its Notes are right: `StdRng` documents itself as non-portable
+(`rand-0.10.4/src/rngs/std.rs:23-24`). Seven points need correcting or sharpening.
+
+**What holds:**
+
+- Every parser it names exists, and each has a pure entry point a unit test can call (the tables in
+  phases 1 and 2).
+- Nothing feeds generated input to any parser. The nearest are fixed truncation loops:
+  `aac_config_tests.rs:63`, `cue/embedded/tests/embedded_tests.rs:189-193` and
+  `opus_tests.rs:285-292`.
+- `rand` has no seeded use anywhere: every call is `rand::rng()`.
+
+**What needs correcting:**
+
+1. **A station can already crash Melodia, inside a dependency.** `icy-metadata` 0.6.0 strips the
+   title blocks out of the audio. After a block it reads the next stretch of audio. When that read
+   comes back short, it loops and slices `buf[..next_metadata]` with the whole interval as the end
+   (`icy-metadata-0.6.0/src/reader.rs:120`).
+   - **When a read comes back short:** `stream-download` 0.24.4 returns one only at the end of a
+     stream. It waits for the whole span (`src/lib.rs:577`), and its bounded reader hands back
+     what is there (`src/storage/bounded.rs:161-184`).
+   - **Who it hits:** Melodia caps every read at 4096 bytes (`stream_decode.rs:19,28`). Any
+     `icy-metaint` above that panics when the stream ends inside the stretch a read takes past a
+     block.
+   - **A clean end is routine:** the feed thread reads it as "reconnect"
+     (`stream_decode.rs:49-50`).
+   - **Upstream fixed it in 0.6.1** (`1fa45480`, released 2026-11-25):
+     - every read is sized `next_metadata.min(buf.len() - written)`;
+     - the release changes only `src/reader.rs` and adds tests;
+     - its runtime dependencies are unchanged.
+2. **`.asx` belongs with what a station sends, not with files.** Melodia reads `.asx` only behind a
+   station URL (`quoted_href`, `stream_source.rs:529`). `.pls` and `.m3u` are three parsers, one
+   per caller:
+   - the library's playlist import, `m3u::parse` (`playlist_files/m3u.rs:114`), which zip import
+     also reaches (`archive.rs:108`);
+   - the station-list import, `radio_files::parse` (`radio_files.rs:271`);
+   - a station's pointer playlist, `first_stream_url` (`stream_source.rs:512`).
+3. **Stream titles are parsed by a dependency; segments by Melodia.**
+   - **Titles:** a sweep drives `IcyMetadataReader` the way `connect` builds it
+     (`stream_source.rs:366-373`), under `LiveSource`'s read cap.
+   - **Segments:** Melodia's own TS/PES/ID3/ADTS walker (`hls/segment.rs:43`). The audio inside
+     goes to Symphonia, which is out of scope.
+4. **The issue's own criterion covers parsers it doesn't name**: hand-written code over bytes or
+   text from outside.
+   - **From a station or a service:**
+     - the station homepage's icon scan (`logo_discovery.rs:60`);
+     - lrclib's Lyricsfile YAML (`lyricsfile.rs:40`);
+     - the AutoEQ index (`autoeq/list.rs:15`);
+     - the HE-AAC config read from fMP4 (`aac_config.rs:52`).
+   - **From a file:**
+     - cue text decoding (`cue/text.rs`);
+     - the cue sheet inside a FLAC (`embedded/block.rs:19`, `overrides.rs:40`);
+     - romanization of lyric text (`romanize/mod.rs:28`);
+     - the container walkers beside the audio: `aac_trim.rs`, `mkv_trim.rs`, `opus.rs`,
+       `iff_repair.rs` and `metadata.rs:81`.
+
+   A broken file in a library is most often a broken media file, and these walkers are the part of
+   its handling Melodia wrote itself.
+5. **"Never panic" means different things in test and release builds.** Test builds check overflow
+   and release builds wrap; `Cargo.toml:392-398` sets no `overflow-checks`. An overflow a sweep
+   finds is a release bug too: a wrapped value read as nonsense, or reaching a slice later. It is
+   fixed with a checked or saturating operation.
+   - Reading found two overflows outside any parser: `(duration_ms + 500)` at `lrclib.rs:244` and
+     `m3u.rs:60`.
+   - Both are reached when a container claims a duration that saturates to `i64::MAX`
+     (`metadata.rs:396,399`).
+6. **"Plausible to absurd" needs a shape.** Random bytes die at the first token. The sweep first
+   walks every prefix of each valid document, then mutates those documents using the format's own
+   tokens.
+7. **Stations come first.** Any station in the directory can send anything, while a file is the
+   user's own, and the one live crash is on the station side. The issue's two phases swap.
+
+## Prior art
+
+**nori** has no random-input test of any parser. Its one seeded random test feeds database rows to
+its AutoMix planner (`crates/player/src/automix/plan_fuzz.rs`), which is where the issue's
+"plausible to absurd" comes from.
+
+**Take:**
+
+- **Graded tiers, with the boundary values listed** (`plan_fuzz.rs:14-22`, `:27-36`).
+- **Panics grouped by message**, keeping the first input of each and reporting them all in one
+  failure (`plan_fuzz.rs:102-111`).
+- **Every prefix of a valid input** (`crates/player/src/automix/checkpoint.rs:547-550`).
+- **Structure planted in noise**, as fake sync words (`crates/engine/tests/radio.rs:61-76`).
+- **Its one real lyrics crash as a seed:** a Lyricsfile nested 100,000 deep (`9a54a8a4`,
+  `crates/lyrics/src/formats.rs:629`). Melodia's parser is already bounded here. `options!` keeps
+  serde-saphyr's default budget (`serde-saphyr-2.2.0/src/de/options.rs:768`) and its depth cap
+  (`src/de/budget.rs:292`), so the seed pins that limit rather than fixing anything.
+
+**Leave:**
+
+- **Found crashes left for the seed to find again**, never kept as cases. A generator change
+  (`be327d05`) loses them.
+- **A failure message without the seed and the tier.**
+- **Every tier in one `#[test]`** (`a3e19625`), which runs the whole sweep on one thread.
+- **Runtime `catch_unwind` nets** (`crates/engine/src/demux.rs:571`, `source.rs:1158`). Under
+  `panic = "abort"` nothing unwinds, so a parser that doesn't panic is the only defence.
+- **xorshift**, which sticks at zero from a zero seed.
+
+**Symphonia** fuzzes its demuxers and decoders with cargo-fuzz (`symphonia/fuzz/`, 15 targets). It
+commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflows/ci.yml:34-35`).
+**termusic** has example tests only.
+
+## Decisions settled here
+
+1. **One generator, SplitMix64, in `melodia-testkit`.**
+   - It is a named algorithm with a published reference, uses only integer arithmetic, and works
+     from any seed.
+   - A known-answer test against the reference output proves that Linux and Windows draw the same
+     sequence.
+   - It needs no dependency, so testkit stays a leaf (`melodia-testkit/Cargo.toml:14-18`).
+2. **Each parser's inputs come in this order:**
+   - every prefix of every seed document: at character boundaries for text, at every byte for
+     binary input;
+   - then mutated documents, graded by how many mutations stack, from one (plausible) to many
+     (absurd).
+
+   How the mutations are built:
+   - **The mutations:** cut, delete a span, duplicate a span, swap lines, insert a format token,
+     insert a hostile value, repeat a token.
+   - **Shared hostile values live once, in testkit:**
+     - absurd numbers: `-1`, `0`, values past `u32` and `u64`, `NaN`, `inf`, `1e309`;
+     - hostile characters: `İ` (which grows when lowercased), NUL, a lone CR, a BOM, a combining
+       mark, a four-byte character, U+FFFD.
+   - **Each parser's table** holds only its seed documents and its format's tokens.
+3. **Inputs stay under the cap the caller enforces**: 64 KiB for a pointer playlist
+   (`stream_source.rs:66-67`), 256 KiB for a cue sheet (`cue/text.rs:15`), and so on. A larger input
+   never reaches the parser.
+4. **The check is "no panic".** The ICY sweep also checks that the audio read out equals the audio
+   planted, which is the property 0.6.0 broke. The generator knows exactly what it planted, and no
+   other parser has an oracle that cheap.
+5. **The runner catches each panic and groups them by message.** It fails once, printing the seed
+   and, for each message, the first input as a Rust literal ready to paste.
+6. **One sweep per parser, in that parser's existing `tests/<name>_tests.rs`.**
+   - Private entry points are reachable there.
+   - libtest runs the sweeps in parallel (`.cargo/config.toml:10`).
+   - `cargo test -p <crate>` still tests only that crate.
+7. **A panic found is fixed where it happens and kept.** It gets its own test, in the same file,
+   using the smallest input that still panics. The fix makes that input do what the parser already
+   does with other bad input.
+8. **One default case count**, set from the first sweep measured and the same on every platform.
+   The temp-file sweeps in phase 3 take a smaller one.
+9. **No new framework.**
+   - **proptest:** adopting it is a workspace-wide decision (`testing.md`'s toolbox section). It
+     would add shrinking and strategies this harness doesn't need.
+   - **cargo-fuzz:** it runs through `cargo fuzz run`, outside the `cargo test` that both CI test
+     jobs run.
+
+## Structure
+
+| File | Owns |
+|---|---|
+| `crates/melodia-testkit/src/random_input.rs` (new, P0) | SplitMix64, the shared hostile values, text and byte input generation, the panic-collecting runner |
+| `crates/melodia-testkit/src/tests/random_input_tests.rs` (new, P0) | the SplitMix64 known-answer test |
+| each parser's existing `tests/<name>_tests.rs` | its seed documents, its tokens, its sweep and its kept cases |
+| `crates/melodia-audio/src/player/source/stream_source.rs` (P1) | the title callback, lifted out of `connect` into a named function so the sweep runs the same code `connect` does |
+
+**Duplication collapsed first (P0):** two test generators switch to SplitMix64:
+
+- `crates/melodia/tests/bit_perfect.rs:48-62`, a copy of the dither's LCG constants;
+- `crates/melodia-store/src/media/ingest/tests/cover_embed_tests.rs:147-155`, a xorshift32
+  closure.
+
+**Not collapsed:**
+
+- **`crates/melodia/tests/common/signal.rs`:** `effect_fingerprints.rs`'s hashes pin its exact
+  sequence.
+- **`output/dither.rs` and `ui/aurora/dither.rs`:** production code, which can't depend on testkit.
+- **The engine tests' `rand::rng()` calls:** they pass a `rand::Rng` to production functions that
+  take one.
+
+## Every phase
+
+- **Gates:**
+  - `cargo fmt --all`
+  - `cargo clippy --all-targets --locked --workspace -- -D warnings`
+  - `cargo test --locked --workspace`
+- **Each sweep is shown able to fail:** an unchecked slice planted in one malformed-input branch of
+  its parser fails that sweep and only that sweep. The slice is then reverted.
+- **Comment audit:** every comment line a phase adds passes `code-style.md`'s "Auditing a change".
+- **Docs:** each phase updates, in that phase, the docs it makes wrong.
+- **Ticking off:** each phase is ticked done in its own change, with no commit hash.
+
+## Phase 0: One generator and one runner
+
+- [ ] Add `random_input.rs`, holding SplitMix64, the hostile values, the input generators and the
+      runner, and export it from `lib.rs`.
+- [ ] The known-answer test.
+- [ ] `bit_perfect.rs` and `cover_embed_tests.rs` draw from it, and both stay green.
+- [ ] `testing.md`:
+  - the toolbox section names `random_input` as the workspace's source of random input and says
+    `rand` is not used for it;
+  - "Seed anything random" points to it.
+- [ ] Gates.
+
+## Phase 1: What a station sends
+
+- [ ] **Titles first.** Lift the callback out of `connect`. Sweep a generated stream through
+      `LiveSource(IcyMetadataReader::new(..))`:
+  - `icy-metaint` of 1, 16, 4095, 4096, 4097, and well above;
+  - blocks from empty up to 255 × 16 bytes, holding mutated `StreamTitle='…';` documents, with
+    invalid UTF-8 and Windows-1252 bytes among them;
+  - the stream cut anywhere, including inside a block and exactly at a block's end;
+  - read with sizes drawn up to Symphonia's 32 KiB refill (`stream_decode.rs:16-18`) until it ends
+    or errors.
+- [ ] Run it on 0.6.0 and watch it fail at `reader.rs:120`, which shows the sweep reaches the
+      crash. How long that run takes sets the default case count (Decision 8).
+- [ ] Bump `icy-metadata` to `0.6.1` in `[workspace.dependencies]` and the lock, and the sweep
+      passes.
+  - Keep the case as its own test: `icy-metaint` 16000, 16000 audio bytes, an empty block, then the
+    end of the stream, read through `LiveSource`.
+  - This commit stands alone, so it can ship before the branch merges if you want the fix out
+    sooner.
+- [ ] Sweeps:
+
+| Parser | Entry | Seeds and tokens |
+|---|---|---|
+| HLS playlist | `parse`, `pick_variant`, `is_hls` (`hls/playlist.rs:61-80`) | master and media playlists; `#EXT-X-*` tags, attributes, quoted commas, relative and absolute URIs |
+| HLS segments | `SegmentReader::append` (`hls/segment.rs:43`), one to three segments through one reader | TS with PAT, PMT and PES over ADTS; packed audio behind ID3; fMP4; sync bytes, PIDs, size fields |
+| Pointer playlists | `first_stream_url`, `is_playlist_content_type`, `codec_from_mime` (`stream_source.rs:433-529`) | `.pls`, `.m3u`, `.asx`; `FileN=`, `<ref href=`, both quote marks |
+| Station homepage | `icon_href` (`logo_discovery.rs:60`) | page heads with icon links; `<link`, `rel=`, `href=`, quotes, comments |
+| HE-AAC config | `core_layer_config` (`aac_config.rs:52`) | its existing fixture, mutated, beside the prefix loop at `aac_config_tests.rs:63` |
+
+- [ ] Each sweep is shown able to fail.
+- [ ] Docs: none expected. The manifest's comment on `icy-metadata` still holds.
+
+## Phase 2: What a file holds
+
+- [ ] Sweeps:
+
+| Parser | Entry | Seeds and tokens |
+|---|---|---|
+| Library playlists | `m3u::parse` (`m3u.rs:114`); `archive::read` over a `Cursor` (`archive.rs:108`) | extended M3U, and zips of it; `#EXTINF:`, `#PLAYLIST:`, paths, URLs |
+| Station lists | `radio_files::parse` (`radio_files.rs:271`) | `.m3u`, `.pls`, `#MELODIA-STATION:` JSON lines |
+| LRC | `lrc::parse` (`lrc.rs:22`), then the core helpers the sheet runs on each line (`melodia-core/src/entities/lyrics.rs:157-183`) | timed and enhanced LRC; `[mm:ss.xx]`, `<mm:ss.xx>`, offsets. Word stamps are weighted up, since they reach `lrc.rs:302` |
+| Lyricsfile | `enhanced_lrc` (`lyricsfile.rs:40`) | lrclib documents, with nori's two nesting inputs among the seeds |
+| Lyrics tags | `best_tag_entry` (`lyrics/embedded.rs:25`) | tag values, timed and plain |
+| Romanization | `romanize::apply` (`romanize/mod.rs:28`) | lines mixing Hangul, kana, Han and Latin |
+| Cue text | the byte decoding in `cue/text.rs` | sheets with each BOM, and in each encoding the guess can pick |
+| Cue sheets | `parse` (both `Files`), then `layout::lay_out` (`parse.rs:118`, `layout.rs:52`) | `FILE`, `TRACK nn AUDIO`, `INDEX`, `PREGAP`, `REM`, quotes |
+| Cue in a FLAC | `block::sheet` (`block.rs:19`), `override_key` (`overrides.rs:40`) | CUESHEET blocks, `CUE_TRACKnn_*` keys. Sample rates are drawn from what `chain.rs:108` admits, never 0: it refuses 0 before `block.rs:51` divides by it |
+| Correction | `import_paste` (`apply.rs:68`); `parse_list` (`autoeq/list.rs:15`) | Equalizer APO profiles, the AutoEQ index; `Preamp:`, `Filter N: ON PK Fc`, `GraphicEQ:`, `inf`, `NaN` |
+
+- [ ] `lrclib.rs:244` and `m3u.rs:60` round with `saturating_add`.
+- [ ] Each sweep is shown able to fail.
+
+## Phase 3: What a media file carries beside its audio
+
+This goes beyond the issue's list (correction 4). The walkers take a `File` or a path, so each sweep
+writes its input to one temp file per case, and no production signature changes for a test.
+
+- [ ] Sweeps, seeded from `test-assets/`:
+  - `aac_trim::edit_lists` and `parse_smpb`, over `silence.m4a`, `silence.m4b` and
+    `silence-opus.m4a`;
+  - `mkv_trim::discard_padding` and `vint`, over `silence.mka` and `silence-opus.mka`;
+  - `Head::read` (`opus.rs:165`), over the Opus headers;
+  - `iff_repair::diagnose`, over the WAV and AIFF files;
+  - `opus_channel_count` (`metadata.rs:81`), over `silence.opus`;
+  - `split_detail` (`role_tags.rs:112`), over credit values.
+- [ ] The mutations also set size fields to 0, 1 and their maximum, at box, element and chunk
+      boundaries.
+- [ ] Case counts are set from the first Windows CI run, where writing a file per case costs the
+      most.
+- [ ] Each sweep is shown able to fail.
+
+## Phase 4: Tests
+
+- [ ] Whatever the hand checks and validation show is worth pinning, beyond the sweeps and their
+      kept cases, on your go.
+
+## Not in this plan
+
+- **Dependencies' own formats:** Symphonia on a station's audio, lofty on tags, `zip`'s reader,
+  `image`, `serde_json`. Their upstreams own them, and Symphonia fuzzes its own. `icy-metadata` is
+  in only because it is the stream-title parser the issue names. A station's malformed audio wants
+  an issue of its own.
+- **The updater manifest:** its signature is checked before it is parsed (`github.rs:66-72`).
+- **The single-instance and Discord IPC frames:** both come over local sockets, and both are
+  already capped.
+- **A deeper run, or a CI change:** every PR already runs every sweep on Linux and Windows.
+
+## Verification
+
+- **Phase 0 hand check:** read one deliberate failure's message and judge whether the seed and the
+  printed literal are enough to reproduce it.
+- **Phase 1 hand check:**
+  - the 0.6.0 run's failure, then the 0.6.1 pass;
+  - play a station you know through a reconnect, and check that its titles still change.
+- **Each phase:** what the sweeps add to the wall time of `cargo test --locked --workspace`,
+  locally and on both CI jobs, goes in the PR.
+- **Before the PR:** `/validate-changes`, `/code-review`, `/security-review` (parsers handle
+  outside input), then `/doc-style branch`.
