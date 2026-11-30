@@ -1,6 +1,6 @@
 # Plan: Parser random-input checks (no file or station panics a parser)
 
-Status: **proposed** · Owner: Kenan · Created: 2026-11-30 · Issue #187, branch `chore/parser-random-input-checks`
+Status: **in progress** · Owner: Kenan · Created: 2026-11-30 · Issue #187, branch `chore/parser-random-input-checks`
 
 > **Validated 2026-11-30** against `ef7075ee` (the branch head, equal to `main`): read-only traces of
 > every parser that reads a file or a stream, the test tooling, CI and the lint posture; nori's
@@ -273,6 +273,7 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 
 - [x] Each sweep is shown able to fail.
 - [x] Docs: none expected. The manifest's comment on `icy-metadata` still holds.
+- [ ] The hand check (Verification).
 
 ## Phase 2: What a file holds
 

@@ -202,7 +202,7 @@ fn a_stream_type_with_no_decoder_behind_it_is_not_selected() {
     assert_eq!(codec, "");
 }
 
-/// A box of `kind` behind its length, filled out to `len`.
+/// A box of `kind` declaring 256 bytes, filled out to `len`.
 fn fragment(kind: [u8; 4], len: usize) -> Vec<u8> {
     let mut fragment = vec![0x00, 0x00, 0x01, 0x00];
     fragment.extend_from_slice(&kind);

@@ -381,7 +381,7 @@ async fn connect(
     Ok(Opened::Audio(Box::new(OpenedStream { shape: decoder.shape(), decoder, facts })))
 }
 
-/// Strips the title block after every `interval` bytes of audio, handing each title to `shared`.
+/// Strips the ICY blocks out of `inner`, keeping `shared`'s title current.
 fn strip_titles<R>(
     inner: R,
     interval: Option<NonZeroUsize>,

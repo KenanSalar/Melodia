@@ -23,8 +23,8 @@ pub const CASES: usize = 2_000;
 pub const ABSURD_NUMBERS: &[&str] =
     &["-1", "0", "4294967296", "18446744073709551616", "NaN", "inf", "-inf", "1e309"];
 
-/// Characters that break a byte-length or index assumption: `İ` grows when lowercased, U+0301
-/// joins the character before it, and U+1F3B5 takes four bytes.
+/// Characters that break a length, line or terminator assumption: `İ` grows when lowercased,
+/// U+0301 joins the character before it, U+1F3B5 takes four bytes, and a BOM hides a leading tag.
 pub const HOSTILE_CHARS: &[&str] =
     &["İ", "\0", "\r", "\u{FEFF}", "\u{301}", "\u{1F3B5}", "\u{FFFD}"];
 
@@ -78,6 +78,7 @@ impl SplitMix64 {
 
 /// A parser's table: documents it reads as valid, and its format's own tokens.
 pub struct Corpus<'a, P: ?Sized> {
+    /// At least one.
     pub documents: &'a [&'a P],
     /// Spliced in whole, so a mutation lands on a tag or key the parser branches on. At least one.
     pub tokens: &'a [&'a P],
@@ -197,7 +198,7 @@ fn generate<'a, B: Buffer + 'a>(
         let stacked = STACK_DEPTHS[case * STACK_DEPTHS.len() / sweep.cases];
         Mutator::<B> { rng: &mut rng, corpus, hostile }.case(stacked)
     });
-    prefixes(corpus.documents).chain(mutated)
+    prefixes(corpus).chain(mutated)
 }
 
 fn hostile_bytes() -> Vec<&'static [u8]> {
@@ -210,12 +211,12 @@ fn hostile_bytes() -> Vec<&'static [u8]> {
 }
 
 fn prefixes<'a, B: Buffer + 'a>(
-    documents: &'a [&'a B::Piece],
+    corpus: &'a Corpus<'a, B::Piece>,
 ) -> impl Iterator<Item = (Origin, B)> + 'a {
-    documents.iter().enumerate().flat_map(|(document, &text)| {
+    corpus.documents.iter().enumerate().flat_map(move |(document, &text)| {
         let whole: B = text.to_owned();
-        let ends: Vec<usize> =
-            (0..=whole.bytes().len()).filter(|&end| whole.is_boundary(end)).collect();
+        let longest = whole.bytes().len().min(corpus.max_len);
+        let ends: Vec<usize> = (0..=longest).filter(|&end| whole.is_boundary(end)).collect();
         ends.into_iter()
             .map(move |len| (Origin::Prefix { document, len }, whole.piece(0..len).to_owned()))
     })

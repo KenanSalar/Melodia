@@ -504,12 +504,14 @@ fn reads_back_what_was_sent(stream: &IcyStream) {
     let mut source = title_stripped(bytes, stream.interval);
     let mut sizes = SplitMix64::new(stream.reads);
 
-    let (out, ended) = drain(&mut source, || 1 + sizes.below(SYMPHONIA_REFILL));
+    let (out, _) = drain(&mut source, || 1 + sizes.below(SYMPHONIA_REFILL));
 
     assert!(planted.starts_with(&out), "audio came out that the station never sent");
-    if ended.is_ok() {
-        assert_eq!(out.len(), planted.len(), "a stream that ended cleanly lost audio");
-    }
+    assert_eq!(
+        out.len(),
+        planted.len(),
+        "audio was lost, though a reader hands back what it read before reporting an error"
+    );
 }
 
 /// A prime period, so audio from the wrong offset, or a block read as audio, stands out.
