@@ -2,7 +2,8 @@
 //! runs a whole song's highlight late, and every mis-read here is silent.
 
 use super::*;
-use melodia_core::entities::lyrics::LyricsSource;
+use melodia_core::entities::lyrics::{LyricsSource, carries_gloss};
+use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
 
 /// The sheet's stamps and text, in the order the panel would draw them.
 fn drawn(text: &str) -> Vec<(Option<i64>, String)> {
@@ -468,4 +469,45 @@ fn a_sheet_is_timed_when_any_line_carries_a_stamp() {
     assert!(!is_timed("just words\nand more"));
     assert!(!is_timed(""));
     assert!(!is_timed("[ti:Song]"), "an identification tag is not a stamp");
+}
+
+/// Most seeds carry word stamps, which set the offsets `place` slices by.
+#[test]
+fn no_lyrics_sheet_panics_its_parse() {
+    let corpus = Corpus {
+        documents: &[
+            "[ti:Song]\n[ar:Band]\n[offset:+500]\n[00:01.00]one\n[00:45.10][00:21.10]chorus^gloss\n[00:50.00]\n",
+            "[00:01.00]<00:01.00>one <00:01.50>two <00:02.00>\n[00:10.00][00:30.00]<00:10.00>la <00:10.50>la\n[00:20.00]",
+            "[00:01.00]<00:01.00>one <00:01.50>two^<00:01.20>uno dos\n[00:03.00]<00:03.00>안녕 <00:03.50>세계\n",
+            "[00:01.00]<00:01.00>Hel<00:01.20>lo\r[00:02.00]<00:02.00>一\u{3000}<00:03.00>二\r",
+            "[Chorus]\n\nhello^gloss\ni <3 you\n",
+        ],
+        tokens: &[
+            "<00:01.00>",
+            "<00:01.50>",
+            "<0:0>",
+            "<99:59.999>",
+            "<",
+            ">",
+            "^",
+            "[00:01.00]",
+            "[0:0]",
+            "[offset:",
+            "[",
+            "]",
+            ":",
+            ".",
+            ",",
+            "+",
+            " ",
+            "\u{3000}",
+            "\n",
+            "\r",
+        ],
+        max_len: UNCAPPED,
+    };
+
+    Sweep::default().text(&corpus, |text| {
+        let _ = (is_timed(text), carries_gloss(text), parse(text, LyricsSource::Online));
+    });
 }

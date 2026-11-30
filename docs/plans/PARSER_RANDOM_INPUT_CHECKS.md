@@ -37,10 +37,13 @@ Each was one sample of a class a sweep reaches.
 - **Unchanged:** every file and stream that reads today reads the same way. That includes every
   station's titles and audio across the `icy-metadata` bump: it changes only what happens on a
   short read.
-- **Fixed:** the stream-end crash. Anything a sweep finds becomes whatever its parser already does
-  with other bad input.
-- **Added:** one testkit module, one sweep per parser beside its existing tests, and a kept case
-  for each panic found.
+- **Fixed:**
+  - the stream-end crash;
+  - a lyrics line stamped thousands of times, which kept a copy of the whole line per stamp: a
+    256 KiB lrclib answer can hold 26,214 stamps ahead of 128 KiB of text, some 3.4 GB of copies;
+  - anything a sweep finds becomes whatever its parser already does with other bad input.
+- **Added:** one testkit module, one sweep per parser that earns one (Decision 6) beside its
+  existing tests, and a kept case for each panic found.
 
 ## Is #187 right?
 
@@ -164,9 +167,12 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 
    How the mutations are built:
    - **The mutations:** cut, delete a span, duplicate a span, swap lines, insert a format token,
-     insert a hostile value, repeat a token.
+     insert a hostile value, swap a run of digits for an absurd number, repeat a token. An absurd
+     number inserted beside digits merges into them and fails to parse, so only the swap reaches
+     the arithmetic behind a numeric field.
    - **Shared hostile values live once, in testkit:**
-     - absurd numbers: `-1`, `0`, values past `u32` and `u64`, `NaN`, `inf`, `1e309`;
+     - absurd numbers: `-1`, `0`, the largest `u32`, `i64` and `u64` and one past each, `NaN`,
+       `inf`, `1e309`;
      - hostile characters: `İ` (which grows when lowercased), NUL, a lone CR, a BOM, a combining
        mark, a four-byte character, U+FFFD;
      - for byte input, invalid UTF-8 too: a lone continuation byte, a cut-off lead byte, an
@@ -175,6 +181,10 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 3. **Inputs stay under the cap the caller enforces**: 64 KiB for a pointer playlist
    (`stream_source.rs:66-67`), 256 KiB for a cue sheet (`cue/text.rs:15`), and so on. A larger input
    never reaches the parser.
+   - Several callers cap nothing: the bare `.m3u` import (`playlist_files.rs:222`), the station-list
+     import (`radio_files.rs:161`), a sidecar `.lrc` (`sidecar.rs:20`), and a cue sheet in a tag.
+     Their sweeps take testkit's `UNCAPPED`, which bounds only the sweep's own run.
+   - No cap is added to production for this: the user picks those files.
 4. **The check is "no panic".** The ICY sweep also checks that the audio read out equals the audio
    planted, which is the property 0.6.0 broke. The generator knows exactly what it planted, and no
    other parser has an oracle that cheap.
@@ -182,7 +192,15 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
    values, so grouping by message would split one bug across its inputs. It fails once, printing
    the seed and, for each location, its count, its message and its shortest input as a Rust
    literal ready to paste.
-6. **One sweep per parser, in that parser's existing `tests/<name>_tests.rs`.**
+6. **One sweep per parser that earns one, in that parser's existing `tests/<name>_tests.rs`.**
+   - **Earns one:** the issue names its input, or Melodia's own slicing, indexing or arithmetic
+     over outside input is safe only by an invariant held elsewhere.
+   - **Earns none:**
+     - every operation guards itself (`get`, `split_at_checked`, a checked sum);
+     - the parsing is a dependency's;
+     - another sweep already runs the parser underneath;
+     - the generator can't reach the risk. It splices whole tokens, so it never makes a `char` the
+       seeds don't hold.
    - Private entry points are reachable there.
    - libtest runs the sweeps in parallel (`.cargo/config.toml:10`).
    - `cargo test -p <crate>` still tests only that crate.
@@ -205,6 +223,7 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 | `crates/melodia-testkit/src/tests/random_input_tests.rs` (new, P0) | the SplitMix64 known-answer test |
 | each parser's existing `tests/<name>_tests.rs` | its seed documents, its tokens, its sweep and its kept cases |
 | `crates/melodia-audio/src/player/source/stream_source.rs` (P1) | the title callback, lifted out of `connect` into a named function so the sweep runs the same code `connect` does |
+| `crates/melodia-store/src/media/cue/text.rs` (P2) | `EncodedSheet::from_bytes`, lifted out of `read` so the sweep runs the code `read` runs past the file |
 
 **Duplication collapsed first (P0):** two test generators switch to SplitMix64:
 
@@ -226,8 +245,13 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
   - `cargo fmt --all`
   - `cargo clippy --all-targets --locked --workspace -- -D warnings`
   - `cargo test --locked --workspace`
-- **Each sweep is shown able to fail:** an unchecked slice planted in one malformed-input branch of
-  its parser fails that sweep and only that sweep. The slice is then reverted.
+- **Each sweep is shown able to fail:**
+  - Where the parser has a guard the sweep exists for, the guard is broken: a fixed bug
+    reintroduced, a checked operation made unchecked, or a bound moved by one.
+  - Elsewhere, an unchecked slice planted in one malformed-input branch shows the sweep reaches it.
+  - Either fails that sweep and no other sweep. Example tests already covering the branch may fail
+    beside it.
+  - The mutation is then reverted by hand.
 - **Comment audit:** every comment line a phase adds passes `code-style.md`'s "Auditing a change".
 - **Docs:** each phase updates, in that phase, the docs it makes wrong.
 - **Ticking off:** each phase is ticked done in its own change, with no commit hash.
@@ -273,27 +297,47 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 
 - [x] Each sweep is shown able to fail.
 - [x] Docs: none expected. The manifest's comment on `icy-metadata` still holds.
-- [ ] The hand check (Verification).
+- [x] The hand check (Verification).
 
 ## Phase 2: What a file holds
 
-- [ ] Sweeps:
+- [x] `lrc::parse` charges each repeat's copy against one sheet-wide budget (`REPEAT_BUDGET`), the
+      line itself going to its first stamp. Checked once with a temporary test, not kept: the
+      256 KiB worst case stays within the budget.
+- [x] `lrclib.rs:244` and `m3u.rs:60` round with `saturating_add`.
+- [x] Testkit: `UNCAPPED`, the digit-run swap, and the largest `u32`, `i64` and `u64` among the
+      absurd numbers (Decision 2). Phase 1's sweeps pass under them.
+- [x] Sweeps:
 
 | Parser | Entry | Seeds and tokens |
 |---|---|---|
-| Library playlists | `m3u::parse` (`m3u.rs:114`); `archive::read` over a `Cursor` (`archive.rs:108`) | extended M3U, and zips of it; `#EXTINF:`, `#PLAYLIST:`, paths, URLs |
-| Station lists | `radio_files::parse` (`radio_files.rs:271`) | `.m3u`, `.pls`, `#MELODIA-STATION:` JSON lines |
-| LRC | `lrc::parse` (`lrc.rs:22`), then the core helpers the sheet runs on each line (`melodia-core/src/entities/lyrics.rs:157-183`) | timed and enhanced LRC; `[mm:ss.xx]`, `<mm:ss.xx>`, offsets. Word stamps are weighted up, since they reach `lrc.rs:302` |
-| Lyricsfile | `enhanced_lrc` (`lyricsfile.rs:40`) | lrclib documents, with nori's two nesting inputs among the seeds |
-| Lyrics tags | `best_tag_entry` (`lyrics/embedded.rs:25`) | tag values, timed and plain |
-| Romanization | `romanize::apply` (`romanize/mod.rs:28`) | lines mixing Hangul, kana, Han and Latin |
-| Cue text | the byte decoding in `cue/text.rs` | sheets with each BOM, and in each encoding the guess can pick |
-| Cue sheets | `parse` (both `Files`), then `layout::lay_out` (`parse.rs:118`, `layout.rs:52`) | `FILE`, `TRACK nn AUDIO`, `INDEX`, `PREGAP`, `REM`, quotes |
-| Cue in a FLAC | `block::sheet` (`block.rs:19`), `override_key` (`overrides.rs:40`) | CUESHEET blocks, `CUE_TRACKnn_*` keys. Sample rates are drawn from what `chain.rs:108` admits, never 0: it refuses 0 before `block.rs:51` divides by it |
-| Correction | `import_paste` (`apply.rs:68`); `parse_list` (`autoeq/list.rs:15`) | Equalizer APO profiles, the AutoEQ index; `Preamp:`, `Filter N: ON PK Fc`, `GraphicEQ:`, `inf`, `NaN` |
+| Library playlists | `m3u::parse` (`m3u.rs:114`) | extended M3U, and an export of it; `#EXTINF:`, `#PLAYLIST:`, `#MELODIA-*`, paths, URLs |
+| Station lists | `radio_files::parse` (`radio_files.rs:271`) | an export with `#MELODIA-STATION:` JSON, and `.pls` |
+| LRC | `lrc::parse` and `is_timed` (`lrc.rs:22`), `carries_gloss` | timed, enhanced and glossed LRC; `[mm:ss.xx]`, `<mm:ss.xx>`, offsets. Most seeds carry word stamps, which reach `place`'s slice |
+| Cue text | `EncodedSheet::from_bytes`, its lines, and `encode` with a new line | a sheet down each route `detect` takes: a BOM, NULs, UTF-8, a codepage |
+| Cue sheets | `parse` (both `Files`), `statements`, then `layout::lay_out` | `FILE`, `TRACK nn AUDIO`, `INDEX`, `PREGAP`, `REM`, quotes |
+| Correction | `import_paste` (`apply.rs:68`) | an Equalizer APO profile with every kind of line; `Preamp:`, `Filter N: ON PK Fc`, `GraphicEQ:` |
 
-- [ ] `lrclib.rs:244` and `m3u.rs:60` round with `saturating_add`.
-- [ ] Each sweep is shown able to fail.
+- **Not swept** (Decision 6):
+  - **`archive::read`:** the container is `zip`'s to parse. Melodia's loop guards itself, and the
+    text inside goes to the swept `m3u::parse`.
+  - **`best_tag_entry`:** `lrc::parse` per entry, then a comparison.
+  - **`enhanced_lrc`:** serde-saphyr parses the document. nori's depth inputs are a plain test's to
+    pin, not a sweep's.
+  - **`romanize::apply`:** the sweep never made a Hangul syllable outside its seeds, so a wrong
+    table index went unseen. Past that it runs kakasi and uroman.
+  - **`block::sheet`, `override_key`, `parse_list`:** every operation guards itself. The one
+    hazard, `block.rs:51`'s division, is the caller's to keep at bay (`chain.rs:108`).
+- [x] Each sweep is shown able to fail:
+  - **LRC:** `stamp_ms` made unchecked again (`0f580211`) fails it at both multiplications.
+  - **Cue sheets:** `parse_time`'s minutes made unchecked.
+  - **Correction:** `is_filter_command`'s `get` made a plain slice.
+  - **Cue text:** the BOM's length moved by one.
+  - **Station lists:** `indexed_key`'s `split_at_checked` made `split_at`.
+  - **Library playlists:** a slice planted in `parse_extinf`'s comma-less branch.
+  - **Caught by the sweep alone:** the cue sheets and correction mutations. No example test
+    noticed them.
+- [x] The hand check (Verification).
 
 ## Phase 3: What a media file carries beside its audio
 
@@ -337,6 +381,8 @@ writes its input to one temp file per case, and no production signature changes 
 - **Phase 1 hand check:**
   - the 0.6.0 run's failure, then the 0.6.1 pass;
   - play a station you know through a reconnect, and check that its titles still change.
+- **Phase 2 hand check:** a song whose `.lrc` stamps a chorus line several times lights every
+  repeat.
 - **Each phase:** what the sweeps add to the wall time of `cargo test --locked --workspace`,
   locally and on both CI jobs, goes in the PR.
 - **Before the PR:** `/validate-changes`, `/code-review`, `/security-review` (parsers handle

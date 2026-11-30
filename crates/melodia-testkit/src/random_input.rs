@@ -18,10 +18,26 @@ pub const SEED: u64 = 0x1F2E_3D4C_5B6A_7988;
 /// platforms, so this trades how deep a sweep reaches against the suite's wall time.
 pub const CASES: usize = 2_000;
 
-/// Numbers a parser reads into a fixed-width or float field: the edges, one past `u32` and `u64`,
-/// and the spellings that parse to no finite float.
-pub const ABSURD_NUMBERS: &[&str] =
-    &["-1", "0", "4294967296", "18446744073709551616", "NaN", "inf", "-inf", "1e309"];
+/// The `max_len` for a parser whose caller reads input of any size, as a file the user picks. No cap
+/// in production to match, so this bounds only how far a stack of mutations may grow a case.
+pub const UNCAPPED: usize = 1024 * 1024;
+
+/// Numbers a parser reads into a fixed-width or float field: the edges, each width's largest (it
+/// parses, then overflows a sum) and one past it, and the spellings that parse to no finite float.
+pub const ABSURD_NUMBERS: &[&str] = &[
+    "-1",
+    "0",
+    "4294967295",
+    "4294967296",
+    "9223372036854775807",
+    "9223372036854775808",
+    "18446744073709551615",
+    "18446744073709551616",
+    "NaN",
+    "inf",
+    "-inf",
+    "1e309",
+];
 
 /// Characters that break a length, line or terminator assumption: `İ` grows when lowercased,
 /// U+0301 joins the character before it, U+1F3B5 takes four bytes, and a BOM hides a leading tag.
@@ -225,13 +241,14 @@ fn prefixes<'a, B: Buffer + 'a>(
 /// A document under edit, so one set of mutations serves text and bytes. Text splices only at
 /// `char` boundaries, so every case stays a valid `String`.
 trait Buffer: Default {
-    type Piece: ?Sized + ToOwned<Owned = Self>;
+    type Piece: ?Sized + ToOwned<Owned = Self> + 'static;
 
     fn as_piece(&self) -> &Self::Piece;
     fn bytes(&self) -> &[u8];
     fn is_boundary(&self, at: usize) -> bool;
     fn piece(&self, range: Range<usize>) -> &Self::Piece;
     fn splice_in(&mut self, range: Range<usize>, with: &Self::Piece);
+    fn absurd_numbers() -> Vec<&'static Self::Piece>;
 }
 
 impl Buffer for String {
@@ -255,6 +272,10 @@ impl Buffer for String {
 
     fn splice_in(&mut self, range: Range<usize>, with: &str) {
         self.replace_range(range, with);
+    }
+
+    fn absurd_numbers() -> Vec<&'static str> {
+        ABSURD_NUMBERS.to_vec()
     }
 }
 
@@ -280,6 +301,10 @@ impl Buffer for Vec<u8> {
     fn splice_in(&mut self, range: Range<usize>, with: &[u8]) {
         self.splice(range, with.iter().copied());
     }
+
+    fn absurd_numbers() -> Vec<&'static [u8]> {
+        ABSURD_NUMBERS.iter().map(|number| number.as_bytes()).collect()
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -290,16 +315,20 @@ enum Mutation {
     SwapLines,
     InsertToken,
     InsertHostile,
+    /// Inserted beside other digits, a number merges into them, so only a swap puts the value
+    /// itself in a field.
+    ReplaceNumber,
     RepeatToken,
 }
 
-const MUTATIONS: [Mutation; 7] = [
+const MUTATIONS: [Mutation; 8] = [
     Mutation::Cut,
     Mutation::DeleteSpan,
     Mutation::DuplicateSpan,
     Mutation::SwapLines,
     Mutation::InsertToken,
     Mutation::InsertHostile,
+    Mutation::ReplaceNumber,
     Mutation::RepeatToken,
 ];
 
@@ -343,6 +372,7 @@ impl<B: Buffer> Mutator<'_, B> {
                 let value = *self.rng.pick(self.hostile);
                 self.insert(text, value);
             }
+            Mutation::ReplaceNumber => self.replace_number(text),
             Mutation::RepeatToken => {
                 let token = *self.rng.pick(self.corpus.tokens);
                 let mut run = B::default();
@@ -362,6 +392,16 @@ impl<B: Buffer> Mutator<'_, B> {
     fn insert(&mut self, text: &mut B, piece: &B::Piece) {
         let at = self.boundary(text);
         text.splice_in(at..at, piece);
+    }
+
+    fn replace_number(&mut self, text: &mut B) {
+        let runs = digit_runs(text.bytes());
+        if runs.is_empty() {
+            return;
+        }
+        let run = self.rng.pick(&runs).clone();
+        let numbers = B::absurd_numbers();
+        text.splice_in(run, *self.rng.pick(&numbers));
     }
 
     fn swap_lines(&mut self, text: &mut B) {
@@ -409,6 +449,19 @@ fn line_spans(bytes: &[u8]) -> Vec<Range<usize>> {
             let span = start..start + line.len();
             start = span.end + 1;
             span
+        })
+        .collect()
+}
+
+/// Each run of ASCII digits, which never splits a `char`.
+fn digit_runs(bytes: &[u8]) -> Vec<Range<usize>> {
+    let mut start = 0;
+    bytes
+        .chunk_by(|one, next| one.is_ascii_digit() == next.is_ascii_digit())
+        .filter_map(|chunk| {
+            let span = start..start + chunk.len();
+            start = span.end;
+            chunk.first().is_some_and(u8::is_ascii_digit).then_some(span)
         })
         .collect()
 }

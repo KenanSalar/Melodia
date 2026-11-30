@@ -1,6 +1,18 @@
 use super::{ParsedEntry, parse, serialize};
 use melodia_core::entities::cue::CueTrack;
 use melodia_core::entities::track::PlaylistExportRow;
+use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
+
+/// Another player's playlist: no `#PLAYLIST`, no `#MELODIA-HASH`, and comments of its own.
+const FOREIGN_PLAYLIST: &str = "#EXTM3U
+#EXTINF:181,Some Artist - Some Title
+#EXTVLCOPT:network-caching=1000
+/home/u/Music/song1.mp3
+# a bare comment
+/home/u/Music/song2.mp3
+";
+
+const ATTRIBUTED_EXTINF: &str = "#EXTM3U\n#EXTINF:213.7 tvg-id=\"x\",Artist - Title\n/m/a.mp3\n";
 
 fn row(
     path: &str,
@@ -66,14 +78,7 @@ fn round_trip_preserves_path_hash_duration_and_name() {
 
 #[test]
 fn parse_tolerates_foreign_m3u_with_unknown_comments() {
-    // VLC/foobar-style: no #PLAYLIST, no #MELODIA-HASH, extra comments.
-    let text = "#EXTM3U\n\
-                #EXTINF:181,Some Artist - Some Title\n\
-                #EXTVLCOPT:network-caching=1000\n\
-                /home/u/Music/song1.mp3\n\
-                # a bare comment\n\
-                /home/u/Music/song2.mp3\n";
-    let parsed = parse(text);
+    let parsed = parse(FOREIGN_PLAYLIST);
 
     assert_eq!(parsed.playlist_name, None);
     assert_eq!(parsed.entries.len(), 2);
@@ -113,8 +118,7 @@ fn parse_empty_and_header_only_yield_no_entries() {
 
 #[test]
 fn parse_extinf_with_float_and_attributes() {
-    let text = "#EXTM3U\n#EXTINF:213.7 tvg-id=\"x\",Artist - Title\n/m/a.mp3\n";
-    let parsed = parse(text);
+    let parsed = parse(ATTRIBUTED_EXTINF);
     assert_eq!(parsed.entries.len(), 1);
     // Leading integer part is taken; float fraction and attributes ignored.
     assert_eq!(parsed.entries[0].duration_secs, Some(213));
@@ -176,4 +180,43 @@ fn a_cue_track_number_out_of_range_or_unread_names_the_whole_file() {
         let parsed = parse(&format!("#EXTM3U\n{tag}\n/m/disc.flac\n"));
         assert_eq!(parsed.entries.first().map(|entry| entry.cue_track), Some(None), "{tag}");
     }
+}
+
+#[test]
+fn no_playlist_file_panics_its_parse() {
+    let exported = serialize(
+        "Road\ntrip",
+        &[
+            row("/m/a.flac", Some("HASHA"), "A", Some("Artist A"), 200_000),
+            cue_row(2),
+            row("C:\\m\\b.mp3", None, "B", None, 0),
+        ],
+    );
+    let corpus = Corpus {
+        documents: &[FOREIGN_PLAYLIST, ATTRIBUTED_EXTINF, exported.as_str()],
+        tokens: &[
+            "#EXTM3U",
+            "#EXTINF:",
+            "#PLAYLIST:",
+            "#MELODIA-HASH:",
+            "#MELODIA-CUE-TRACK:",
+            "#EXTVLCOPT:",
+            "#",
+            ",",
+            " - ",
+            ".",
+            " tvg-id=\"x\"",
+            "/m/a.mp3",
+            "C:\\m\\a.mp3",
+            "file:///m/a.mp3",
+            "https://example.test/a.mp3",
+            "\n",
+            "\r\n",
+        ],
+        max_len: UNCAPPED,
+    };
+
+    Sweep::default().text(&corpus, |text| {
+        parse(text);
+    });
 }

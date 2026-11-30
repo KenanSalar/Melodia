@@ -3,7 +3,35 @@
 
 use std::path::Path;
 
+use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
+
 use super::*;
+use crate::media::cue::layout::lay_out;
+
+/// Every line the reader takes, across two files, with a hidden track, a pregap and a data track.
+const FULL_SHEET: &str = "REM GENRE \"Sheet Genre\"
+REM DATE 1999
+PERFORMER \"Disc Artist\"
+TITLE \"Album\"
+CATALOG 0724384960650
+FILE \"one.wav\" WAVE
+  TRACK 01 AUDIO
+    TITLE \"One\"
+    PERFORMER \"Track Artist\"
+    ISRC USRC17607839
+    INDEX 00 00:00:00
+    INDEX 01 00:02:00
+  TRACK 02 AUDIO
+    PREGAP 00:02:00
+    INDEX 00 02:58:00
+    INDEX 01 03:00:00
+FILE \"two.wav\" WAVE
+  TRACK 03 MODE1/2352
+    INDEX 01 00:00:00
+  TRACK 04 AUDIO
+    TITLE \"Say \"Hi\" Now\"
+    INDEX 01 04:00:00
+";
 
 fn read(lines: &[&str]) -> Sheet {
     parse(&lines.join("\n"), Path::new("album.cue"), Files::Named)
@@ -281,4 +309,44 @@ fn a_stated_value_reads_past_a_rem_key() {
     for (line, value) in rows {
         assert_eq!(stated_value(line).as_deref(), value, "{line}");
     }
+}
+
+/// A sheet inside its file has no cap of its own, so both readings take the uncapped bound.
+#[test]
+fn no_cue_sheet_panics_its_reading_or_its_layout() {
+    let corpus = Corpus {
+        documents: &[FULL_SHEET, "FILE \"a.wav\" WAVE\r\nTRACK 01 AUDIO\r\nINDEX 01 00:00:00\r\n"],
+        tokens: &[
+            "FILE \"",
+            "\" WAVE",
+            "TRACK ",
+            "TRACK 01 AUDIO",
+            "TRACK 99 AUDIO",
+            " MODE1/2352",
+            "INDEX 00 ",
+            "INDEX 01 ",
+            "PREGAP ",
+            "POSTGAP ",
+            "REM ",
+            "TITLE ",
+            "PERFORMER ",
+            "ISRC ",
+            "CATALOG ",
+            "\"",
+            "00:00:00",
+            "99:59:74",
+            ":",
+            "\n",
+            "\r\n",
+        ],
+        max_len: UNCAPPED,
+    };
+    let origin = Path::new("album.cue");
+
+    Sweep::default().text(&corpus, |text| {
+        for files in [Files::Named, Files::Inside] {
+            lay_out(&parse(text, origin, files), origin);
+            statements(text.lines(), files);
+        }
+    });
 }
