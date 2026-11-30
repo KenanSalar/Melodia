@@ -109,10 +109,14 @@ Yes, and its Notes are right: `StdRng` documents itself as non-portable
    and release builds wrap; `Cargo.toml:392-398` sets no `overflow-checks`. An overflow a sweep
    finds is a release bug too: a wrapped value read as nonsense, or reaching a slice later. It is
    fixed with a checked or saturating operation.
-   - Reading found two overflows outside any parser: `(duration_ms + 500)` at `lrclib.rs:244` and
-     `m3u.rs:60`.
-   - Both are reached when a container claims a duration that saturates to `i64::MAX`
-     (`metadata.rs:396,399`).
+   - Reading found three overflows outside any parser: `(duration_ms + 500)` at `lrclib.rs:244` and
+     `m3u.rs:60`, and the duplicate finder's reach at `matcher.rs:75`.
+   - All three are reached by a length the ingest saturated to `i64::MAX`. So are every `SUM` over
+     lengths, which SQLite fails, and the stored totals (`queries/stats.rs:16`), which a trigger
+     turns REAL and an `i64` field then refuses.
+   - The ingest takes no length past `MAX_DURATION_MS` (`metadata.rs`), and
+     `20261130000000_forget_misread_lengths.sql` forgets the ones already stored and sums the totals
+     afresh. The three saturating sums stay as a second guard.
 6. **"Plausible to absurd" needs a shape.** Random bytes die at the first token. The sweep first
    walks every prefix of each valid document, then mutates those documents using the format's own
    tokens.
@@ -199,8 +203,8 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
      - every operation guards itself (`get`, `split_at_checked`, a checked sum);
      - the parsing is a dependency's;
      - another sweep already runs the parser underneath;
-     - the generator can't reach the risk. It splices whole tokens, so it never makes a `char` the
-       seeds don't hold.
+     - the generator can't reach the risk. It splices whole pieces, so it makes no `char` beyond its
+       seeds, its tokens and the shared hostile values.
    - Private entry points are reachable there.
    - libtest runs the sweeps in parallel (`.cargo/config.toml:10`).
    - `cargo test -p <crate>` still tests only that crate.
@@ -304,7 +308,12 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 - [x] `lrc::parse` charges each repeat's copy against one sheet-wide budget (`REPEAT_BUDGET`), the
       line itself going to its first stamp. Checked once with a temporary test, not kept: the
       256 KiB worst case stays within the budget.
-- [x] `lrclib.rs:244` and `m3u.rs:60` round with `saturating_add`.
+- [x] `lrclib.rs:244` and `m3u.rs:60` round with `saturating_add`, and `matcher.rs:75` reaches
+      with it.
+- [x] A header's length past `MAX_DURATION_MS` is asked of the decoder, and stored as unknown where
+      that is past it too, as a sheet track's span is (`merge.rs`). A migration forgets the ones
+      stored, unstamps their files and sums every total afresh. Checked once against a planted
+      library, not kept.
 - [x] Testkit: `UNCAPPED`, the digit-run swap, and the largest `u32`, `i64` and `u64` among the
       absurd numbers (Decision 2). Phase 1's sweeps pass under them.
 - [x] Sweeps:

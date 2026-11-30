@@ -18,6 +18,7 @@ FILE \"one.wav\" WAVE
   TRACK 01 AUDIO
     TITLE \"One\"
     PERFORMER \"Track Artist\"
+    SONGWRITER \"Writer\"
     ISRC USRC17607839
     INDEX 00 00:00:00
     INDEX 01 00:02:00
@@ -330,6 +331,7 @@ fn no_cue_sheet_panics_its_reading_or_its_layout() {
             "REM ",
             "TITLE ",
             "PERFORMER ",
+            "SONGWRITER ",
             "ISRC ",
             "CATALOG ",
             "\"",

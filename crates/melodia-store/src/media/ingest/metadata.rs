@@ -1,6 +1,6 @@
 use std::io::{BufReader, Read};
 use std::path::Path;
-use std::time::UNIX_EPOCH;
+use std::time::{Duration, UNIX_EPOCH};
 
 use lofty::config::ParseOptions;
 use lofty::error::FileParseError;
@@ -392,12 +392,15 @@ struct AudioProperties {
 impl AudioProperties {
     fn read(path: &Path, tagged_file: Option<&TaggedFile>) -> Self {
         let properties = tagged_file.map(TaggedFile::properties);
-        let duration_ms = match properties {
-            Some(props) => i64::try_from(props.duration().as_millis()).unwrap_or(i64::MAX),
-            // The parse failed, so only the decoder can count it; `0` where it can't either.
-            None => melodia_audio::player::source::file_decode::probe_duration(path)
-                .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(i64::MAX)),
-        };
+        let stated_ms =
+            |duration: Duration| i64::try_from(duration.as_millis()).ok().and_then(plausible_ms);
+        let duration_ms = properties
+            .and_then(|props| stated_ms(props.duration()))
+            // The parse failed or misread, so only the decoder can count it; `0` where it can't.
+            .or_else(|| {
+                melodia_audio::player::source::file_decode::probe_duration(path).and_then(stated_ms)
+            })
+            .unwrap_or(0);
         Self {
             duration_ms,
             codec: tagged_file.map(|tagged| codec_name(tagged.file_type())),
@@ -411,6 +414,15 @@ impl AudioProperties {
             bit_depth: properties.and_then(FileProperties::bit_depth).map(i32::from),
         }
     }
+}
+
+/// The most milliseconds a track's displayed `i32` holds, past which a stated length is taken as
+/// misread. Billions of tracks this long still sum within the `i64` totals the stats keep.
+const MAX_DURATION_MS: i32 = i32::MAX;
+
+/// `ms`, where a track could run that long.
+pub(crate) fn plausible_ms(ms: i64) -> Option<i64> {
+    (ms <= i64::from(MAX_DURATION_MS)).then_some(ms)
 }
 
 /// `ItemKey::Bpm` has no `ID3v2` mapping: MP3, WAV and AIFF keep BPM in `TBPM`, which lofty reads

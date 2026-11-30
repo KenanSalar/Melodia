@@ -72,7 +72,7 @@ pub(super) fn group(copies: Vec<DuplicateCopy>) -> Vec<DuplicateGroup> {
     let mut groups = Vec::new();
     let mut keyed = keyed.into_iter().peekable();
     while let Some((words, shortest)) = keyed.next() {
-        let reach = shortest.duration_ms + DURATION_TOLERANCE_MS;
+        let reach = shortest.duration_ms.saturating_add(DURATION_TOLERANCE_MS);
         let mut copies = vec![shortest];
         while let Some((_, copy)) =
             keyed.next_if(|(next_words, next)| *next_words == words && next.duration_ms <= reach)
