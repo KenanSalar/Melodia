@@ -12,6 +12,7 @@ use symphonia::core::codecs::audio::{AudioCodecParameters, AudioDecoder, AudioDe
 
 use super::{core_layer_config, demote_he_aac};
 use melodia_core::error::AppError;
+use melodia_testkit::random_input::{Corpus, Sweep};
 
 /// Object type 5 (SBR), core 22050 (index 7), stereo, extension 44100 (index 4), core type 2.
 const HE_AAC: [u8; 4] = [0x2B, 0x92, 0x08, 0x00];
@@ -19,6 +20,8 @@ const HE_AAC: [u8; 4] = [0x2B, 0x92, 0x08, 0x00];
 const HE_AAC_V2: [u8; 4] = [0xEB, 0x8A, 0x08, 0x00];
 /// Object type 2, 44100, stereo — a plain AAC-LC config, with no SBR to demote.
 const AAC_LC: [u8; 2] = [0x12, 0x10];
+/// HE-AAC with frequency index 15, so the core rate is spelled out in the 24 bits that follow.
+const HE_AAC_EXPLICIT_RATE: [u8; 7] = [0x2F, 0x80, 0x2B, 0x11, 0x12, 0x08, 0x00];
 
 #[test]
 fn a_plain_aac_lc_config_is_left_alone() {
@@ -38,9 +41,10 @@ fn a_parametric_stereo_config_keeps_the_mono_core() {
 
 #[test]
 fn an_explicit_sampling_frequency_is_carried_over() {
-    // Frequency index 15, so the core rate is spelled out in the 24 bits that follow.
-    let escaped = [0x2F, 0x80, 0x2B, 0x11, 0x12, 0x08, 0x00];
-    assert_eq!(core_layer_config(&escaped).as_deref(), Some(&[0x17, 0x80, 0x2B, 0x11, 0x10][..]));
+    assert_eq!(
+        core_layer_config(&HE_AAC_EXPLICIT_RATE).as_deref(),
+        Some(&[0x17, 0x80, 0x2B, 0x11, 0x10][..])
+    );
 }
 
 #[test]
@@ -63,6 +67,20 @@ fn a_truncated_config_is_refused_rather_than_read_past() {
     for len in 0..HE_AAC.len() {
         assert_eq!(core_layer_config(&HE_AAC[..len]), None, "{len} bytes");
     }
+}
+
+#[test]
+fn no_config_a_container_carries_panics_the_demotion() {
+    let corpus: Corpus<'_, [u8]> = Corpus {
+        documents: &[&HE_AAC, &HE_AAC_V2, &AAC_LC, &HE_AAC_EXPLICIT_RATE],
+        tokens: &[&[0x2B], &[0xEB], &[0xF8], &[0x0F], &[0xFF], &[0x00], &[0x80]],
+        // Nothing caps a container's config, and the reader stops within a dozen bytes.
+        max_len: 64,
+    };
+
+    Sweep::default().bytes(&corpus, |config| {
+        core_layer_config(config);
+    });
 }
 
 #[test]

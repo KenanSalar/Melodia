@@ -1,14 +1,19 @@
+use std::io::{self, Cursor, Read};
+use std::num::{NonZeroUsize, TryFromIntError};
+use std::ops::Range;
 use std::time::Duration;
 
+use melodia_testkit::random_input::{Corpus, RustLiteral, SplitMix64, Sweep};
 use reqwest::Url;
 
 use crate::player::source::audio::SourceFormat;
 use crate::player::source::prebuffer::{PrebufferSource, StreamShared};
+use crate::player::source::stream_decode::{LiveSource, MAX_READ_AHEAD};
 use crate::player::source::stream_source::{
-    ABANDON_POLL, PREFETCH_FALLBACK_BYTES, PREFETCH_MAX_BYTES, PREFETCH_MIN_BYTES,
-    PREFETCH_SECONDS, RECONNECT_ATTEMPTS, RECONNECT_MAX_DELAY, abandoned, codec_token,
-    first_stream_url, is_playlist_content_type, is_playlist_url, prefetch_bytes, reconnect_delay,
-    sleep_unless_abandoned,
+    ABANDON_POLL, PLAYLIST_GET, PREFETCH_FALLBACK_BYTES, PREFETCH_MAX_BYTES, PREFETCH_MIN_BYTES,
+    PREFETCH_SECONDS, RECONNECT_ATTEMPTS, RECONNECT_MAX_DELAY, abandoned, codec_from_mime,
+    codec_token, first_stream_url, is_playlist_content_type, is_playlist_url, prefetch_bytes,
+    reconnect_delay, sleep_unless_abandoned, strip_titles,
 };
 use crate::player::source::tests::helpers::shape;
 
@@ -59,30 +64,30 @@ fn playlist_content_types_are_recognised_with_and_without_parameters() {
     assert!(!is_playlist_content_type("application/ogg"));
 }
 
+const PLS_BODY: &str = "[playlist]\r\n\
+                        NumberOfEntries=2\r\n\
+                        File1=http://example.test/live.mp3\r\n\
+                        Title1=Example FM\r\n\
+                        File2=http://backup.test/live.mp3\r\n";
+
+const M3U_BODY: &str = "#EXTM3U\n\n#EXTINF:-1,Example FM\nhttp://example.test/live.mp3\n";
+
+const ASX_BODY: &str = "<ASX version=\"3.0\">\n  <Entry>\n    \
+                        <Ref href=\"http://example.test/live.mp3\" />\n  </Entry>\n</ASX>";
+
 #[test]
 fn a_pls_body_yields_its_first_entry() {
-    let body = "[playlist]\r\n\
-                NumberOfEntries=2\r\n\
-                File1=http://example.test/live.mp3\r\n\
-                Title1=Example FM\r\n\
-                File2=http://backup.test/live.mp3\r\n";
-
-    assert_eq!(first_stream_url(body).as_deref(), Some("http://example.test/live.mp3"));
+    assert_eq!(first_stream_url(PLS_BODY).as_deref(), Some("http://example.test/live.mp3"));
 }
 
 #[test]
 fn an_m3u_body_skips_comments_and_blank_lines() {
-    let body = "#EXTM3U\n\n#EXTINF:-1,Example FM\nhttp://example.test/live.mp3\n";
-
-    assert_eq!(first_stream_url(body).as_deref(), Some("http://example.test/live.mp3"));
+    assert_eq!(first_stream_url(M3U_BODY).as_deref(), Some("http://example.test/live.mp3"));
 }
 
 #[test]
 fn an_asx_body_yields_the_first_href() {
-    let body = "<ASX version=\"3.0\">\n  <Entry>\n    \
-                <Ref href=\"http://example.test/live.mp3\" />\n  </Entry>\n</ASX>";
-
-    assert_eq!(first_stream_url(body).as_deref(), Some("http://example.test/live.mp3"));
+    assert_eq!(first_stream_url(ASX_BODY).as_deref(), Some("http://example.test/live.mp3"));
 }
 
 #[test]
@@ -131,6 +136,44 @@ fn a_playlist_naming_nothing_playable_yields_none() {
     assert_eq!(first_stream_url("[playlist]\nNumberOfEntries=0\n"), None);
     // A relative path is a track playlist, not a station one, and this player cannot open it.
     assert_eq!(first_stream_url("../music/track.mp3\n"), None);
+}
+
+/// A content type is the station's text as much as the body is, so the two share a corpus.
+#[test]
+fn no_station_playlist_or_content_type_panics_its_reading() -> Result<(), TryFromIntError> {
+    let corpus = Corpus {
+        documents: &[
+            PLS_BODY,
+            M3U_BODY,
+            ASX_BODY,
+            "<Ref href='https://example.test/live.aac'/>",
+            "\u{FEFF}http://example.test/live.mp3?token=abc123\n",
+            "audio/x-scpls",
+            "application/vnd.apple.mpegurl; charset=utf-8",
+            "audio/mpeg",
+        ],
+        tokens: &[
+            "[playlist]",
+            "File1=",
+            "<ref href=",
+            "href=",
+            "\"",
+            "'",
+            "=",
+            "#EXTM3U",
+            "http://example.test/live.mp3",
+            "\r\n",
+            ";",
+        ],
+        max_len: usize::try_from(PLAYLIST_GET.max_bytes)?,
+    };
+
+    Sweep::default().text(&corpus, |text| {
+        first_stream_url(text);
+        is_playlist_content_type(text);
+        codec_from_mime(Some(text));
+    });
+    Ok(())
 }
 
 /// The whole budget, written out, and then past it. The last rung lands exactly on
@@ -302,5 +345,192 @@ fn every_codec_a_station_can_serve_carries_a_token_of_its_own() {
 
     for (what, codec, expected) in cases {
         assert_eq!(codec_token(codec), expected, "{what}");
+    }
+}
+
+#[test]
+fn a_stream_reads_back_its_audio_whatever_its_titles_and_wherever_it_ends() {
+    Sweep::default().drawn(IcyStream::draw, reads_back_what_was_sent);
+}
+
+/// Past `LiveSource`'s cap, a reader that sizes the read after a block by the interval slices past
+/// the buffer when that read comes back empty.
+#[test]
+fn a_stream_ending_straight_after_a_title_block_ends_cleanly() {
+    let interval = 16_000;
+    let planted = audio(interval);
+    let mut bytes = planted.clone();
+    bytes.push(0); // An empty block's length byte.
+    let mut source = title_stripped(bytes, interval);
+
+    let (out, ended) = drain(&mut source, || SYMPHONIA_REFILL);
+
+    assert!(ended.is_ok(), "the stream ended cleanly, so its reader should too");
+    assert_eq!(out, planted);
+}
+
+/// What a length byte counts in, a block being padded with NULs to a whole number of them.
+const BLOCK_UNIT: usize = 16;
+const MAX_BLOCK: usize = 255 * BLOCK_UNIT;
+const MAX_BLOCKS: usize = 4;
+
+/// Symphonia's largest read, which `LiveSource` cuts back to its own cap.
+const SYMPHONIA_REFILL: usize = 32 * 1024;
+
+const INTERVALS: [usize; 8] =
+    [1, 16, MAX_READ_AHEAD - 1, MAX_READ_AHEAD, MAX_READ_AHEAD + 1, 8_192, 16_000, 65_536];
+
+const TITLE_BLOCKS: Corpus<'static, [u8]> = Corpus {
+    documents: &[
+        b"StreamTitle='Artist - Title';",
+        b"StreamTitle='Artist - Title';StreamUrl='https://example.test/now';",
+        b"StreamUrl='https://example.test/now';",
+        b"StreamTitle='';",
+        b"StreamTitle='Caf\xE9 \x93Live\x94';",
+        b"StreamTitle='It\xE2\x80\x99s';",
+        b"StreamTitle='O'Brien - Song';",
+    ],
+    tokens: &[b"StreamTitle='", b"StreamUrl='", b"';", b"'", b";", b"=", b"\0", b"\x92"],
+    max_len: MAX_BLOCK,
+};
+
+/// A stream as a server sends it: `interval` bytes of audio before each block and after the last,
+/// the whole cut at `cut`. Described rather than spelled out, so a failing case prints short.
+struct IcyStream {
+    interval: usize,
+    blocks: Vec<Vec<u8>>,
+    cut: usize,
+    /// Seeds the size of each read.
+    reads: u64,
+}
+
+impl IcyStream {
+    fn draw(rng: &mut SplitMix64) -> Self {
+        let interval = *rng.pick(&INTERVALS);
+        let count = 1 + rng.below(MAX_BLOCKS);
+        let blocks: Vec<Vec<u8>> = (0..count)
+            .map(|_| {
+                // Half, since most blocks a station sends are empty.
+                let empty = rng.below(2) == 0;
+                if empty { Vec::new() } else { TITLE_BLOCKS.draw(rng) }
+            })
+            .collect();
+        let cut = draw_cut(rng, &Sent::assemble(interval, &blocks), interval);
+        Self { interval, blocks, cut, reads: rng.next_u64() }
+    }
+}
+
+impl RustLiteral for IcyStream {
+    fn rust_literal(&self) -> String {
+        let blocks: Vec<String> =
+            self.blocks.iter().map(|block| format!("{}.to_vec()", block.rust_literal())).collect();
+        format!(
+            "IcyStream {{ interval: {}, blocks: vec![{}], cut: {}, reads: {:#X} }}",
+            self.interval,
+            blocks.join(", "),
+            self.cut,
+            self.reads,
+        )
+    }
+}
+
+/// The stream before its cut, and the span of each block with its length byte.
+struct Sent {
+    bytes: Vec<u8>,
+    blocks: Vec<Range<usize>>,
+}
+
+impl Sent {
+    fn assemble(interval: usize, blocks: &[Vec<u8>]) -> Self {
+        let planted = audio(interval * (blocks.len() + 1));
+        let mut bytes = Vec::new();
+        let mut spans = Vec::new();
+        for (chunk, block) in planted.chunks(interval).zip(blocks) {
+            bytes.extend_from_slice(chunk);
+            let start = bytes.len();
+            let units = block.len().div_ceil(BLOCK_UNIT);
+            let Ok(length) = u8::try_from(units) else {
+                unreachable!("a drawn block is cut to what a length byte can declare");
+            };
+            bytes.push(length);
+            bytes.extend_from_slice(block);
+            bytes.resize(start + 1 + units * BLOCK_UNIT, 0);
+            spans.push(start..bytes.len());
+        }
+        bytes.extend_from_slice(&planted[interval * blocks.len()..]);
+        Self { bytes, blocks: spans }
+    }
+
+    fn audio_before(&self, cut: usize) -> usize {
+        let block_bytes: usize =
+            self.blocks.iter().map(|span| span.end.min(cut) - span.start.min(cut)).sum();
+        cut - block_bytes
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Cut {
+    Anywhere,
+    AtLengthByte,
+    InsideBlock,
+    AtBlockEnd,
+    WithinOneReadPastBlockEnd,
+}
+
+const CUTS: [Cut; 5] = [
+    Cut::Anywhere,
+    Cut::AtLengthByte,
+    Cut::InsideBlock,
+    Cut::AtBlockEnd,
+    Cut::WithinOneReadPastBlockEnd,
+];
+
+fn draw_cut(rng: &mut SplitMix64, sent: &Sent, interval: usize) -> usize {
+    let block = rng.pick(&sent.blocks).clone();
+    match *rng.pick(&CUTS) {
+        Cut::Anywhere => rng.below(sent.bytes.len() + 1),
+        Cut::AtLengthByte => block.start,
+        Cut::InsideBlock => block.start + 1 + rng.below(block.len()),
+        Cut::AtBlockEnd => block.end,
+        Cut::WithinOneReadPastBlockEnd => block.end + 1 + rng.below(interval.min(MAX_READ_AHEAD)),
+    }
+}
+
+fn reads_back_what_was_sent(stream: &IcyStream) {
+    let sent = Sent::assemble(stream.interval, &stream.blocks);
+    let planted = audio(sent.audio_before(stream.cut));
+    let mut bytes = sent.bytes;
+    bytes.truncate(stream.cut);
+    let mut source = title_stripped(bytes, stream.interval);
+    let mut sizes = SplitMix64::new(stream.reads);
+
+    let (out, ended) = drain(&mut source, || 1 + sizes.below(SYMPHONIA_REFILL));
+
+    assert!(planted.starts_with(&out), "audio came out that the station never sent");
+    if ended.is_ok() {
+        assert_eq!(out.len(), planted.len(), "a stream that ended cleanly lost audio");
+    }
+}
+
+/// A prime period, so audio from the wrong offset, or a block read as audio, stands out.
+fn audio(len: usize) -> Vec<u8> {
+    (0..=250).cycle().take(len).collect()
+}
+
+/// Read as `connect` reads a station, over bytes in memory.
+fn title_stripped(bytes: Vec<u8>, interval: usize) -> impl Read {
+    LiveSource(strip_titles(Cursor::new(bytes), NonZeroUsize::new(interval), StreamShared::new()))
+}
+
+/// Reads until the end or an error, each read sized by `next_len`, keeping what arrived either way.
+fn drain(source: &mut impl Read, mut next_len: impl FnMut() -> usize) -> (Vec<u8>, io::Result<()>) {
+    let mut out = Vec::new();
+    let mut buf = vec![0; SYMPHONIA_REFILL];
+    loop {
+        match source.read(&mut buf[..next_len()]) {
+            Ok(0) => return (out, Ok(())),
+            Ok(read) => out.extend_from_slice(&buf[..read]),
+            Err(e) => return (out, Err(e)),
+        }
     }
 }

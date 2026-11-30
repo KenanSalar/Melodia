@@ -16,7 +16,7 @@ use super::decode;
 /// How far reading may run ahead of decoding. An ICY title fires when reading reaches it while the
 /// ring measures delay only after decoding, so whatever is read ahead lands early, and Symphonia's
 /// uncapped 32 KiB refill is seconds of audio at a common bitrate.
-const MAX_READ_AHEAD: usize = 4 * 1024;
+pub(super) const MAX_READ_AHEAD: usize = 4 * 1024;
 
 /// Never seekable and of no length: a mount has no end to seek to, and a stated length sends the
 /// probe hunting for trailing metadata that never arrives. `Seek` only because [`MediaSource`]

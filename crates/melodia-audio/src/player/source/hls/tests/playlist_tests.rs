@@ -5,7 +5,12 @@
 //! a segment playlist read as a pointer does the same thing from the other direction, and a master
 //! whose rungs are mis-sorted plays perfectly while spending megabits a second on a picture.
 
+use std::num::TryFromIntError;
+
+use melodia_testkit::random_input::{Corpus, Sweep};
+
 use super::*;
+use crate::player::source::hls::reader::MANIFEST_GET;
 
 /// The playlist's own address, which every relative URI in these fixtures is joined against.
 fn base() -> Url {
@@ -175,16 +180,18 @@ fn a_fragmented_playlist_carries_its_init_segment() -> Result<(), AppError> {
     Ok(())
 }
 
+const FRAGMENTED_PLAYLIST: &str = "\
+#EXTM3U
+#EXT-X-TARGETDURATION:4
+#EXT-X-MAP:URI=\"init.mp4?token=a,b\",BYTERANGE=\"718@0\"
+seg-1.m4s
+";
+
 /// A URI with a query string is the case a naive attribute split gets wrong: the value carries an
 /// `=` of its own, and a comma inside the quotes is not a separator.
 #[test]
 fn an_init_segment_keeps_a_query_string_and_a_quoted_comma() -> Result<(), AppError> {
-    let playlist = media(
-        "#EXTM3U\n\
-         #EXT-X-TARGETDURATION:4\n\
-         #EXT-X-MAP:URI=\"init.mp4?token=a,b\",BYTERANGE=\"718@0\"\n\
-         seg-1.m4s\n",
-    )?;
+    let playlist = media(FRAGMENTED_PLAYLIST)?;
 
     let Some(init) = &playlist.init_segment else {
         unreachable!("the fixture declares an `EXT-X-MAP`");
@@ -240,14 +247,7 @@ fn a_rendition_is_video_by_any_of_the_three_things_that_say_so() -> Result<(), A
     Ok(())
 }
 
-/// An audio rendition group is the playlist a simulcast names its single audio track in, and the
-/// only thing in such a master worth opening.
-///
-/// Its line begins with `#`, so a parser reading only `EXT-X-STREAM-INF` skips it and falls
-/// through to a video rung with the same audio muxed in.
-#[test]
-fn an_audio_rendition_group_is_a_rendition_and_the_other_kinds_are_not() -> Result<(), AppError> {
-    let body = "\
+const RENDITION_MASTER: &str = "\
 #EXTM3U
 #EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"a\",NAME=\"English\",DEFAULT=YES,URI=\"audio.m3u8\"
 #EXT-X-MEDIA:TYPE=SUBTITLES,GROUP-ID=\"s\",NAME=\"English\",URI=\"subs.m3u8\"
@@ -256,7 +256,15 @@ fn an_audio_rendition_group_is_a_rendition_and_the_other_kinds_are_not() -> Resu
 #EXT-X-STREAM-INF:BANDWIDTH=2400000,CODECS=\"mp4a.40.2,avc1.4d401f\",AUDIO=\"a\"
 video.m3u8
 ";
-    let variants = variants(body)?;
+
+/// An audio rendition group is the playlist a simulcast names its single audio track in, and the
+/// only thing in such a master worth opening.
+///
+/// Its line begins with `#`, so a parser reading only `EXT-X-STREAM-INF` skips it and falls
+/// through to a video rung with the same audio muxed in.
+#[test]
+fn an_audio_rendition_group_is_a_rendition_and_the_other_kinds_are_not() -> Result<(), AppError> {
+    let variants = variants(RENDITION_MASTER)?;
     let audio: Vec<&str> = variants
         .iter()
         .filter(|variant| !variant.has_video)
@@ -329,5 +337,51 @@ fn the_pick_takes_the_richest_audio_rung_and_the_poorest_video_one() {
 fn a_body_carrying_no_variants_is_read_as_a_media_playlist() -> Result<(), AppError> {
     assert!(matches!(parse(MEDIA_PLAYLIST, &base())?, Playlist::Media(_)));
     assert!(matches!(parse(MASTER_PLAYLIST, &base())?, Playlist::Master(_)));
+    Ok(())
+}
+
+#[test]
+fn no_playlist_a_station_serves_panics_the_parse_or_the_pick() -> Result<(), TryFromIntError> {
+    let corpus = Corpus {
+        documents: &[
+            MEDIA_PLAYLIST,
+            MASTER_PLAYLIST,
+            POINTER_PLAYLIST,
+            FRAGMENTED_PLAYLIST,
+            RENDITION_MASTER,
+        ],
+        tokens: &[
+            "#EXT-X-TARGETDURATION:",
+            "#EXT-X-STREAM-INF:",
+            "#EXT-X-MEDIA:",
+            "#EXT-X-MEDIA-SEQUENCE:",
+            "#EXT-X-KEY:METHOD=",
+            "#EXT-X-MAP:URI=",
+            "#EXT-X-ENDLIST",
+            "BANDWIDTH=",
+            "CODECS=\"",
+            "RESOLUTION=",
+            "TYPE=AUDIO",
+            "URI=\"",
+            "\"",
+            ",",
+            "=",
+            "\n",
+            "seg.aac",
+            "https://example.invalid/a.aac",
+            "//other.invalid/b.aac",
+            "data:,x",
+            "file:///x",
+        ],
+        max_len: usize::try_from(MANIFEST_GET.max_bytes)?,
+    };
+    let base = base();
+
+    Sweep::default().text(&corpus, |body| {
+        is_hls(body);
+        if let Ok(Playlist::Master(variants)) = parse(body, &base) {
+            pick_variant(variants);
+        }
+    });
     Ok(())
 }

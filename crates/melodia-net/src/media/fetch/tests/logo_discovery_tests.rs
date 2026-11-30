@@ -5,7 +5,10 @@
 //! its answers out of the original, so every ordering, boundary and word-guard here rests on a byte
 //! index addressing the same character in both.
 
+use std::num::TryFromIntError;
+
 use melodia_testkit::http::{TestResponse, TestServer};
+use melodia_testkit::random_input::{Corpus, Sweep};
 
 use super::*;
 
@@ -149,6 +152,46 @@ fn a_document_advertising_nothing_names_nothing() {
     );
 
     assert_eq!(icon_href(&page(head)), None);
+}
+
+#[test]
+fn no_station_homepage_panics_the_icon_scan() -> Result<(), TryFromIntError> {
+    let documents = [
+        page(r#"<link rel="icon" href="/tab.png"><link rel="apple-touch-icon" href="/app.png">"#),
+        page(r#"<meta property="og:image" content="https://cdn.example.test/card.png">"#),
+        page(r#"<LINK REL="ICON" HREF="/Assets/Logo.PNG">"#),
+        page(r#"<link data-rel="nope" rel="icon" xlink:href="/wrong.png" href="/right.png">"#),
+        page("<link rel=icon href=logo.png/>"),
+        page(r#"<link rel="icon" title="a>b" href="/lost.png"><link rel="icon" href="/kept.png">"#),
+    ];
+    let documents: Vec<&str> = documents.iter().map(String::as_str).collect();
+    let corpus = Corpus {
+        documents: &documents,
+        tokens: &[
+            "<link",
+            "<meta",
+            " rel=",
+            " href=",
+            " content=",
+            "icon",
+            "apple-touch-icon",
+            "og:image",
+            "\"",
+            "'",
+            ">",
+            "/",
+            "=",
+            "<!--",
+            "-->",
+            "</head>",
+        ],
+        max_len: usize::try_from(MAX_PAGE_BYTES)?,
+    };
+
+    Sweep::default().text(&corpus, |html| {
+        icon_href(html);
+    });
+    Ok(())
 }
 
 // ---- over a socket ----

@@ -247,7 +247,7 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 
 ## Phase 1: What a station sends
 
-- [ ] **Titles first.** Lift the callback out of `connect`. Sweep a generated stream through
+- [x] **Titles first.** Lift the callback out of `connect`. Sweep a generated stream through
       `LiveSource(IcyMetadataReader::new(..))`:
   - `icy-metaint` of 1, 16, 4095, 4096, 4097, and well above;
   - blocks from empty up to 255 × 16 bytes, holding mutated `StreamTitle='…';` documents, with
@@ -255,15 +255,13 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
   - the stream cut anywhere, including inside a block and exactly at a block's end;
   - read with sizes drawn up to Symphonia's 32 KiB refill (`stream_decode.rs:16-18`) until it ends
     or errors.
-- [ ] Run it on 0.6.0 and watch it fail at `reader.rs:120`, which shows the sweep reaches the
+- [x] Run it on 0.6.0 and watch it fail at `reader.rs:120`, which shows the sweep reaches the
       crash. How long that run takes sets the default case count (Decision 8).
-- [ ] Bump `icy-metadata` to `0.6.1` in `[workspace.dependencies]` and the lock, and the sweep
+- [x] Bump `icy-metadata` to `0.6.1` in `[workspace.dependencies]` and the lock, and the sweep
       passes.
   - Keep the case as its own test: `icy-metaint` 16000, 16000 audio bytes, an empty block, then the
     end of the stream, read through `LiveSource`.
-  - This commit stands alone, so it can ship before the branch merges if you want the fix out
-    sooner.
-- [ ] Sweeps:
+- [x] Sweeps:
 
 | Parser | Entry | Seeds and tokens |
 |---|---|---|
@@ -273,8 +271,8 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 | Station homepage | `icon_href` (`logo_discovery.rs:60`) | page heads with icon links; `<link`, `rel=`, `href=`, quotes, comments |
 | HE-AAC config | `core_layer_config` (`aac_config.rs:52`) | its existing fixture, mutated, beside the prefix loop at `aac_config_tests.rs:63` |
 
-- [ ] Each sweep is shown able to fail.
-- [ ] Docs: none expected. The manifest's comment on `icy-metadata` still holds.
+- [x] Each sweep is shown able to fail.
+- [x] Docs: none expected. The manifest's comment on `icy-metadata` still holds.
 
 ## Phase 2: What a file holds
 

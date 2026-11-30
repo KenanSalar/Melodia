@@ -85,6 +85,18 @@ pub struct Corpus<'a, P: ?Sized> {
     pub max_len: usize,
 }
 
+impl Corpus<'_, [u8]> {
+    /// One of the documents under a drawn stack of mutations, for a case [`Sweep::drawn`] builds
+    /// out of several.
+    pub fn draw(&self, rng: &mut SplitMix64) -> Vec<u8> {
+        let stacked = *rng.pick(&STACK_DEPTHS);
+        let hostile = hostile_bytes();
+        let (_, document) =
+            Mutator::<Vec<u8>> { rng, corpus: self, hostile: &hostile }.case(stacked);
+        document
+    }
+}
+
 /// Runs a parser over generated cases and fails once, listing every location that panicked with
 /// its shortest input as a literal to keep. A panic on a thread `check` spawns isn't caught.
 #[derive(Debug, Clone, Copy)]
@@ -108,12 +120,7 @@ impl Sweep {
 
     /// Every prefix of each document, then [`Self::cases`] mutated documents.
     pub fn bytes(&self, corpus: &Corpus<'_, [u8]>, check: impl Fn(&[u8])) {
-        let hostile: Vec<&[u8]> = ABSURD_NUMBERS
-            .iter()
-            .chain(HOSTILE_CHARS)
-            .map(|value| value.as_bytes())
-            .chain(HOSTILE_BYTES.iter().copied())
-            .collect();
+        let hostile = hostile_bytes();
         self.run(generate::<Vec<u8>>(corpus, &hostile, *self), |bytes: &Vec<u8>| check(bytes));
     }
 
@@ -185,12 +192,21 @@ fn generate<'a, B: Buffer + 'a>(
     hostile: &'a [&'a B::Piece],
     sweep: Sweep,
 ) -> impl Iterator<Item = (Origin, B)> + 'a {
-    let mut mutator = Mutator::<B> { rng: SplitMix64::new(sweep.seed), corpus, hostile };
+    let mut rng = SplitMix64::new(sweep.seed);
     let mutated = (0..sweep.cases).map(move |case| {
         let stacked = STACK_DEPTHS[case * STACK_DEPTHS.len() / sweep.cases];
-        mutator.case(stacked)
+        Mutator::<B> { rng: &mut rng, corpus, hostile }.case(stacked)
     });
     prefixes(corpus.documents).chain(mutated)
+}
+
+fn hostile_bytes() -> Vec<&'static [u8]> {
+    ABSURD_NUMBERS
+        .iter()
+        .chain(HOSTILE_CHARS)
+        .map(|value| value.as_bytes())
+        .chain(HOSTILE_BYTES.iter().copied())
+        .collect()
 }
 
 fn prefixes<'a, B: Buffer + 'a>(
@@ -287,7 +303,7 @@ const MUTATIONS: [Mutation; 7] = [
 ];
 
 struct Mutator<'a, B: Buffer> {
-    rng: SplitMix64,
+    rng: &'a mut SplitMix64,
     corpus: &'a Corpus<'a, B::Piece>,
     hostile: &'a [&'a B::Piece],
 }
