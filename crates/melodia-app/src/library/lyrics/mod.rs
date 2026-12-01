@@ -20,6 +20,7 @@ pub mod finder;
 mod lrc;
 mod online;
 mod romanize;
+mod sheet;
 mod sidecar;
 mod store;
 
@@ -127,10 +128,10 @@ fn read_local_text(lyrics_dir: &Path, track: &LyricsKey) -> Result<Option<String
     }
     let own = embedded::read_text(track.path())?;
 
-    if own.as_deref().is_some_and(lrc::is_timed) {
+    if own.as_deref().is_some_and(sheet::is_timed) {
         return Ok(own);
     }
-    if stored.as_deref().is_some_and(lrc::is_timed) {
+    if stored.as_deref().is_some_and(sheet::is_timed) {
         return Ok(stored);
     }
     Ok(own.or(stored))

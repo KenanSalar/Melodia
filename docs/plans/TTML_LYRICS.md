@@ -2,7 +2,7 @@
 
 Working doc. Delete when the last phase, Tests included, lands.
 
-Status: **planned; Phase 1 next** · Created: 2026-12-01 · Branch `feat/ttml-lyrics`, linked to
+Status: **Phase 1 done; Phase 2 next** · Created: 2026-12-01 · Branch `feat/ttml-lyrics`, linked to
 #197 (#196 still to link from its Development sidebar)
 
 Issue [#197](https://github.com/KenanSalar/Melodia/issues/197), from the report in
@@ -322,9 +322,9 @@ read no TTML.
 
 ## Phase 1: The door (no TTML; nothing visible)
 
-- [ ] `sheet.rs` with `parse` and `is_timed` over `lrc` alone, and `best` moved from `embedded.rs`
+- [x] `sheet.rs` with `parse` and `is_timed` over `lrc` alone, and `best` moved from `embedded.rs`
       taking the source; the seven call sites through it.
-- [ ] Docs: `lrc.rs`' `//!` hands the "no caller asks which format" contract to `sheet.rs`' `//!`;
+- [x] Docs: `lrc.rs`' `//!` hands the "no caller asks which format" contract to `sheet.rs`' `//!`;
       `embedded.rs`' `//!` names `sheet::best` as the choice.
 
 **Gate:** fmt, clippy, the suite, unchanged.

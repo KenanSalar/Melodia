@@ -1,10 +1,9 @@
 //! The LRC format, pure and IO-free, hand-rolled for `playlist_files::m3u`'s reason: the format is
 //! small and settled.
 //!
-//! [`parse`] is total and tolerant. It takes a sidecar, a lyrics tag or an API field without being
-//! told which, so no caller asks whether text "is LRC" first; whether it came back timed is
-//! [`Lyrics::is_synced`]'s question. Enhanced LRC's word stamps are read with their lines, and a
-//! line whose word times don't add up lights whole rather than failing its sheet.
+//! [`parse`] is total and tolerant: text with no stamp reads as plain lyrics. Enhanced LRC's word
+//! stamps are read with their lines, and a line whose word times don't add up lights whole rather
+//! than failing its sheet.
 
 use std::borrow::Cow;
 

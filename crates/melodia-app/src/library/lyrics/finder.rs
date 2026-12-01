@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use super::online::credit_for;
 use super::store::{self, Fetched, LyricsKey};
-use super::{Local, ensure_enabled, local, lrc, online_lookup_enabled};
+use super::{Local, ensure_enabled, local, online_lookup_enabled, sheet};
 use crate::state::AppState;
 use melodia_core::entities::artist::ArtistCredit;
 use melodia_core::entities::lyrics::{LyricsCandidate, LyricsSource, Timing};
@@ -146,7 +146,7 @@ impl Choice {
             });
         };
 
-        let lyrics = lrc::parse(text, LyricsSource::Online)?;
+        let lyrics = sheet::parse(text, LyricsSource::Online)?;
         let kind = match lyrics.timing() {
             Timing::Words => ChoiceKind::Words,
             Timing::Lines => ChoiceKind::Lines,

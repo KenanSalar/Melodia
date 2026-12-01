@@ -89,7 +89,7 @@ impl Staged {
 }
 
 fn parsed(text: &str) -> Option<Lyrics> {
-    lrc::parse(text, LyricsSource::Tag)
+    sheet::parse(text, LyricsSource::Tag)
 }
 
 /// [`parsed`] where the case is about what wins rather than about the parse, so a parser that
@@ -272,7 +272,7 @@ fn with_neither_timed_the_files_own_tag_wins() -> Result<(), AppError> {
 #[test]
 fn a_tag_of_nothing_but_blank_stamps_is_offered_though_no_sheet_parses_from_it()
 -> Result<(), AppError> {
-    // The one place the two paths genuinely disagree. `lrc::is_timed` asks whether the text
+    // The one place the two paths genuinely disagree. `sheet::is_timed` asks whether the text
     // carries a stamp, where `Lyrics::new` refuses a sheet with nothing to draw, so the editor is
     // offered text the panel shows nothing for. Recorded rather than argued for: the editor's job
     // is to hand back what is in the file.

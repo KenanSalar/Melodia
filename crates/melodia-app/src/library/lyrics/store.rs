@@ -12,7 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use super::lrc;
+use super::sheet;
 use melodia_core::entities::cue::CueTrack;
 use melodia_core::entities::lyrics::{LyricsAnswer, LyricsOutcome, LyricsSource};
 use melodia_core::entities::track::{TagEditRow, TrackSummary};
@@ -77,7 +77,7 @@ pub(super) fn read(dir: &Path, track: &LyricsKey) -> Option<LyricsOutcome> {
     let stem = stem(track);
 
     if let Ok(text) = fs::read_to_string(entry(dir, &stem, SHEET_EXT))
-        && let Some(lyrics) = lrc::parse(&text, LyricsSource::Online)
+        && let Some(lyrics) = sheet::parse(&text, LyricsSource::Online)
     {
         return Some(LyricsOutcome::Sheet(lyrics));
     }
