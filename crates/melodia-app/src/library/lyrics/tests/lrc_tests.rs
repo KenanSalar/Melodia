@@ -90,6 +90,28 @@ fn several_stamps_on_one_line_repeat_it_in_time_order() {
     );
 }
 
+/// A copy of a line a quarter of the budget long costs that quarter and its overhead, so three
+/// copies fit and a fourth would pass the budget.
+#[test]
+fn a_line_repeated_past_the_budget_keeps_its_first_stamp_and_the_copies_that_fit() {
+    let line = "a".repeat(REPEAT_BUDGET / 4);
+    let sheet = format!("[00:01][00:02][00:03][00:04][00:05][00:06][00:07][00:08]{line}");
+
+    assert_eq!(stamps(&sheet), vec![Some(1_000), Some(2_000), Some(3_000), Some(4_000)]);
+}
+
+/// Charged per line, a sheet's copies would grow with its line count.
+#[test]
+fn a_later_line_repeats_only_into_the_budget_earlier_lines_left() {
+    let line = "a".repeat(REPEAT_BUDGET / 4);
+    let sheet = format!("[00:01][00:02][00:03][00:04]{line}\n[00:10][00:11]{line}");
+
+    assert_eq!(
+        stamps(&sheet),
+        vec![Some(1_000), Some(2_000), Some(3_000), Some(4_000), Some(10_000)]
+    );
+}
+
 #[test]
 fn two_lines_against_one_stamp_keep_the_order_they_were_written_in() {
     // The sort has to be stable, or a couplet reads backwards.

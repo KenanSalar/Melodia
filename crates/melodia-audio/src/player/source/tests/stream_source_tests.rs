@@ -1,6 +1,7 @@
 use std::io::{self, Cursor, Read};
 use std::num::{NonZeroUsize, TryFromIntError};
 use std::ops::Range;
+use std::sync::Arc;
 use std::time::Duration;
 
 use melodia_testkit::random_input::{Corpus, RustLiteral, SplitMix64, Sweep};
@@ -361,12 +362,45 @@ fn a_stream_ending_straight_after_a_title_block_ends_cleanly() {
     let planted = audio(interval);
     let mut bytes = planted.clone();
     bytes.push(0); // An empty block's length byte.
-    let mut source = title_stripped(bytes, interval);
+    let mut source = title_stripped(bytes, interval, StreamShared::new());
 
     let (out, ended) = drain(&mut source, || SYMPHONIA_REFILL);
 
     assert!(ended.is_ok(), "the stream ended cleanly, so its reader should too");
     assert_eq!(out, planted);
+}
+
+const SONG_A: &[u8] = b"StreamTitle='Song A';";
+
+#[test]
+fn a_block_naming_no_song_leaves_the_title_showing() -> io::Result<()> {
+    let blocks: [(&str, &[u8]); 2] = [
+        ("StreamUrl alone", b"StreamUrl='https://example.test/now';"),
+        ("NUL padding alone", b"\0"),
+    ];
+
+    for (what, block) in blocks {
+        assert_eq!(title_after(&[SONG_A, block])?.as_deref(), Some("Song A"), "{what}");
+    }
+    Ok(())
+}
+
+#[test]
+fn a_block_s_title_replaces_the_one_showing() -> io::Result<()> {
+    let blocks: [(&str, &[u8], Option<&str>); 3] = [
+        ("another title", b"StreamTitle='Song B';", Some("Song B")),
+        ("a blank title", b"StreamTitle='';", None),
+        (
+            "a title in Windows-1252",
+            b"StreamTitle='Caf\xE9 \x93Live\x94';",
+            Some("Caf\u{E9} \u{201C}Live\u{201D}"),
+        ),
+    ];
+
+    for (what, block, expected) in blocks {
+        assert_eq!(title_after(&[SONG_A, block])?.as_deref(), expected, "{what}");
+    }
+    Ok(())
 }
 
 /// What a length byte counts in, a block being padded with NULs to a whole number of them.
@@ -501,7 +535,7 @@ fn reads_back_what_was_sent(stream: &IcyStream) {
     let planted = audio(sent.audio_before(stream.cut));
     let mut bytes = sent.bytes;
     bytes.truncate(stream.cut);
-    let mut source = title_stripped(bytes, stream.interval);
+    let mut source = title_stripped(bytes, stream.interval, StreamShared::new());
     let mut sizes = SplitMix64::new(stream.reads);
 
     let (out, _) = drain(&mut source, || 1 + sizes.below(SYMPHONIA_REFILL));
@@ -520,8 +554,25 @@ fn audio(len: usize) -> Vec<u8> {
 }
 
 /// Read as `connect` reads a station, over bytes in memory.
-fn title_stripped(bytes: Vec<u8>, interval: usize) -> impl Read {
-    LiveSource(strip_titles(Cursor::new(bytes), NonZeroUsize::new(interval), StreamShared::new()))
+fn title_stripped(bytes: Vec<u8>, interval: usize, shared: Arc<StreamShared>) -> impl Read {
+    LiveSource(strip_titles(Cursor::new(bytes), NonZeroUsize::new(interval), shared))
+}
+
+/// The title a listener is shown once `blocks` have played, each after a stretch of audio. The
+/// stream ends with its last block, since one ending where a length byte is due reads as cut.
+fn title_after(blocks: &[&[u8]]) -> io::Result<Option<String>> {
+    let interval = 16_000;
+    let blocks: Vec<Vec<u8>> = blocks.iter().map(|block| block.to_vec()).collect();
+    let shared = StreamShared::new();
+    let sent = Sent::assemble(interval, &blocks);
+    let mut bytes = sent.bytes;
+    bytes.truncate(sent.blocks.last().map_or(0, |block| block.end));
+    let mut source = title_stripped(bytes, interval, Arc::clone(&shared));
+
+    let (_, ended) = drain(&mut source, || SYMPHONIA_REFILL);
+    ended?;
+    shared.publish_heard_title();
+    Ok(shared.title())
 }
 
 /// Reads until the end or an error, each read sized by `next_len`, keeping what arrived either way.

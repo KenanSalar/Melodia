@@ -1,4 +1,4 @@
-use super::SplitMix64;
+use super::{SplitMix64, Sweep};
 
 /// The expected values are what Vigna's `splitmix64.c` prints, so this holds the generator to the
 /// reference rather than to itself. Zero is in the table because some generators stick there.
@@ -32,4 +32,28 @@ fn splitmix64_draws_the_reference_sequence() {
         let drawn: [u64; 5] = std::array::from_fn(|_| rng.next_u64());
         assert_eq!(drawn, expected, "seed {seed:#018X}");
     }
+}
+
+/// Draws "abc", "a" and "ab" in that order, the check failing each with its own text.
+fn sweep_failing_every_draw() {
+    let mut draws = ["abc", "a", "ab"].into_iter();
+    let sweep = Sweep { seed: 7, cases: 3 };
+    sweep.drawn(
+        |_| draws.next().unwrap_or_default().to_owned(),
+        |text: &String| assert!(text.is_empty(), "{text}"),
+    );
+}
+
+/// The three panics differ in message, so a report grouping by message reads one bug as three.
+#[test]
+#[should_panic(expected = "3 of 3 cases panicked, at 1 locations (seed 0x0000000000000007)")]
+fn a_sweep_fails_on_its_check_s_panics_counted_by_location_with_its_seed() {
+    sweep_failing_every_draw();
+}
+
+/// The shortest is the middle draw, so a report keeping the first or the last input fails this.
+#[test]
+#[should_panic(expected = "shortest, draw 1:\n  \"a\"")]
+fn a_location_reports_its_shortest_input_as_a_literal() {
+    sweep_failing_every_draw();
 }
