@@ -17,7 +17,6 @@
 
 mod embedded;
 pub mod finder;
-mod lrc;
 mod online;
 mod romanize;
 mod sheet;

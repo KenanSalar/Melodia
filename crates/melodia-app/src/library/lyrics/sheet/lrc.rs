@@ -18,7 +18,7 @@ const ID_TAG_KEYS: [&str; 9] = ["al", "ar", "au", "by", "length", "offset", "re"
 /// Parses a sheet, or `None` where there is nothing to show; no input is an error. A sheet with
 /// any timed line keeps **only** its timed lines, so downstream a sheet is timed or it isn't.
 #[must_use]
-pub fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
+pub(super) fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
     let text = text.strip_prefix('\u{feff}').unwrap_or(text);
     let offset = offset_ms(text);
 

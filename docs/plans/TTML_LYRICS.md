@@ -134,7 +134,7 @@ tag would then write the broken XML over good lyrics in the tag.
 - `library::lyrics::sheet` takes any lyrics text to a sheet: `parse(text, source)`,
   `is_timed(text)` and `best(entries, source)`. Every parse in the lyrics module goes through it
   (sidecar, tag, store, lookup, finder), so no caller asks which format it holds, the contract
-  `lrc.rs`'s `//!` states today for LRC alone. The lookup's directories answer only LRC, so
+  its `//!` states. The lookup's directories answer only LRC, so
   routing them through it costs a prefix test and changes nothing they answer.
 - TTML is text that opens, past a BOM and whitespace, with `<?xml` or `<tt`. Anything else is LRC
   as today. Text that opens so and then isn't a TTML document (not XML, or a root other than TTML's
@@ -296,11 +296,11 @@ read no TTML.
 | File | Owns, after this | Lines today |
 |---|---|---|
 | `Cargo.toml` | `roxmltree = "0.21.2"`, the comment saying Slint already builds it and why 0.21.2 is the floor; `roxmltree = { opt-level = 3 }` in `[profile.dev.package]`'s "Per track" block, as a dependency run per track | |
-| `melodia-app/Cargo.toml` | `roxmltree.workspace = true`, `library::lyrics::ttml` and nowhere else | |
-| `melodia-app/src/library/lyrics/sheet.rs` (new) | the door: which format, `parse`, `is_timed`, `best`, the log for a TTML that didn't read | |
-| `melodia-app/src/library/lyrics/ttml.rs` (new) | the TTML grammar: the prefix test, the cap, the walk, background vocals, times, `Error` | |
-| `melodia-app/src/library/lyrics/lrc.rs` | the LRC grammar only; `//!` no longer claims the "no caller asks" contract; `is_timed` gone (Phase 3) | 325 |
-| `melodia-app/src/library/lyrics/embedded.rs` | the tag's reads over `sheet::best` | 54 |
+| `melodia-app/Cargo.toml` | `roxmltree.workspace = true`, `library::lyrics::sheet::ttml` and nowhere else | |
+| `melodia-app/src/library/lyrics/sheet/mod.rs` (new) | the door: which format, `parse`, `is_timed`, `best`, the log for a TTML that didn't read; its grammars as private children, so nothing else in `library::lyrics` can name one | 43 |
+| `melodia-app/src/library/lyrics/sheet/ttml.rs` (new) | the TTML grammar: the prefix test, the cap, the walk, background vocals, times, `Error` | |
+| `melodia-app/src/library/lyrics/sheet/lrc.rs` | the LRC grammar only; `//!` no longer claims the "no caller asks" contract; `is_timed` gone (Phase 3) | 324 |
+| `melodia-app/src/library/lyrics/embedded.rs` | the tag's reads over `sheet::best` | 31 |
 | `melodia-app/src/library/lyrics/sidecar.rs` | both formats' candidates, the choice between them | 45 |
 | `melodia-app/src/library/lyrics/mod.rs` | `read_local_text` through `sheet::is_timed` | 254 |
 | `online.rs`, `store.rs`, `finder.rs` | `sheet::parse` in place of `lrc::parse`; `store::read_text` only text that parses (Phase 3) | 97, 245, 172 |
@@ -326,6 +326,8 @@ read no TTML.
       taking the source; the seven call sites through it.
 - [x] Docs: `lrc.rs`' `//!` hands the "no caller asks which format" contract to `sheet.rs`' `//!`;
       `embedded.rs`' `//!` names `sheet::best` as the choice.
+- [x] `lrc` moved under `sheet/` as a private child, `lrc_tests.rs` with it, so only the door can
+      name a grammar and Phase 2's `ttml.rs` lands beside it.
 
 **Gate:** fmt, clippy, the suite, unchanged.
 **Hand check:** none; LRC behaviour is the suite's.
