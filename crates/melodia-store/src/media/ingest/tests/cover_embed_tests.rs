@@ -11,6 +11,7 @@ use tempfile::TempDir;
 use super::*;
 use melodia_core::error::AppError;
 use melodia_testkit::ASSETS_DIR;
+use melodia_testkit::random_input::SplitMix64;
 
 fn assets_dir() -> PathBuf {
     PathBuf::from(ASSETS_DIR)
@@ -143,17 +144,12 @@ fn a_cover_past_the_byte_cap_is_re_encoded_even_where_it_would_embed_as_is() -> 
 {
     /// Incompressible noise, so the PNG lands near its raw size. Fixed seed: a fixture that
     /// sometimes compresses under the cap is a test that sometimes checks nothing.
-    const SEED: u32 = 0x2545_F491;
+    const SEED: u64 = 0x2545_F491;
     let tmp = TempDir::new()?;
     let path = tmp.path().join("deep.png");
 
-    let mut state = SEED;
-    let mut next = move || {
-        state ^= state << 13;
-        state ^= state >> 17;
-        state ^= state << 5;
-        u16::try_from(state >> 16).unwrap_or(0)
-    };
+    let mut rng = SplitMix64::new(SEED);
+    let mut next = move || u16::try_from(rng.next_u64() >> 48).unwrap_or(0);
     let noise = image::ImageBuffer::<image::Rgb<u16>, Vec<u16>>::from_fn(1000, 1000, |_, _| {
         image::Rgb([next(), next(), next()])
     });

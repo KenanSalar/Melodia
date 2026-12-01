@@ -4,7 +4,10 @@
 //! into a fixed 188-byte grid, and every way of reading one wrong yields bytes that look like
 //! audio and decode into nothing. A station serving one is the only place that shows up.
 
+use melodia_testkit::random_input::{Corpus, Sweep};
+
 use super::*;
+use crate::player::source::hls::reader::SEGMENT_GET;
 
 const PMT_PID: u16 = 0x1000;
 const AUDIO_PID: u16 = 0x0101;
@@ -197,13 +200,19 @@ fn a_stream_type_with_no_decoder_behind_it_is_not_selected() {
     assert_eq!(codec, "");
 }
 
+/// A box of `kind` declaring 256 bytes, filled out to `len`.
+fn fragment(kind: [u8; 4], len: usize) -> Vec<u8> {
+    let mut fragment = vec![0x00, 0x00, 0x01, 0x00];
+    fragment.extend_from_slice(&kind);
+    fragment.resize(len, 0x5A);
+    fragment
+}
+
 /// A fragment is already the framing its own demuxer wants, so unwrapping one is exactly wrong.
 #[test]
 fn an_iso_bmff_fragment_is_handed_on_untouched() {
-    for kind in [b"ftyp", b"styp", b"moof", b"moov", b"sidx", b"emsg"] {
-        let mut fragment = vec![0x00, 0x00, 0x01, 0x00];
-        fragment.extend_from_slice(kind);
-        fragment.resize(512, 0x5A);
+    for kind in [*b"ftyp", *b"styp", *b"moof", *b"moov", *b"sidx", *b"emsg"] {
+        let fragment = fragment(kind, 512);
 
         assert!(is_iso_bmff(&fragment), "a box opening with `{kind:?}` was not recognised");
         let (out, _) = unwrapped(&fragment);
@@ -317,4 +326,51 @@ fn a_segment_naming_no_audio_is_a_gap_and_not_an_error() {
     reader.append(&untabled, &mut out);
     assert_eq!(out, [&elementary[..], &elementary[..]].concat());
     assert_eq!(reader.codec(), "AAC");
+}
+
+/// A reader carries the pid one segment named into the next, so each case runs twice through a
+/// fresh reader and once after a readable segment.
+#[test]
+fn no_segment_a_station_serves_panics_the_reader() {
+    let tabled = transport_segment(&first_frame());
+    let audio_packet = ts_packet(AUDIO_PID, true, &pes_packet(&first_frame()));
+    let continued = vec![0xC3; TS_PAYLOAD_LEN - 1 - ADAPTATION_STUFFING];
+    let documents = [
+        tabled.clone(),
+        [tabled.clone(), ts_packet_with_adaptation(AUDIO_PID, &continued)].concat(),
+        audio_packet.repeat(3),
+        [vec![0x00; 5], tabled.clone()].concat(),
+        [id3_tag(6, false), id3_tag(6, true), adts_frame(64)].concat(),
+        fragment(*b"moof", 64),
+    ];
+    let documents: Vec<&[u8]> = documents.iter().map(Vec::as_slice).collect();
+    let (pmt_high, pmt_low) = table_pid_bytes(PMT_PID);
+    let (audio_high, audio_low) = pid_bytes(AUDIO_PID);
+    let tokens: &[&[u8]] = &[
+        &[TS_SYNC_BYTE],
+        &[TS_SYNC_BYTE, 0x40, 0x00, 0x10],
+        &[pmt_high, pmt_low],
+        &[audio_high, audio_low],
+        &[0x00, 0x00, 0x01, 0xC0],
+        b"ID3",
+        &[0x7F; 4],
+        &[0x30],
+        &[0xB7],
+        &[0xBF, 0xFF],
+        b"moof",
+        b"ftyp",
+        &[0xFF, 0xF1],
+        &audio_packet,
+    ];
+    let corpus = Corpus { documents: &documents, tokens, max_bytes: SEGMENT_GET.max_bytes };
+
+    Sweep::default().bytes(&corpus, |segment| {
+        let mut out = Vec::new();
+        let mut fresh = SegmentReader::default();
+        fresh.append(segment, &mut out);
+        fresh.append(segment, &mut out);
+        let mut primed = SegmentReader::default();
+        primed.append(&tabled, &mut out);
+        primed.append(segment, &mut out);
+    });
 }

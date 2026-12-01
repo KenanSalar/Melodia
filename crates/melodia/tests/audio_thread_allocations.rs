@@ -208,6 +208,10 @@ impl Rig {
     fn assert_still_playing(&self) {
         assert!(self.engine.holds_source(), "the track ran out before its last counted callback");
     }
+
+    fn assert_ran_out(&self) {
+        assert!(!self.engine.holds_source(), "the track never ran out, so its end went uncounted");
+    }
 }
 
 /// Runs `body` against a fresh engine on a runtime thread that may block.
@@ -232,7 +236,7 @@ async fn a_track_with_every_effect_off_plays_through_without_reaching_the_alloca
         rig.start()?;
         rig.thread.play(PAST_THE_END);
 
-        assert!(!rig.engine.holds_source(), "the track never ran out, so its end went uncounted");
+        rig.assert_ran_out();
         Ok(())
     })
 }
@@ -248,7 +252,7 @@ async fn a_track_with_every_effect_on_plays_through_without_reaching_the_allocat
         rig.engine.set_speed(FASTER);
         rig.thread.play(PAST_THE_END);
 
-        assert!(!rig.engine.holds_source(), "the track never ran out, so its end went uncounted");
+        rig.assert_ran_out();
         Ok(())
     })
 }

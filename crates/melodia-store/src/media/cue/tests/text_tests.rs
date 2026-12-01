@@ -5,6 +5,7 @@
 use std::path::Path;
 
 use encoding_rs::{SHIFT_JIS, WINDOWS_1251};
+use melodia_testkit::random_input::{Corpus, Sweep};
 use tempfile::TempDir;
 
 use super::*;
@@ -196,4 +197,52 @@ fn an_edit_to_a_utf16_sheet_is_spelled_in_utf16_behind_its_bom() {
     let written = with_line_2(&sheet, "TITLE \"New\"");
 
     assert_eq!(written, with_prefix(bom, &utf16le("REM A\r\nTITLE \"New\"\r\nREM B")));
+}
+
+/// A sheet down each route the guess takes, a BOM, NULs, valid UTF-8 and a codepage, so a mutation
+/// can move one from route to route.
+#[test]
+fn no_sheet_file_panics_its_reading_or_its_rewrite() {
+    let latin = sheet_text("Album", &["One", "Two"]);
+    let russian = sheet_text("Кино", &RUSSIAN_TITLES);
+    let japanese = sheet_text("ヨルシカ", &JAPANESE_TITLES);
+    let documents = [
+        latin.as_bytes().to_vec(),
+        with_prefix(b"\xEF\xBB\xBF", japanese.as_bytes()),
+        with_prefix(b"\xFF\xFE", &utf16le(&latin)),
+        with_prefix(b"\xFE\xFF", &utf16be(&japanese)),
+        utf16le(&russian),
+        utf16be(&latin),
+        WINDOWS_1251.encode(&russian).0.into_owned(),
+        SHIFT_JIS.encode(&japanese).0.into_owned(),
+    ];
+    let documents: Vec<&[u8]> = documents.iter().map(Vec::as_slice).collect();
+    let corpus: Corpus<'_, [u8]> = Corpus {
+        documents: &documents,
+        tokens: &[
+            b"TITLE \"",
+            b"\"",
+            b"\r\n",
+            b"\n",
+            b"\r",
+            b"\0",
+            b"\n\0",
+            b"\0\n",
+            b"\xEF\xBB\xBF",
+            b"\xFF\xFE",
+            b"\xFE\xFF",
+            b"\x82",
+            b"\x81\x40",
+        ],
+        max_bytes: MAX_SHEET_BYTES,
+    };
+
+    Sweep::default().bytes(&corpus, |bytes| {
+        let sheet = EncodedSheet::from_bytes(bytes.to_vec());
+        decoded(sheet.encoding, sheet.body());
+        let lines = sheet.lines();
+        let mut out: Vec<OutLine<'_>> = lines.iter().map(OutLine::Kept).collect();
+        out.push(OutLine::New("TITLE \"İ\u{1F3B5}\"".to_owned(), LineEnding::CrLf));
+        sheet.encode(&out, Path::new("album.cue"));
+    });
 }

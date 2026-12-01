@@ -362,15 +362,7 @@ async fn connect(
         .map_err(|e| AppError::network("Could not buffer the station's stream", e))?;
     watch.spawn(reader.cancellation_token(), Arc::clone(shared));
 
-    let titles = shared.clone();
-    let reader: StreamReader =
-        IcyMetadataReader::new(reader, icy.metadata_interval(), move |parsed| {
-            let Some(metadata) = readable_metadata(parsed) else { return };
-            // A block carrying only `StreamUrl` says nothing about the song; read as a cleared
-            // title, it ends the song mid-play and the repeat after it counts as a new one.
-            let Some(title) = metadata.stream_title() else { return };
-            titles.set_title(Some(title.trim()).filter(|t| !t.is_empty()).map(str::to_owned));
-        });
+    let reader: StreamReader = strip_titles(reader, icy.metadata_interval(), Arc::clone(shared));
 
     // **On the blocking pool, never a worker.** The probe reads, and `StreamDownload`'s reader
     // parks its thread until the downloader task delivers, which needs a worker of its own: two
@@ -387,6 +379,21 @@ async fn connect(
     }
 
     Ok(Opened::Audio(Box::new(OpenedStream { shape: decoder.shape(), decoder, facts })))
+}
+
+/// Strips the ICY blocks out of `inner`, keeping `shared`'s title current.
+fn strip_titles<R>(
+    inner: R,
+    interval: Option<NonZeroUsize>,
+    shared: Arc<StreamShared>,
+) -> IcyMetadataReader<R> {
+    IcyMetadataReader::new(inner, interval, move |parsed| {
+        let Some(metadata) = readable_metadata(parsed) else { return };
+        // A block carrying only `StreamUrl` says nothing about the song; read as a cleared title,
+        // it ends the song mid-play and the repeat after it counts as a new one.
+        let Some(title) = metadata.stream_title() else { return };
+        shared.set_title(Some(title.trim()).filter(|t| !t.is_empty()).map(str::to_owned));
+    })
 }
 
 /// A block that isn't UTF-8 is read as Windows-1252, what older servers send, rather than dropped

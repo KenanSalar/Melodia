@@ -241,7 +241,7 @@ async fn get_exact(
         .append_pair("track_name", title)
         .append_pair("artist_name", artist)
         // Rounded: a track reported a second short would spend half the window before asking.
-        .append_pair("duration", &((duration_ms + 500) / 1000).to_string());
+        .append_pair("duration", &(duration_ms.saturating_add(500) / 1000).to_string());
 
     let Some(body) = send(client, pacer, url, "Lyrics sheet", MAX_BYTES).await? else {
         return Ok(None);

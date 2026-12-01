@@ -382,8 +382,8 @@ impl FileDecoder {
 }
 
 /// How long the file at `path` plays for. The scan path's last resort for a file lofty can't read a
-/// length from, Matroska or CAF say (`media::ingest::metadata`), at the cost of a probe and a
-/// decoded packet.
+/// length from, Matroska or CAF say, or misreads past any track's (`media::ingest::metadata`), at
+/// the cost of a probe and a decoded packet.
 pub fn probe_duration(path: &Path) -> Option<Duration> {
     FileDecoder::open(path).ok()?.total_duration()
 }

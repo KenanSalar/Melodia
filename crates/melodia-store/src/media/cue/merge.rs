@@ -14,7 +14,7 @@ use lofty::tag::items::Timestamp;
 use super::layout::{FileLayout, MIN_CLAIMED_ROWS};
 use super::parse::{Sheet, SheetTrack, rem};
 use crate::media::ingest::metadata::{
-    parse_replaygain_gain, parse_replaygain_peak, split_genres, split_list,
+    parse_replaygain_gain, parse_replaygain_peak, plausible_ms, split_genres, split_list,
 };
 use melodia_core::entities::artist::ArtistCredit;
 use melodia_core::entities::credits::{CreditRole, RoleCredit, RoleCredits};
@@ -87,13 +87,15 @@ fn is_past_end(at: CueFrames, disc: &ExtractedMetadata) -> bool {
     disc.duration_ms > 0 && at.millis() >= disc.duration_ms
 }
 
-/// The span's length, the last track's running to the end of the image.
+/// The span's length, the last track's running to the end of the image. An image of unknown length
+/// bounds no span, so a sheet's own times can claim one longer than any track runs.
 fn duration_ms(span: CueSpan, disc: &ExtractedMetadata) -> i64 {
     let start = span.start().millis();
-    match span.end() {
+    let length = match span.end() {
         Some(end) => end.millis() - start,
         None => (disc.duration_ms - start).max(0),
-    }
+    };
+    plausible_ms(length).unwrap_or(0)
 }
 
 /// Where a field is read from: the track's own lines first, then the sheet's.

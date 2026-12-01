@@ -6,9 +6,10 @@
 use lofty::prelude::ItemKey;
 use lofty::tag::{ItemValue, Tag, TagItem, TagType};
 
-use super::super::role_tags::{clear, read_roles, write_roles};
+use super::super::role_tags::{clear, read_roles, split_detail, write_roles};
 use melodia_core::entities::credits::{CreditRole, ROLES, RoleCredit, RoleCredits};
 use melodia_core::entities::tags::RoleCreditEdit;
+use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
 
 fn vorbis(values: &[(ItemKey, &str)]) -> Tag {
     let mut tag = Tag::new(TagType::VorbisComments);
@@ -143,7 +144,7 @@ fn a_written_credit_reads_back_as_the_one_that_went_in() {
 }
 
 /// **Every role is cleared before anything is written**, including the ones the new set says
-/// nothing about — a role the user emptied has to leave the file rather than keep the old names.
+/// nothing about: a role the user emptied has to leave the file rather than keep the old names.
 #[test]
 fn a_role_the_new_set_no_longer_names_leaves_the_file() {
     let mut tag = vorbis(&[(ItemKey::Composer, "Alice"), (ItemKey::Producer, "Bob")]);
@@ -199,4 +200,26 @@ fn each_format_names_exactly_the_roles_it_has_no_key_for() {
 
         assert_eq!(unsupported, expected, "{tag_type:?} reported a different set");
     }
+}
+
+/// The split slices one byte past the `(` and one short of the `)`, a character boundary only while
+/// each is one byte wide.
+#[test]
+fn no_credit_value_panics_the_detail_split() {
+    let corpus = Corpus {
+        documents: &[
+            "Alice Monroe (cello)",
+            "Alice (The Quartet) Monroe (cello)",
+            "(cello)",
+            "Alice ()",
+            "Alice (cello) live",
+            "Zoë Ångström (viola da gamba)",
+        ],
+        tokens: &["(", ")", "（", "）", " ", ")("],
+        max_bytes: UNCAPPED,
+    };
+
+    Sweep::default().text(&corpus, |value| {
+        split_detail(value, CreditRole::Performer);
+    });
 }

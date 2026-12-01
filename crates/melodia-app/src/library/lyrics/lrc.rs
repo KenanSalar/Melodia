@@ -26,9 +26,11 @@ pub fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
     let mut timed: Vec<LyricLine> = Vec::new();
     let mut plain: Vec<LyricLine> = Vec::new();
 
+    let mut repeat_budget = REPEAT_BUDGET;
+
     for line in sheet_lines(text) {
         let (stamps, rest) = split_stamps(line);
-        if stamps.is_empty() {
+        let Some((&first, repeats)) = stamps.split_first() else {
             if !is_id_tag(line) {
                 let (sung, gloss) = split_translation(line.trim_end());
                 plain.push(LyricLine {
@@ -41,15 +43,15 @@ pub fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
                 });
             }
             continue;
+        };
+        let written = Written::read(rest, &stamps);
+        let copy_cost = written.footprint();
+        for &at in repeats {
+            let Some(left) = repeat_budget.checked_sub(copy_cost) else { break };
+            repeat_budget = left;
+            timed.push(written.clone().sung_at(at, offset));
         }
-        let mut written = Written::read(rest, &stamps);
-        // Moved into the last stamp: nearly every line carries exactly one, where a clone would be
-        // the whole cost.
-        let last = stamps.len() - 1;
-        for (index, at) in stamps.into_iter().enumerate() {
-            let copy = if index == last { std::mem::take(&mut written) } else { written.clone() };
-            timed.push(copy.sung_at(at, offset));
-        }
+        timed.push(written.sung_at(first, offset));
     }
 
     if timed.is_empty() {
@@ -61,8 +63,13 @@ pub fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
     Lyrics::new(close_at_blanks(timed), source)
 }
 
+/// What the copies of repeated lines may add to one sheet: each copy holds the whole line, so a
+/// crafted line otherwise costs its stamps times its length. Set far past a chorus sung through a
+/// whole song; a line's stamps past it are dropped.
+const REPEAT_BUDGET: usize = 4 * 1024 * 1024;
+
 /// A stamped line as written, which each stamp it is sung under takes a copy of.
-#[derive(Clone, Default)]
+#[derive(Clone)]
 struct Written {
     text: String,
     translation: Option<String>,
@@ -76,6 +83,15 @@ impl Written {
         let (words, end_ms) = place(stamps, text.len(), gloss_caret(&spoken));
         let pace = Pace::new(words, end_ms, line_stamps);
         Self { text, translation, pace }
+    }
+
+    /// The bytes one copy holds once it is a sheet's line.
+    fn footprint(&self) -> usize {
+        let words = self.pace.as_ref().map_or_default(|pace| pace.words.len());
+        size_of::<LyricLine>()
+            + self.text.len()
+            + self.translation.as_ref().map_or_default(String::len)
+            + words * size_of::<WordStamp>()
     }
 
     fn sung_at(self, at: i64, offset: i64) -> LyricLine {

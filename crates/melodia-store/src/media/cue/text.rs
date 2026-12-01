@@ -74,8 +74,13 @@ impl EncodedSheet {
                 path.display()
             )));
         }
+        Ok(Self::from_bytes(bytes))
+    }
+
+    /// A sheet as its file holds it, in the encoding its bytes are guessed to be in.
+    fn from_bytes(bytes: Vec<u8>) -> Self {
         let (encoding, bom) = detect(&bytes);
-        Ok(Self { bytes, encoding, bom })
+        Self { bytes, encoding, bom }
     }
 
     /// A sheet held as text rather than in a file of its own, as a FLAC's `CUESHEET` comment is.

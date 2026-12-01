@@ -153,8 +153,7 @@ struct Run {
 impl Run {
     fn start(case: &Case) -> io::Result<Self> {
         let fixture = Fixture::write()?;
-        let (engine, pull) = case.device.engine(DECODE_AHEAD)?;
-        (case.settings)(&engine)?;
+        let (engine, pull) = case.engine(DECODE_AHEAD)?;
         engine
             .play_media(&fixture.track, 1.0, case.speed, None, BAKED_GAIN)
             .map_err(io::Error::other)?;

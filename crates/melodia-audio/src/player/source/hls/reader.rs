@@ -26,7 +26,7 @@ const LIVE_EDGE_SEGMENTS: usize = 3;
 const SEGMENT_QUEUE_DEPTH: usize = 4;
 
 /// Generous, its point being to refuse a mount serving something else rather than to size a buffer.
-const SEGMENT_GET: CappedGet = CappedGet {
+pub(super) const SEGMENT_GET: CappedGet = CappedGet {
     what: "Station segment",
     timeout: Duration::from_secs(20),
     max_bytes: 4 * 1024 * 1024,
@@ -34,7 +34,7 @@ const SEGMENT_GET: CappedGet = CappedGet {
 
 /// Its own cap rather than `stream_source`'s, which bounds a pointer of a few hundred bytes: a
 /// media playlist lists every segment in the window and is re-fetched twice a target duration.
-const MANIFEST_GET: CappedGet =
+pub(super) const MANIFEST_GET: CappedGet =
     CappedGet { what: "Station playlist", timeout: Duration::from_secs(15), max_bytes: 256 * 1024 };
 
 /// Ending hands the station to the feed thread's reconnect, which owns the backoff and decides when

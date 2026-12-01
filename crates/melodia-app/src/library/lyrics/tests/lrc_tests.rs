@@ -2,7 +2,8 @@
 //! runs a whole song's highlight late, and every mis-read here is silent.
 
 use super::*;
-use melodia_core::entities::lyrics::LyricsSource;
+use melodia_core::entities::lyrics::{LyricsSource, carries_gloss};
+use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
 
 /// The sheet's stamps and text, in the order the panel would draw them.
 fn drawn(text: &str) -> Vec<(Option<i64>, String)> {
@@ -86,6 +87,28 @@ fn several_stamps_on_one_line_repeat_it_in_time_order() {
     assert_eq!(
         drawn("[00:45.10][00:21.10]chorus"),
         vec![(Some(21_100), "chorus".to_owned()), (Some(45_100), "chorus".to_owned())]
+    );
+}
+
+/// A copy of a line a quarter of the budget long costs that quarter and its overhead, so three
+/// copies fit and a fourth would pass the budget.
+#[test]
+fn a_line_repeated_past_the_budget_keeps_its_first_stamp_and_the_copies_that_fit() {
+    let line = "a".repeat(REPEAT_BUDGET / 4);
+    let sheet = format!("[00:01][00:02][00:03][00:04][00:05][00:06][00:07][00:08]{line}");
+
+    assert_eq!(stamps(&sheet), vec![Some(1_000), Some(2_000), Some(3_000), Some(4_000)]);
+}
+
+/// Charged per line, a sheet's copies would grow with its line count.
+#[test]
+fn a_later_line_repeats_only_into_the_budget_earlier_lines_left() {
+    let line = "a".repeat(REPEAT_BUDGET / 4);
+    let sheet = format!("[00:01][00:02][00:03][00:04]{line}\n[00:10][00:11]{line}");
+
+    assert_eq!(
+        stamps(&sheet),
+        vec![Some(1_000), Some(2_000), Some(3_000), Some(4_000), Some(10_000)]
     );
 }
 
@@ -468,4 +491,45 @@ fn a_sheet_is_timed_when_any_line_carries_a_stamp() {
     assert!(!is_timed("just words\nand more"));
     assert!(!is_timed(""));
     assert!(!is_timed("[ti:Song]"), "an identification tag is not a stamp");
+}
+
+/// Most documents carry word stamps, which set the offsets `place` slices by.
+#[test]
+fn no_lyrics_sheet_panics_its_parse() {
+    let corpus = Corpus {
+        documents: &[
+            "[ti:Song]\n[ar:Band]\n[offset:+500]\n[00:01.00]one\n[00:45.10][00:21.10]chorus^gloss\n[00:50.00]\n",
+            "[00:01.00]<00:01.00>one <00:01.50>two <00:02.00>\n[00:10.00][00:30.00]<00:10.00>la <00:10.50>la\n[00:20.00]",
+            "[00:01.00]<00:01.00>one <00:01.50>two^<00:01.20>uno dos\n[00:03.00]<00:03.00>안녕 <00:03.50>세계\n",
+            "[00:01.00]<00:01.00>Hel<00:01.20>lo\r[00:02.00]<00:02.00>一\u{3000}<00:03.00>二\r",
+            "[Chorus]\n\nhello^gloss\ni <3 you\n",
+        ],
+        tokens: &[
+            "<00:01.00>",
+            "<00:01.50>",
+            "<0:0>",
+            "<99:59.999>",
+            "<",
+            ">",
+            "^",
+            "[00:01.00]",
+            "[0:0]",
+            "[offset:",
+            "[",
+            "]",
+            ":",
+            ".",
+            ",",
+            "+",
+            " ",
+            "\u{3000}",
+            "\n",
+            "\r",
+        ],
+        max_bytes: UNCAPPED,
+    };
+
+    Sweep::default().text(&corpus, |text| {
+        let _ = (is_timed(text), carries_gloss(text), parse(text, LyricsSource::Online));
+    });
 }

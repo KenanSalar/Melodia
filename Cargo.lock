@@ -2766,9 +2766,9 @@ checksum = "913a7d294ad056474749152107309fdee3ec17d2482d1ab70fdc61a81c64b9a3"
 
 [[package]]
 name = "icy-metadata"
-version = "0.6.0"
+version = "0.6.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "cc894f817253a5aee5ef2b66cc923313f18a358dc24ab6b16a16c78829fb2111"
+checksum = "f0d24f5e7b05c24f433b972627f65c98d606eed6e229ebd14fcf473443862bf8"
 dependencies = [
  "http",
  "reqwest",

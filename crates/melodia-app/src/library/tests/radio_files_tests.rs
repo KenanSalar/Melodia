@@ -8,11 +8,22 @@
 use melodia_core::entities::radio::{self, RadioStation};
 use melodia_core::error::AppError;
 use melodia_store::database::{DbPool, queries};
+use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
 
 use super::{
     ImportStationsResult, StationEntry, export_stations, import_stations_from_file, indexed_key,
     parse, serialize,
 };
+
+const PLS_TITLES_AFTER_FILES: &str = "[playlist]
+NumberOfEntries=2
+File1=https://example.test/one
+File2=https://example.test/two
+Title1=Station One
+Title2=Station Two
+Length1=-1
+Version=2
+";
 
 /// A kept row, seeded from the same shape the writer tests build.
 async fn seed(db: &DbPool, station: &RadioStation) -> Result<RadioStation, AppError> {
@@ -225,16 +236,8 @@ fn a_bare_m3u_needs_no_tags_at_all() {
 /// rather than by index would name both stations wrongly and look right on a one-entry file.
 #[test]
 fn a_pls_pairs_its_titles_by_index_and_not_by_order() {
-    let text = "[playlist]\n\
-                NumberOfEntries=2\n\
-                File1=https://example.test/one\n\
-                File2=https://example.test/two\n\
-                Title1=Station One\n\
-                Title2=Station Two\n\
-                Length1=-1\n\
-                Version=2\n";
     assert_eq!(
-        parse(text),
+        parse(PLS_TITLES_AFTER_FILES),
         vec![
             entry(Some("Station One"), "https://example.test/one"),
             entry(Some("Station Two"), "https://example.test/two"),
@@ -298,6 +301,47 @@ fn a_dangling_extinf_names_nothing_below_it() {
         vec![entry(None, "https://example.test/one")],
         "the second `#EXTINF` carries no title and must clear the first one's"
     );
+}
+
+#[test]
+fn no_station_list_panics_its_parse() {
+    let mut mine = station("Nidaa FM", "https://example.test/one");
+    mine.local_homepage = Some("https://nidaa.fm/".to_owned());
+    mine.local_tags = Some("Talk".to_owned());
+    let mut theirs = station("Listed", "https://example.test/two");
+    theirs.station_uuid = Some("uuid-1".to_owned());
+    theirs.bitrate = 128;
+    let exported = serialize(&[mine, theirs]);
+    let corpus = Corpus {
+        documents: &[exported.as_str(), PLS_TITLES_AFTER_FILES],
+        tokens: &[
+            "#EXTM3U",
+            "#EXTINF:-1,",
+            "#MELODIA-STATION:",
+            "#MELODIA-WEBSITE:",
+            "#MELODIA-GENRE:",
+            "{",
+            "}",
+            "\"name\":",
+            "\"bitrate\":",
+            "\"station_uuid\":",
+            "[playlist]",
+            "NumberOfEntries=",
+            "File1=",
+            "Title1=",
+            "Title2=",
+            "Length1=",
+            "=",
+            "https://example.test/one",
+            "\n",
+            "\r\n",
+        ],
+        max_bytes: UNCAPPED,
+    };
+
+    Sweep::default().text(&corpus, |text| {
+        parse(text);
+    });
 }
 
 /// The failure that shipped: an export re-imported put nothing back.
