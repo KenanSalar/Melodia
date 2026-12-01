@@ -144,7 +144,7 @@ fn a_written_credit_reads_back_as_the_one_that_went_in() {
 }
 
 /// **Every role is cleared before anything is written**, including the ones the new set says
-/// nothing about — a role the user emptied has to leave the file rather than keep the old names.
+/// nothing about: a role the user emptied has to leave the file rather than keep the old names.
 #[test]
 fn a_role_the_new_set_no_longer_names_leaves_the_file() {
     let mut tag = vorbis(&[(ItemKey::Composer, "Alice"), (ItemKey::Producer, "Bob")]);

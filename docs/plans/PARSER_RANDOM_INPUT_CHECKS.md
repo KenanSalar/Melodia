@@ -368,8 +368,10 @@ rewrites one temp file for each case, and no production signature changes for a 
 
 - **Not swept** (Decision 6):
   - **`aac_trim::edit_lists`, `parse_smpb`:** every read is `read_at(..).ok()?` or `get`, and
-    every size is checked. The one plain sum, a box header's `pos + 16`, stays inside the file
-    because of `walk`'s own guard.
+    every size is checked. The plain sums, `pos + 8` and `pos + 16`, can't overflow: `walk` keeps
+    `pos` 8 short of its parent's end, which lies inside the file.
+  - **`iff_repair::include_final_pad`:** `Container::read` at fixed offsets, and a `checked_add` on
+    the stated size.
   - **`mkv_trim::discard_padding`, `vint`:** `get` and `checked_*`, and each width subtraction
     sits under the check right above it.
   - **`opus::Head::read` and the rest of the header path:** `get` at fixed offsets.

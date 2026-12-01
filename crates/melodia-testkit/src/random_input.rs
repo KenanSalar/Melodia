@@ -466,10 +466,9 @@ impl<B: Buffer> Mutator<'_, B> {
             [] => self.boundary(text),
             found => {
                 let start = *self.rng.pick(found);
-                if self.rng.below(2) == 0 {
-                    start.saturating_sub(width)
-                } else {
-                    start + token.len()
+                match start.checked_sub(width) {
+                    Some(before) if self.rng.below(2) == 0 => before,
+                    _ => start + token.len(),
                 }
             }
         };
