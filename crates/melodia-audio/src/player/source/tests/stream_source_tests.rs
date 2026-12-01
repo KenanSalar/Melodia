@@ -548,9 +548,13 @@ fn reads_back_what_was_sent(stream: &IcyStream) {
     );
 }
 
-/// A prime period, so audio from the wrong offset, or a block read as audio, stands out.
+/// A prime period, so audio from the wrong offset, or a block read as audio, stands out. Tiled by
+/// copies, where an iterator pays a call per byte in the unoptimized test build.
 fn audio(len: usize) -> Vec<u8> {
-    (0..=250).cycle().take(len).collect()
+    let period: Vec<u8> = (0..=250).collect();
+    let mut audio = period.repeat(len.div_ceil(period.len()));
+    audio.truncate(len);
+    audio
 }
 
 /// Read as `connect` reads a station, over bytes in memory.
