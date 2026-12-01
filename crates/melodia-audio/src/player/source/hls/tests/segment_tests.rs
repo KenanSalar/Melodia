@@ -4,8 +4,6 @@
 //! into a fixed 188-byte grid, and every way of reading one wrong yields bytes that look like
 //! audio and decode into nothing. A station serving one is the only place that shows up.
 
-use std::num::TryFromIntError;
-
 use melodia_testkit::random_input::{Corpus, Sweep};
 
 use super::*;
@@ -333,7 +331,7 @@ fn a_segment_naming_no_audio_is_a_gap_and_not_an_error() {
 /// A reader carries the pid one segment named into the next, so each case runs twice through a
 /// fresh reader and once after a readable segment.
 #[test]
-fn no_segment_a_station_serves_panics_the_reader() -> Result<(), TryFromIntError> {
+fn no_segment_a_station_serves_panics_the_reader() {
     let tabled = transport_segment(&first_frame());
     let audio_packet = ts_packet(AUDIO_PID, true, &pes_packet(&first_frame()));
     let continued = vec![0xC3; TS_PAYLOAD_LEN - 1 - ADAPTATION_STUFFING];
@@ -364,8 +362,7 @@ fn no_segment_a_station_serves_panics_the_reader() -> Result<(), TryFromIntError
         &[0xFF, 0xF1],
         &audio_packet,
     ];
-    let corpus =
-        Corpus { documents: &documents, tokens, max_len: usize::try_from(SEGMENT_GET.max_bytes)? };
+    let corpus = Corpus { documents: &documents, tokens, max_bytes: SEGMENT_GET.max_bytes };
 
     Sweep::default().bytes(&corpus, |segment| {
         let mut out = Vec::new();
@@ -376,5 +373,4 @@ fn no_segment_a_station_serves_panics_the_reader() -> Result<(), TryFromIntError
         primed.append(&tabled, &mut out);
         primed.append(segment, &mut out);
     });
-    Ok(())
 }

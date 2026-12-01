@@ -216,7 +216,7 @@ fn no_credit_value_panics_the_detail_split() {
             "Zoë Ångström (viola da gamba)",
         ],
         tokens: &["(", ")", "（", "）", " ", ")("],
-        max_len: UNCAPPED,
+        max_bytes: UNCAPPED,
     };
 
     Sweep::default().text(&corpus, |value| {

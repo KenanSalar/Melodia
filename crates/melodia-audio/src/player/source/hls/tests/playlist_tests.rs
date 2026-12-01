@@ -5,8 +5,6 @@
 //! a segment playlist read as a pointer does the same thing from the other direction, and a master
 //! whose rungs are mis-sorted plays perfectly while spending megabits a second on a picture.
 
-use std::num::TryFromIntError;
-
 use melodia_testkit::random_input::{Corpus, Sweep};
 
 use super::*;
@@ -341,7 +339,7 @@ fn a_body_carrying_no_variants_is_read_as_a_media_playlist() -> Result<(), AppEr
 }
 
 #[test]
-fn no_playlist_a_station_serves_panics_the_parse_or_the_pick() -> Result<(), TryFromIntError> {
+fn no_playlist_a_station_serves_panics_the_parse_or_the_pick() {
     let corpus = Corpus {
         documents: &[
             MEDIA_PLAYLIST,
@@ -373,7 +371,7 @@ fn no_playlist_a_station_serves_panics_the_parse_or_the_pick() -> Result<(), Try
             "data:,x",
             "file:///x",
         ],
-        max_len: usize::try_from(MANIFEST_GET.max_bytes)?,
+        max_bytes: MANIFEST_GET.max_bytes,
     };
     let base = base();
 
@@ -383,5 +381,4 @@ fn no_playlist_a_station_serves_panics_the_parse_or_the_pick() -> Result<(), Try
             pick_variant(variants);
         }
     });
-    Ok(())
 }

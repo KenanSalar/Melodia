@@ -5,8 +5,6 @@
 //! its answers out of the original, so every ordering, boundary and word-guard here rests on a byte
 //! index addressing the same character in both.
 
-use std::num::TryFromIntError;
-
 use melodia_testkit::http::{TestResponse, TestServer};
 use melodia_testkit::random_input::{Corpus, Sweep};
 
@@ -155,7 +153,7 @@ fn a_document_advertising_nothing_names_nothing() {
 }
 
 #[test]
-fn no_station_homepage_panics_the_icon_scan() -> Result<(), TryFromIntError> {
+fn no_station_homepage_panics_the_icon_scan() {
     let documents = [
         page(r#"<link rel="icon" href="/tab.png"><link rel="apple-touch-icon" href="/app.png">"#),
         page(r#"<meta property="og:image" content="https://cdn.example.test/card.png">"#),
@@ -185,13 +183,12 @@ fn no_station_homepage_panics_the_icon_scan() -> Result<(), TryFromIntError> {
             "-->",
             "</head>",
         ],
-        max_len: usize::try_from(MAX_PAGE_BYTES)?,
+        max_bytes: MAX_PAGE_BYTES,
     };
 
     Sweep::default().text(&corpus, |html| {
         icon_href(html);
     });
-    Ok(())
 }
 
 // ---- over a socket ----

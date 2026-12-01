@@ -453,7 +453,7 @@ fn no_chunk_layout_panics_the_walk_or_the_mend() -> Result<(), AppError> {
             b"I",
             b"\0",
         ],
-        max_len: UNCAPPED,
+        max_bytes: UNCAPPED,
     };
     let file = RefCell::new(tempfile::tempfile()?);
 

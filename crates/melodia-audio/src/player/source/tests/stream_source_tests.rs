@@ -1,5 +1,5 @@
 use std::io::{self, Cursor, Read};
-use std::num::{NonZeroUsize, TryFromIntError};
+use std::num::NonZeroUsize;
 use std::ops::Range;
 use std::sync::Arc;
 use std::time::Duration;
@@ -141,7 +141,7 @@ fn a_playlist_naming_nothing_playable_yields_none() {
 
 /// A content type is the station's text as much as the body is, so the two share a corpus.
 #[test]
-fn no_station_playlist_or_content_type_panics_its_reading() -> Result<(), TryFromIntError> {
+fn no_station_playlist_or_content_type_panics_its_reading() {
     let corpus = Corpus {
         documents: &[
             PLS_BODY,
@@ -166,7 +166,7 @@ fn no_station_playlist_or_content_type_panics_its_reading() -> Result<(), TryFro
             "\r\n",
             ";",
         ],
-        max_len: usize::try_from(PLAYLIST_GET.max_bytes)?,
+        max_bytes: PLAYLIST_GET.max_bytes,
     };
 
     Sweep::default().text(&corpus, |text| {
@@ -174,7 +174,6 @@ fn no_station_playlist_or_content_type_panics_its_reading() -> Result<(), TryFro
         is_playlist_content_type(text);
         codec_from_mime(Some(text));
     });
-    Ok(())
 }
 
 /// The whole budget, written out, and then past it. The last rung lands exactly on
@@ -425,7 +424,7 @@ const TITLE_BLOCKS: Corpus<'static, [u8]> = Corpus {
         b"StreamTitle='O'Brien - Song';",
     ],
     tokens: &[b"StreamTitle='", b"StreamUrl='", b"';", b"'", b";", b"=", b"\0", b"\x92"],
-    max_len: MAX_BLOCK,
+    max_bytes: MAX_BLOCK as u64,
 };
 
 /// A stream as a server sends it: `interval` bytes of audio before each block and after the last,

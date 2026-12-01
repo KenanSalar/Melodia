@@ -2,9 +2,12 @@
 //! reported for the settings whose sound is pinned.
 
 use std::io;
+use std::sync::Arc;
+use std::time::Duration;
 
 use melodia_engine::player::engine::backend::PlaybackEngine;
 use melodia_playback::player::playback::output::convert::Resampler;
+use melodia_playback::player::playback::output::mixer::MixerPull;
 use melodia_playback::player::playback::replaygain::RgMode;
 
 use crate::device::{CONVERTING, Device, MATCHING};
@@ -15,6 +18,15 @@ pub struct Case {
     pub device: Device,
     pub speed: f64,
     pub settings: fn(&PlaybackEngine) -> io::Result<()>,
+}
+
+impl Case {
+    /// [`Device::engine`] with this case's settings applied.
+    pub fn engine(&self, decode_ahead: Duration) -> io::Result<(Arc<PlaybackEngine>, MixerPull)> {
+        let (engine, pull) = self.device.engine(decode_ahead)?;
+        (self.settings)(&engine)?;
+        Ok((engine, pull))
+    }
 }
 
 /// With the track's gain, carries the signal's peaks past the top of the limiter's knee.

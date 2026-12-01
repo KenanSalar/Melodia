@@ -45,8 +45,9 @@ pub fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
             continue;
         };
         let written = Written::read(rest, &stamps);
+        let copy_cost = written.footprint();
         for &at in repeats {
-            let Some(left) = repeat_budget.checked_sub(written.footprint()) else { break };
+            let Some(left) = repeat_budget.checked_sub(copy_cost) else { break };
             repeat_budget = left;
             timed.push(written.clone().sung_at(at, offset));
         }

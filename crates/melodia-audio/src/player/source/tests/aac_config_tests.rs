@@ -75,7 +75,7 @@ fn no_config_a_container_carries_panics_the_demotion() {
         documents: &[&HE_AAC, &HE_AAC_V2, &AAC_LC, &HE_AAC_EXPLICIT_RATE],
         tokens: &[&[0x2B], &[0xEB], &[0xF8], &[0x0F], &[0xFF], &[0x00], &[0x80]],
         // Nothing caps a container's config, and the reader stops within a dozen bytes.
-        max_len: 64,
+        max_bytes: 64,
     };
 
     Sweep::default().bytes(&corpus, |config| {

@@ -526,7 +526,7 @@ fn no_lyrics_sheet_panics_its_parse() {
             "\n",
             "\r",
         ],
-        max_len: UNCAPPED,
+        max_bytes: UNCAPPED,
     };
 
     Sweep::default().text(&corpus, |text| {

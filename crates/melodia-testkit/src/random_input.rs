@@ -18,9 +18,9 @@ pub const SEED: u64 = 0x1F2E_3D4C_5B6A_7988;
 /// platforms, so this trades how deep a sweep reaches against the suite's wall time.
 pub const CASES: usize = 2_000;
 
-/// The `max_len` for a parser whose caller reads input of any size, as a file the user picks. No cap
-/// in production to match, so this bounds only how far a stack of mutations may grow a case.
-pub const UNCAPPED: usize = 1024 * 1024;
+/// The `max_bytes` for a parser whose caller reads input of any size, as a file the user picks. No
+/// cap in production to match, so this bounds only how far a stack of mutations may grow a case.
+pub const UNCAPPED: u64 = 1024 * 1024;
 
 /// Numbers a parser reads into a fixed-width or float field: the edges, `u32`, `i64` and `u64` at
 /// their largest (it parses, then overflows a sum) and one past, and spellings of no real number.
@@ -127,7 +127,14 @@ pub struct Corpus<'a, P: ?Sized> {
     /// none of them empty.
     pub tokens: &'a [&'a P],
     /// The cap the caller enforces before this parser runs: a longer case is cut back to it.
-    pub max_len: usize,
+    pub max_bytes: u64,
+}
+
+impl<P: ?Sized> Corpus<'_, P> {
+    /// A cap past the address space caps nothing.
+    fn max_len(&self) -> usize {
+        usize::try_from(self.max_bytes).unwrap_or(usize::MAX)
+    }
 }
 
 impl Corpus<'_, [u8]> {
@@ -135,7 +142,7 @@ impl Corpus<'_, [u8]> {
     /// out of several.
     pub fn draw(&self, rng: &mut SplitMix64) -> Vec<u8> {
         let stacked = *rng.pick(&STACK_DEPTHS);
-        let hostile = hostile_bytes();
+        let hostile = Vec::<u8>::hostile();
         let (_, document) =
             Mutator::<Vec<u8>> { rng, corpus: self, hostile: &hostile }.case(stacked);
         document
@@ -159,14 +166,12 @@ impl Default for Sweep {
 impl Sweep {
     /// Every `char`-boundary prefix of each document, then [`Self::cases`] mutated documents.
     pub fn text(&self, corpus: &Corpus<'_, str>, check: impl Fn(&str)) {
-        let hostile: Vec<&str> = ABSURD_NUMBERS.iter().chain(HOSTILE_CHARS).copied().collect();
-        self.run(generate::<String>(corpus, &hostile, *self), |text: &String| check(text));
+        self.run(generate::<String>(corpus, *self), |text: &String| check(text));
     }
 
     /// Every prefix of each document, then [`Self::cases`] mutated documents.
     pub fn bytes(&self, corpus: &Corpus<'_, [u8]>, check: impl Fn(&[u8])) {
-        let hostile = hostile_bytes();
-        self.run(generate::<Vec<u8>>(corpus, &hostile, *self), |bytes: &Vec<u8>| check(bytes));
+        self.run(generate::<Vec<u8>>(corpus, *self), |bytes: &Vec<u8>| check(bytes));
     }
 
     /// [`Self::cases`] inputs from `draw`, for a case no corpus of documents describes.
@@ -234,24 +239,15 @@ impl fmt::Display for Origin {
 
 fn generate<'a, B: Buffer + 'a>(
     corpus: &'a Corpus<'a, B::Piece>,
-    hostile: &'a [&'a B::Piece],
     sweep: Sweep,
 ) -> impl Iterator<Item = (Origin, B)> + 'a {
     let mut rng = SplitMix64::new(sweep.seed);
+    let hostile = B::hostile();
     let mutated = (0..sweep.cases).map(move |case| {
         let stacked = STACK_DEPTHS[case * STACK_DEPTHS.len() / sweep.cases];
-        Mutator::<B> { rng: &mut rng, corpus, hostile }.case(stacked)
+        Mutator::<B> { rng: &mut rng, corpus, hostile: &hostile }.case(stacked)
     });
     prefixes(corpus).chain(mutated)
-}
-
-fn hostile_bytes() -> Vec<&'static [u8]> {
-    ABSURD_NUMBERS
-        .iter()
-        .chain(HOSTILE_CHARS)
-        .map(|value| value.as_bytes())
-        .chain(HOSTILE_BYTES.iter().copied())
-        .collect()
 }
 
 fn prefixes<'a, B: Buffer + 'a>(
@@ -259,7 +255,7 @@ fn prefixes<'a, B: Buffer + 'a>(
 ) -> impl Iterator<Item = (Origin, B)> + 'a {
     corpus.documents.iter().enumerate().flat_map(move |(document, &text)| {
         let whole: B = text.to_owned();
-        let longest = whole.bytes().len().min(corpus.max_len);
+        let longest = whole.bytes().len().min(corpus.max_len());
         let ends: Vec<usize> = (0..=longest).filter(|&end| whole.is_boundary(end)).collect();
         ends.into_iter()
             .map(move |len| (Origin::Prefix { document, len }, whole.piece(0..len).to_owned()))
@@ -275,11 +271,15 @@ trait Buffer: Default {
     const FIELDS: &'static [&'static Self::Piece];
 
     fn as_piece(&self) -> &Self::Piece;
-    fn bytes(&self) -> &[u8];
     fn is_boundary(&self, at: usize) -> bool;
     fn piece(&self, range: Range<usize>) -> &Self::Piece;
     fn splice_in(&mut self, range: Range<usize>, with: &Self::Piece);
     fn absurd_numbers() -> Vec<&'static Self::Piece>;
+    fn hostile() -> Vec<&'static Self::Piece>;
+
+    fn bytes(&self) -> &[u8] {
+        self.as_piece().as_ref()
+    }
 }
 
 impl Buffer for String {
@@ -291,10 +291,6 @@ impl Buffer for String {
 
     fn as_piece(&self) -> &str {
         self
-    }
-
-    fn bytes(&self) -> &[u8] {
-        self.as_bytes()
     }
 
     fn is_boundary(&self, at: usize) -> bool {
@@ -312,6 +308,10 @@ impl Buffer for String {
     fn absurd_numbers() -> Vec<&'static str> {
         ABSURD_NUMBERS.to_vec()
     }
+
+    fn hostile() -> Vec<&'static str> {
+        ABSURD_NUMBERS.iter().chain(HOSTILE_CHARS).copied().collect()
+    }
 }
 
 impl Buffer for Vec<u8> {
@@ -321,10 +321,6 @@ impl Buffer for Vec<u8> {
     const FIELDS: &'static [&'static [u8]] = ABSURD_FIELDS;
 
     fn as_piece(&self) -> &[u8] {
-        self
-    }
-
-    fn bytes(&self) -> &[u8] {
         self
     }
 
@@ -342,6 +338,11 @@ impl Buffer for Vec<u8> {
 
     fn absurd_numbers() -> Vec<&'static [u8]> {
         ABSURD_NUMBERS.iter().map(|number| number.as_bytes()).collect()
+    }
+
+    fn hostile() -> Vec<&'static [u8]> {
+        let text = String::hostile().into_iter().map(str::as_bytes);
+        text.chain(HOSTILE_BYTES.iter().copied()).collect()
     }
 }
 
@@ -437,8 +438,9 @@ impl<B: Buffer> Mutator<'_, B> {
             }
             Mutation::OverwriteField => self.overwrite_field(text),
         }
-        if text.bytes().len() > self.corpus.max_len {
-            let end = floor_boundary(text, self.corpus.max_len);
+        let max_len = self.corpus.max_len();
+        if text.bytes().len() > max_len {
+            let end = floor_boundary(text, max_len);
             cut_to(text, end);
         }
     }

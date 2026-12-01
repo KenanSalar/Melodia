@@ -160,8 +160,7 @@ struct Rig {
 
 impl Rig {
     fn new(case: &Case, decode_ahead: Duration) -> io::Result<Self> {
-        let (engine, mixer) = case.device.engine(decode_ahead)?;
-        (case.settings)(&engine)?;
+        let (engine, mixer) = case.engine(decode_ahead)?;
         Ok(Self { engine, mixer, speed: case.speed })
     }
 

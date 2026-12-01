@@ -336,7 +336,7 @@ fn no_station_list_panics_its_parse() {
             "\n",
             "\r\n",
         ],
-        max_len: UNCAPPED,
+        max_bytes: UNCAPPED,
     };
 
     Sweep::default().text(&corpus, |text| {

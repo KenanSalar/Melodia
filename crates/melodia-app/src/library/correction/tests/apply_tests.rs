@@ -104,7 +104,7 @@ fn a_file_import_is_named_by_its_file_alone() -> TestResult {
 }
 
 #[test]
-fn no_pasted_profile_panics_its_import() -> TestResult {
+fn no_pasted_profile_panics_its_import() {
     let corpus = Corpus {
         documents: &[APO_PROFILE, FILTER_LINE, "Channel: L\nFilter 1: ON PK Fc 1 Hz Gain 1 dB Q 1"],
         tokens: &[
@@ -136,11 +136,10 @@ fn no_pasted_profile_panics_its_import() -> TestResult {
             "\n",
             "\r\n",
         ],
-        max_len: usize::try_from(IMPORT_MAX_BYTES)?,
+        max_bytes: IMPORT_MAX_BYTES,
     };
 
     Sweep::default().text(&corpus, |text| {
         let _ = import_paste(text);
     });
-    Ok(())
 }

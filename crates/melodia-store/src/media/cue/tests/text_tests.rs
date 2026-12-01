@@ -2,7 +2,6 @@
 //! back: the untouched lines as the file held them, a new one in the sheet's own encoding where it
 //! fits.
 
-use std::num::TryFromIntError;
 use std::path::Path;
 
 use encoding_rs::{SHIFT_JIS, WINDOWS_1251};
@@ -203,7 +202,7 @@ fn an_edit_to_a_utf16_sheet_is_spelled_in_utf16_behind_its_bom() {
 /// A sheet down each route the guess takes, a BOM, NULs, valid UTF-8 and a codepage, so a mutation
 /// can move one from route to route.
 #[test]
-fn no_sheet_file_panics_its_reading_or_its_rewrite() -> Result<(), TryFromIntError> {
+fn no_sheet_file_panics_its_reading_or_its_rewrite() {
     let latin = sheet_text("Album", &["One", "Two"]);
     let russian = sheet_text("Кино", &RUSSIAN_TITLES);
     let japanese = sheet_text("ヨルシカ", &JAPANESE_TITLES);
@@ -235,7 +234,7 @@ fn no_sheet_file_panics_its_reading_or_its_rewrite() -> Result<(), TryFromIntErr
             b"\x82",
             b"\x81\x40",
         ],
-        max_len: usize::try_from(MAX_SHEET_BYTES)?,
+        max_bytes: MAX_SHEET_BYTES,
     };
 
     Sweep::default().bytes(&corpus, |bytes| {
@@ -246,5 +245,4 @@ fn no_sheet_file_panics_its_reading_or_its_rewrite() -> Result<(), TryFromIntErr
         out.push(OutLine::New("TITLE \"İ\u{1F3B5}\"".to_owned(), LineEnding::CrLf));
         sheet.encode(&out, Path::new("album.cue"));
     });
-    Ok(())
 }

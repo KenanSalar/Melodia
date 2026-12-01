@@ -341,7 +341,7 @@ fn no_cue_sheet_panics_its_reading_or_its_layout() {
             "\n",
             "\r\n",
         ],
-        max_len: UNCAPPED,
+        max_bytes: UNCAPPED,
     };
     let origin = Path::new("album.cue");
 
