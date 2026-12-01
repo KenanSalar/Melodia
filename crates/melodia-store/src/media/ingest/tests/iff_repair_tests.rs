@@ -4,6 +4,7 @@
 //! byte it cost taken out, and the zero it left astray put back at the end. So each repair is held
 //! to the exact file it started from rather than to a walk that merely reads clean.
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
 
 use lofty::file::{FileType, TaggedFileExt};
@@ -15,6 +16,7 @@ use crate::media::ingest::metadata::{TagScope, read_tags};
 use crate::media::ingest::tag_writer::apply_to_file;
 use melodia_core::entities::tags::{FieldEdit, TagEdit};
 use melodia_core::error::AppError;
+use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
 
 #[derive(Clone, Copy)]
 enum Kind {
@@ -320,22 +322,27 @@ fn a_walk_breaking_the_way_no_splice_does_is_unrecognised() -> Result<(), AppErr
 // --------------------------------------------------------------- the repair
 
 /// Both shapes in both containers, the cut after an odd chunk and after an even one, each damaged
-/// file stating the odd size its header was written with.
-#[test]
-fn a_repair_gives_back_the_file_before_the_splice() -> Result<(), AppError> {
-    let tmp = TempDir::new()?;
+/// file stating the odd size its header was written with, beside the file before the splice.
+fn spliced() -> [(&'static str, Kind, Vec<u8>, Vec<u8>); 5] {
     let wav = whole(Kind::Wav, ODD_SAMPLES, &[even_tag()]);
     let wav_even = whole(Kind::Wav, EVEN_SAMPLES, &[even_tag()]);
     let aiff = whole(Kind::Aiff, ODD_SAMPLES, &[even_tag()]);
-    let rows = [
+    [
         ("a WAV's cut id", Kind::Wav, cut_id(&wav, WAV_TAG_AT), wav.clone()),
         ("a WAV's cut id after even audio", Kind::Wav, cut_id(&wav_even, WAV_TAG_AT), wav_even),
         ("a WAV's chunk landed early", Kind::Wav, landed_early(&wav, WAV_TAG_AT), wav),
         ("an AIFF's cut id", Kind::Aiff, cut_id(&aiff, AIFF_TAG_AT), aiff.clone()),
         ("an AIFF's chunk landed early", Kind::Aiff, landed_early(&aiff, AIFF_TAG_AT), aiff),
-    ];
-    for (what, kind, damaged, whole) in rows {
-        let damaged = leaving_out_the_final_pad(kind, damaged);
+    ]
+    .map(|(what, kind, damaged, whole)| {
+        (what, kind, leaving_out_the_final_pad(kind, damaged), whole)
+    })
+}
+
+#[test]
+fn a_repair_gives_back_the_file_before_the_splice() -> Result<(), AppError> {
+    let tmp = TempDir::new()?;
+    for (what, kind, damaged, whole) in spliced() {
         let path = written(&tmp, &format!("track.{}", kind.extension()), &damaged)?;
 
         repair(&path, damage_in(&path)?)?;
@@ -413,4 +420,56 @@ fn a_file_damaged_otherwise_since_its_diagnosis_is_left_as_it_was() -> Result<()
     assert!(matches!(refused, Err(AppError::Metadata { .. })), "{refused:?}");
     assert_eq!(std::fs::read(&path)?, since);
     Ok(())
+}
+
+// ------------------------------------------------------------- random input
+
+/// The repair mends whatever file the walk reads as damaged, and the mend's arithmetic stands on
+/// where the walk found the stray byte, so a case read as damaged is mended too.
+#[test]
+fn no_chunk_layout_panics_the_walk_or_the_mend() -> Result<(), AppError> {
+    let clean = [Kind::Wav, Kind::Aiff].map(|kind| whole(kind, ODD_SAMPLES, &[odd_tag()]));
+    let damaged = spliced().map(|(_, _, damaged, _)| damaged);
+    let chained = chains().map(|(_, damaged)| damaged);
+    let documents: Vec<&[u8]> =
+        clean.iter().chain(&damaged).chain(&chained).map(Vec::as_slice).collect();
+    let corpus: Corpus<'_, [u8]> = Corpus {
+        documents: &documents,
+        tokens: &[
+            b"RIFF",
+            b"WAVE",
+            b"FORM",
+            b"AIFF",
+            b"AIFC",
+            b"fmt ",
+            b"data",
+            b"COMM",
+            b"SSND",
+            b"ID3 ",
+            b"id3 ",
+            CUT_ID,
+            b"JUNK",
+            b"ID3\x04\x00\x00",
+            b"I",
+            b"\0",
+        ],
+        max_len: UNCAPPED,
+    };
+    let file = RefCell::new(tempfile::tempfile()?);
+
+    Sweep::default().bytes(&corpus, |bytes| {
+        let mut file = file.borrow_mut();
+        let rewritten = rewrite(&mut file, bytes);
+        assert!(rewritten.is_ok(), "the sweep's file should take every case: {rewritten:?}");
+        if let Ok(Verdict::Damaged(damage)) = diagnose_file(&mut file) {
+            let _ = damage.mend(&mut file);
+        }
+    });
+    Ok(())
+}
+
+fn rewrite(file: &mut File, bytes: &[u8]) -> io::Result<()> {
+    file.set_len(0)?;
+    file.rewind()?;
+    file.write_all(bytes)
 }

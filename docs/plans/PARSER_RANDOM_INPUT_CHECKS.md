@@ -173,14 +173,17 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
    - **The mutations:** cut, delete a span, duplicate a span, swap lines, insert a format token,
      insert a hostile value, swap a run of digits for an absurd number, repeat a token. An absurd
      number inserted beside digits merges into them and fails to parse, so only the swap reaches
-     the arithmetic behind a numeric field.
+     the arithmetic behind a numeric field. Byte input also has a field beside a token overwritten,
+     since an insertion would shift the field rather than fill it.
    - **Shared hostile values live once, in testkit:**
      - absurd numbers: `-1`, `0`, the largest `u32`, `i64` and `u64` and one past each, `NaN`,
        `inf`, `1e309`;
      - hostile characters: `İ` (which grows when lowercased), NUL, a lone CR, a BOM, a combining
        mark, a four-byte character, U+FFFD;
      - for byte input, invalid UTF-8 too: a lone continuation byte, a cut-off lead byte, an
-       encoded surrogate, `0xFF`.
+       encoded surrogate, `0xFF`;
+     - for a binary field, at widths 1, 2, 4 and 8: zero, one, the largest signed value and all
+       ones.
    - **Each parser's table** holds only its seed documents and its format's tokens.
 3. **Inputs stay under the cap the caller enforces**: 64 KiB for a pointer playlist
    (`stream_source.rs:66-67`), 256 KiB for a cue sheet (`cue/text.rs:15`), and so on. A larger input
@@ -212,7 +215,6 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
    using the smallest input that still panics. The fix makes that input do what the parser already
    does with other bad input.
 8. **One default case count**, set from the first sweep measured and the same on every platform.
-   The temp-file sweeps in phase 3 take a smaller one.
 9. **No new framework.**
    - **proptest:** adopting it is a workspace-wide decision (`testing.md`'s toolbox section). It
      would add shrinking and strategies this harness doesn't need.
@@ -350,22 +352,34 @@ commits no corpus, and its CI only type-checks the fuzz crate (`.github/workflow
 
 ## Phase 3: What a media file carries beside its audio
 
-This goes beyond the issue's list (correction 4). The walkers take a `File` or a path, so each sweep
-writes its input to one temp file per case, and no production signature changes for a test.
+This goes beyond the issue's list (correction 4). The tag repair's walk takes a `File`, so its sweep
+rewrites one temp file for each case, and no production signature changes for a test.
 
-- [ ] Sweeps, seeded from `test-assets/`:
-  - `aac_trim::edit_lists` and `parse_smpb`, over `silence.m4a`, `silence.m4b` and
-    `silence-opus.m4a`;
-  - `mkv_trim::discard_padding` and `vint`, over `silence.mka` and `silence-opus.mka`;
-  - `Head::read` (`opus.rs:165`), over the Opus headers;
-  - `iff_repair::diagnose`, over the WAV and AIFF files;
-  - `opus_channel_count` (`metadata.rs:81`), over `silence.opus`;
-  - `split_detail` (`role_tags.rs:112`), over credit values.
-- [ ] The mutations also set size fields to 0, 1 and their maximum, at box, element and chunk
-      boundaries.
-- [ ] Case counts are set from the first Windows CI run, where writing a file per case costs the
-      most.
-- [ ] Each sweep is shown able to fail.
+- [x] Testkit: byte sweeps also overwrite a field beside a token with one of `ABSURD_FIELDS`
+      (Decision 2). Text sweeps keep their mutations, so they draw what they drew before. Phase 1's
+      and Phase 2's byte sweeps pass under it. An assert planted on a chunk size of all ones fails
+      the repair sweep, which passes once the overwrite is left out.
+- [x] Sweeps:
+
+| Parser | Entry | Seeds and tokens |
+|---|---|---|
+| WAV and AIFF tag repair | `diagnose_file`, then `Damage::mend` on a damaged verdict (`iff_repair.rs`) | a whole WAV and AIFF, and each damaged shape the repair tests build; chunk ids, an `ID3v2` header, the cut id, `I`, `\0` |
+| Role credits | `split_detail` (`role_tags.rs:112`) | performer values with and without a detail; both parentheses, fullwidth ones too |
+
+- **Not swept** (Decision 6):
+  - **`aac_trim::edit_lists`, `parse_smpb`:** every read is `read_at(..).ok()?` or `get`, and
+    every size is checked. The one plain sum, a box header's `pos + 16`, stays inside the file
+    because of `walk`'s own guard.
+  - **`mkv_trim::discard_padding`, `vint`:** `get` and `checked_*`, and each width subtraction
+    sits under the check right above it.
+  - **`opus::Head::read` and the rest of the header path:** `get` at fixed offsets.
+  - **`opus_channel_count`:** `get` and `strip_prefix`. Its one sum is at most 27 + 255.
+- [x] Each sweep is shown able to fail:
+  - **Role credits:** the guard taking a fullwidth `）` too splits a character at `role_tags.rs:121`.
+  - **Tag repair:** a slice planted in `mend`, and another in `cut_chunk`'s landed-early branch.
+    The repair's example tests fail beside each.
+- [ ] The repair sweep keeps the default case count. Its Windows wall time comes from the first CI
+      run.
 
 ## Phase 4: Tests
 

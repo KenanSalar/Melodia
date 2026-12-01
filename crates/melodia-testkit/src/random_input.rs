@@ -48,6 +48,33 @@ pub const HOSTILE_CHARS: &[&str] =
 /// (Windows-1252's `é`), an encoded surrogate, and a byte UTF-8 never uses.
 pub const HOSTILE_BYTES: &[&[u8]] = &[b"\x80", b"\xE9", b"\xED\xA0\x80", b"\xFF"];
 
+/// The edges of a binary size or count field at each width one comes in: zero, one and the
+/// largest signed value in either byte order, and all ones, which is also a signed `-1`.
+pub const ABSURD_FIELDS: &[&[u8]] = &[
+    b"\x00",
+    b"\x01",
+    b"\x7F",
+    b"\xFF",
+    b"\x00\x00",
+    b"\x00\x01",
+    b"\x01\x00",
+    b"\x7F\xFF",
+    b"\xFF\x7F",
+    b"\xFF\xFF",
+    b"\x00\x00\x00\x00",
+    b"\x00\x00\x00\x01",
+    b"\x01\x00\x00\x00",
+    b"\x7F\xFF\xFF\xFF",
+    b"\xFF\xFF\xFF\x7F",
+    b"\xFF\xFF\xFF\xFF",
+    b"\x00\x00\x00\x00\x00\x00\x00\x00",
+    b"\x00\x00\x00\x00\x00\x00\x00\x01",
+    b"\x01\x00\x00\x00\x00\x00\x00\x00",
+    b"\x7F\xFF\xFF\xFF\xFF\xFF\xFF\xFF",
+    b"\xFF\xFF\xFF\xFF\xFF\xFF\xFF\x7F",
+    b"\xFF\xFF\xFF\xFF\xFF\xFF\xFF\xFF",
+];
+
 /// How many mutations stack on one document, plausible first. A sweep's mutated cases split
 /// evenly across these.
 const STACK_DEPTHS: [usize; 5] = [1, 2, 4, 8, 16];
@@ -96,7 +123,8 @@ impl SplitMix64 {
 pub struct Corpus<'a, P: ?Sized> {
     /// At least one.
     pub documents: &'a [&'a P],
-    /// Spliced in whole, so a mutation lands on a tag or key the parser branches on. At least one.
+    /// Spliced in whole, so a mutation lands on a tag or key the parser branches on. At least one,
+    /// none of them empty.
     pub tokens: &'a [&'a P],
     /// The cap the caller enforces before this parser runs: a longer case is cut back to it.
     pub max_len: usize,
@@ -241,7 +269,10 @@ fn prefixes<'a, B: Buffer + 'a>(
 /// A document under edit, so one set of mutations serves text and bytes. Text splices only at
 /// `char` boundaries, so every case stays a valid `String`.
 trait Buffer: Default {
-    type Piece: ?Sized + ToOwned<Owned = Self> + 'static;
+    type Piece: ?Sized + ToOwned<Owned = Self> + AsRef<[u8]> + 'static;
+
+    const MUTATIONS: &'static [Mutation];
+    const FIELDS: &'static [&'static Self::Piece];
 
     fn as_piece(&self) -> &Self::Piece;
     fn bytes(&self) -> &[u8];
@@ -253,6 +284,10 @@ trait Buffer: Default {
 
 impl Buffer for String {
     type Piece = str;
+
+    /// A `str` holds no binary field, so text leaves the overwrite out.
+    const MUTATIONS: &'static [Mutation] = &TEXT_MUTATIONS;
+    const FIELDS: &'static [&'static str] = &[];
 
     fn as_piece(&self) -> &str {
         self
@@ -281,6 +316,9 @@ impl Buffer for String {
 
 impl Buffer for Vec<u8> {
     type Piece = [u8];
+
+    const MUTATIONS: &'static [Mutation] = &BYTE_MUTATIONS;
+    const FIELDS: &'static [&'static [u8]] = ABSURD_FIELDS;
 
     fn as_piece(&self) -> &[u8] {
         self
@@ -319,9 +357,12 @@ enum Mutation {
     /// itself in a field.
     ReplaceNumber,
     RepeatToken,
+    /// [`Self::ReplaceNumber`] for binary input, where an inserted value shifts a fixed-width field
+    /// along rather than filling it. Written beside a token, where a size sits next to its tag.
+    OverwriteField,
 }
 
-const MUTATIONS: [Mutation; 8] = [
+const TEXT_MUTATIONS: [Mutation; 8] = [
     Mutation::Cut,
     Mutation::DeleteSpan,
     Mutation::DuplicateSpan,
@@ -330,6 +371,18 @@ const MUTATIONS: [Mutation; 8] = [
     Mutation::InsertHostile,
     Mutation::ReplaceNumber,
     Mutation::RepeatToken,
+];
+
+const BYTE_MUTATIONS: [Mutation; 9] = [
+    Mutation::Cut,
+    Mutation::DeleteSpan,
+    Mutation::DuplicateSpan,
+    Mutation::SwapLines,
+    Mutation::InsertToken,
+    Mutation::InsertHostile,
+    Mutation::ReplaceNumber,
+    Mutation::RepeatToken,
+    Mutation::OverwriteField,
 ];
 
 struct Mutator<'a, B: Buffer> {
@@ -349,7 +402,7 @@ impl<B: Buffer> Mutator<'_, B> {
     }
 
     fn mutate(&mut self, text: &mut B) {
-        match *self.rng.pick(&MUTATIONS) {
+        match *self.rng.pick(B::MUTATIONS) {
             Mutation::Cut => {
                 let end = self.boundary(text);
                 cut_to(text, end);
@@ -382,6 +435,7 @@ impl<B: Buffer> Mutator<'_, B> {
                 }
                 self.insert(text, run.as_piece());
             }
+            Mutation::OverwriteField => self.overwrite_field(text),
         }
         if text.bytes().len() > self.corpus.max_len {
             let end = floor_boundary(text, self.corpus.max_len);
@@ -402,6 +456,25 @@ impl<B: Buffer> Mutator<'_, B> {
         let run = self.rng.pick(&runs).clone();
         let numbers = B::absurd_numbers();
         text.splice_in(run, *self.rng.pick(&numbers));
+    }
+
+    fn overwrite_field(&mut self, text: &mut B) {
+        let field = *self.rng.pick(B::FIELDS);
+        let width = field.as_ref().len();
+        let token = self.rng.pick(self.corpus.tokens).as_ref();
+        let at = match occurrences(text.bytes(), token).as_slice() {
+            [] => self.boundary(text),
+            found => {
+                let start = *self.rng.pick(found);
+                if self.rng.below(2) == 0 {
+                    start.saturating_sub(width)
+                } else {
+                    start + token.len()
+                }
+            }
+        };
+        let end = (at + width).min(text.bytes().len());
+        text.splice_in(at..end, field);
     }
 
     fn swap_lines(&mut self, text: &mut B) {
@@ -450,6 +523,14 @@ fn line_spans(bytes: &[u8]) -> Vec<Range<usize>> {
             start = span.end + 1;
             span
         })
+        .collect()
+}
+
+fn occurrences(haystack: &[u8], needle: &[u8]) -> Vec<usize> {
+    haystack
+        .windows(needle.len())
+        .enumerate()
+        .filter_map(|(start, window)| (window == needle).then_some(start))
         .collect()
 }
 
