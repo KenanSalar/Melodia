@@ -380,8 +380,8 @@ rewrites one temp file for each case, and no production signature changes for a 
   - **Role credits:** the guard taking a fullwidth `）` too splits a character at `role_tags.rs:121`.
   - **Tag repair:** a slice planted in `mend`, and another in `cut_chunk`'s landed-early branch.
     The repair's example tests fail beside each.
-- [ ] The repair sweep keeps the default case count. Its Windows wall time comes from the first CI
-      run.
+- [x] The repair sweep keeps the default case count: on Windows too, rewriting its file for each
+      case costs no time worth cutting cases for.
 
 ## Phase 4: Tests
 
