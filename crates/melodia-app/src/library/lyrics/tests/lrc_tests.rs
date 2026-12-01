@@ -493,7 +493,7 @@ fn a_sheet_is_timed_when_any_line_carries_a_stamp() {
     assert!(!is_timed("[ti:Song]"), "an identification tag is not a stamp");
 }
 
-/// Most seeds carry word stamps, which set the offsets `place` slices by.
+/// Most documents carry word stamps, which set the offsets `place` slices by.
 #[test]
 fn no_lyrics_sheet_panics_its_parse() {
     let corpus = Corpus {

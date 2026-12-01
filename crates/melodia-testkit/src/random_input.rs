@@ -22,8 +22,8 @@ pub const CASES: usize = 2_000;
 /// in production to match, so this bounds only how far a stack of mutations may grow a case.
 pub const UNCAPPED: usize = 1024 * 1024;
 
-/// Numbers a parser reads into a fixed-width or float field: the edges, each width's largest (it
-/// parses, then overflows a sum) and one past it, and the spellings that parse to no finite float.
+/// Numbers a parser reads into a fixed-width or float field: the edges, `u32`, `i64` and `u64` at
+/// their largest (it parses, then overflows a sum) and one past, and spellings of no real number.
 pub const ABSURD_NUMBERS: &[&str] = &[
     "-1",
     "0",
