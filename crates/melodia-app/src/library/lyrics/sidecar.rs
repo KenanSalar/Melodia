@@ -37,7 +37,7 @@ fn first_written(path: &Path, extension: &str) -> Option<String> {
             Ok(_) => {}
             Err(e) if e.kind() == ErrorKind::NotFound => {}
             // An old codepage's `.lrc` or a locked `.ttml` shouldn't hide what else there is.
-            Err(e) => log::warn!("lyrics: Sidecar .{extension} didn't read: {}", describe(&e)),
+            Err(e) => log::warn!("lyrics: {} didn't read: {}", candidate.display(), describe(&e)),
         }
     }
     None
