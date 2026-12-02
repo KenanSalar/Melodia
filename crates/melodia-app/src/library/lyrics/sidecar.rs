@@ -13,27 +13,40 @@ const TTML: &str = "ttml";
 /// Reads [`sheet::best`]'s pick of the sidecars that read, or `None` where none draws anything.
 pub(super) fn read(path: &Path) -> Option<Lyrics> {
     let written = read_written(path);
-    sheet::best(&written, LyricsSource::Sidecar).and_then(|entry| entry.sheet)
+    best(&written).and_then(|entry| entry.sheet)
 }
 
 /// [`read`]'s sidecar as its author wrote it.
 pub(super) fn read_text(path: &Path) -> Option<String> {
     let written = read_written(path);
-    let shown = sheet::best(&written, LyricsSource::Sidecar).filter(|entry| entry.sheet.is_some());
+    let shown = best(&written).filter(|entry| entry.sheet.is_some());
     shown.map(|entry| entry.text.to_owned())
 }
 
+/// A sidecar's text, kept with its file so a parse that fails can name it.
+struct Written {
+    file: PathBuf,
+    text: String,
+}
+
+fn best(written: &[Written]) -> Option<sheet::Entry<'_>> {
+    sheet::best(written.iter().map(|sidecar| sheet::Entry {
+        text: &sidecar.text,
+        sheet: sheet::parse_file(&sidecar.text, LyricsSource::Sidecar, &sidecar.file),
+    }))
+}
+
 /// The `.lrc` first, so it shows over a `.ttml` timed alike.
-fn read_written(path: &Path) -> Vec<String> {
+fn read_written(path: &Path) -> Vec<Written> {
     [LRC, TTML].into_iter().filter_map(|extension| first_written(path, extension)).collect()
 }
 
 /// The first of one format's sidecars with anything in it. **Blank counts as absent**, so an
 /// empty first candidate doesn't hide a second one with the words.
-fn first_written(path: &Path, extension: &str) -> Option<String> {
+fn first_written(path: &Path, extension: &str) -> Option<Written> {
     for candidate in candidates(path, extension) {
         match std::fs::read_to_string(&candidate) {
-            Ok(text) if !text.trim().is_empty() => return Some(text),
+            Ok(text) if !text.trim().is_empty() => return Some(Written { file: candidate, text }),
             Ok(_) => {}
             Err(e) if e.kind() == ErrorKind::NotFound => {}
             // An old codepage's `.lrc` or a locked `.ttml` shouldn't hide what else there is.

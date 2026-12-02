@@ -5,6 +5,9 @@
 mod lrc;
 mod ttml;
 
+use std::fmt;
+use std::path::Path;
+
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource, Timing};
 use melodia_core::error::describe;
 
@@ -12,11 +15,21 @@ use melodia_core::error::describe;
 /// doesn't read shows nothing rather than its markup, so another source can answer, and is logged.
 #[must_use]
 pub(super) fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
+    parse_named(text, source, &format_args!("{source:?} TTML"))
+}
+
+/// [`parse`] for text read from `file`, which the log line names.
+#[must_use]
+pub(super) fn parse_file(text: &str, source: LyricsSource, file: &Path) -> Option<Lyrics> {
+    parse_named(text, source, &file.display())
+}
+
+fn parse_named(text: &str, source: LyricsSource, name: &dyn fmt::Display) -> Option<Lyrics> {
     if !ttml::is_ttml(text) {
         return lrc::parse(text, source);
     }
     ttml::parse(text, source).unwrap_or_else(|e| {
-        log::warn!("lyrics: {source:?} TTML didn't read: {}", describe(&e));
+        log::warn!("lyrics: {name} didn't read: {}", describe(&e));
         None
     })
 }
@@ -35,12 +48,10 @@ pub(super) struct Entry<'a> {
 /// Which of several texts for one track shows: word times over line times over plain text, the
 /// first on a tie, and a text nothing parses from last.
 #[must_use]
-pub(super) fn best(entries: &[String], source: LyricsSource) -> Option<Entry<'_>> {
-    let mut chosen: Option<(Option<Timing>, Entry<'_>)> = None;
-    for text in entries {
-        let sheet = parse(text, source);
-        let timing = sheet.as_ref().map(Lyrics::timing);
-        let entry = Entry { text, sheet };
+pub(super) fn best<'a>(entries: impl IntoIterator<Item = Entry<'a>>) -> Option<Entry<'a>> {
+    let mut chosen: Option<(Option<Timing>, Entry<'a>)> = None;
+    for entry in entries {
+        let timing = entry.sheet.as_ref().map(Lyrics::timing);
         if timing == Some(Timing::Words) {
             return Some(entry);
         }

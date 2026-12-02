@@ -134,10 +134,10 @@ tag would then write the broken XML over good lyrics in the tag.
 ### The door: one place that tells the formats apart
 
 - `library::lyrics::sheet` takes any lyrics text to a sheet: `parse(text, source)`,
-  `is_timed(text, source)` and `best(entries, source)`. Every parse in the lyrics module goes
-  through it (sidecar, tag, store, lookup, finder), so no caller asks which format it holds, the
-  contract its `//!` states. The lookup's directories answer only LRC, so routing them through it
-  costs a prefix test and changes nothing they answer.
+  `parse_file(text, source, file)`, `is_timed(text, source)` and `best(entries)`. Every parse in
+  the lyrics module goes through it (sidecar, tag, store, lookup, finder), so no caller asks which
+  format it holds, the contract its `//!` states. The lookup's directories answer only LRC, so
+  routing them through it costs a prefix test and changes nothing they answer.
 - TTML is text that opens, past a BOM and whitespace, with `<?xml` or `<tt`. Anything else is LRC
   as today. Text that opens so and then isn't a TTML document (not XML, or a root other than TTML's
   `tt`) is a TTML that didn't read.
@@ -146,11 +146,12 @@ tag would then write the broken XML over good lyrics in the tag.
   since `error::describe` takes a `&dyn std::error::Error` (`error.rs:195`). `sheet::parse` logs
   an `Err` at `warn` through `describe`, naming the source it was handed and what was wrong (not
   XML, with roxmltree's line and column; not TTML; too long; nested too deep), never the text, and
-  answers `None`.
+  answers `None`. `sheet::parse_file` names the sidecar's file in its place, so a library's log
+  says which track's file is broken, as a sidecar that won't open already does.
 - `best` moves from `embedded.rs` with its rule unchanged: word times over line times over plain,
-  the first on a tie, an entry nothing parses from last. It takes the `LyricsSource`, which it
-  hard-codes as `Tag` today (`embedded.rs:39`). The tag's entries and the two sidecars choose by
-  it.
+  the first on a tie, an entry nothing parses from last. It takes entries already parsed, lazily,
+  so each caller parses as it logs: the tag's entries through `parse`, the two sidecars through
+  `parse_file`.
 
 ### Reading a document
 
@@ -315,7 +316,7 @@ read no TTML.
 |---|---|---|
 | `Cargo.toml` | `roxmltree = "0.21.2"`, the comment saying Slint already builds it and why 0.21.2 is the floor; `roxmltree = { opt-level = 3 }` in `[profile.dev.package]`'s "Per track" block, as a dependency run per track | |
 | `melodia-app/Cargo.toml` | `roxmltree.workspace = true`, `library::lyrics::sheet::ttml` and nowhere else | |
-| `melodia-app/src/library/lyrics/sheet/mod.rs` (new) | the door: which format, `parse`, `is_timed`, `best`, the log for a TTML that didn't read; its grammars as private children, so nothing else in `library::lyrics` can name one | 43 |
+| `melodia-app/src/library/lyrics/sheet/mod.rs` (new) | the door: which format, `parse`, `parse_file`, `is_timed`, `best`, the log for a TTML that didn't read; its grammars as private children, so nothing else in `library::lyrics` can name one | 43 |
 | `melodia-app/src/library/lyrics/sheet/ttml.rs` (new) | the TTML grammar: the prefix test, the cap, the walk, background vocals, times, `Error` | |
 | `melodia-app/src/library/lyrics/sheet/lrc.rs` | the LRC grammar only; `//!` no longer claims the "no caller asks" contract; `is_timed` gone (Phase 3) | 324 |
 | `melodia-app/src/library/lyrics/embedded.rs` | the tag's reads over `sheet::best` | 31 |
@@ -404,9 +405,12 @@ In the dev data folder, each against `main` where it should match.
 - [ ] Line-timed and untimed TTML; background vocals before the line, after it and on a line of
       their own; syllable spans; one file on a single line and the same indented.
 - [ ] A `.ttml` beside the track under both names; beside a `.lrc`; a UTF-16 one beside a `.lrc`;
-      an old-codepage `.lrc` beside a `.ttml`, and alone over lyrics in the tag; a `chmod 000`
-      `.ttml` beside a track with tag lyrics.
-- [ ] A broken TTML in the tag and beside the track, the lookup on and off; the log line.
+      an old-codepage `.lrc` beside a `.ttml`, and alone over lyrics in the tag.
+- [ ] A `.ttml` that won't open (`chmod 000`) beside a track with tag lyrics: the tag shows, and
+      the log names the file (`lyrics: <path>/song.ttml didn't read: …`).
+- [ ] A broken TTML (cut off mid-tag) in the tag and beside the track, the lookup on and off: the
+      `.lrc` beside it or the tag still shows, and the log line names the sidecar's path, or
+      `Tag TTML` for the tag.
 - [ ] Japanese or Korean lyrics (romanization, the full-width space).
 - [ ] The miniplayer's column; Edit Tags' Lyrics tab and its offer; seeking into the middle of a
       line; clicking a line; the notes in a long break.
