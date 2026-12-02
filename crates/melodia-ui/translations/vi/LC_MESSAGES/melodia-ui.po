@@ -606,8 +606,8 @@ msgid "lrclib.net files this recording as instrumental."
 msgstr "lrclib.net ghi bản thu này là không lời."
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "The .lrc file beside this track is shown ahead of this pick."
-msgstr "Tệp .lrc bên cạnh bản nhạc này được hiển thị trước lựa chọn này."
+msgid "The lyrics file beside this track is shown ahead of this pick."
+msgstr "Tệp lời bài hát bên cạnh bản nhạc này được hiển thị trước lựa chọn này."
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "The timed lyrics in this track's tags are shown ahead of this pick."

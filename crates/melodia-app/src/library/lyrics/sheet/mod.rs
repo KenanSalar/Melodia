@@ -21,14 +21,10 @@ pub(super) fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
     })
 }
 
-/// Whether `text` carries timings. Logs nothing: a TTML that doesn't read is logged by the parse
-/// that would show it.
+/// Whether `text` parses to a sheet the panel follows.
 #[must_use]
-pub(super) fn is_timed(text: &str) -> bool {
-    if ttml::is_ttml(text) {
-        return ttml::is_timed(text);
-    }
-    lrc::is_timed(text)
+pub(super) fn is_timed(text: &str, source: LyricsSource) -> bool {
+    parse(text, source).is_some_and(|sheet| sheet.is_synced())
 }
 
 pub(super) struct Entry<'a> {

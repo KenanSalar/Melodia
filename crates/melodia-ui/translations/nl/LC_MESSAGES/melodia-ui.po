@@ -618,8 +618,8 @@ msgid "lrclib.net files this recording as instrumental."
 msgstr "lrclib.net vermeldt deze opname als instrumentaal."
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "The .lrc file beside this track is shown ahead of this pick."
-msgstr "Het .lrc-bestand naast dit nummer wordt vóór deze keuze getoond."
+msgid "The lyrics file beside this track is shown ahead of this pick."
+msgstr "Het songtekstbestand naast dit nummer wordt vóór deze keuze getoond."
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "The timed lyrics in this track's tags are shown ahead of this pick."

@@ -2,7 +2,7 @@
 
 Working doc. Delete when the last phase, Tests included, lands.
 
-Status: **Phases 1 and 2 done, hand-checked; Phase 3 next** · Created: 2026-12-01 · Branch `feat/ttml-lyrics`, linked to
+Status: **Phases 1 to 3 done, hand-checked; Phase 4 next** · Created: 2026-12-01 · Branch `feat/ttml-lyrics`, linked to
 #197 (#196 still to link from its Development sidebar)
 
 Issue [#197](https://github.com/KenanSalar/Melodia/issues/197), from the report in
@@ -246,11 +246,12 @@ tag would then write the broken XML over good lyrics in the tag.
   sheet from it, as `read` does, and `store::read_text` only text that parses, as `store::read`
   does.
 - `sheet::is_timed` becomes a parse that comes back synced, the question `read_local` asks
-  (`Lyrics::is_synced`), and `lrc::is_timed` goes. Phase 1's `is_timed` still asks `lrc`'s, so
+  (`Lyrics::is_synced`), and `lrc::is_timed` and `ttml::is_timed` go. Phase 1's `is_timed` still asks `lrc`'s, so
   Phase 1 changes nothing. Phase 2's sends TTML to `ttml::is_timed`: asking `lrc`'s, a timed TTML
   tag reads as untimed, so `read_local_text` offers a stored timed answer instead, and Save to tag
   writes that LRC over the TTML the panel shows (#196's own case, where the tag read as plain and
-  the lookup answered). It logs nothing, the parse that shows the tag having logged it.
+  the lookup answered). It takes the source, as `parse` does, and is handed only text a read
+  already parsed, so it logs nothing a second time.
 - So `resident_text` (Save to tag, Edit Tags' offer) names the sheet the panel shows.
   `best_tag_entry`, the Lyrics field's content, still answers an entry nothing parses from: the
   field shows what the tag holds.
@@ -368,19 +369,21 @@ logs why.
 
 ## Phase 3: Sidecars, and text reads that match the panel (`melodia-app`, `melodia-core`, `melodia-ui`)
 
-- [ ] `sidecar.rs`: the four candidates, first non-blank per format, `sheet::best` between them;
+- [x] `sidecar.rs`: the four candidates, first non-blank per format, `sheet::best` between them;
       a `.ttml` that isn't UTF-8 logged and read as none.
-- [ ] `sidecar::read_text`, `embedded::read_text` and `store::read_text` answer only text that
-      parsed; `sheet::is_timed` a parse that comes back synced, `lrc::is_timed` deleted.
-- [ ] The tests this phase breaks, fixed in it: `mod_tests.rs`' blank-stamps case pins the
+- [x] `sidecar::read_text`, `embedded::read_text` and `store::read_text` answer only text that
+      parsed; `sheet::is_timed` a parse that comes back synced, `lrc::is_timed` and
+      `ttml::is_timed` deleted.
+- [x] The tests this phase breaks, fixed in it: `mod_tests.rs`' blank-stamps case pins the
       disagreement this removes and turns to pin the one rule, and `sidecar_tests.rs`' three
-      `candidates` cases take four names. `embedded_tests.rs`' unread-entry cases stand, since
+      `candidates` cases take four names. `lrc_tests.rs`' `is_timed` case goes with its subject,
+      and its sweep stops calling it. `embedded_tests.rs`' unread-entry cases stand, since
       `best_tag_entry` is unchanged.
-- [ ] The finder's sidecar note reworded format-neutral ("The lyrics file beside this track…"),
+- [x] The finder's sidecar note reworded format-neutral ("The lyrics file beside this track…"),
       then `scripts/update-translations.py` and all fifteen catalogs filled, no empty `msgstr`, no
       `#, fuzzy`.
-- [ ] Docs: `sidecar.rs`' `//!` and `candidates`' doc; `LyricsSource::Sidecar`; `README.md` line
-      165 names `.ttml` beside the track.
+- [x] Docs: `sidecar.rs`' `//!` and `candidates`' doc; `LyricsSource::Sidecar`; `README.md` lines
+      18 and 165 name a `.ttml` beside the track.
 
 **Gate:** fmt, clippy, the suite (`translations.rs` holds the catalogs).
 **Hand check:** a `.ttml` beside a track; a `.lrc` and a `.ttml` together, both orders of timing;

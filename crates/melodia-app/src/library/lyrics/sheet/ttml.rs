@@ -57,11 +57,6 @@ pub(super) fn parse(text: &str, source: LyricsSource) -> Result<Option<Lyrics>, 
     Ok(Lyrics::new(read(text)?, source))
 }
 
-/// Whether `text` reads as a timed sheet, `false` for one that doesn't read.
-pub(super) fn is_timed(text: &str) -> bool {
-    read(text).is_ok_and(|lines| lines.iter().any(|line| line.at_ms.is_some()))
-}
-
 /// The text past a byte-order mark and the leading whitespace an XML declaration may not follow.
 fn markup(text: &str) -> &str {
     text.trim_prefix('\u{feff}').trim_start_matches(is_xml_space)

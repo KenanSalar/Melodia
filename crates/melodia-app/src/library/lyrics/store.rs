@@ -148,11 +148,11 @@ pub(super) fn forget(dir: &Path, track: &LyricsKey) -> Result<(), AppError> {
     first_error.map_or(Ok(()), Err)
 }
 
-/// The stored sheet's text, verbatim. The markers answer a different question.
+/// The stored sheet's text, verbatim, where [`read`] shows it. Markers answer another question.
 pub(super) fn read_text(dir: &Path, track: &LyricsKey) -> Option<String> {
     fs::read_to_string(entry(dir, &stem(track), SHEET_EXT))
         .ok()
-        .filter(|text| !text.trim().is_empty())
+        .filter(|text| sheet::parse(text, LyricsSource::Online).is_some())
 }
 
 fn entry(dir: &Path, stem: &str, extension: &str) -> PathBuf {

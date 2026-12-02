@@ -178,13 +178,6 @@ fn close_at_blanks(lines: Vec<LyricLine>) -> Vec<LyricLine> {
     sung
 }
 
-/// Whether `text` carries timings, read as [`parse`] reads it but stopping at the first stamped
-/// line rather than building the sheet.
-#[must_use]
-pub(super) fn is_timed(text: &str) -> bool {
-    sheet_lines(text).any(|line| !split_stamps(line).0.is_empty())
-}
-
 fn split_translation(line: &str) -> (String, Option<String>) {
     let (sung, gloss) = split_gloss(line);
     (sung.to_owned(), gloss.map(str::to_owned))

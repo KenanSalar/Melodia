@@ -10,7 +10,9 @@ fn staged_track(tmp: &tempfile::TempDir) -> Result<PathBuf, AppError> {
 }
 
 fn names(path: &str) -> Vec<String> {
-    candidates(Path::new(path))
+    [LRC, TTML]
+        .into_iter()
+        .flat_map(|extension| candidates(Path::new(path), extension))
         .map(|p| p.file_name().unwrap_or_default().to_string_lossy().into_owned())
         .collect()
 }
@@ -19,18 +21,21 @@ fn names(path: &str) -> Vec<String> {
 fn both_sidecar_shapes_are_looked_for() {
     // Both are in circulation and which one a user has depends on whatever produced it, so
     // checking a single name is a coin flip.
-    assert_eq!(names("/m/song.mp3"), vec!["song.lrc", "song.mp3.lrc"]);
+    assert_eq!(
+        names("/m/song.mp3"),
+        vec!["song.lrc", "song.mp3.lrc", "song.ttml", "song.mp3.ttml"]
+    );
 }
 
 #[test]
 fn a_name_with_dots_in_it_still_yields_both_shapes() {
-    assert_eq!(names("/m/a.b.flac"), vec!["a.b.lrc", "a.b.flac.lrc"]);
+    assert_eq!(names("/m/a.b.flac"), vec!["a.b.lrc", "a.b.flac.lrc", "a.b.ttml", "a.b.flac.ttml"]);
 }
 
 #[test]
 fn a_track_with_no_extension_is_survivable() {
     // The two shapes collapse onto one name, which costs a repeated look and nothing else.
-    assert_eq!(names("/m/noext"), vec!["noext.lrc", "noext.lrc"]);
+    assert_eq!(names("/m/noext"), vec!["noext.lrc", "noext.lrc", "noext.ttml", "noext.ttml"]);
 }
 
 #[test]

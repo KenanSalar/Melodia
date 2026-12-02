@@ -31,7 +31,7 @@ use std::sync::Arc;
 
 use crate::state::AppState;
 use melodia_core::config::Paths;
-use melodia_core::entities::lyrics::{Lyrics, LyricsOutcome};
+use melodia_core::entities::lyrics::{Lyrics, LyricsOutcome, LyricsSource};
 use melodia_core::entities::tags::{FieldEdit, TagEdit};
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::AppError;
@@ -127,10 +127,10 @@ fn read_local_text(lyrics_dir: &Path, track: &LyricsKey) -> Result<Option<String
     }
     let own = embedded::read_text(track.path())?;
 
-    if own.as_deref().is_some_and(sheet::is_timed) {
+    if own.as_deref().is_some_and(|text| sheet::is_timed(text, LyricsSource::Tag)) {
         return Ok(own);
     }
-    if stored.as_deref().is_some_and(sheet::is_timed) {
+    if stored.as_deref().is_some_and(|text| sheet::is_timed(text, LyricsSource::Online)) {
         return Ok(stored);
     }
     Ok(own.or(stored))

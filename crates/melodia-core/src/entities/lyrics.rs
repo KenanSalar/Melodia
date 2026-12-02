@@ -39,7 +39,7 @@ pub enum Timing {
 /// Which arm answered: only [`LyricsSource::Online`] is a candidate for the on-disk store.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum LyricsSource {
-    /// A `.lrc` beside the audio file.
+    /// A `.lrc` or `.ttml` beside the audio file.
     Sidecar,
     /// The file's own lyrics tag.
     Tag,

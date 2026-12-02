@@ -620,8 +620,8 @@ msgid "lrclib.net files this recording as instrumental."
 msgstr "Az lrclib.net ezt a felvételt instrumentálisként tartja nyilván."
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "The .lrc file beside this track is shown ahead of this pick."
-msgstr "A szám melletti .lrc fájl e választás előtt jelenik meg."
+msgid "The lyrics file beside this track is shown ahead of this pick."
+msgstr "A szám melletti dalszövegfájl e választás előtt jelenik meg."
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "The timed lyrics in this track's tags are shown ahead of this pick."

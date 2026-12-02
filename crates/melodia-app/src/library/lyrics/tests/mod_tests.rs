@@ -270,16 +270,13 @@ fn with_neither_timed_the_files_own_tag_wins() -> Result<(), AppError> {
 }
 
 #[test]
-fn a_tag_of_nothing_but_blank_stamps_is_offered_though_no_sheet_parses_from_it()
--> Result<(), AppError> {
-    // The one place the two paths genuinely disagree. `sheet::is_timed` asks whether the text
-    // carries a stamp, where `Lyrics::new` refuses a sheet with nothing to draw, so the editor is
-    // offered text the panel shows nothing for. Recorded rather than argued for: the editor's job
-    // is to hand back what is in the file.
+fn a_tag_the_panel_draws_nothing_from_is_not_offered_to_the_editor() -> Result<(), AppError> {
+    // Save to tag writes what is offered, so the offer has to be the sheet the panel shows: a
+    // tag of blank stamps parses to nothing on both paths.
     let staged = Staged::new()?;
     staged.write_tag("[00:01.00]")?;
 
-    assert_eq!(staged.text()?.as_deref(), Some("[00:01.00]"), "the editor is offered it");
-    assert!(staged.local()?.own.is_none(), "and the panel draws nothing");
+    assert_eq!(staged.text()?, None, "the editor is offered nothing");
+    assert!(staged.local()?.own.is_none(), "as the panel draws nothing");
     Ok(())
 }

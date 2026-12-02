@@ -17,7 +17,8 @@ pub(super) fn read(path: &Path) -> Result<Option<Lyrics>, AppError> {
 /// [`read`]'s entry as the tag held it.
 pub(super) fn read_text(path: &Path) -> Result<Option<String>, AppError> {
     let entries = tags::read_lyrics(path)?;
-    Ok(best_tag_entry(&entries).map(str::to_owned))
+    let shown = sheet::best(&entries, LyricsSource::Tag).filter(|entry| entry.sheet.is_some());
+    Ok(shown.map(|entry| entry.text.to_owned()))
 }
 
 /// Which of a lyrics tag's entries shows, as the tag held it.

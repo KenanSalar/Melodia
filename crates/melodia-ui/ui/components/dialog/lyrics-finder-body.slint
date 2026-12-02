@@ -107,7 +107,7 @@ export component LyricsFinderBody inherits Rectangle {
         // Apply still keeps such a pick, so it has to say why the panel won't show it.
         if LyricsFinder.masking != LyricsMasking.none: Text {
             text: LyricsFinder.masking == LyricsMasking.sidecar
-                ? @tr("The .lrc file beside this track is shown ahead of this pick.")
+                ? @tr("The lyrics file beside this track is shown ahead of this pick.")
                 : LyricsFinder.masking == LyricsMasking.timed-tag
                 ? @tr("The timed lyrics in this track's tags are shown ahead of this pick.")
                 : @tr("This track's tags hold lyrics, which are shown ahead of an untimed pick.");
