@@ -357,3 +357,7 @@ fn clock_ms(value: &str) -> Option<i64> {
     }
     seconds.checked_mul(1_000)?.checked_add(thousandths(fraction)?)
 }
+
+#[cfg(test)]
+#[path = "tests/ttml_tests.rs"]
+mod tests;

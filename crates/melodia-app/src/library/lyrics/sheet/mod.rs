@@ -70,3 +70,7 @@ pub(super) fn best<'a>(entries: impl IntoIterator<Item = Entry<'a>>) -> Option<E
     }
     chosen.map(|(_, entry)| entry)
 }
+
+#[cfg(test)]
+#[path = "tests/mod_tests.rs"]
+mod tests;

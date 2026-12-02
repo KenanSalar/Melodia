@@ -248,6 +248,19 @@ fn a_timed_tag_beats_a_stored_sheet() -> Result<(), AppError> {
 }
 
 #[test]
+fn a_timed_ttml_tag_beats_a_stored_sheet() -> Result<(), AppError> {
+    // Asked as LRC, the tag reads untimed and the stored sheet is offered, which Save to tag then
+    // writes over the TTML the panel shows.
+    let ttml = r#"<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s">a line of ttml</p></div></body></tt>"#;
+    let staged = Staged::new()?;
+    staged.write_tag(ttml)?;
+    staged.write_store("[00:02.00]the store's own")?;
+
+    assert_eq!(staged.text()?.as_deref(), Some(ttml));
+    Ok(())
+}
+
+#[test]
 fn a_timed_stored_sheet_beats_a_plain_tag() -> Result<(), AppError> {
     // The panel is showing the timed one, so this is what a promotion has to write. Handing over
     // the tag instead offers the user something other than what they are looking at.
@@ -278,5 +291,19 @@ fn a_tag_the_panel_draws_nothing_from_is_not_offered_to_the_editor() -> Result<(
 
     assert_eq!(staged.text()?, None, "the editor is offered nothing");
     assert!(staged.local()?.own.is_none(), "as the panel draws nothing");
+    Ok(())
+}
+
+#[test]
+fn a_sidecar_the_panel_draws_nothing_from_is_not_offered_over_the_tag() -> Result<(), AppError> {
+    // The panel shows the tag past it, and Save to tag would write the broken file over the tag.
+    let staged = Staged::new()?;
+    staged.write_tag(TIMED)?;
+    std::fs::write(
+        staged.track.with_extension("ttml"),
+        r#"<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s">cut"#,
+    )?;
+
+    assert_eq!(staged.text()?.as_deref(), Some(TIMED));
     Ok(())
 }

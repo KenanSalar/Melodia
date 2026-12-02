@@ -73,6 +73,61 @@ fn the_stem_shape_outranks_the_appended_one() -> Result<(), AppError> {
 }
 
 #[test]
+fn a_ttml_timed_closer_than_the_lrc_beside_it_shows_over_it() -> Result<(), AppError> {
+    let tmp = tempfile::TempDir::new()?;
+    let audio = staged_track(&tmp)?;
+    std::fs::write(tmp.path().join("song.lrc"), "[00:01.00]from the lrc\n")?;
+    std::fs::write(
+        tmp.path().join("song.ttml"),
+        r#"<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s"><span begin="1s">from</span> <span begin="1.5s">ttml</span></p></div></body></tt>"#,
+    )?;
+
+    let found = read(&audio).ok_or_else(|| AppError::validation_msg("no sheet"))?;
+    assert_eq!(found.lines[0].text, "from ttml");
+    Ok(())
+}
+
+#[test]
+fn of_a_lrc_and_a_ttml_timed_alike_the_lrc_shows() -> Result<(), AppError> {
+    let tmp = tempfile::TempDir::new()?;
+    let audio = staged_track(&tmp)?;
+    std::fs::write(tmp.path().join("song.lrc"), "[00:01.00]from the lrc\n")?;
+    std::fs::write(
+        tmp.path().join("song.ttml"),
+        r#"<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s">from the ttml</p></div></body></tt>"#,
+    )?;
+
+    let found = read(&audio).ok_or_else(|| AppError::validation_msg("no sheet"))?;
+    assert_eq!(found.lines[0].text, "from the lrc");
+    Ok(())
+}
+
+#[test]
+fn a_sidecar_that_is_not_utf8_leaves_the_next_name_to_answer() -> Result<(), AppError> {
+    let tmp = tempfile::TempDir::new()?;
+    let audio = staged_track(&tmp)?;
+    std::fs::write(tmp.path().join("song.lrc"), b"[00:01.00]caf\xE9\n")?;
+    std::fs::write(tmp.path().join("song.mp3.lrc"), "[00:01.00]appended\n")?;
+
+    let found = read(&audio).ok_or_else(|| AppError::validation_msg("no sheet"))?;
+    assert_eq!(found.lines[0].text, "appended");
+    Ok(())
+}
+
+#[test]
+fn a_sidecar_that_will_not_open_leaves_the_next_name_to_answer() -> Result<(), AppError> {
+    // Stands in for a locked file, which a test run as root could still open.
+    let tmp = tempfile::TempDir::new()?;
+    let audio = staged_track(&tmp)?;
+    std::fs::create_dir(tmp.path().join("song.lrc"))?;
+    std::fs::write(tmp.path().join("song.mp3.lrc"), "[00:01.00]appended\n")?;
+
+    let found = read(&audio).ok_or_else(|| AppError::validation_msg("no sheet"))?;
+    assert_eq!(found.lines[0].text, "appended");
+    Ok(())
+}
+
+#[test]
 fn a_sidecar_is_marked_as_one() -> Result<(), AppError> {
     let tmp = tempfile::TempDir::new()?;
     let audio = staged_track(&tmp)?;
