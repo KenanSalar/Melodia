@@ -89,7 +89,7 @@ impl Staged {
 }
 
 fn parsed(text: &str) -> Option<Lyrics> {
-    lrc::parse(text, LyricsSource::Tag)
+    sheet::parse(text, LyricsSource::Tag)
 }
 
 /// [`parsed`] where the case is about what wins rather than about the parse, so a parser that
@@ -248,6 +248,19 @@ fn a_timed_tag_beats_a_stored_sheet() -> Result<(), AppError> {
 }
 
 #[test]
+fn a_timed_ttml_tag_beats_a_stored_sheet() -> Result<(), AppError> {
+    // Asked as LRC, the tag reads untimed and the stored sheet is offered, which Save to tag then
+    // writes over the TTML the panel shows.
+    let ttml = r#"<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s">a line of ttml</p></div></body></tt>"#;
+    let staged = Staged::new()?;
+    staged.write_tag(ttml)?;
+    staged.write_store("[00:02.00]the store's own")?;
+
+    assert_eq!(staged.text()?.as_deref(), Some(ttml));
+    Ok(())
+}
+
+#[test]
 fn a_timed_stored_sheet_beats_a_plain_tag() -> Result<(), AppError> {
     // The panel is showing the timed one, so this is what a promotion has to write. Handing over
     // the tag instead offers the user something other than what they are looking at.
@@ -270,16 +283,27 @@ fn with_neither_timed_the_files_own_tag_wins() -> Result<(), AppError> {
 }
 
 #[test]
-fn a_tag_of_nothing_but_blank_stamps_is_offered_though_no_sheet_parses_from_it()
--> Result<(), AppError> {
-    // The one place the two paths genuinely disagree. `lrc::is_timed` asks whether the text
-    // carries a stamp, where `Lyrics::new` refuses a sheet with nothing to draw, so the editor is
-    // offered text the panel shows nothing for. Recorded rather than argued for: the editor's job
-    // is to hand back what is in the file.
+fn a_tag_the_panel_draws_nothing_from_is_not_offered_to_the_editor() -> Result<(), AppError> {
+    // Save to tag writes what is offered, so the offer has to be the sheet the panel shows: a
+    // tag of blank stamps parses to nothing on both paths.
     let staged = Staged::new()?;
     staged.write_tag("[00:01.00]")?;
 
-    assert_eq!(staged.text()?.as_deref(), Some("[00:01.00]"), "the editor is offered it");
-    assert!(staged.local()?.own.is_none(), "and the panel draws nothing");
+    assert_eq!(staged.text()?, None, "the editor is offered nothing");
+    assert!(staged.local()?.own.is_none(), "as the panel draws nothing");
+    Ok(())
+}
+
+#[test]
+fn a_sidecar_the_panel_draws_nothing_from_is_not_offered_over_the_tag() -> Result<(), AppError> {
+    // The panel shows the tag past it, and Save to tag would write the broken file over the tag.
+    let staged = Staged::new()?;
+    staged.write_tag(TIMED)?;
+    std::fs::write(
+        staged.track.with_extension("ttml"),
+        r#"<tt xmlns="http://www.w3.org/ns/ttml"><body><div><p begin="1s">cut"#,
+    )?;
+
+    assert_eq!(staged.text()?.as_deref(), Some(TIMED));
     Ok(())
 }

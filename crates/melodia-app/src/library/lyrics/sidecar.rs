@@ -1,43 +1,71 @@
-//! A `.lrc` sitting beside the audio file.
+//! The lyrics file beside the audio file, a `.lrc` or a `.ttml`.
 
 use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
-use super::lrc;
+use super::sheet;
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource};
-use melodia_core::error::AppError;
+use melodia_core::error::describe;
 
-/// Reads whichever sidecar is there, or `None` where there is none. Anything else that goes wrong
-/// is reported, a sheet that isn't UTF-8 included.
-pub(super) fn read(path: &Path) -> Result<Option<Lyrics>, AppError> {
-    Ok(read_text(path)?.and_then(|text| lrc::parse(&text, LyricsSource::Sidecar)))
+/// The `.lrc` first, so it shows over a `.ttml` timed alike.
+const EXTENSIONS: [&str; 2] = ["lrc", "ttml"];
+
+/// Reads [`sheet::best`]'s pick of the sidecars that read, or `None` where none draws anything.
+pub(super) fn read(path: &Path) -> Option<Lyrics> {
+    let sidecars = read_sidecars(path);
+    best(&sidecars).and_then(|entry| entry.sheet)
 }
 
-/// The sheet as its author wrote it. **Blank counts as absent**, so an empty first candidate
-/// doesn't hide a second one with the words.
-pub(super) fn read_text(path: &Path) -> Result<Option<String>, AppError> {
-    for candidate in candidates(path) {
+/// [`read`]'s sidecar as its author wrote it.
+pub(super) fn read_text(path: &Path) -> Option<String> {
+    let sidecars = read_sidecars(path);
+    best(&sidecars).and_then(sheet::Entry::text_if_drawn)
+}
+
+/// A sidecar's text, kept with its file so a parse that fails can name it.
+struct Sidecar {
+    file: PathBuf,
+    text: String,
+}
+
+fn best(sidecars: &[Sidecar]) -> Option<sheet::Entry<'_>> {
+    sheet::best(sidecars.iter().map(|sidecar| sheet::Entry {
+        text: &sidecar.text,
+        sheet: sheet::parse_file(&sidecar.text, LyricsSource::Sidecar, &sidecar.file),
+    }))
+}
+
+fn read_sidecars(path: &Path) -> Vec<Sidecar> {
+    EXTENSIONS.into_iter().filter_map(|extension| first_sidecar(path, extension)).collect()
+}
+
+/// The first of one format's sidecars with anything in it. **Blank counts as absent**, so an
+/// empty first candidate doesn't hide a second one with the words.
+fn first_sidecar(path: &Path, extension: &str) -> Option<Sidecar> {
+    for candidate in candidates(path, extension) {
         match std::fs::read_to_string(&candidate) {
-            Ok(text) if !text.trim().is_empty() => return Ok(Some(text)),
+            Ok(text) if !text.trim().is_empty() => return Some(Sidecar { file: candidate, text }),
             Ok(_) => {}
             Err(e) if e.kind() == ErrorKind::NotFound => {}
-            Err(e) => return Err(AppError::io_source(e)),
+            // An old codepage's `.lrc` or a locked `.ttml` shouldn't hide what else there is.
+            Err(e) => log::warn!("lyrics: {} didn't read: {}", candidate.display(), describe(&e)),
         }
     }
-    Ok(None)
+    None
 }
 
-/// Both sidecar names in circulation, `song.lrc` then `song.mp3.lrc`.
+/// Both names a sidecar of one format goes by, `song.lrc` then `song.mp3.lrc`.
 ///
 /// Spelled rather than searched: matching a `.LRC` on a case-sensitive filesystem would list the
 /// folder on every track change, for a spelling almost nothing writes.
-fn candidates(path: &Path) -> impl Iterator<Item = PathBuf> {
+fn candidates(path: &Path, extension: &str) -> impl Iterator<Item = PathBuf> {
     let appended = path.file_name().map(|name| {
         let mut name = name.to_os_string();
-        name.push(".lrc");
+        name.push(".");
+        name.push(extension);
         path.with_file_name(name)
     });
-    std::iter::once(path.with_extension("lrc")).chain(appended)
+    std::iter::once(path.with_extension(extension)).chain(appended)
 }
 
 #[cfg(test)]

@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use super::lrc;
+use super::sheet;
 use super::store::{self, Fetched, LyricsKey};
 use crate::state::AppState;
 use melodia_core::entities::artist::ArtistCredit;
@@ -49,7 +49,7 @@ pub(super) async fn look_up(
 
     // Off what was stored, so the panel shows what the next replay will read back.
     Ok(match answer.as_ref().map_or(Fetched::Nothing, Fetched::of) {
-        Fetched::Sheet(text) => lrc::parse(text, LyricsSource::Online)
+        Fetched::Sheet(text) => sheet::parse(text, LyricsSource::Online)
             .map_or(LyricsOutcome::Absent, LyricsOutcome::Sheet),
         Fetched::Instrumental => LyricsOutcome::Instrumental,
         Fetched::Nothing => LyricsOutcome::Absent,

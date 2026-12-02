@@ -481,18 +481,6 @@ fn an_untimed_sheet_carries_its_glosses_too() {
     assert_eq!(glossed("words^gloss"), vec![("words".to_owned(), Some("gloss".to_owned()))]);
 }
 
-#[test]
-fn a_sheet_is_timed_when_any_line_carries_a_stamp() {
-    // The text side of the resolution order asks this of raw text, where the sheet side asks a
-    // parsed `Lyrics`. They are different questions and this is the one a promotion is decided on.
-    assert!(is_timed("[00:01.00]a"));
-    assert!(is_timed("stray words\n[00:01.00]a"), "one stamped line is enough");
-    assert!(is_timed("stray words\r[00:01.00]a"), "behind a lone carriage return too");
-    assert!(!is_timed("just words\nand more"));
-    assert!(!is_timed(""));
-    assert!(!is_timed("[ti:Song]"), "an identification tag is not a stamp");
-}
-
 /// Most documents carry word stamps, which set the offsets `place` slices by.
 #[test]
 fn no_lyrics_sheet_panics_its_parse() {
@@ -530,6 +518,6 @@ fn no_lyrics_sheet_panics_its_parse() {
     };
 
     Sweep::default().text(&corpus, |text| {
-        let _ = (is_timed(text), carries_gloss(text), parse(text, LyricsSource::Online));
+        let _ = (carries_gloss(text), parse(text, LyricsSource::Online));
     });
 }

@@ -1,10 +1,9 @@
 //! The LRC format, pure and IO-free, hand-rolled for `playlist_files::m3u`'s reason: the format is
 //! small and settled.
 //!
-//! [`parse`] is total and tolerant. It takes a sidecar, a lyrics tag or an API field without being
-//! told which, so no caller asks whether text "is LRC" first; whether it came back timed is
-//! [`Lyrics::is_synced`]'s question. Enhanced LRC's word stamps are read with their lines, and a
-//! line whose word times don't add up lights whole rather than failing its sheet.
+//! [`parse`] is total and tolerant: text with no stamp reads as plain lyrics. Enhanced LRC's word
+//! stamps are read with their lines, and a line whose word times don't add up lights whole rather
+//! than failing its sheet.
 
 use std::borrow::Cow;
 
@@ -19,8 +18,8 @@ const ID_TAG_KEYS: [&str; 9] = ["al", "ar", "au", "by", "length", "offset", "re"
 /// Parses a sheet, or `None` where there is nothing to show; no input is an error. A sheet with
 /// any timed line keeps **only** its timed lines, so downstream a sheet is timed or it isn't.
 #[must_use]
-pub fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+pub(super) fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
+    let text = text.trim_prefix('\u{feff}');
     let offset = offset_ms(text);
 
     let mut timed: Vec<LyricLine> = Vec::new();
@@ -179,13 +178,6 @@ fn close_at_blanks(lines: Vec<LyricLine>) -> Vec<LyricLine> {
     sung
 }
 
-/// Whether `text` carries timings, read as [`parse`] reads it but stopping at the first stamped
-/// line rather than building the sheet.
-#[must_use]
-pub(super) fn is_timed(text: &str) -> bool {
-    sheet_lines(text).any(|line| !split_stamps(line).0.is_empty())
-}
-
 fn split_translation(line: &str) -> (String, Option<String>) {
     let (sung, gloss) = split_gloss(line);
     (sung.to_owned(), gloss.map(str::to_owned))
@@ -238,11 +230,11 @@ fn stamp_ms(inner: &str) -> Option<i64> {
     let (minutes, rest) = inner.split_once(':')?;
     let (seconds, fraction) = rest.split_once(['.', ',']).unwrap_or((rest, ""));
     let whole_seconds = digits(minutes)?.checked_mul(60)?.checked_add(digits(seconds)?)?;
-    whole_seconds.checked_mul(1000)?.checked_add(fraction_ms(fraction)?)
+    whole_seconds.checked_mul(1000)?.checked_add(thousandths(fraction)?)
 }
 
 /// A field that is nothing but ASCII digits, refusing the sign `i64::from_str` would take.
-fn digits(field: &str) -> Option<i64> {
+pub(super) fn digits(field: &str) -> Option<i64> {
     let field = field.trim();
     if field.is_empty() || !field.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
@@ -250,21 +242,21 @@ fn digits(field: &str) -> Option<i64> {
     field.parse().ok()
 }
 
-/// The fractional field in milliseconds, so `.5`, `.50` and `.500` agree.
-fn fraction_ms(fraction: &str) -> Option<i64> {
+/// The fractional field in thousandths of its unit, so `.5`, `.50` and `.500` agree.
+pub(super) fn thousandths(fraction: &str) -> Option<i64> {
     const FIRST_PLACE: i64 = 100;
 
-    let mut ms = 0;
+    let mut total = 0;
     let mut place = FIRST_PLACE;
     for byte in fraction.trim().bytes() {
         if !byte.is_ascii_digit() {
             return None;
         }
-        // Past milliseconds `place` is zero, so a fourth digit is dropped rather than refused.
-        ms += i64::from(byte - b'0') * place;
+        // Past the third place `place` is zero, so a fourth digit is dropped rather than refused.
+        total += i64::from(byte - b'0') * place;
         place /= 10;
     }
-    Some(ms)
+    Some(total)
 }
 
 /// Takes the enhanced-LRC word stamps (`<mm:ss.xx>`) out of a line, each kept with the byte its

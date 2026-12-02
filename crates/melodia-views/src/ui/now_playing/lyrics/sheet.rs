@@ -22,7 +22,7 @@ use melodia_core::error::{AppError, describe};
 use melodia_core::utils::toast::{self, ToastKind};
 use melodia_ui::{AppWindow, Lyrics, LyricsState};
 
-/// A failure is logged and reads as nothing found: an old-codepage sidecar and a directory that's
+/// A failure is logged and reads as nothing found: tags that won't read and a directory that's
 /// down are both, to a reader, a panel with no words, and neither is worth a toast.
 async fn fetch(state: &AppState, track: &TrackSummary) -> LyricsOutcome {
     match library::lyrics::for_track(state, track).await {

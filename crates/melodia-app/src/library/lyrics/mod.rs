@@ -17,9 +17,9 @@
 
 mod embedded;
 pub mod finder;
-mod lrc;
 mod online;
 mod romanize;
+mod sheet;
 mod sidecar;
 mod store;
 
@@ -31,7 +31,7 @@ use std::sync::Arc;
 
 use crate::state::AppState;
 use melodia_core::config::Paths;
-use melodia_core::entities::lyrics::{Lyrics, LyricsOutcome};
+use melodia_core::entities::lyrics::{Lyrics, LyricsOutcome, LyricsSource};
 use melodia_core::entities::tags::{FieldEdit, TagEdit};
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::AppError;
@@ -118,19 +118,19 @@ pub async fn resident_text(state: &AppState, track: LyricsKey) -> Result<Option<
 /// [`read_local`]'s three homes as text, **in [`resolve`]'s order**, so the editor is offered the
 /// sheet the panel shows. Blocking.
 fn read_local_text(lyrics_dir: &Path, track: &LyricsKey) -> Result<Option<String>, AppError> {
-    let stored = store::read_text(lyrics_dir, track);
     if track.is_sheet_track() {
-        return Ok(stored);
+        return Ok(store::read_text(lyrics_dir, track));
     }
-    if let Some(text) = sidecar::read_text(track.path())? {
+    if let Some(text) = sidecar::read_text(track.path()) {
         return Ok(Some(text));
     }
     let own = embedded::read_text(track.path())?;
 
-    if own.as_deref().is_some_and(lrc::is_timed) {
+    if own.as_deref().is_some_and(|text| sheet::is_timed(text, LyricsSource::Tag)) {
         return Ok(own);
     }
-    if stored.as_deref().is_some_and(lrc::is_timed) {
+    let stored = store::read_text(lyrics_dir, track);
+    if stored.as_deref().is_some_and(|text| sheet::is_timed(text, LyricsSource::Online)) {
         return Ok(stored);
     }
     Ok(own.or(stored))
@@ -176,7 +176,7 @@ fn read_local(lyrics_dir: &Path, track: &LyricsKey) -> Result<Local, AppError> {
     if track.is_sheet_track() {
         return Ok(Local { own: None, is_sidecar: false, stored: store::read(lyrics_dir, track) });
     }
-    if let Some(lyrics) = sidecar::read(track.path())? {
+    if let Some(lyrics) = sidecar::read(track.path()) {
         return Ok(Local { own: Some(lyrics), is_sidecar: true, stored: None });
     }
     let own = embedded::read(track.path())?;

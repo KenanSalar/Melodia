@@ -1,6 +1,6 @@
 # Virtual: every package is a member under `crates/`, the binary included. Nothing to
 # select means cargo selects them all, so a bare `cargo test` is the whole workspace and
-# `default-members` stays absent — narrowing it would drop every other member's test
+# `default-members` stays absent: narrowing it would drop every other member's test
 # targets out of `--all-targets`.
 #
 # `winit` carries its own `[workspace]`; excluding it survives an upstream re-sync that
@@ -120,7 +120,7 @@ symphonia = { version = "0.6.1", default-features = false, features = [
 # registration into `decode::CODECS` over this. Pure Rust with no dependencies and no
 # `build.rs`: the libopus adapter would put CMake and a vendored C build in ten release slots
 # for a decoder that measured no better here.
-opus-pure = "0.2.5"
+opus-pure = "0.2.6"
 # The graphic EQ cascades this crate's `Type::PeakingEQ` filters. `DirectForm1` keeps
 # its delay line across a coefficient swap, so a slider drag injects no transient.
 biquad = "0.6.0"
@@ -143,7 +143,7 @@ walkdir = "2.5.1"
 notify = "9.0.0"
 notify-debouncer-full = "0.8.0"
 rayon = "1.12"
-blake3 = "1.8.8"
+blake3 = "1.8.9"
 natord = "1.0.9"
 # Accent folding, so filter boxes narrow on the same spellings `tracks_fts`'s
 # `remove_diacritics 2` tokenizer does.
@@ -164,6 +164,10 @@ kakasi = "0.1.0"
 # Whether a line is worth romanizing at all is the Unicode `Script` property, which moves
 # every Unicode release. A hand-rolled range table is the copy that goes stale.
 unicode-script = "0.5.9"
+# TTML lyrics. Slint's SVG support already builds it, so this ships no second XML reader.
+# 0.21.2 is the floor: earlier releases recurse once per nesting level while parsing, so a
+# deeply nested lyrics tag overflows the stack before any cap of ours can refuse it.
+roxmltree = "0.21.2"
 
 # Images and colour
 # The superset of what a lofty picture's MIME type can name and what the cover
@@ -226,7 +230,7 @@ serde_json = "1.0.154"
 serde-saphyr = { version = "2.2.0", default-features = false, features = ["deserialize"] }
 # The default features, which flexi_logger turns on anyway: `ZonedDateTime::now` reads the system
 # zone through `tz-system`, and Windows, holding no copy of the tzdb, gets the bundled one.
-jiff = "1.0.2"
+jiff = "1.1.0"
 dirs = "7.0.0"
 
 # Logging / errors
@@ -250,7 +254,7 @@ open = "5.4.5"
 # The single-instance socket: one abstraction over a Linux abstract unix socket and
 # a Windows named pipe, whose *server* half would otherwise be `CreateNamedPipeW`, an
 # FFI site no Linux runner compiles. `tokio` would pull `tokio/net`, left off above.
-interprocess = "2.4.9"
+interprocess = "2.4.11"
 
 # Utilities
 rand = "0.10.4"
@@ -263,7 +267,7 @@ tempfile = "3.27.0"
 # no backend of its own: `lofty` already builds `flate2` with its pure-Rust one, and a tree
 # that lost that would fail to compile rather than misbehave. No date feature: `jiff-02`
 # converts jiff 0.2's types, a second jiff beside ours, so `archive.rs` dates each entry itself.
-zip = { version = "9.8.2", default-features = false, features = ["deflate-flate2"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
 # Test-only: the rules pin expands each `.claude/rules` `paths:` glob.
 glob = "0.3.4"
 # Test-only: the translations pin reads the bundled faces' character maps, which needs
@@ -289,7 +293,7 @@ zbus = "5.19.0"
 # Defaults off: ksni's default `tokio` feature turns on `zbus/tokio` and walks into
 # the footgun above. `async-io` is mandatory (`compat` won't compile without an
 # executor feature) and matches accesskit's.
-ksni = { version = "0.3.7", default-features = false, features = ["blocking", "async-io"] }
+ksni = { version = "0.3.8", default-features = false, features = ["blocking", "async-io"] }
 # Two glibc-only knobs, cfg-gated at their call sites since musl has neither:
 # `mallopt` caps the per-thread arenas and pins the mmap/trim thresholds, which
 # otherwise ratchet up until nothing returns to the kernel, and `malloc_trim` hands
@@ -480,13 +484,14 @@ lyon_geom = { opt-level = 3 }
 lyon_algorithms = { opt-level = 3 }
 lyon_extra = { opt-level = 3 }
 
-# Per track: the database, scan hashing, tag reads and search folding
+# Per track: the database, scan hashing, tag reads, search folding and lyrics
 libsqlite3-sys = { opt-level = 3 }
 blake3 = { opt-level = 3 }
 lofty = { opt-level = 3 }
 unicode-normalization = { opt-level = 3 }
 uroman = { opt-level = 3 }
 kakasi = { opt-level = 3 }
+roxmltree = { opt-level = 3 }
 
 # Build time: the Slint compiler runs inside every .slint rebuild
 i-slint-compiler = { opt-level = 3 }

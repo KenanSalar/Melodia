@@ -282,6 +282,16 @@ fn the_text_side_answers_nothing_for_a_track_the_store_has_not_seen() -> Result<
 }
 
 #[test]
+fn the_text_side_answers_nothing_for_a_sheet_that_parses_to_nothing() -> Result<(), AppError> {
+    // Save to tag writes what this answers, so it is held to what the panel would draw.
+    let tmp = tempfile::TempDir::new()?;
+    write(tmp.path(), &track(), Fetched::Sheet("[ti:Song]\n"))?;
+
+    assert_eq!(read_text(tmp.path(), &track()), None);
+    Ok(())
+}
+
+#[test]
 fn a_sheet_that_parses_to_nothing_falls_through_to_the_marker_beside_it() -> Result<(), AppError> {
     // A stored file is read and parsed rather than merely found, so a sheet that has become
     // unreadable is a miss the next lookup can correct rather than a permanent empty panel.

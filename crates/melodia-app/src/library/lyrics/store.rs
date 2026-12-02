@@ -12,7 +12,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, SystemTime};
 
-use super::lrc;
+use super::sheet;
 use melodia_core::entities::cue::CueTrack;
 use melodia_core::entities::lyrics::{LyricsAnswer, LyricsOutcome, LyricsSource};
 use melodia_core::entities::track::{TagEditRow, TrackSummary};
@@ -77,7 +77,7 @@ pub(super) fn read(dir: &Path, track: &LyricsKey) -> Option<LyricsOutcome> {
     let stem = stem(track);
 
     if let Ok(text) = fs::read_to_string(entry(dir, &stem, SHEET_EXT))
-        && let Some(lyrics) = lrc::parse(&text, LyricsSource::Online)
+        && let Some(lyrics) = sheet::parse(&text, LyricsSource::Online)
     {
         return Some(LyricsOutcome::Sheet(lyrics));
     }
@@ -148,11 +148,11 @@ pub(super) fn forget(dir: &Path, track: &LyricsKey) -> Result<(), AppError> {
     first_error.map_or(Ok(()), Err)
 }
 
-/// The stored sheet's text, verbatim. The markers answer a different question.
+/// The stored sheet's text, verbatim, where [`read`] shows it. Markers answer another question.
 pub(super) fn read_text(dir: &Path, track: &LyricsKey) -> Option<String> {
     fs::read_to_string(entry(dir, &stem(track), SHEET_EXT))
         .ok()
-        .filter(|text| !text.trim().is_empty())
+        .filter(|text| sheet::parse(text, LyricsSource::Online).is_some())
 }
 
 fn entry(dir: &Path, stem: &str, extension: &str) -> PathBuf {

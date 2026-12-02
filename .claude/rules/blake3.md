@@ -6,7 +6,9 @@ paths:
   - crates/melodia-app/src/library/playlist_files.rs
   - crates/melodia-app/src/library/playlist_files/**/*.rs
   - crates/melodia-store/src/database/queries/**/*.rs
-  - crates/melodia-platform/src/services/platform/desktop_integration.rs
+  - crates/melodia-app/src/library/lyrics/**/*.rs
+  - crates/melodia-platform/src/services/platform/single_instance.rs
+  - crates/melodia-platform/src/services/platform/always_on_top/**/*.rs
 ---
 
 # BLAKE3 Best Practices
