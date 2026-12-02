@@ -2,7 +2,7 @@
 
 Working doc. Delete when the last phase, Tests included, lands.
 
-Status: **Phase 1 done; Phase 2 next** · Created: 2026-12-01 · Branch `feat/ttml-lyrics`, linked to
+Status: **Phases 1 and 2 done, hand-checked; Phase 3 next** · Created: 2026-12-01 · Branch `feat/ttml-lyrics`, linked to
 #197 (#196 still to link from its Development sidebar)
 
 Issue [#197](https://github.com/KenanSalar/Melodia/issues/197), from the report in
@@ -152,12 +152,22 @@ tag would then write the broken XML over good lyrics in the tag.
 
 ### Reading a document
 
-- **The caps.** Text past `MAX_TTML_BYTES` is refused before roxmltree sees it (TTML has no
-  repeat to amplify, unlike LRC's chorus), and `ParsingOptions::nodes_limit` at `MAX_TTML_NODES`
-  bounds the tree itself, the byte cap saying nothing about how densely nodes pack (`<a/>` is one
-  every four bytes). roxmltree's `NodesLimitReached` reads as "too long". Proposed 1 MiB, far past
-  a word-timed Apple file with its translations; Phase 2 measures one parse's peak at the caps
-  against a real file, sets the node cap from that file's node count, and records both here.
+- **The caps.** Text past `MAX_TTML_BYTES` (512 KiB) is refused before roxmltree sees it (TTML
+  has no repeat to amplify, unlike LRC's chorus), and `ParsingOptions::nodes_limit` at
+  `MAX_TTML_NODES` (32,768) bounds the tree itself, the byte cap saying nothing about how densely
+  nodes pack (`<a/>` is one every four bytes). roxmltree's `NodesLimitReached` reads as "too long".
+  Measured 2026-12-02, roxmltree 0.21.2 alone in release, `/usr/bin/time -v` peak RSS above a
+  2.2–2.5 MB baseline:
+  - a dense Apple-shaped song (110 lines of 10 words, a third split into syllables, background
+    vocals every fourth line, a translation and a word-timed transliteration per line, indented):
+    206 KB, 9,947 nodes, +1.1–1.4 MB;
+  - 512 KiB of `<a/>x`: stopped at the node cap, +2.9 MB (all 209,712 nodes uncapped, +14.9 MB);
+  - 512 KiB of attributes, which `nodes_limit` doesn't count: 101,600 on 4,066 nodes, +7.9 MB.
+    At 1 MiB the same is +15.4 MB, which put the byte cap at 512 KiB rather than the 1 MiB first
+    proposed.
+
+  An Apple-shaped file reaches the byte cap near 25,000 nodes, so the node cap binds only on
+  markup denser than lyrics are written.
 - **Lines.** Every `p` under `body`, in document order, whatever `div`s hold it, then a stable sort
   by start as LRC's timed lines take. A `p`'s start is its `begin`, else its first timed word's.
   A `p` with no text after folding is dropped, as LRC's timed path drops a blank line
@@ -237,7 +247,10 @@ tag would then write the broken XML over good lyrics in the tag.
   does.
 - `sheet::is_timed` becomes a parse that comes back synced, the question `read_local` asks
   (`Lyrics::is_synced`), and `lrc::is_timed` goes. Phase 1's `is_timed` still asks `lrc`'s, so
-  Phase 1 changes nothing.
+  Phase 1 changes nothing. Phase 2's sends TTML to `ttml::is_timed`: asking `lrc`'s, a timed TTML
+  tag reads as untimed, so `read_local_text` offers a stored timed answer instead, and Save to tag
+  writes that LRC over the TTML the panel shows (#196's own case, where the tag read as plain and
+  the lookup answered). It logs nothing, the parse that shows the tag having logged it.
 - So `resident_text` (Save to tag, Edit Tags' offer) names the sheet the panel shows.
   `best_tag_entry`, the Lyrics field's content, still answers an entry nothing parses from: the
   field shows what the tag holds.
@@ -334,16 +347,18 @@ read no TTML.
 
 ## Phase 2: Reading TTML (`Cargo.toml`, `melodia-app`)
 
-- [ ] Re-check roxmltree's latest on crates.io; pin it in `[workspace.dependencies]` and
+- [x] Re-check roxmltree's latest on crates.io; pin it in `[workspace.dependencies]` and
       `melodia-app`; `Cargo.lock` moves usvg's copy with it (one copy in the graph). Add it to
       `[profile.dev.package]`'s "Per track" block.
-- [ ] `ttml.rs`: the prefix test, the caps, the parse with `allow_dtd` off and `nodes_limit` set,
+- [x] `ttml.rs`: the prefix test, the caps, the parse with `allow_dtd` off and `nodes_limit` set,
       the walk, background vocals, times, `Error`; the door dispatches and logs.
-- [ ] Measure the caps: a scratch crate in the scratchpad, roxmltree alone, `/usr/bin/time -v` over
+- [x] `sheet::is_timed` dispatches too, TTML to a silent `ttml::is_timed` (Text reads answer what
+      draws).
+- [x] Measure the caps: a scratch crate in the scratchpad, roxmltree alone, `/usr/bin/time -v` over
       a cap-sized document of empty elements and over the #196 file (or an Apple sample), and the
       latter's node count. Records the peaks here and settles `MAX_TTML_BYTES` and
       `MAX_TTML_NODES`.
-- [ ] Docs: `README.md`'s lyrics lines (18, 163, 165) name TTML from the tag; `ttml.rs`' `//!`
+- [x] Docs: `README.md`'s lyrics lines (18, 163, 165) name TTML from the tag; `ttml.rs`' `//!`
       (Apple's dialect: absolute times, the whitespace rule) and the constants' docs.
 
 **Gate:** fmt, clippy, the suite, and `cargo audit --deny unsound --deny unmaintained` clean for
@@ -406,4 +421,4 @@ In the dev data folder, each against `main` where it should match.
 
 ## Open questions
 
-None blocking. The caps' values are settled by Phase 2's measurement.
+None.

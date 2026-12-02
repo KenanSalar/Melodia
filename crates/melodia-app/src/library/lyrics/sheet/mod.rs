@@ -3,18 +3,31 @@
 //! is [`Lyrics::is_synced`]'s question.
 
 mod lrc;
+mod ttml;
 
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource, Timing};
+use melodia_core::error::describe;
 
-/// Parses a sheet, or `None` where there is nothing to show; no input is an error.
+/// Parses a sheet, or `None` where there is nothing to show; no input is an error. A TTML that
+/// doesn't read shows nothing rather than its markup, so another source can answer, and is logged.
 #[must_use]
 pub(super) fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
-    lrc::parse(text, source)
+    if !ttml::is_ttml(text) {
+        return lrc::parse(text, source);
+    }
+    ttml::parse(text, source).unwrap_or_else(|e| {
+        log::warn!("lyrics: {source:?} TTML didn't read: {}", describe(&e));
+        None
+    })
 }
 
-/// Whether `text` carries timings, short of building its sheet.
+/// Whether `text` carries timings. Logs nothing: a TTML that doesn't read is logged by the parse
+/// that would show it.
 #[must_use]
 pub(super) fn is_timed(text: &str) -> bool {
+    if ttml::is_ttml(text) {
+        return ttml::is_timed(text);
+    }
     lrc::is_timed(text)
 }
 

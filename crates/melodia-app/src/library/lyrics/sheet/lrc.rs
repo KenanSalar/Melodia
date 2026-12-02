@@ -241,7 +241,7 @@ fn stamp_ms(inner: &str) -> Option<i64> {
 }
 
 /// A field that is nothing but ASCII digits, refusing the sign `i64::from_str` would take.
-fn digits(field: &str) -> Option<i64> {
+pub(super) fn digits(field: &str) -> Option<i64> {
     let field = field.trim();
     if field.is_empty() || !field.bytes().all(|byte| byte.is_ascii_digit()) {
         return None;
@@ -250,7 +250,7 @@ fn digits(field: &str) -> Option<i64> {
 }
 
 /// The fractional field in milliseconds, so `.5`, `.50` and `.500` agree.
-fn fraction_ms(fraction: &str) -> Option<i64> {
+pub(super) fn fraction_ms(fraction: &str) -> Option<i64> {
     const FIRST_PLACE: i64 = 100;
 
     let mut ms = 0;

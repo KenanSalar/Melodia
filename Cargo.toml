@@ -1,6 +1,6 @@
 # Virtual: every package is a member under `crates/`, the binary included. Nothing to
 # select means cargo selects them all, so a bare `cargo test` is the whole workspace and
-# `default-members` stays absent — narrowing it would drop every other member's test
+# `default-members` stays absent: narrowing it would drop every other member's test
 # targets out of `--all-targets`.
 #
 # `winit` carries its own `[workspace]`; excluding it survives an upstream re-sync that
@@ -164,6 +164,10 @@ kakasi = "0.1.0"
 # Whether a line is worth romanizing at all is the Unicode `Script` property, which moves
 # every Unicode release. A hand-rolled range table is the copy that goes stale.
 unicode-script = "0.5.9"
+# TTML lyrics. Slint's SVG support already builds it, so this ships no second XML reader.
+# 0.21.2 is the floor: earlier releases recurse once per nesting level while parsing, so a
+# deeply nested lyrics tag overflows the stack before any cap of ours can refuse it.
+roxmltree = "0.21.2"
 
 # Images and colour
 # The superset of what a lofty picture's MIME type can name and what the cover
@@ -480,13 +484,14 @@ lyon_geom = { opt-level = 3 }
 lyon_algorithms = { opt-level = 3 }
 lyon_extra = { opt-level = 3 }
 
-# Per track: the database, scan hashing, tag reads and search folding
+# Per track: the database, scan hashing, tag reads, search folding and lyrics
 libsqlite3-sys = { opt-level = 3 }
 blake3 = { opt-level = 3 }
 lofty = { opt-level = 3 }
 unicode-normalization = { opt-level = 3 }
 uroman = { opt-level = 3 }
 kakasi = { opt-level = 3 }
+roxmltree = { opt-level = 3 }
 
 # Build time: the Slint compiler runs inside every .slint rebuild
 i-slint-compiler = { opt-level = 3 }
