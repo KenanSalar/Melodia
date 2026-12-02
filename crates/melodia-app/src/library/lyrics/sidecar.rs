@@ -7,12 +7,11 @@ use super::sheet;
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource};
 use melodia_core::error::{AppError, describe};
 
-/// Read before [`TTML`], so a `.lrc` shows over a `.ttml` timed alike.
 const LRC: &str = "lrc";
 const TTML: &str = "ttml";
 
 /// Reads [`sheet::best`]'s pick of the sidecars, or `None` where none has anything to draw.
-/// Anything else that goes wrong is reported, a `.lrc` that isn't UTF-8 included.
+/// Anything else that goes wrong is reported.
 pub(super) fn read(path: &Path) -> Result<Option<Lyrics>, AppError> {
     let written = read_written(path)?;
     Ok(sheet::best(&written, LyricsSource::Sidecar).and_then(|entry| entry.sheet))
@@ -25,17 +24,13 @@ pub(super) fn read_text(path: &Path) -> Result<Option<String>, AppError> {
     Ok(shown.map(|entry| entry.text.to_owned()))
 }
 
+/// The `.lrc` first, so it shows over a `.ttml` timed alike.
 fn read_written(path: &Path) -> Result<Vec<String>, AppError> {
-    let lrc = first_written(path, LRC)?;
-    let ttml = match first_written(path, TTML) {
-        // XML may be UTF-16, and a `.ttml` that won't read shouldn't hide a `.lrc` that does.
-        Err(e) if e.kind() == ErrorKind::InvalidData => {
-            log::warn!("lyrics: Sidecar TTML didn't read: {}", describe(&e));
-            None
-        }
-        read => read?,
-    };
-    Ok(lrc.into_iter().chain(ttml).collect())
+    let mut written = Vec::new();
+    for extension in [LRC, TTML] {
+        written.extend(first_written(path, extension)?);
+    }
+    Ok(written)
 }
 
 /// The first of one format's sidecars with anything in it. **Blank counts as absent**, so an
@@ -46,6 +41,10 @@ fn first_written(path: &Path, extension: &str) -> io::Result<Option<String>> {
             Ok(text) if !text.trim().is_empty() => return Ok(Some(text)),
             Ok(_) => {}
             Err(e) if e.kind() == ErrorKind::NotFound => {}
+            // An old codepage's `.lrc` or a UTF-16 `.ttml` shouldn't hide what else there is.
+            Err(e) if e.kind() == ErrorKind::InvalidData => {
+                log::warn!("lyrics: Sidecar .{extension} didn't read: {}", describe(&e));
+            }
             Err(e) => return Err(e),
         }
     }

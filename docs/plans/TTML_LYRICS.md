@@ -35,6 +35,8 @@ Issue [#197](https://github.com/KenanSalar/Melodia/issues/197), from the report 
 - A TTML that doesn't read (cut short, not XML, not TTML, too long) shows no lyrics rather than its
   XML, so the store and the online lookup answer as for a track with none, and the log says why.
 - A `.lrc` and a `.ttml` beside one track: the better timed shows, the `.lrc` on a tie.
+- A sidecar that isn't UTF-8, an old-codepage `.lrc` included, is skipped and logged, so the other
+  format or the tag shows where today the panel is empty.
 - The miniplayer's column gets all of it: it mounts the same panel.
 
 **What keeps working:**
@@ -231,14 +233,15 @@ tag would then write the broken XML over good lyrics in the tag.
 ### Sidecars
 
 - Candidates `song.lrc`, `song.mp3.lrc`, `song.ttml`, `song.mp3.ttml`. Within a format the first
-  non-blank wins, as today; across them `sheet::best`, the `.lrc` on a tie. So a track with only
-  `.lrc`s reads exactly as today.
+  non-blank one that reads as UTF-8 wins (below); across them `sheet::best`, the `.lrc` on a tie.
+  So a track with only UTF-8 `.lrc`s reads exactly as today.
 - A `.ttml` that doesn't parse leaves the `.lrc` beside it to show, or with none falls through to
   the tag, as a `.lrc` that doesn't parse does today.
-- A `.ttml` that isn't UTF-8 is a TTML that didn't read: logged, and the `.lrc` or the tag shows.
-  Today any sidecar that isn't UTF-8 fails the whole read (`sidecar.rs:10-11`, `:24`), and with
-  both formats read to compare them a UTF-16 `.ttml` (XML allows it; Apple's guide wants UTF-8)
-  would hide a good `.lrc`. Any other I/O error is reported as today.
+- A sidecar of either format that isn't UTF-8 is logged and counts as absent, as a blank one does,
+  so the next name, the other format or the tag shows. Today any sidecar that isn't UTF-8 fails
+  the whole read, and with both formats read to compare them a UTF-16 `.ttml` (XML allows it;
+  Apple's guide wants UTF-8) would hide a good `.lrc`, and an old-codepage `.lrc` a good `.ttml`.
+  Any other I/O error is reported as today.
 
 ### Text reads answer what draws
 
@@ -246,12 +249,12 @@ tag would then write the broken XML over good lyrics in the tag.
   sheet from it, as `read` does, and `store::read_text` only text that parses, as `store::read`
   does.
 - `sheet::is_timed` becomes a parse that comes back synced, the question `read_local` asks
-  (`Lyrics::is_synced`), and `lrc::is_timed` and `ttml::is_timed` go. Phase 1's `is_timed` still asks `lrc`'s, so
-  Phase 1 changes nothing. Phase 2's sends TTML to `ttml::is_timed`: asking `lrc`'s, a timed TTML
-  tag reads as untimed, so `read_local_text` offers a stored timed answer instead, and Save to tag
-  writes that LRC over the TTML the panel shows (#196's own case, where the tag read as plain and
-  the lookup answered). It takes the source, as `parse` does, and is handed only text a read
-  already parsed, so it logs nothing a second time.
+  (`Lyrics::is_synced`), and `lrc::is_timed` and `ttml::is_timed` go. Phase 1's `is_timed` still
+  asks `lrc`'s, so Phase 1 changes nothing. Phase 2's sends TTML to `ttml::is_timed`: asking
+  `lrc`'s, a timed TTML tag reads as untimed, so `read_local_text` offers a stored timed answer
+  instead, and Save to tag writes that LRC over the TTML the panel shows (#196's own case, where
+  the tag read as plain and the lookup answered). It takes the source, as `parse` does, and is
+  handed only text a read already parsed, so it logs nothing a second time.
 - So `resident_text` (Save to tag, Edit Tags' offer) names the sheet the panel shows.
   `best_tag_entry`, the Lyrics field's content, still answers an entry nothing parses from: the
   field shows what the tag holds.
@@ -370,7 +373,7 @@ logs why.
 ## Phase 3: Sidecars, and text reads that match the panel (`melodia-app`, `melodia-core`, `melodia-ui`)
 
 - [x] `sidecar.rs`: the four candidates, first non-blank per format, `sheet::best` between them;
-      a `.ttml` that isn't UTF-8 logged and read as none.
+      a sidecar of either format that isn't UTF-8 logged and read as absent.
 - [x] `sidecar::read_text`, `embedded::read_text` and `store::read_text` answer only text that
       parsed; `sheet::is_timed` a parse that comes back synced, `lrc::is_timed` and
       `ttml::is_timed` deleted.
@@ -399,7 +402,8 @@ In the dev data folder, each against `main` where it should match.
       and an M4A.
 - [ ] Line-timed and untimed TTML; background vocals before the line, after it and on a line of
       their own; syllable spans; one file on a single line and the same indented.
-- [ ] A `.ttml` beside the track under both names; beside a `.lrc`; a UTF-16 one beside a `.lrc`.
+- [ ] A `.ttml` beside the track under both names; beside a `.lrc`; a UTF-16 one beside a `.lrc`;
+      an old-codepage `.lrc` beside a `.ttml`, and alone over lyrics in the tag.
 - [ ] A broken TTML in the tag and beside the track, the lookup on and off; the log line.
 - [ ] Japanese or Korean lyrics (romanization, the full-width space).
 - [ ] The miniplayer's column; Edit Tags' Lyrics tab and its offer; seeking into the middle of a
@@ -416,9 +420,9 @@ In the dev data folder, each against `main` where it should match.
 
 - Every phase: `cargo fmt --all`, `cargo clippy --all-targets --locked --workspace -- -D warnings`,
   `cargo test --locked --workspace`, then `code-style.md`'s comment audit.
-- Memory: one parse per text read (each sidecar format, each tag entry), each freed before the
-  sheet is drawn; the resident sheet is the same shape as LRC's. Phase 2's measurement covers the
-  transient.
+- Memory: one parse per text read (each sidecar format, each tag entry), and the editor's offer
+  parses its tag entry and stored text again in `sheet::is_timed`; each is freed before the next,
+  and the resident sheet is the same shape as LRC's. Phase 2's measurement covers the transient.
 - No ADR: the reasons live at their anchors.
 - #196 isn't linked to the branch: link it from its Development sidebar, or link the PR there.
 

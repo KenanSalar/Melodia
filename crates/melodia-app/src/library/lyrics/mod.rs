@@ -118,9 +118,8 @@ pub async fn resident_text(state: &AppState, track: LyricsKey) -> Result<Option<
 /// [`read_local`]'s three homes as text, **in [`resolve`]'s order**, so the editor is offered the
 /// sheet the panel shows. Blocking.
 fn read_local_text(lyrics_dir: &Path, track: &LyricsKey) -> Result<Option<String>, AppError> {
-    let stored = store::read_text(lyrics_dir, track);
     if track.is_sheet_track() {
-        return Ok(stored);
+        return Ok(store::read_text(lyrics_dir, track));
     }
     if let Some(text) = sidecar::read_text(track.path())? {
         return Ok(Some(text));
@@ -130,6 +129,7 @@ fn read_local_text(lyrics_dir: &Path, track: &LyricsKey) -> Result<Option<String
     if own.as_deref().is_some_and(|text| sheet::is_timed(text, LyricsSource::Tag)) {
         return Ok(own);
     }
+    let stored = store::read_text(lyrics_dir, track);
     if stored.as_deref().is_some_and(|text| sheet::is_timed(text, LyricsSource::Online)) {
         return Ok(stored);
     }
