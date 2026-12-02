@@ -8,7 +8,7 @@
 
 use std::mem;
 
-use super::lrc::{digits, fraction_ms};
+use super::lrc::{digits, thousandths};
 use melodia_core::entities::lyrics::{LyricLine, Lyrics, LyricsSource, WordStamp};
 use roxmltree::{Document, Node, ParsingOptions};
 
@@ -62,8 +62,7 @@ pub(super) fn is_timed(text: &str) -> bool {
     read(text).is_ok_and(|lines| lines.iter().any(|line| line.at_ms.is_some()))
 }
 
-/// The text from its first tag on, past a byte-order mark and the whitespace an XML declaration
-/// may not follow.
+/// The text past a byte-order mark and the leading whitespace an XML declaration may not follow.
 fn markup(text: &str) -> &str {
     text.trim_prefix('\u{feff}').trim_start_matches(is_xml_space)
 }
@@ -147,16 +146,23 @@ fn walk(parent: Node, depth: usize, out: &mut Folded) -> Result<(), Error> {
         }
         if is_background(node) {
             let mut part = Folded::default();
-            walk(node, depth + 1, &mut part)?;
+            read_span(node, depth + 1, &mut part)?;
             out.background.push(part);
-        } else if let Some(at_ms) = word_begin(node) {
-            out.begin_word(at_ms);
-            walk(node, depth + 1, out)?;
-            out.end_word(time_attribute(node, "end"));
         } else {
-            walk(node, depth + 1, out)?;
+            read_span(node, depth + 1, out)?;
         }
     }
+    Ok(())
+}
+
+/// A `span` read into `out`, as one word where [`word_begin`] says so, a background one included.
+fn read_span(span: Node, depth: usize, out: &mut Folded) -> Result<(), Error> {
+    let Some(at_ms) = word_begin(span) else {
+        return walk(span, depth, out);
+    };
+    out.begin_word(at_ms);
+    walk(span, depth, out)?;
+    out.end_word(time_attribute(span, "end"));
     Ok(())
 }
 
@@ -340,8 +346,7 @@ fn split_metric(value: &str) -> Option<(&str, i64)> {
 /// A count's fraction counts in its metric, so `1.5m` is 90 s.
 fn offset_ms(count: &str, metric_ms: i64) -> Option<i64> {
     let (whole, fraction) = count.split_once('.').unwrap_or((count, ""));
-    // `fraction_ms` reads thousandths of the metric, not milliseconds.
-    let part_ms = fraction_ms(fraction)?.checked_mul(metric_ms)? / 1_000;
+    let part_ms = thousandths(fraction)?.checked_mul(metric_ms)? / 1_000;
     digits(whole)?.checked_mul(metric_ms)?.checked_add(part_ms)
 }
 
@@ -355,5 +360,5 @@ fn clock_ms(value: &str) -> Option<i64> {
     if fields.next().is_some() {
         return None;
     }
-    seconds.checked_mul(1_000)?.checked_add(fraction_ms(fraction)?)
+    seconds.checked_mul(1_000)?.checked_add(thousandths(fraction)?)
 }

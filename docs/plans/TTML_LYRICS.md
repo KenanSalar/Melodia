@@ -224,9 +224,9 @@ tag would then write the broken XML over good lyrics in the tag.
   time, never as a wrong one.
 - A unit's fraction counts in that unit, TTML2's offset being `time-count fraction? metric`:
   `1.5m` is 90 s and `250.5ms` is 250 ms.
-- `digits` and `fraction_ms` become `pub(super)` in `lrc.rs` and serve both grammars.
-  `fraction_ms` reads thousandths of a second, so under `h`, `m` or `ms` its result is scaled by
-  the unit, never added as milliseconds.
+- `digits` and `thousandths` are `pub(super)` in `lrc.rs` and serve both grammars. `thousandths`
+  reads thousandths of its unit, so under `h`, `m` or `ms` its result is scaled by the unit, never
+  added as milliseconds.
 
 ### Sidecars
 

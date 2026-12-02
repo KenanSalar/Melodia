@@ -237,7 +237,7 @@ fn stamp_ms(inner: &str) -> Option<i64> {
     let (minutes, rest) = inner.split_once(':')?;
     let (seconds, fraction) = rest.split_once(['.', ',']).unwrap_or((rest, ""));
     let whole_seconds = digits(minutes)?.checked_mul(60)?.checked_add(digits(seconds)?)?;
-    whole_seconds.checked_mul(1000)?.checked_add(fraction_ms(fraction)?)
+    whole_seconds.checked_mul(1000)?.checked_add(thousandths(fraction)?)
 }
 
 /// A field that is nothing but ASCII digits, refusing the sign `i64::from_str` would take.
@@ -249,21 +249,21 @@ pub(super) fn digits(field: &str) -> Option<i64> {
     field.parse().ok()
 }
 
-/// The fractional field in milliseconds, so `.5`, `.50` and `.500` agree.
-pub(super) fn fraction_ms(fraction: &str) -> Option<i64> {
+/// The fractional field in thousandths of its unit, so `.5`, `.50` and `.500` agree.
+pub(super) fn thousandths(fraction: &str) -> Option<i64> {
     const FIRST_PLACE: i64 = 100;
 
-    let mut ms = 0;
+    let mut total = 0;
     let mut place = FIRST_PLACE;
     for byte in fraction.trim().bytes() {
         if !byte.is_ascii_digit() {
             return None;
         }
-        // Past milliseconds `place` is zero, so a fourth digit is dropped rather than refused.
-        ms += i64::from(byte - b'0') * place;
+        // Past the third place `place` is zero, so a fourth digit is dropped rather than refused.
+        total += i64::from(byte - b'0') * place;
         place /= 10;
     }
-    Some(ms)
+    Some(total)
 }
 
 /// Takes the enhanced-LRC word stamps (`<mm:ss.xx>`) out of a line, each kept with the byte its

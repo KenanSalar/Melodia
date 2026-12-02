@@ -4,9 +4,9 @@
 use crate::utils::text::filled;
 
 /// One line, timed or not. `at_ms` is `None` only for a sheet with no timing at all, and clamped
-/// non-negative. `end_ms` is where the sheet says the singing stops, by a blank stamp after the
-/// line or a stamp after its last word, `None` where it didn't say, which is how the panel tells a
-/// pause from a long line. `words` runs in time order from `at_ms`, empty for a line lit whole.
+/// non-negative. `end_ms` is where the sheet says the singing stops, `None` where it didn't say,
+/// which is how the panel tells a pause from a long line. `words` runs in time order from `at_ms`,
+/// empty for a line lit whole.
 /// `translation` is a bilingual sheet's gloss, apart because the panel draws it smaller;
 /// `romanization` is derived by `library::lyrics::romanize`. The panel draws the three in
 /// declaration order.
