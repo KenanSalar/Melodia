@@ -19,7 +19,7 @@ const ID_TAG_KEYS: [&str; 9] = ["al", "ar", "au", "by", "length", "offset", "re"
 /// any timed line keeps **only** its timed lines, so downstream a sheet is timed or it isn't.
 #[must_use]
 pub(super) fn parse(text: &str, source: LyricsSource) -> Option<Lyrics> {
-    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    let text = text.trim_prefix('\u{feff}');
     let offset = offset_ms(text);
 
     let mut timed: Vec<LyricLine> = Vec::new();

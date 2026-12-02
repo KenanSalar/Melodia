@@ -11,7 +11,7 @@ fn staged_track(tmp: &tempfile::TempDir) -> Result<PathBuf, AppError> {
 }
 
 fn names(path: &str) -> Vec<String> {
-    [LRC, TTML]
+    EXTENSIONS
         .into_iter()
         .flat_map(|extension| candidates(Path::new(path), extension))
         .map(|p| p.file_name().unwrap_or_default().to_string_lossy().into_owned())

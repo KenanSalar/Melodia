@@ -45,6 +45,14 @@ pub(super) struct Entry<'a> {
     pub(super) sheet: Option<Lyrics>,
 }
 
+impl Entry<'_> {
+    /// The text as written, only where a sheet parsed from it: Save to tag writes what a text
+    /// read answers, so text the panel draws nothing from would overwrite lyrics it does draw.
+    pub(super) fn drawn_text(self) -> Option<String> {
+        self.sheet.is_some().then(|| self.text.to_owned())
+    }
+}
+
 /// Which of several texts for one track shows: word times over line times over plain text, the
 /// first on a tie, and a text nothing parses from last.
 #[must_use]
