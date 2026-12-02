@@ -46,9 +46,10 @@ pub(super) struct Entry<'a> {
 }
 
 impl Entry<'_> {
-    /// The text as written, only where a sheet parsed from it: Save to tag writes what a text
-    /// read answers, so text the panel draws nothing from would overwrite lyrics it does draw.
-    pub(super) fn drawn_text(self) -> Option<String> {
+    /// The text as written, only where a sheet parsed from it: Save to tag writes what a text read
+    /// answers, so text the panel draws nothing from would be saved in place of lyrics it draws.
+    #[must_use]
+    pub(super) fn text_if_drawn(self) -> Option<String> {
         self.sheet.is_some().then(|| self.text.to_owned())
     }
 }

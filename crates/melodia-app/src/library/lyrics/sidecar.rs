@@ -19,7 +19,7 @@ pub(super) fn read(path: &Path) -> Option<Lyrics> {
 /// [`read`]'s sidecar as its author wrote it.
 pub(super) fn read_text(path: &Path) -> Option<String> {
     let sidecars = read_sidecars(path);
-    best(&sidecars).and_then(sheet::Entry::drawn_text)
+    best(&sidecars).and_then(sheet::Entry::text_if_drawn)
 }
 
 /// A sidecar's text, kept with its file so a parse that fails can name it.

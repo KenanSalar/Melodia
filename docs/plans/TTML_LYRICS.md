@@ -316,7 +316,7 @@ read no TTML.
 |---|---|---|
 | `Cargo.toml` | `roxmltree = "0.21.2"`, the comment saying Slint already builds it and why 0.21.2 is the floor; `roxmltree = { opt-level = 3 }` in `[profile.dev.package]`'s "Per track" block, as a dependency run per track | |
 | `melodia-app/Cargo.toml` | `roxmltree.workspace = true`, `library::lyrics::sheet::ttml` and nowhere else | |
-| `melodia-app/src/library/lyrics/sheet/mod.rs` (new) | the door: which format, `parse`, `parse_file`, `is_timed`, `best`, the log for a TTML that didn't read; its grammars as private children, so nothing else in `library::lyrics` can name one | 43 |
+| `melodia-app/src/library/lyrics/sheet/mod.rs` (new) | the door: which format, `parse`, `parse_file`, `is_timed`, `best`, `Entry::text_if_drawn` (the one home of "only text that parsed"), the log for a TTML that didn't read; its grammars as private children, so nothing else in `library::lyrics` can name one | 43 |
 | `melodia-app/src/library/lyrics/sheet/ttml.rs` (new) | the TTML grammar: the prefix test, the cap, the walk, background vocals, times, `Error` | |
 | `melodia-app/src/library/lyrics/sheet/lrc.rs` | the LRC grammar only; `//!` no longer claims the "no caller asks" contract; `is_timed` gone (Phase 3) | 324 |
 | `melodia-app/src/library/lyrics/embedded.rs` | the tag's reads over `sheet::best` | 31 |

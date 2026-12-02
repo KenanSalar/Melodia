@@ -17,7 +17,7 @@ pub(super) fn read(path: &Path) -> Result<Option<Lyrics>, AppError> {
 /// [`read`]'s entry as the tag held it.
 pub(super) fn read_text(path: &Path) -> Result<Option<String>, AppError> {
     let entries = tags::read_lyrics(path)?;
-    Ok(best(&entries).and_then(sheet::Entry::drawn_text))
+    Ok(best(&entries).and_then(sheet::Entry::text_if_drawn))
 }
 
 /// Which of a lyrics tag's entries shows, as the tag held it.
