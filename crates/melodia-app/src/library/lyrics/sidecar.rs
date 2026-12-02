@@ -1,54 +1,46 @@
 //! The lyrics file beside the audio file, a `.lrc` or a `.ttml`.
 
-use std::io::{self, ErrorKind};
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 
 use super::sheet;
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource};
-use melodia_core::error::{AppError, describe};
+use melodia_core::error::describe;
 
 const LRC: &str = "lrc";
 const TTML: &str = "ttml";
 
-/// Reads [`sheet::best`]'s pick of the sidecars, or `None` where none has anything to draw.
-/// Anything else that goes wrong is reported.
-pub(super) fn read(path: &Path) -> Result<Option<Lyrics>, AppError> {
-    let written = read_written(path)?;
-    Ok(sheet::best(&written, LyricsSource::Sidecar).and_then(|entry| entry.sheet))
+/// Reads [`sheet::best`]'s pick of the sidecars that read, or `None` where none draws anything.
+pub(super) fn read(path: &Path) -> Option<Lyrics> {
+    let written = read_written(path);
+    sheet::best(&written, LyricsSource::Sidecar).and_then(|entry| entry.sheet)
 }
 
 /// [`read`]'s sidecar as its author wrote it.
-pub(super) fn read_text(path: &Path) -> Result<Option<String>, AppError> {
-    let written = read_written(path)?;
+pub(super) fn read_text(path: &Path) -> Option<String> {
+    let written = read_written(path);
     let shown = sheet::best(&written, LyricsSource::Sidecar).filter(|entry| entry.sheet.is_some());
-    Ok(shown.map(|entry| entry.text.to_owned()))
+    shown.map(|entry| entry.text.to_owned())
 }
 
 /// The `.lrc` first, so it shows over a `.ttml` timed alike.
-fn read_written(path: &Path) -> Result<Vec<String>, AppError> {
-    let mut written = Vec::new();
-    for extension in [LRC, TTML] {
-        written.extend(first_written(path, extension)?);
-    }
-    Ok(written)
+fn read_written(path: &Path) -> Vec<String> {
+    [LRC, TTML].into_iter().filter_map(|extension| first_written(path, extension)).collect()
 }
 
 /// The first of one format's sidecars with anything in it. **Blank counts as absent**, so an
 /// empty first candidate doesn't hide a second one with the words.
-fn first_written(path: &Path, extension: &str) -> io::Result<Option<String>> {
+fn first_written(path: &Path, extension: &str) -> Option<String> {
     for candidate in candidates(path, extension) {
         match std::fs::read_to_string(&candidate) {
-            Ok(text) if !text.trim().is_empty() => return Ok(Some(text)),
+            Ok(text) if !text.trim().is_empty() => return Some(text),
             Ok(_) => {}
             Err(e) if e.kind() == ErrorKind::NotFound => {}
-            // An old codepage's `.lrc` or a UTF-16 `.ttml` shouldn't hide what else there is.
-            Err(e) if e.kind() == ErrorKind::InvalidData => {
-                log::warn!("lyrics: Sidecar .{extension} didn't read: {}", describe(&e));
-            }
-            Err(e) => return Err(e),
+            // An old codepage's `.lrc` or a locked `.ttml` shouldn't hide what else there is.
+            Err(e) => log::warn!("lyrics: Sidecar .{extension} didn't read: {}", describe(&e)),
         }
     }
-    Ok(None)
+    None
 }
 
 /// Both names a sidecar of one format goes by, `song.lrc` then `song.mp3.lrc`.

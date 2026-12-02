@@ -121,7 +121,7 @@ fn read_local_text(lyrics_dir: &Path, track: &LyricsKey) -> Result<Option<String
     if track.is_sheet_track() {
         return Ok(store::read_text(lyrics_dir, track));
     }
-    if let Some(text) = sidecar::read_text(track.path())? {
+    if let Some(text) = sidecar::read_text(track.path()) {
         return Ok(Some(text));
     }
     let own = embedded::read_text(track.path())?;
@@ -176,7 +176,7 @@ fn read_local(lyrics_dir: &Path, track: &LyricsKey) -> Result<Local, AppError> {
     if track.is_sheet_track() {
         return Ok(Local { own: None, is_sidecar: false, stored: store::read(lyrics_dir, track) });
     }
-    if let Some(lyrics) = sidecar::read(track.path())? {
+    if let Some(lyrics) = sidecar::read(track.path()) {
         return Ok(Local { own: Some(lyrics), is_sidecar: true, stored: None });
     }
     let own = embedded::read(track.path())?;
