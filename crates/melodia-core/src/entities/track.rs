@@ -56,7 +56,7 @@ impl TrackSummary {
     }
 
     /// Whether `audio` is [`Self::audio`], compared in place since building one clones the path.
-    pub fn plays(&self, audio: &TrackAudio) -> bool {
+    pub fn matches_audio(&self, audio: &TrackAudio) -> bool {
         let TrackAudio { path, span } = audio;
         *path == self.file_path && *span == self.span
     }

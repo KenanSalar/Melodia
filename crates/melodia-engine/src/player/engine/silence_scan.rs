@@ -102,7 +102,7 @@ impl Slot {
     fn holds(&self, track: &TrackSummary) -> bool {
         match self {
             Self::Idle => false,
-            Self::Scanning { audio, .. } | Self::Done { audio, .. } => track.plays(audio),
+            Self::Scanning { audio, .. } | Self::Done { audio, .. } => track.matches_audio(audio),
         }
     }
 }

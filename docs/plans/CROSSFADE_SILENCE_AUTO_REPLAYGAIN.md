@@ -275,12 +275,16 @@ or C++.
   it too (Phase 3).
 - **`play_media`'s open-and-seek** became `PlaybackEngine::open_from` before `begin_crossfade`
   called it too (Phase 3).
+- **The seated pair and music start** became `SeatedStart`, and three copies each of the
+  next-record lookup and the length clamp became `PlayerState::next_record` and `duration_ms_of`
+  (after Phase 4).
 - **The deck start's five values** became `TrackStart`, taken by `play_media`, `begin_crossfade`
-  and both start actions, in place of a positional list each spelled in its own order.
+  and both start actions, in place of a positional list each spelled in its own order (after
+  Phase 4).
 
-**Grown files**, all staying under 800: `backend/mod.rs` (688, the tightest), `handlers.rs` (646),
-`settings.slint` (643), `transport.rs` (527), `file_decode.rs` (474), `crossfade.rs` (383),
-`replaygain.rs` (303), `state/mod.rs` (279), `decks.rs` (211), `playback-section.slint` (155),
+**Grown files**, all staying under 800: `backend/mod.rs` (674, the tightest), `settings.slint`
+(643), `handlers.rs` (637), `transport.rs` (502), `file_decode.rs` (474), `crossfade.rs` (383),
+`replaygain.rs` (303), `state/mod.rs` (282), `decks.rs` (211), `playback-section.slint` (155),
 `playback_settings.rs` (139).
 
 ---

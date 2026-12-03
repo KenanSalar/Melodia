@@ -6,8 +6,8 @@ use melodia_playback::player::playback::replaygain::TrackReplayGain;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerAction {
-    /// With no gapless preload: the monitor stages one late, so a queue or repeat change mid-track
-    /// still counts.
+    /// Starts the track with no gapless preload: the monitor stages one late, so a queue or repeat
+    /// change mid-track still counts.
     PlayMedia(TrackStart),
     /// Fades over `fade_ms` media milliseconds into the next track on the other deck, the current
     /// one staying audible.
@@ -66,17 +66,13 @@ pub struct AwaitedStart {
 impl std::fmt::Display for PlayerAction {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::PlayMedia(TrackStart { audio, start_position_ms, .. }) => match start_position_ms
-            {
-                Some(ms) => write!(f, "play {audio} from {ms}ms"),
-                None => write!(f, "play {audio}"),
+            Self::PlayMedia(start) => match start.start_position_ms {
+                Some(ms) => write!(f, "play {} from {ms}ms", start.audio),
+                None => write!(f, "play {}", start.audio),
             },
-            Self::BeginCrossfade {
-                start: TrackStart { audio, start_position_ms, .. },
-                fade_ms,
-            } => match start_position_ms {
-                Some(ms) => write!(f, "crossfade {fade_ms}ms into {audio} from {ms}ms"),
-                None => write!(f, "crossfade {fade_ms}ms into {audio}"),
+            Self::BeginCrossfade { start, fade_ms } => match start.start_position_ms {
+                Some(ms) => write!(f, "crossfade {fade_ms}ms into {} from {ms}ms", start.audio),
+                None => write!(f, "crossfade {fade_ms}ms into {}", start.audio),
             },
             Self::Resume => f.write_str("resume"),
             Self::Pause { fade_ms } => write!(f, "pause (fade {fade_ms}ms)"),

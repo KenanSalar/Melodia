@@ -338,9 +338,9 @@ impl PlayerState {
         match (self.queue.advance(), staged) {
             (Some(id), Some(StagedTrack { record, replaygain })) if record.id == id => {
                 self.position_ms = 0;
-                self.seated.music_start_ms = 0;
                 self.duration_ms = duration_ms_of(&record);
-                self.seated.automatic_pair = replaygain.automatic;
+                self.seated =
+                    SeatedStart { automatic_pair: replaygain.automatic, music_start_ms: 0 };
                 self.source = Some(PlaybackSource::Track(record));
             }
             (Some(id), _) => actions.extend(self.start_queued(id, false, 0)),
