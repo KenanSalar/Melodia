@@ -121,6 +121,7 @@ impl Default for ReplayGainFlags {
 }
 
 /// Ships off, with `crossfade_skip_same_album` on so a continuous mix stays gapless once it isn't.
+/// `crossfade_skip_silence` ships on too, heard only by whoever turns crossfade on.
 /// `crossfade_duration_ms` is clamped to `MIN_CROSSFADE_MS..=MAX_CROSSFADE_MS`.
 #[expect(
     clippy::struct_excessive_bools,
@@ -133,7 +134,6 @@ pub struct CrossfadeFlags {
     pub crossfade_duration_ms: u32,
     pub crossfade_manual: bool,
     pub crossfade_skip_same_album: bool,
-    /// Ships on, unlike most new behaviour: it changes only a crossfade, which ships off.
     pub crossfade_skip_silence: bool,
     pub crossfade_fade_on_pause: bool,
 }

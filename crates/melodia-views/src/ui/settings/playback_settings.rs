@@ -88,7 +88,7 @@ pub fn install_playback_settings(ui: &AppWindow, state: &AppState) {
     install_crossfade_callbacks(ui, state);
 }
 
-/// The five crossfade toggles take [`toggle_binding`]'s apply-then-persist shape, and the
+/// The crossfade toggles take [`toggle_binding`]'s apply-then-persist shape, and the
 /// duration slider splits the live drag from the release, as `set-volume` / `commit-volume` do.
 fn install_crossfade_callbacks(ui: &AppWindow, state: &AppState) {
     let g = ui.global::<Settings>();
