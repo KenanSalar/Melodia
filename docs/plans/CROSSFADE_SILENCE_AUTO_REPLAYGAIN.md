@@ -182,9 +182,9 @@ or C++.
   A span quiet throughout answers `None`: the music's edge lies outside it, and a guess could cut
   a quiet passage.
 - **The timeline.** Both scans open through `FileDecoder::open_track`, trimmed and cue-relative,
-  the deck's own clock, and the end scan seeks with `try_seek` (`file_decode.rs:443`) before any
+  the deck's own clock, and the end scan seeks with `try_seek` (`file_decode.rs:453`) before any
   `DecodeAhead`, which refuses a seek (`decode_ahead.rs:158-159`). No stated length
-  (`total_duration`, `:439`) answers `None`.
+  (`total_duration`, `:449`) answers `None`.
 - **The starting values held** against 227 library tracks at the end of Phase 3 (see its
   record); each constant's doc says what it guards, not its value.
 
@@ -226,7 +226,10 @@ or C++.
   is still that id, else the next starts from the top. `MusicStart` lives in `crossfade.rs` with
   the decision, and `MusicEnd` moved beside it.
 - **`begin_track(.., Some(start))`**, so the state's position, the bar and the scrobbler read from
-  the skip; its clamp to 500 ms before the end holds.
+  the skip; its clamp to 500 ms before the end holds. `PlayerState::music_start_ms` keeps the
+  skip, so Previous counts its restart window from it rather than from the file's top. A resume
+  carries it as it carries the pair (`resume_track`, a replace's undo); a seek or a restart clears
+  it, everything before the skip being in reach again.
 - **The start reaches the deck**: `PlayerAction::BeginCrossfade` and `begin_crossfade` take it as
   `start_position_ms`, `play_media`'s spelling; both open through `PlaybackEngine::open_from`,
   which seeks before `DecodeAhead::start`, a refused seek logging and starting from the top.
@@ -273,10 +276,10 @@ or C++.
 - **`play_media`'s open-and-seek** became `PlaybackEngine::open_from` before `begin_crossfade`
   called it too, and `TrackStart::begin_crossfade` builds the action beside `play_media` (Phase 3).
 
-**Grown files**, all staying under 800: `backend/mod.rs` (683, the tightest), `handlers.rs` (629),
-`settings.slint` (643), `file_decode.rs` (474), `transport.rs` (461), `crossfade.rs` (365),
-`replaygain.rs` (240), `decks.rs` (211), `playback-section.slint` (155), `playback_settings.rs`
-(139).
+**Grown files**, all staying under 800: `backend/mod.rs` (688, the tightest), `handlers.rs` (646),
+`settings.slint` (643), `transport.rs` (527), `file_decode.rs` (474), `crossfade.rs` (383),
+`replaygain.rs` (303), `state/mod.rs` (279), `decks.rs` (211), `playback-section.slint` (155),
+`playback_settings.rs` (139).
 
 ---
 

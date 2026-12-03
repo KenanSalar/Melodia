@@ -61,6 +61,9 @@ pub struct PlayerState {
     /// resume rather than decided anew: a step mid-song is worse than one track at the other level.
     pub(crate) automatic_pair: GainPair,
     pub position_ms: u64,
+    /// Where a crossfade started the seated track, past its leading silence, kept by a resume and
+    /// cleared by a seek. Previous counts its restart window from here, nothing before it heard.
+    pub(crate) music_start_ms: u64,
     pub duration_ms: u64,
     /// Orders every published position across the two channels it travels on, so
     /// `ui::shell::bridge::ShownPosition` can drop the older of two arriving out of order.
@@ -89,6 +92,7 @@ impl Default for PlayerState {
             source: None,
             automatic_pair: GainPair::default(),
             position_ms: 0,
+            music_start_ms: 0,
             duration_ms: 0,
             position_stamp: 0,
             volume: 100,

@@ -164,7 +164,6 @@ pub struct PlayingTick {
 }
 
 /// The two tracks an eligible crossfade would join, whose music's edges the next poll asks after.
-#[derive(Clone)]
 pub struct FadeTracks {
     pub outgoing: Arc<TrackSummary>,
     pub incoming: Arc<TrackSummary>,
@@ -215,9 +214,9 @@ pub fn evaluate_playing_tick(
     );
     let fade_tracks = state
         .current_track()
+        .filter(|_| eligible)
         .cloned()
         .zip(next)
-        .filter(|_| eligible)
         .map(|(outgoing, incoming)| FadeTracks { outgoing, incoming });
 
     let music_end_ms =

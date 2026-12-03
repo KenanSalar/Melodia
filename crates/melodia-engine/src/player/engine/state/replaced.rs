@@ -21,6 +21,7 @@ struct HeldPlayback {
     position_ms: u64,
     duration_ms: u64,
     automatic_pair: GainPair,
+    music_start_ms: u64,
 }
 
 impl PlayerState {
@@ -33,6 +34,7 @@ impl PlayerState {
             position_ms: self.position_ms,
             duration_ms: self.duration_ms,
             automatic_pair: self.automatic_pair,
+            music_start_ms: self.music_start_ms,
         };
         let queue = self.queue.replace(ids, start)?;
         Some(ReplacedQueue { queue, playback })
@@ -56,13 +58,21 @@ impl PlayerState {
     }
 
     fn resume_held(&mut self, held: HeldPlayback) -> Vec<PlayerAction> {
-        let HeldPlayback { source, status, position_ms, duration_ms, automatic_pair } = held;
+        let HeldPlayback {
+            source,
+            status,
+            position_ms,
+            duration_ms,
+            automatic_pair,
+            music_start_ms,
+        } = held;
         match (source, status) {
             (
                 Some(PlaybackSource::Track(track)),
                 PlaybackStatus::Playing | PlaybackStatus::Paused,
             ) => {
-                let mut actions = self.resume_track(track, position_ms, automatic_pair);
+                let mut actions =
+                    self.resume_track(track, position_ms, automatic_pair, music_start_ms);
                 self.restore_paused(status == PlaybackStatus::Paused, &mut actions);
                 actions
             }

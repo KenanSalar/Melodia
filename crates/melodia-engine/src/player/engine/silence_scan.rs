@@ -15,13 +15,13 @@ use melodia_core::error::describe;
 use melodia_playback::player::playback::crossfade::{MusicEnd, MusicStart};
 
 pub struct SilenceScan {
-    end: Cell,
-    start: Cell,
+    end: EdgeCell,
+    start: EdgeCell,
 }
 
 impl Default for SilenceScan {
     fn default() -> Self {
-        Self { end: Cell::new(Edge::End), start: Cell::new(Edge::Start) }
+        Self { end: EdgeCell::new(Edge::End), start: EdgeCell::new(Edge::Start) }
     }
 }
 
@@ -77,8 +77,7 @@ impl Edge {
     }
 }
 
-/// One end's answer, for the track asked about last.
-struct Cell {
+struct EdgeCell {
     edge: Edge,
     slot: Arc<Mutex<Slot>>,
 }
@@ -111,7 +110,7 @@ impl Slot {
     }
 }
 
-impl Cell {
+impl EdgeCell {
     fn new(edge: Edge) -> Self {
         Self { edge, slot: Arc::default() }
     }

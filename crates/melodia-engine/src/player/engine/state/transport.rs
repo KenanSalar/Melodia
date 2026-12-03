@@ -43,7 +43,7 @@ impl PlayerState {
         let Some(track) = self.current_track().cloned() else {
             return vec![];
         };
-        self.resume_track(track, self.position_ms, self.automatic_pair)
+        self.resume_track(track, self.position_ms, self.automatic_pair, self.music_start_ms)
     }
 
     /// `fade_ms` is the pause-fade length, `0` with the setting off. A station's connection is
@@ -105,6 +105,7 @@ impl PlayerState {
     fn build_move_to_actions(&mut self, position_ms: u64) -> Vec<PlayerAction> {
         let seek = self.seek_action(position_ms);
         self.position_ms = position_ms;
+        self.music_start_ms = 0;
         seek.into_iter().collect()
     }
 
@@ -202,7 +203,7 @@ impl PlayerState {
         }
         let was_paused = self.status == PlaybackStatus::Paused;
 
-        if self.position_ms > RESTART_THRESHOLD_MS {
+        if self.position_ms > self.music_start_ms.saturating_add(RESTART_THRESHOLD_MS) {
             return self.build_move_to_actions(0);
         }
 
@@ -314,6 +315,7 @@ impl PlayerState {
             .map(|start| start.at_ms);
         let automatic_pair = self.starting_automatic_pair(&track);
         let start = self.begin_track(track, music_start, automatic_pair);
+        self.music_start_ms = self.position_ms;
         actions.push(start.begin_crossfade(decision.fade_ms));
         actions
     }
@@ -335,6 +337,7 @@ impl PlayerState {
         match (self.queue.advance(), staged) {
             (Some(id), Some(StagedTrack { record, replaygain })) if record.id == id => {
                 self.position_ms = 0;
+                self.music_start_ms = 0;
                 self.duration_ms = u64::try_from(record.duration_ms.max(0)).unwrap_or(0);
                 self.automatic_pair = replaygain.automatic;
                 self.source = Some(PlaybackSource::Track(record));
@@ -455,6 +458,7 @@ impl PlayerState {
         let max_resume_pos = self.duration_ms.saturating_sub(500);
         let clamped_pos = start_position_ms.map(|p| p.min(max_resume_pos)).filter(|&p| p > 0);
         self.position_ms = clamped_pos.unwrap_or(0);
+        self.music_start_ms = 0;
         self.automatic_pair = automatic_pair;
 
         let start = TrackStart {
@@ -468,14 +472,17 @@ impl PlayerState {
         start
     }
 
-    /// Picks `track` up again at `position_ms` on the pair it started with, as a seek does.
+    /// Picks `track` up again at `position_ms`, on the pair and the music start it began with.
     pub(super) fn resume_track(
         &mut self,
         track: Arc<TrackSummary>,
         position_ms: u64,
         automatic_pair: GainPair,
+        music_start_ms: u64,
     ) -> Vec<PlayerAction> {
-        vec![self.begin_track(track, Some(position_ms), automatic_pair).play_media()]
+        let start = self.begin_track(track, Some(position_ms), automatic_pair);
+        self.music_start_ms = music_start_ms;
+        vec![start.play_media()]
     }
 }
 
