@@ -11,8 +11,8 @@ use melodia_audio::silence::{self, Floor};
 use melodia_core::entities::track::{TrackAudio, TrackSummary};
 use melodia_core::error::describe;
 
-/// Where a track's music ends, and the track it was asked for: the ask runs ahead of the state
-/// lock, so a decision made after a start can tell it describes another track.
+/// Where a track's music ends, and the track it was asked for: the ask is about the last poll's
+/// record, which a start since may have replaced.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct MusicEnd {
     pub track_id: i64,

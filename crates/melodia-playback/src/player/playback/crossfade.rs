@@ -338,7 +338,7 @@ pub fn should_crossfade(
 /// under the emit lock; a struct so the two `u64`s can't swap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CrossfadeDecision {
-    /// The real remaining media, per [`should_crossfade`].
+    /// The real media left before the fade's end, per [`should_crossfade`].
     pub fade_ms: u64,
     pub track_id: Option<i64>,
     /// Non-zero — [`should_crossfade`] rejects zero.

@@ -146,7 +146,7 @@ pub struct BackendSnapshot {
     pub xf: crossfade::CrossfadeSettings,
     /// The output has to reopen for the track queued next, which no crossfade can cross.
     pub next_needs_reopen: bool,
-    /// Where the playing track's music ends, once a scan has found it.
+    /// The scan's answer for the last poll's [`PlayingTick::outgoing`], once it has landed.
     pub music_end: Option<MusicEnd>,
 }
 
@@ -206,7 +206,6 @@ pub fn evaluate_playing_tick(
     );
     let outgoing = state.current_track().filter(|_| eligible).cloned();
 
-    // Asked ahead of the exec lock, so a start since then may have put another track in its place.
     let music_end_ms =
         music_end.filter(|end| Some(end.track_id) == current_id).map(|end| end.at_ms);
     let fade_end = crossfade::fade_end(pulled_ms, state.duration_ms, music_end_ms);

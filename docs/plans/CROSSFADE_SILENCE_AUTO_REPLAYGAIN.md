@@ -215,8 +215,8 @@ or C++.
 - **`should_crossfade` keeps its signature**, handed that end; `BackendSnapshot` carries the scan's
   answer, so `evaluate_playing_tick` stays pure. `build_crossfade_actions` re-verifies as now.
 - **The answer carries the track id it was asked for** (`MusicEnd`), used only while that track
-  still plays: a start between the ask and the lock would otherwise time a fade on another
-  track's end.
+  still plays: the ask is about the last poll's record, and a start since would otherwise time a
+  fade on another track's end.
 
 ### Starting the next track past its silence (Phase 3)
 
