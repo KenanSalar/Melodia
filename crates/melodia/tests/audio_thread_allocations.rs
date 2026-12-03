@@ -309,7 +309,7 @@ async fn a_crossfade_never_reaches_the_allocator_through_its_overlap_and_drain()
         rig.start()?;
         rig.thread.play(LEAD_IN);
         rig.engine
-            .begin_crossfade(&rig.fixture.track, BAKED_GAIN, CROSSFADE_MS, 1.0, 1.0)
+            .begin_crossfade(&rig.fixture.track, BAKED_GAIN, CROSSFADE_MS, 1.0, 1.0, None)
             .map_err(io::Error::other)?;
         assert!(rig.engine.is_crossfading(), "the next track cut in rather than fading");
         rig.thread.play(Duration::from_millis(CROSSFADE_MS).saturating_add(SETTLE));

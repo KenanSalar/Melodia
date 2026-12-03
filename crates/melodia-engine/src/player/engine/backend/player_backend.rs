@@ -23,6 +23,7 @@ pub trait PlayerBackend: Send + Sync {
         fade_ms: u64,
         volume: f64,
         speed: f64,
+        start_position_ms: Option<u64>,
     ) -> Result<(), AppError>;
     fn resume(&self);
     /// `0` pauses at once, so the action layer needs no bare `pause()`.
@@ -56,8 +57,9 @@ impl PlayerBackend for PlaybackEngine {
         fade_ms: u64,
         volume: f64,
         speed: f64,
+        start_position_ms: Option<u64>,
     ) -> Result<(), AppError> {
-        self.begin_crossfade(audio, baked_rg, fade_ms, volume, speed)
+        self.begin_crossfade(audio, baked_rg, fade_ms, volume, speed, start_position_ms)
     }
     fn resume(&self) {
         self.resume();

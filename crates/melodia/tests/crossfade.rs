@@ -260,8 +260,14 @@ fn start(engine: &PlaybackEngine, path: &str) {
 }
 
 fn crossfade_into(engine: &PlaybackEngine, path: &str) {
-    let r =
-        engine.begin_crossfade(&whole_file(path), TrackReplayGain::default(), FADE_MS, 1.0, 1.0);
+    let r = engine.begin_crossfade(
+        &whole_file(path),
+        TrackReplayGain::default(),
+        FADE_MS,
+        1.0,
+        1.0,
+        None,
+    );
     assert!(r.is_ok(), "begin_crossfade failed: {:?}", r.err());
 }
 

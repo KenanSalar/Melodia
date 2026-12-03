@@ -68,8 +68,8 @@ pub fn evaluate_playback_check(was_gapless: bool, sources: usize) -> PlaybackChe
 /// How a track joins the decks.
 #[derive(Clone, Copy)]
 enum Entry {
-    /// On the idle deck, over this many media milliseconds, as the playing track fades out.
-    Fade(u64),
+    /// On the idle deck from `start`, fading over `fade_ms` media milliseconds.
+    Fade { fade_ms: u64, start: Duration },
     /// Alone, from this far into the track.
     Cut(Duration),
 }
@@ -240,7 +240,19 @@ impl PlaybackEngine {
         baked_rg: TrackReplayGain,
     ) -> Result<(), AppError> {
         let fade_ms = self.manual_fade_ms(start_position_ms);
+        let (source, start) = self.open_from(audio, start_position_ms)?;
+        let entry = if fade_ms > 0 { Entry::Fade { fade_ms, start } } else { Entry::Cut(start) };
+        self.start_track(source, baked_rg, entry, volume, speed);
+        Ok(())
+    }
 
+    /// `audio` opened and decoding from `start_position_ms`, and where it stands, a refused seek
+    /// leaving it at the top.
+    fn open_from(
+        &self,
+        audio: &TrackAudio,
+        start_position_ms: Option<u64>,
+    ) -> Result<(DecodeAhead, Duration), AppError> {
         self.park.clear();
         let ticket = self.park.ticket(audio);
         // Off the deck lock: the monitor takes it every tick, and a Symphonia probe under it
@@ -252,19 +264,14 @@ impl PlaybackEngine {
 
         // Seeked before mounting: through the deck, the demuxer scan would run on the callback.
         if !start.is_zero() {
-            log::debug!("Resuming playback at {}ms", start.as_millis());
+            log::debug!("Starting at {}ms", start.as_millis());
             if let Err(e) = decoded.try_seek(start) {
                 log::warn!("Seek failed: {}", describe(&e));
                 // A refused seek leaves the source where it was.
                 start = Duration::ZERO;
             }
         }
-
-        // A manual fade is never asked for with a resume position, so the two can't both apply.
-        let entry = if fade_ms > 0 { Entry::Fade(fade_ms) } else { Entry::Cut(start) };
-        let source = self.start_decoding(decoded, ticket)?;
-        self.start_track(source, baked_rg, entry, volume, speed);
-        Ok(())
+        Ok((self.start_decoding(decoded, ticket)?, start))
     }
 
     /// Hands `decoded` to a decode-ahead feeder, which parks it on `ticket` for the track after
@@ -278,7 +285,7 @@ impl PlaybackEngine {
         DecodeAhead::start(decoded, self.decode_ahead, ticket)
     }
 
-    /// Mounts `source` as `entry` asks, cutting from the top where a fade can't go: behind a
+    /// Mounts `source` as `entry` asks, cutting from the same start where a fade can't go: behind a
     /// gapless source staged since, or onto an output that has to reopen. A fade never reopens,
     /// so whatever a track start would reclaim waits for the next cut.
     fn start_track(
@@ -295,15 +302,15 @@ impl PlaybackEngine {
         let fade_blocked = self.gapless_pending.load(Ordering::Acquire)
             || !self.plays_without_reopen(source.shape(), source.format());
         let entry = match entry {
-            Entry::Fade(_) if fade_blocked => Entry::Cut(Duration::ZERO),
+            Entry::Fade { start, .. } if fade_blocked => Entry::Cut(start),
             entry => entry,
         };
         // The builder is handed the target deck under the append's lock, so the ramp cell is that
         // deck's. `EqSource::new` does no I/O.
         match entry {
-            Entry::Fade(fade_ms) => {
+            Entry::Fade { fade_ms, start } => {
                 let volume = self.route_volume(volume);
-                decks.crossfade_to(fade_ms, volume, speed, |deck| {
+                decks.crossfade_to(fade_ms, volume, speed, start, |deck| {
                     self.build_source(source, baked_rg, deck)
                 });
                 self.crossfade_armed.store(true, Ordering::Release);
@@ -406,11 +413,9 @@ impl PlaybackEngine {
         fade_ms: u64,
         volume: f64,
         speed: f64,
+        start_position_ms: Option<u64>,
     ) -> Result<(), AppError> {
-        self.park.clear();
-        let ticket = self.park.ticket(audio);
-        let decoded = FileDecoder::open_track(audio)?;
-        let source = self.start_decoding(decoded, ticket)?;
+        let (source, start) = self.open_from(audio, start_position_ms)?;
 
         // A staged source would share the outgoing fade cell. `crossfade_eligible` keeps the
         // preload off, so one here is a bug `start_track`'s fallback cut would hide.
@@ -418,7 +423,7 @@ impl PlaybackEngine {
             !self.gapless_pending.load(Ordering::Acquire),
             "crossfade must never race a staged gapless preload"
         );
-        self.start_track(source, baked_rg, Entry::Fade(fade_ms), volume, speed);
+        self.start_track(source, baked_rg, Entry::Fade { fade_ms, start }, volume, speed);
         Ok(())
     }
 

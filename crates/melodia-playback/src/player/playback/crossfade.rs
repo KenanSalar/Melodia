@@ -299,6 +299,22 @@ pub fn crossfade_eligible(
     xf.enabled && xf.duration_ms > 0 && !drains_to_end && fades_into_next
 }
 
+/// Where a track's music ends, and the track it was asked for: the ask is about the last poll's
+/// record, which a start since may have replaced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MusicEnd {
+    pub track_id: i64,
+    pub at_ms: u64,
+}
+
+/// Where a track's music starts, and the track it was asked for: the queue's next can change
+/// between the ask and the fade.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MusicStart {
+    pub track_id: i64,
+    pub at_ms: u64,
+}
+
 /// The end a crossfade is timed against: where the music ends, found by a scan, unless the play
 /// head is already less than [`MIN_FADE_MS`] short of it, when the silence plays out to
 /// `duration_ms` as it would unscanned.
@@ -343,6 +359,8 @@ pub struct CrossfadeDecision {
     pub track_id: Option<i64>,
     /// Non-zero — [`should_crossfade`] rejects zero.
     pub position_ms: u64,
+    /// `None` starts the incoming track from its top.
+    pub incoming_start: Option<MusicStart>,
 }
 
 /// `0` for a hard cut: resuming at a position, nothing playing to fade out of, or a staged source

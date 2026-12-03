@@ -1,5 +1,6 @@
-//! Where the playing track's music ends, scanned on a thread of its own so the monitor can ask on
-//! every poll and never wait on a decode. One answer is kept, for the track asked about last.
+//! Where the playing track's music ends and the next one's starts, each scanned on a thread of its
+//! own so the monitor can ask on every poll and never wait on a decode. One answer is kept per end,
+//! for the track asked about last.
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -7,21 +8,79 @@ use std::time::{Duration, Instant};
 
 use parking_lot::Mutex;
 
+use melodia_audio::loudness::Stopped;
 use melodia_audio::silence::{self, Floor};
 use melodia_core::entities::track::{TrackAudio, TrackSummary};
 use melodia_core::error::describe;
+use melodia_playback::player::playback::crossfade::{MusicEnd, MusicStart};
 
-/// Where a track's music ends, and the track it was asked for: the ask is about the last poll's
-/// record, which a start since may have replaced.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct MusicEnd {
-    pub track_id: i64,
-    pub at_ms: u64,
+pub struct SilenceScan {
+    end: Cell,
+    start: Cell,
 }
 
-#[derive(Default)]
-pub struct SilenceScan {
-    end: Arc<Mutex<Slot>>,
+impl Default for SilenceScan {
+    fn default() -> Self {
+        Self { end: Cell::new(Edge::End), start: Cell::new(Edge::Start) }
+    }
+}
+
+impl SilenceScan {
+    /// Where `track`'s music ends, `None` while its scan runs or where it ends in no silence.
+    pub fn music_end(&self, track: &TrackSummary) -> Option<MusicEnd> {
+        let end = self.end.ask(track)?;
+        Some(MusicEnd { track_id: track.id, at_ms: ceil_millis(end) })
+    }
+
+    /// Where `track`'s music starts, `None` while its scan runs or where it starts in no silence.
+    pub fn music_start(&self, track: &TrackSummary) -> Option<MusicStart> {
+        let start = self.start.ask(track)?;
+        Some(MusicStart { track_id: track.id, at_ms: floor_millis(start) })
+    }
+}
+
+#[derive(Clone, Copy)]
+enum Edge {
+    End,
+    Start,
+}
+
+impl Edge {
+    fn find(
+        self,
+        audio: &TrackAudio,
+        floor: Floor,
+        stop: &AtomicBool,
+    ) -> Result<Option<Duration>, Stopped> {
+        let stopped = || stop.load(Ordering::Relaxed);
+        match self {
+            Self::End => silence::music_end(audio, floor, stopped),
+            Self::Start => silence::music_start(audio, floor, stopped),
+        }
+    }
+
+    fn log(self, audio: &TrackAudio, found: Option<Duration>, took: Duration) {
+        match (self, found) {
+            (Self::End, Some(end)) => {
+                log::debug!("Silence scan of {audio}: the music ends at {end:?} ({took:?})");
+            }
+            (Self::End, None) => {
+                log::debug!("Silence scan of {audio}: no silent tail ({took:?})");
+            }
+            (Self::Start, Some(start)) => {
+                log::debug!("Silence scan of {audio}: the music starts at {start:?} ({took:?})");
+            }
+            (Self::Start, None) => {
+                log::debug!("Silence scan of {audio}: no silent lead ({took:?})");
+            }
+        }
+    }
+}
+
+/// One end's answer, for the track asked about last.
+struct Cell {
+    edge: Edge,
+    slot: Arc<Mutex<Slot>>,
 }
 
 #[derive(Default)]
@@ -36,7 +95,7 @@ enum Slot {
     },
     Done {
         audio: TrackAudio,
-        music_end: Option<Duration>,
+        found: Option<Duration>,
     },
 }
 
@@ -52,67 +111,81 @@ impl Slot {
     }
 }
 
-impl SilenceScan {
-    /// Where `track`'s music ends, `None` while its scan runs or where it ends in no silence. A
-    /// track other than the last asked about starts a scan, stopping the one running.
-    pub fn music_end(&self, track: &TrackSummary) -> Option<MusicEnd> {
-        let mut slot = self.end.lock();
+impl Cell {
+    fn new(edge: Edge) -> Self {
+        Self { edge, slot: Arc::default() }
+    }
+
+    /// `None` while `track`'s scan runs or where its edge is no silence. A track other than the
+    /// last asked about starts a scan, stopping the one running.
+    fn ask(&self, track: &TrackSummary) -> Option<Duration> {
+        let mut slot = self.slot.lock();
         if slot.holds(track) {
-            let Slot::Done { music_end, .. } = &*slot else {
+            let Slot::Done { found, .. } = &*slot else {
                 return None;
             };
-            return music_end.map(|end| MusicEnd { track_id: track.id, at_ms: ceil_millis(end) });
+            return *found;
         }
 
         if let Slot::Scanning { stop, .. } = &*slot {
             stop.store(true, Ordering::Relaxed);
         }
         let audio = track.audio();
-        let floor = Floor::for_track(track.replaygain_track_gain);
         let stop = Arc::new(AtomicBool::new(false));
-        *slot = match spawn_scan(Arc::clone(&self.end), audio.clone(), floor, Arc::clone(&stop)) {
+        let job = Job {
+            edge: self.edge,
+            audio: audio.clone(),
+            floor: Floor::for_track(track.replaygain_track_gain),
+            stop: Arc::clone(&stop),
+        };
+        *slot = match spawn(job, Arc::clone(&self.slot)) {
             Ok(()) => Slot::Scanning { audio, stop },
             // Settled, so the next poll doesn't try again.
             Err(e) => {
                 log::warn!("Cannot start the silence scan: {}", describe(&e));
-                Slot::Done { audio, music_end: None }
+                Slot::Done { audio, found: None }
             }
         };
         None
     }
 }
 
-fn spawn_scan(
-    slot: Arc<Mutex<Slot>>,
+struct Job {
+    edge: Edge,
     audio: TrackAudio,
     floor: Floor,
     stop: Arc<AtomicBool>,
-) -> std::io::Result<()> {
+}
+
+impl Job {
+    fn run(self, slot: &Mutex<Slot>) {
+        let started = Instant::now();
+        let Ok(found) = self.edge.find(&self.audio, self.floor, &self.stop) else {
+            return;
+        };
+        let mut slot = slot.lock();
+        if self.stop.load(Ordering::Relaxed) {
+            return;
+        }
+        self.edge.log(&self.audio, found, started.elapsed());
+        *slot = Slot::Done { audio: self.audio, found };
+    }
+}
+
+fn spawn(job: Job, slot: Arc<Mutex<Slot>>) -> std::io::Result<()> {
     // A literal, which `crates/melodia/tests/packaging.rs`'s thread-name walk reads.
     let _detached = std::thread::Builder::new()
         .name("silence-scan".to_owned())
-        .spawn(move || scan(&slot, audio, floor, &stop))?;
+        .spawn(move || job.run(&slot))?;
     Ok(())
-}
-
-fn scan(slot: &Mutex<Slot>, audio: TrackAudio, floor: Floor, stop: &AtomicBool) {
-    let started = Instant::now();
-    let Ok(music_end) = silence::music_end(&audio, floor, || stop.load(Ordering::Relaxed)) else {
-        return;
-    };
-    let mut slot = slot.lock();
-    if stop.load(Ordering::Relaxed) {
-        return;
-    }
-    let took = started.elapsed();
-    match music_end {
-        Some(end) => log::debug!("Silence scan of {audio}: the music ends at {end:?} ({took:?})"),
-        None => log::debug!("Silence scan of {audio}: no silent tail ({took:?})"),
-    }
-    *slot = Slot::Done { audio, music_end };
 }
 
 /// Rounded up, so a fade timed on it can't land short of the music.
 fn ceil_millis(end: Duration) -> u64 {
     u64::try_from(end.as_nanos().div_ceil(1_000_000)).unwrap_or(u64::MAX)
+}
+
+/// Rounded down, so a start skipped to can't land past the music's first note.
+fn floor_millis(start: Duration) -> u64 {
+    u64::try_from(start.as_millis()).unwrap_or(u64::MAX)
 }

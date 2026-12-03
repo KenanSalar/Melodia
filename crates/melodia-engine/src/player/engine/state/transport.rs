@@ -274,7 +274,8 @@ impl PlayerState {
     }
 
     /// Starts the next track on the other deck as this one fades out over `fade_ms`, the state
-    /// advancing at fade start. Empty where there is no next record or the decision went stale.
+    /// advancing at fade start, past its leading silence where the decision measured that track.
+    /// Empty where there is no next record or the decision went stale.
     ///
     /// The monitor decides under the state lock but lands here after `exec_lock`, so any control
     /// op can come between. The status guards a pause, the track id a pick or skip, and the
@@ -307,16 +308,13 @@ impl PlayerState {
         // Counted at fade start, once there is somewhere to go.
         actions.push(PlayerAction::UpdatePlayCount(outgoing_id));
 
+        let music_start = decision
+            .incoming_start
+            .filter(|start| start.track_id == track.id)
+            .map(|start| start.at_ms);
         let automatic_pair = self.starting_automatic_pair(&track);
-        let start = self.begin_track(track, None, automatic_pair);
-
-        actions.push(PlayerAction::BeginCrossfade {
-            audio: start.audio,
-            replaygain: start.replaygain,
-            fade_ms: decision.fade_ms,
-            volume: start.volume,
-            speed: start.speed,
-        });
+        let start = self.begin_track(track, music_start, automatic_pair);
+        actions.push(start.begin_crossfade(decision.fade_ms));
         actions
     }
 
@@ -425,6 +423,17 @@ impl TrackStart {
             speed: self.speed,
             start_position_ms: self.start_position_ms,
             replaygain: self.replaygain,
+        }
+    }
+
+    fn begin_crossfade(self, fade_ms: u64) -> PlayerAction {
+        PlayerAction::BeginCrossfade {
+            audio: self.audio,
+            replaygain: self.replaygain,
+            fade_ms,
+            volume: self.volume,
+            speed: self.speed,
+            start_position_ms: self.start_position_ms,
         }
     }
 }

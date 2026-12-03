@@ -45,7 +45,14 @@ fn run<B: PlayerBackend>(
                     || engine.play_media(&audio, volume, speed, start_position_ms, replaygain),
                 );
             }
-            PlayerAction::BeginCrossfade { audio, replaygain, fade_ms, volume, speed } => {
+            PlayerAction::BeginCrossfade {
+                audio,
+                replaygain,
+                fade_ms,
+                volume,
+                speed,
+                start_position_ms,
+            } => {
                 // Already advanced onto this track, so a failure's skip lands on the one after,
                 // stepping off a `RepeatMode::One` track too.
                 start_or_skip(
@@ -55,7 +62,16 @@ fn run<B: PlayerBackend>(
                     sinks,
                     &audio.path,
                     StartMode::Crossfade,
-                    || engine.begin_crossfade(&audio, replaygain, fade_ms, volume, speed),
+                    || {
+                        engine.begin_crossfade(
+                            &audio,
+                            replaygain,
+                            fade_ms,
+                            volume,
+                            speed,
+                            start_position_ms,
+                        )
+                    },
                 );
             }
             PlayerAction::Resume => engine.resume(),

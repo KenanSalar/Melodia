@@ -107,6 +107,7 @@ impl PlayerBackend for MockBackend {
         fade_ms: u64,
         volume: f64,
         speed: f64,
+        _start_position_ms: Option<u64>,
     ) -> Result<(), AppError> {
         let mut inner = self.inner();
         if inner.begin_crossfade_should_fail {
@@ -324,6 +325,7 @@ async fn execute_begin_crossfade_calls_backend() -> Result<(), AppError> {
         fade_ms: 1_800,
         volume: 0.8,
         speed: 1.0,
+        start_position_ms: None,
     }];
 
     crate::player::engine::actions::execute_actions(actions, &mock, &fx.player_state, &fx.sinks);
@@ -352,6 +354,7 @@ async fn execute_begin_crossfade_vanished_file_skips_without_stopping() -> Resul
         fade_ms: 2_000,
         volume: 1.0,
         speed: 1.0,
+        start_position_ms: None,
     }];
 
     crate::player::engine::actions::execute_actions(actions, &mock, &fx.player_state, &fx.sinks);
@@ -373,6 +376,7 @@ async fn execute_begin_crossfade_decode_failure_triggers_auto_skip() -> Result<(
         fade_ms: 2_000,
         volume: 1.0,
         speed: 1.0,
+        start_position_ms: None,
     }];
 
     crate::player::engine::actions::execute_actions(actions, &mock, &fx.player_state, &fx.sinks);

@@ -734,7 +734,7 @@ fn view_model_light_carries_sleep_at_track_end() {
 /// coherent one, then perturb the *state* to model a control op winning the race
 /// between the decision and the emit lock.
 fn decision(fade_ms: u64, track_id: i64, position_ms: u64) -> CrossfadeDecision {
-    CrossfadeDecision { fade_ms, track_id: Some(track_id), position_ms }
+    CrossfadeDecision { fade_ms, track_id: Some(track_id), position_ms, incoming_start: None }
 }
 
 #[test]
@@ -1026,6 +1026,7 @@ fn every_player_action_names_what_it_did() {
                 fade_ms: 3_000,
                 volume: 1.0,
                 speed: 1.0,
+                start_position_ms: None,
             },
             &["/music/c.flac", "3000"],
         ),

@@ -11,7 +11,7 @@ use super::actions::emit_and_execute;
 use super::backend::{DeckClock, PlaybackCheck, PlaybackEngine};
 use super::event_sink::PlayerSinks;
 use super::signal_path::{SignalPath, Transport};
-use super::silence_scan::{MusicEnd, SilenceScan};
+use super::silence_scan::SilenceScan;
 use super::state::{
     MAX_SPEED, PlayerAction, PlayerState, PlayerStateHandle, PositionTick, ReleaseDecision,
     StagedTrack, lock_state, with_state_emit,
@@ -20,7 +20,7 @@ use super::types::{PersistedPlayback, PlaybackSource, PlaybackStatus};
 use melodia_audio::player::source::decode_ahead;
 use melodia_audio::player::source::prebuffer::StreamShared;
 use melodia_core::entities::track::TrackSummary;
-use melodia_playback::player::playback::crossfade::{self, Joint};
+use melodia_playback::player::playback::crossfade::{self, Joint, MusicEnd, MusicStart};
 use melodia_playback::player::playback::decks::DECK_COUNT;
 
 /// How often the monitor wakes: tight enough that gapless preload triggers and
@@ -146,8 +146,10 @@ pub struct BackendSnapshot {
     pub xf: crossfade::CrossfadeSettings,
     /// The output has to reopen for the track queued next, which no crossfade can cross.
     pub next_needs_reopen: bool,
-    /// The scan's answer for the last poll's [`PlayingTick::outgoing`], once it has landed.
+    /// The scan's answer for the last poll's [`FadeTracks::outgoing`], once it has landed.
     pub music_end: Option<MusicEnd>,
+    /// The same for [`FadeTracks::incoming`].
+    pub music_start: Option<MusicStart>,
 }
 
 /// One `Playing` tick's decision: at most one of a crossfade or a gapless preload, two ways to
@@ -157,9 +159,15 @@ pub struct PlayingTick {
     /// Baked under the lock its play order needs, and kept to seat once the deck hands over to it.
     pub late_preload: Option<StagedTrack>,
     pub crossfade: Option<crossfade::CrossfadeDecision>,
-    /// The playing track while a crossfade out of it is eligible, whose music's end the next poll
-    /// asks after.
-    pub outgoing: Option<Arc<TrackSummary>>,
+    /// Set while a crossfade is eligible.
+    pub fade_tracks: Option<FadeTracks>,
+}
+
+/// The two tracks an eligible crossfade would join, whose music's edges the next poll asks after.
+#[derive(Clone)]
+pub struct FadeTracks {
+    pub outgoing: Arc<TrackSummary>,
+    pub incoming: Arc<TrackSummary>,
 }
 
 /// A `Playing` tick's whole decision, pure so the crossfade-vs-gapless gate tests without a
@@ -175,6 +183,7 @@ pub fn evaluate_playing_tick(
         xf,
         next_needs_reopen,
         music_end,
+        music_start,
     } = backend;
 
     if state.status != PlaybackStatus::Playing {
@@ -187,7 +196,7 @@ pub fn evaluate_playing_tick(
 
     // A live source has no track end, which is all the two decisions below are about.
     if !state.source_allows(PlaybackSource::advances_queue) {
-        return Some(PlayingTick { tick, late_preload: None, crossfade: None, outgoing: None });
+        return Some(PlayingTick { tick, late_preload: None, crossfade: None, fade_tracks: None });
     }
 
     // A next track whose record the window doesn't hold yet is no next yet: neither the crossfade
@@ -204,7 +213,12 @@ pub fn evaluate_playing_tick(
         state.pause_after_current_track || next_needs_reopen,
         joint,
     );
-    let outgoing = state.current_track().filter(|_| eligible).cloned();
+    let fade_tracks = state
+        .current_track()
+        .cloned()
+        .zip(next)
+        .filter(|_| eligible)
+        .map(|(outgoing, incoming)| FadeTracks { outgoing, incoming });
 
     let music_end_ms =
         music_end.filter(|end| Some(end.track_id) == current_id).map(|end| end.at_ms);
@@ -223,6 +237,7 @@ pub fn evaluate_playing_tick(
         fade_ms,
         track_id: current_id,
         position_ms: state.position_ms,
+        incoming_start: music_start,
     });
 
     // Staged late, so a queue or repeat change mid-track still decides what plays next.
@@ -243,7 +258,7 @@ pub fn evaluate_playing_tick(
         None
     };
 
-    Some(PlayingTick { tick, late_preload, crossfade, outgoing })
+    Some(PlayingTick { tick, late_preload, crossfade, fade_tracks })
 }
 
 /// Asked only with crossfade on, since the first ask about a track opens its file (outside the
@@ -370,6 +385,7 @@ struct AskedAhead {
     xf: crossfade::CrossfadeSettings,
     next_needs_reopen: bool,
     music_end: Option<MusicEnd>,
+    music_start: Option<MusicStart>,
 }
 
 /// The monitor's handles, and what it carries from one poll to the next.
@@ -388,8 +404,8 @@ struct Monitor {
     /// the monitor stages, and a deck holds one stage at a time.
     staged: Option<StagedTrack>,
     silence: SilenceScan,
-    /// The last poll's [`PlayingTick::outgoing`], so the scan's ask needs no state read of its own.
-    outgoing: Option<Arc<TrackSummary>>,
+    /// The last poll's [`PlayingTick::fade_tracks`], so the asks need no state read of their own.
+    fade_tracks: Option<FadeTracks>,
     /// Last ICY title generation reconciled into `PlayerState`. Generations are process-wide
     /// tickets starting at 1, so this holds across stations and `0` means nothing seen yet.
     last_title_generation: u64,
@@ -410,7 +426,7 @@ impl Monitor {
             hold_watch: HoldWatch::default(),
             staged: None,
             silence: SilenceScan::default(),
-            outgoing: None,
+            fade_tracks: None,
             last_title_generation: 0,
         }
     }
@@ -501,20 +517,22 @@ impl Monitor {
 
     fn playing(&mut self) -> Poll {
         let xf = self.engine.crossfade_settings();
+        let fade_tracks = self.fade_tracks.as_ref();
         let asked = AskedAhead {
             xf,
             // Ahead of the positions, which a first open of the next file would leave stale.
             next_needs_reopen: next_needs_reopen(&self.engine, &self.player_state, xf),
-            music_end: self.outgoing.as_deref().and_then(|track| self.silence.music_end(track)),
+            music_end: fade_tracks.and_then(|tracks| self.silence.music_end(&tracks.outgoing)),
+            music_start: fade_tracks.and_then(|tracks| self.silence.music_start(&tracks.incoming)),
         };
         let Some((decided, transport)) = self.read_and_publish(asked) else {
             return Poll::Skipped;
         };
         publish_signal_path(&self.signal_path_tx, self.engine.signal_path(transport));
-        let Some(PlayingTick { tick, late_preload, crossfade, outgoing }) = decided else {
+        let Some(PlayingTick { tick, late_preload, crossfade, fade_tracks }) = decided else {
             return Poll::Skipped;
         };
-        self.outgoing = outgoing;
+        self.fade_tracks = fade_tracks;
 
         if let Some(mc) = self.sinks.media_controls.as_ref() {
             mc.update_position(tick.position_ms);
@@ -565,7 +583,7 @@ impl Monitor {
 
     /// `None` while the deck has yet to act on what it was sent.
     fn read_backend(&self, asked: AskedAhead) -> Option<BackendSnapshot> {
-        let AskedAhead { xf, next_needs_reopen, music_end } = asked;
+        let AskedAhead { xf, next_needs_reopen, music_end, music_start } = asked;
         Some(BackendSnapshot {
             clock: self.engine.query_settled_clock()?,
             already_preloaded: self.engine.is_gapless_preloaded(),
@@ -573,6 +591,7 @@ impl Monitor {
             xf,
             next_needs_reopen,
             music_end,
+            music_start,
         })
     }
 

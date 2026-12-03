@@ -252,7 +252,7 @@ async fn a_crossfade_plays_as_pinned() -> io::Result<()> {
         let mut run = Run::start(&CROSSFADE)?;
         run.play_to(CROSSFADE_AT)?;
         run.engine
-            .begin_crossfade(&run.fixture.track, BAKED_GAIN, CROSSFADE_MS, 1.0, 1.0)
+            .begin_crossfade(&run.fixture.track, BAKED_GAIN, CROSSFADE_MS, 1.0, 1.0, None)
             .map_err(io::Error::other)?;
         run.play_to(SPAN)?;
         run.assert_pinned(&pinned::CROSSFADE);

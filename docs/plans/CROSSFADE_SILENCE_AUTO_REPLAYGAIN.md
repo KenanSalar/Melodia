@@ -2,7 +2,7 @@
 
 Working doc. Delete when the last phase, Tests included, lands.
 
-Status: **Phase 2 done, hand-checked; Phase 3 next** · Created: 2026-12-03 · Branch
+Status: **Phase 3 done, hand-checked; Phase 4 next** · Created: 2026-12-03 · Branch
 `feat/crossfade-silence-auto-replaygain`, linked to #188
 
 Issue [#188](https://github.com/KenanSalar/Melodia/issues/188). Its suggested phases are replaced
@@ -185,17 +185,17 @@ or C++.
   the deck's own clock, and the end scan seeks with `try_seek` (`file_decode.rs:443`) before any
   `DecodeAhead`, which refuses a seek (`decode_ahead.rs:158-159`). No stated length
   (`total_duration`, `:439`) answers `None`.
-- **The starting values are settled by ear** at the end of Phase 3; each constant's doc says
-  what it guards, not its value.
+- **The starting values held** against 227 library tracks at the end of Phase 3 (see its
+  record); each constant's doc says what it guards, not its value.
 
 ### When and where the scan runs
 
 - **Asked by the monitor ahead of the exec lock, the poll after a crossfade turns eligible.**
-  `evaluate_playing_tick` already decides eligibility under the lock, so `PlayingTick::outgoing`
-  hands out the playing record while a crossfade out of it is eligible, and the `Monitor` keeps
-  it for the next poll's ask as it keeps `staged`: eligibility is derived once and the ask reads
-  no state of its own. Phase 3 hands out the next record beside it. A key the cell doesn't hold
-  starts a job and answers "not yet"; the next polls read it once it lands.
+  `evaluate_playing_tick` already decides eligibility under the lock, so `PlayingTick::fade_tracks`
+  hands out the playing and the next record while a crossfade between them is eligible, and the
+  `Monitor` keeps them for the next poll's asks as it keeps `staged`: eligibility is derived once
+  and the asks read no state of their own. A key a cell doesn't hold starts a job and answers "not
+  yet"; the next polls read it once it lands.
 - **One cell per end**, each keyed on the `TrackAudio` it measured (path and cue span): the
   playing track's end (Phase 2), the next track's start (Phase 3). Nothing else is kept.
 - **A detached named thread per job, `silence-scan`**, as `DecodeAhead` spawns its feeder
@@ -205,7 +205,8 @@ or C++.
 - **Not ready in time is today's timing**, never a wait: a seek to near the end, a slow disk.
 - **A `debug!` line per scan**, naming the file, what it found and its wall time, for the by-ear
   pass and for a slow-disk report.
-- **Memory**: one decoder and one block buffer while a job runs, nothing per track after it.
+- **Memory**: one decoder and one block buffer per running job, at most one per end, nothing per
+  track after it.
 
 ### Timing the fade (Phase 2)
 
@@ -220,15 +221,17 @@ or C++.
 
 ### Starting the next track past its silence (Phase 3)
 
-- **`CrossfadeDecision` carries the start with the track id it was measured for**;
-  `build_crossfade_actions` keeps it only while `peek_next` is still that id, else the next starts
-  from the top.
+- **`CrossfadeDecision` carries the start with the track id it was measured for**
+  (`incoming_start: Option<MusicStart>`); `build_crossfade_actions` keeps it only while `peek_next`
+  is still that id, else the next starts from the top. `MusicStart` lives in `crossfade.rs` with
+  the decision, and `MusicEnd` moved beside it.
 - **`begin_track(.., Some(start))`**, so the state's position, the bar and the scrobbler read from
   the skip; its clamp to 500 ms before the end holds.
-- **The start reaches the deck**: `PlayerAction::BeginCrossfade` and `begin_crossfade` take it,
-  `Entry::Fade` carries it to `start_track`, the decoder seeks before `DecodeAhead::start` as
-  `play_media` does (`backend/mod.rs:248-266`, a refused seek logging and starting from the top),
-  and `Decks::crossfade_to` anchors the incoming clock at it.
+- **The start reaches the deck**: `PlayerAction::BeginCrossfade` and `begin_crossfade` take it as
+  `start_position_ms`, `play_media`'s spelling; both open through `PlaybackEngine::open_from`,
+  which seeks before `DecodeAhead::start`, a refused seek logging and starting from the top.
+  `Entry::Fade` carries where the source stands to `start_track`, whose blocked-fade fallback cuts
+  at that same start, and `Decks::crossfade_to` anchors the incoming clock at it.
 
 ### The switch (Phase 4)
 
@@ -250,9 +253,9 @@ or C++.
 | File | Owns |
 |---|---|
 | `melodia-audio/src/silence.rs` (new) | Where a file's music ends and starts: the bounded decode, the blocks, the floor, the minimum, `music_end` and `music_start` |
-| `melodia-engine/.../engine/silence_scan.rs` (new) | The two cells, their keys, the job thread and its stop flag, the ask the monitor makes, `MusicEnd` |
-| `crossfade.rs` | `fade_end`; `CrossfadeShared` grows the switch |
-| `handlers.rs` | `PlayingTick::outgoing`, asking, and handing the answers to `evaluate_playing_tick` through `BackendSnapshot` |
+| `melodia-engine/.../engine/silence_scan.rs` (new) | The two cells, their keys, the job thread and its stop flag, the asks the monitor makes |
+| `crossfade.rs` | `fade_end`, `MusicEnd` and `MusicStart`, `CrossfadeDecision.incoming_start`; `CrossfadeShared` grows the switch |
+| `handlers.rs` | `PlayingTick::fade_tracks`, asking, and handing the answers to `evaluate_playing_tick` through `BackendSnapshot` |
 | `transport.rs`, `backend/mod.rs`, `decks.rs` | The incoming start, from the decision to the deck clock |
 | `replaygain.rs` | `RgMode::Automatic`, `GainPair`, `TrackReplayGain::new`, the album-order rule (`PlayOrder`) |
 | `transport.rs` | The pair's one decision (`automatic_pair_at`), the seated pair a seek or a resume re-bakes, `StagedTrack` |
@@ -265,6 +268,10 @@ or C++.
   `From<&TrackSummary>`, so none can skip the pair (Phase 1).
 - **`loudness::fill_block`** became `FileDecoder::fill_block`, taking the frame count, before the
   scan was its second caller (Phase 2).
+- **`music_end`'s block loop** became `silence.rs`'s `Blocks` reader before `music_start` walked
+  it too (Phase 3).
+- **`play_media`'s open-and-seek** became `PlaybackEngine::open_from` before `begin_crossfade`
+  called it too, and `TrackStart::begin_crossfade` builds the action beside `play_media` (Phase 3).
 
 **Grown files**, all staying under 800: `backend/mod.rs` (683, the tightest), `handlers.rs` (629),
 `settings.slint` (643), `file_decode.rs` (474), `transport.rs` (461), `crossfade.rs` (365),
@@ -312,19 +319,29 @@ breaks (a signature, a `TrackSummary` literal), and audits its comments against
   21 s into a noise tail played it out and faded on the file's end. The log named 20 s for both
   tails and no tail for the rest, each scan under 70 ms.
 
-### Phase 3: The next track starts where its music starts
+### Phase 3: The next track starts where its music starts ✅ done
 
 - `music_start`, the start cell, the decision's start and its id check, and the start carried
   through `begin_track`, `BeginCrossfade`, `begin_crossfade`, `Entry::Fade` and `crossfade_to`.
 - Docs it makes wrong: `decks.rs:168-169` and `:188` ("From the top"), `backend/mod.rs:263` and
   `begin_crossfade`'s doc, `build_crossfade_actions`' doc.
-- **Settling by ear**, both ends in: songs with long fade-outs, a live album with applause between
-  tracks, a hidden track after a gap, a quiet classical opening (its pianissimo must not be
-  skipped), a vinyl or cassette rip with hiss. The floor, the minimum and the span change here if
-  they need to.
-- **Hand test**: a next song with leading silence starts under the fade at its first note, the
-  bar reading from the skip; a queue edit mid-song (a new next) starts that track from its top
-  unless its own scan landed; a manual crossfade starts from the top as today.
+- **Hand-checked** through `cargo mcp` into a null sink, Crossfade on at 5 s, on sine fixtures
+  read back per tone:
+  - A tone after 8 s of −71 dBFS noise started under the fade at its first note, the two tones
+    summing to 1. MPRIS read 8.000 s at the swap and the bar 0:10 2.6 s on.
+  - From the top as before: a tone with no lead, one after 300 ms of zero (under the minimum),
+    one after 32 s of zero (past the span).
+  - A −65 dBFS intro was kept on a track whose +15 dB track gain sinks its floor, and skipped,
+    6 s, on the same audio untagged: the absolute floor reads it as silence.
+  - A Play Next onto the noise-lead track mid-song scanned it on the next poll and faded in from
+    8 s. A manual crossfade into it started from the top.
+  - The edit landing inside the last poll before the fade was not hit by hand; it is the id
+    check's to pin in Tests.
+- **Settled against the library** instead of by ear: 227 tracks stepped through, both ends
+  scanned, median 22 ms and slowest 129 ms in a debug build. 67 leads and 146 tails were found,
+  and ffmpeg put no skipped 100 ms block above the −55 dBFS floor. The long spans near the floor
+  are digital zero, hiss or room tone; the tonal ones are the first seconds of a fade-in or the
+  last of a fade-out, under a ramp's low gain during the fade. No constant moved.
 
 ### Phase 4: The switch
 

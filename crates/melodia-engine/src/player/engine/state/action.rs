@@ -21,6 +21,8 @@ pub enum PlayerAction {
         fade_ms: u64,
         volume: f64,
         speed: f64,
+        /// Past the incoming track's leading silence, `None` from its top.
+        start_position_ms: Option<u64>,
     },
     Resume,
     /// `fade_ms` is the pause-fade length for a user-initiated pause, and `0` where a fade would be
@@ -76,8 +78,11 @@ impl std::fmt::Display for PlayerAction {
                 Some(ms) => write!(f, "play {audio} from {ms}ms"),
                 None => write!(f, "play {audio}"),
             },
-            Self::BeginCrossfade { audio, fade_ms, .. } => {
-                write!(f, "crossfade {fade_ms}ms into {audio}")
+            Self::BeginCrossfade { audio, fade_ms, start_position_ms, .. } => {
+                match start_position_ms {
+                    Some(ms) => write!(f, "crossfade {fade_ms}ms into {audio} from {ms}ms"),
+                    None => write!(f, "crossfade {fade_ms}ms into {audio}"),
+                }
             }
             Self::Resume => f.write_str("resume"),
             Self::Pause { fade_ms } => write!(f, "pause (fade {fade_ms}ms)"),
