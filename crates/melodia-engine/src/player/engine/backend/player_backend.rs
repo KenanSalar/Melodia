@@ -7,23 +7,20 @@ use melodia_core::error::AppError;
 use super::PlaybackEngine;
 use melodia_playback::player::playback::replaygain::TrackReplayGain;
 
+/// What a deck needs to start a track.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TrackStart {
+    pub audio: TrackAudio,
+    pub replaygain: TrackReplayGain,
+    pub volume: f64,
+    pub speed: f64,
+    /// `None` is from the top.
+    pub start_position_ms: Option<u64>,
+}
+
 pub trait PlayerBackend: Send + Sync {
-    fn play_media(
-        &self,
-        audio: &TrackAudio,
-        volume: f64,
-        speed: f64,
-        start_position_ms: Option<u64>,
-        baked_rg: TrackReplayGain,
-    ) -> Result<(), AppError>;
-    fn begin_crossfade(
-        &self,
-        audio: &TrackAudio,
-        baked_rg: TrackReplayGain,
-        fade_ms: u64,
-        volume: f64,
-        speed: f64,
-    ) -> Result<(), AppError>;
+    fn play_media(&self, track: &TrackStart) -> Result<(), AppError>;
+    fn begin_crossfade(&self, track: &TrackStart, fade_ms: u64) -> Result<(), AppError>;
     fn resume(&self);
     /// `0` pauses at once, so the action layer needs no bare `pause()`.
     fn pause_with_fade(&self, fade_ms: u64);
@@ -39,25 +36,11 @@ pub trait PlayerBackend: Send + Sync {
 }
 
 impl PlayerBackend for PlaybackEngine {
-    fn play_media(
-        &self,
-        audio: &TrackAudio,
-        volume: f64,
-        speed: f64,
-        start_position_ms: Option<u64>,
-        baked_rg: TrackReplayGain,
-    ) -> Result<(), AppError> {
-        self.play_media(audio, volume, speed, start_position_ms, baked_rg)
+    fn play_media(&self, track: &TrackStart) -> Result<(), AppError> {
+        self.play_media(track)
     }
-    fn begin_crossfade(
-        &self,
-        audio: &TrackAudio,
-        baked_rg: TrackReplayGain,
-        fade_ms: u64,
-        volume: f64,
-        speed: f64,
-    ) -> Result<(), AppError> {
-        self.begin_crossfade(audio, baked_rg, fade_ms, volume, speed)
+    fn begin_crossfade(&self, track: &TrackStart, fade_ms: u64) -> Result<(), AppError> {
+        self.begin_crossfade(track, fade_ms)
     }
     fn resume(&self) {
         self.resume();

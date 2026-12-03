@@ -18,6 +18,7 @@ fn make_summary(id: i64) -> Arc<TrackSummary> {
         title: format!("Track {id}"),
         artist: None,
         album: None,
+        album_id: None,
         duration_ms: 180_000,
         artwork_path: None,
         track_number: None,

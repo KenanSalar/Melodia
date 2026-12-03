@@ -1907,6 +1907,10 @@ msgid "Normalization mode"
 msgstr "Режим нормализации"
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Автоматический режим использует уровни альбома, пока альбом играет по порядку, и уровни каждого трека во всех остальных случаях."
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr "Предотвращать клиппинг"
 
@@ -1917,6 +1921,10 @@ msgstr "Измерять треки без тегов"
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
 msgstr "Измеряет в фоне громкость треков без тегов, чтобы выровнять и их. Ваши файлы остаются без изменений."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Автоматический"
 
 #. Translators: tracks measured so far, then the total
 #: ui/components/settings/replaygain-controls.slint
@@ -4046,6 +4054,14 @@ msgstr "Кроме треков одного альбома"
 #: ui/views/settings/playback-section.slint
 msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Играть треки одного альбома без пауз, чтобы непрерывные миксы оставались цельными"
+
+#: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Пропускать тишину между треками"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Плавно приглушать трек там, где заканчивается его музыка, и начинать следующий там, где начинается его музыка, пропуская тишину на обоих концах"
 
 #: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"

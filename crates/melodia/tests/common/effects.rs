@@ -13,7 +13,7 @@ use melodia_core::entities::device_map::DeviceMap;
 use melodia_core::entities::loudness::GainOrigin;
 use melodia_engine::player::engine::backend::PlaybackEngine;
 use melodia_playback::player::playback::equalizer::NUM_BANDS;
-use melodia_playback::player::playback::replaygain::{RgMode, TrackReplayGain};
+use melodia_playback::player::playback::replaygain::{GainPair, RgMode, TrackReplayGain};
 
 pub const FASTER: f64 = 1.25;
 pub const SLOWER: f64 = 0.8;
@@ -29,6 +29,7 @@ pub const BAKED_GAIN: TrackReplayGain = TrackReplayGain {
     album_gain: Some(2.0),
     album_peak: Some(0.5),
     origin: GainOrigin::Tagged,
+    automatic: GainPair::Track,
 };
 const RG_PREAMP_DB: f32 = 4.0;
 

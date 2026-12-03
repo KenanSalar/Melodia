@@ -13,6 +13,7 @@ export global ReplayGainText {
     // Also the dialog's message, where the measure switch isn't, so it names no control.
     out property <string> enable-desc: @tr("Evens out the volume between tracks using their loudness tags. Add them with a tool like rsgain or loudgain, or have Melodia measure the tracks that lack them.");
     out property <string> mode-label: @tr("Normalization mode");
+    out property <string> mode-desc: @tr("Automatic uses album levels while an album plays in order, and track levels for everything else.");
     out property <string> preamp-label: @tr("Preamp");
     out property <string> clipping-label: @tr("Prevent clipping");
     out property <string> measure-label: @tr("Measure untagged tracks");
@@ -22,7 +23,7 @@ export global ReplayGainText {
 export component RgModePicker inherits ChipGroup {
     // Order-matched to `RgMode`. Inline literals, since a Rust-seeded `[string]` renders
     // untranslated.
-    options: [@tr("Track"), @tr("Album")];
+    options: [@tr("Track"), @tr("Album"), @tr("Automatic")];
     selected-index <=> ReplayGain.mode-idx;
     selected(i) => { ReplayGain.set-mode(i); }
 }

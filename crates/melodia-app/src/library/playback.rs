@@ -481,6 +481,11 @@ pub fn player_set_crossfade_skip_same_album(ctx: &PlaybackContext, on: bool) {
     ctx.engine.set_crossfade_skip_same_album(on);
 }
 
+/// Skip the silence at a track's end and the next one's start under an automatic crossfade.
+pub fn player_set_crossfade_skip_silence(ctx: &PlaybackContext, on: bool) {
+    ctx.engine.set_crossfade_skip_silence(on);
+}
+
 /// Fade out on pause / user stop, and fade back in on resume.
 pub fn player_set_crossfade_fade_on_pause(ctx: &PlaybackContext, on: bool) {
     ctx.engine.set_crossfade_fade_on_pause(on);

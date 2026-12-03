@@ -140,6 +140,125 @@ fn switching_measuring_moves_the_generation() {
     assert!(shared.generation() > before);
 }
 
+/// The gain says which pair levelled: −12.04 dB is ×0.25 and −6.02 dB ×0.5.
+#[test]
+fn automatic_levels_by_the_pair_its_track_started_with() {
+    let both = TrackReplayGain {
+        track_gain: Some(-12.041_2),
+        album_gain: Some(-6.020_6),
+        ..Default::default()
+    };
+    let track_only = TrackReplayGain { album_gain: None, ..both };
+    let rows = [
+        ("Automatic at album levels", RgMode::Automatic, GainPair::Album, both, 0.5),
+        ("Automatic at track levels", RgMode::Automatic, GainPair::Track, both, 0.25),
+        ("Automatic missing its album gain", RgMode::Automatic, GainPair::Album, track_only, 0.25),
+        ("Album, whatever Automatic took", RgMode::Album, GainPair::Track, both, 0.5),
+        ("Track, whatever Automatic took", RgMode::Track, GainPair::Album, both, 0.25),
+    ];
+    for (what, mode, automatic, baked, expected) in rows {
+        let baked = TrackReplayGain { automatic, ..baked };
+
+        let gain = compute_linear_gain(baked, controls(mode, 0.0, false));
+
+        assert!(approx_eq(gain, expected), "{what}: {gain}");
+    }
+}
+
+// --- Automatic's play order ---
+
+const ALBUM: i64 = 10;
+const OTHER_ALBUM: i64 = 20;
+
+fn numbered(album_id: Option<i64>, disc: Option<i32>, number: Option<i32>) -> TrackSummary {
+    TrackSummary {
+        id: 1,
+        file_path: "/music/a.flac".into(),
+        file_name: "a.flac".into(),
+        cue_track: None,
+        span: None,
+        title: "A".into(),
+        artist: None,
+        album: None,
+        album_id,
+        duration_ms: 180_000,
+        artwork_path: None,
+        track_number: number,
+        disc_number: disc,
+        last_position: 0,
+        is_favorite: false,
+        rating: 0,
+        replaygain_track_gain: None,
+        replaygain_track_peak: None,
+        replaygain_album_gain: None,
+        replaygain_album_peak: None,
+        replaygain_origin: GainOrigin::Tagged,
+    }
+}
+
+fn album_track(number: i32) -> TrackSummary {
+    numbered(Some(ALBUM), None, Some(number))
+}
+
+#[test]
+fn album_levels_need_shuffle_off_and_a_neighbour_continuing_the_run() {
+    let (two, three, four) = (album_track(2), album_track(3), album_track(4));
+    let single = numbered(Some(OTHER_ALBUM), None, Some(1));
+    let rows = [
+        ("inside a run", false, Some(&two), Some(&four), GainPair::Album),
+        ("first of a run", false, Some(&single), Some(&four), GainPair::Album),
+        ("last of a run", false, Some(&two), Some(&single), GainPair::Album),
+        ("before a step back", false, None, Some(&two), GainPair::Track),
+        ("between other albums' tracks", false, Some(&single), Some(&single), GainPair::Track),
+        ("with no neighbours", false, None, None, GainPair::Track),
+        ("inside a run, shuffled", true, Some(&two), Some(&four), GainPair::Track),
+    ];
+    for (what, shuffled, before, after, expected) in rows {
+        let pair = PlayOrder { shuffled, before, after }.pair_for(&three);
+
+        assert_eq!(pair, expected, "{what}");
+    }
+}
+
+/// Tracks linked to no album make no run, whatever else they share.
+#[test]
+fn a_run_stays_on_one_album_id() {
+    let rows = [
+        ("the same album", Some(ALBUM), Some(ALBUM), GainPair::Album),
+        ("another album", Some(ALBUM), Some(OTHER_ALBUM), GainPair::Track),
+        ("neither on an album", None, None, GainPair::Track),
+        ("only one on an album", None, Some(ALBUM), GainPair::Track),
+    ];
+    for (what, earlier_album, later_album, expected) in rows {
+        let earlier = numbered(earlier_album, None, Some(1));
+        let later = numbered(later_album, None, Some(2));
+        let order = PlayOrder { shuffled: false, before: Some(&earlier), after: None };
+
+        assert_eq!(order.pair_for(&later), expected, "{what}");
+    }
+}
+
+#[test]
+fn only_a_known_step_back_breaks_a_run() {
+    let rows = [
+        ("the next track", (Some(1), Some(5)), (Some(1), Some(6)), GainPair::Album),
+        ("the same track number", (Some(1), Some(5)), (Some(1), Some(5)), GainPair::Album),
+        ("a track back", (Some(1), Some(5)), (Some(1), Some(4)), GainPair::Track),
+        ("a track back on no disc", (None, Some(5)), (None, Some(4)), GainPair::Track),
+        ("the next disc", (Some(1), Some(12)), (Some(2), Some(1)), GainPair::Album),
+        ("a disc back", (Some(2), Some(1)), (Some(1), Some(12)), GainPair::Track),
+        ("a lower track missing its disc", (Some(1), Some(5)), (None, Some(4)), GainPair::Album),
+        ("no track number", (Some(1), Some(5)), (Some(1), None), GainPair::Album),
+    ];
+    for (what, (earlier_disc, earlier_number), (later_disc, later_number), expected) in rows {
+        let earlier = numbered(Some(ALBUM), earlier_disc, earlier_number);
+        let later = numbered(Some(ALBUM), later_disc, later_number);
+        let order = PlayOrder { shuffled: false, before: Some(&earlier), after: None };
+
+        assert_eq!(order.pair_for(&later), expected, "{what}");
+    }
+}
+
 #[test]
 fn clamp_rg_preamp_bounds_and_nan() {
     approx(clamp_rg_preamp(0.0), 0.0);
@@ -152,6 +271,7 @@ fn clamp_rg_preamp_bounds_and_nan() {
 fn rg_mode_u8_round_trip() {
     assert_eq!(RgMode::from_u8(RgMode::Track.to_u8()), RgMode::Track);
     assert_eq!(RgMode::from_u8(RgMode::Album.to_u8()), RgMode::Album);
+    assert_eq!(RgMode::from_u8(RgMode::Automatic.to_u8()), RgMode::Automatic);
     // Unknown byte falls back to Album.
     assert_eq!(RgMode::from_u8(99), RgMode::Album);
 }
@@ -160,6 +280,7 @@ fn rg_mode_u8_round_trip() {
 fn rg_mode_settings_str_round_trip() {
     assert_eq!(RgMode::from_settings_str(RgMode::Track.as_settings_str()), RgMode::Track);
     assert_eq!(RgMode::from_settings_str(RgMode::Album.as_settings_str()), RgMode::Album);
+    assert_eq!(RgMode::from_settings_str(RgMode::Automatic.as_settings_str()), RgMode::Automatic);
     assert_eq!(RgMode::from_settings_str("nonsense"), RgMode::Album);
     assert_eq!(RgMode::default(), RgMode::Album);
 }

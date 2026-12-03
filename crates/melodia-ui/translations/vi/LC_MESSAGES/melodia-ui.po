@@ -1879,6 +1879,10 @@ msgid "Normalization mode"
 msgstr "Chế độ chuẩn hóa"
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Tự động dùng mức âm lượng của album khi một album phát theo thứ tự, và mức của từng bản nhạc cho mọi trường hợp khác."
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr "Ngăn méo tiếng"
 
@@ -1889,6 +1893,10 @@ msgstr "Đo các bản nhạc chưa có thẻ"
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
 msgstr "Đo độ lớn âm thanh của các bản nhạc chưa có thẻ ở chế độ nền để chúng cũng được cân bằng. Tệp của bạn được giữ nguyên."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Tự động"
 
 #. Translators: tracks measured so far, then the total
 #: ui/components/settings/replaygain-controls.slint
@@ -3928,6 +3936,14 @@ msgstr "Trừ khi cùng album"
 #: ui/views/settings/playback-section.slint
 msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Giữ các bản nhạc trong cùng album liền mạch, để các bản mix liên tục không bị ngắt quãng"
+
+#: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Bỏ qua khoảng lặng giữa các bản nhạc"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Giảm dần âm lượng một bản nhạc tại nơi phần nhạc kết thúc và bắt đầu bản tiếp theo tại nơi phần nhạc của nó bắt đầu, bỏ qua khoảng lặng ở hai đầu"
 
 #: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"

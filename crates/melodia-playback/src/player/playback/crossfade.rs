@@ -1,7 +1,7 @@
 //! The crossfade's ramp cell the audio thread reads, the settings cell the control layer writes,
 //! and the two pure predicates deciding when a transition becomes a crossfade.
-//! The ramp lives in [`EqSource`], counting media samples after the clamp, so it lands on the
-//! track's end; the curve is complementary linear, so two decks sum inside ±1 unclamped.
+//! The ramp lives in [`EqSource`], counting media samples after the clamp, so it lands where it was
+//! timed; the curve is complementary linear, so two decks sum inside ±1 unclamped.
 //!
 //! [`EqSource`]: super::equalizer::EqSource
 
@@ -214,6 +214,8 @@ pub struct CrossfadeSettings {
     pub manual: bool,
     /// Leave same-album transitions gapless (protects continuous-mix albums).
     pub skip_same_album: bool,
+    /// Skip the silence at a track's end and the next one's start under an automatic fade.
+    pub skip_silence: bool,
     /// Fade out on pause and user-initiated stop; fade back in on resume.
     pub fade_on_pause: bool,
 }
@@ -224,6 +226,7 @@ pub struct CrossfadeShared {
     duration_ms: AtomicU32,
     manual: AtomicBool,
     skip_same_album: AtomicBool,
+    skip_silence: AtomicBool,
     fade_on_pause: AtomicBool,
 }
 
@@ -235,6 +238,7 @@ impl CrossfadeShared {
             duration_ms: AtomicU32::new(DEFAULT_CROSSFADE_MS),
             manual: AtomicBool::new(false),
             skip_same_album: AtomicBool::new(true),
+            skip_silence: AtomicBool::new(true),
             fade_on_pause: AtomicBool::new(false),
         })
     }
@@ -253,6 +257,10 @@ impl CrossfadeShared {
 
     pub fn set_skip_same_album(&self, on: bool) {
         self.skip_same_album.store(on, Ordering::Relaxed);
+    }
+
+    pub fn set_skip_silence(&self, on: bool) {
+        self.skip_silence.store(on, Ordering::Relaxed);
     }
 
     pub fn set_fade_on_pause(&self, on: bool) {
@@ -276,6 +284,7 @@ impl CrossfadeShared {
             duration_ms: self.duration_ms.load(Ordering::Relaxed),
             manual: self.manual.load(Ordering::Relaxed),
             skip_same_album: self.skip_same_album.load(Ordering::Relaxed),
+            skip_silence: self.skip_silence.load(Ordering::Relaxed),
             fade_on_pause: self.fade_on_pause.load(Ordering::Relaxed),
         }
     }
@@ -299,25 +308,51 @@ pub fn crossfade_eligible(
     xf.enabled && xf.duration_ms > 0 && !drains_to_end && fades_into_next
 }
 
-/// Adds timing and liveness, returning the real remaining media, never clamped up, so the ramp
-/// lands on the track end. The window also filters a position gone stale between the monitor's
-/// read and its action.
+/// Where a track's music ends, and the track it was asked for: the ask is about the last poll's
+/// record, which a start since may have replaced.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MusicEnd {
+    pub track_id: i64,
+    pub at_ms: u64,
+}
+
+/// Where a track's music starts, and the track it was asked for: the queue's next can change
+/// between the ask and the fade.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MusicStart {
+    pub track_id: i64,
+    pub at_ms: u64,
+}
+
+/// The end a crossfade is timed against: where the music ends, found by a scan, unless the play
+/// head is already less than [`MIN_FADE_MS`] short of it, when the silence plays out to
+/// `duration_ms` as it would unscanned.
+#[must_use]
+pub fn fade_end(position_ms: u64, duration_ms: u64, music_end_ms: Option<u64>) -> u64 {
+    music_end_ms
+        .filter(|&end| position_ms.saturating_add(MIN_FADE_MS) <= end)
+        .unwrap_or(duration_ms)
+}
+
+/// Adds timing and liveness, returning the real media left before `end_ms`, never clamped up, so
+/// the ramp lands there. The window also filters a position gone stale between the monitor's read
+/// and its action.
 #[must_use]
 pub fn should_crossfade(
     eligible: bool,
     gapless_pending: bool,
     is_crossfading: bool,
     position_ms: u64,
-    duration_ms: u64,
+    end_ms: u64,
     duration_cap_ms: u32,
 ) -> Option<u64> {
     if !eligible || gapless_pending || is_crossfading {
         return None;
     }
-    if duration_ms == 0 || position_ms == 0 {
+    if end_ms == 0 || position_ms == 0 {
         return None;
     }
-    let remaining = duration_ms.saturating_sub(position_ms);
+    let remaining = end_ms.saturating_sub(position_ms);
     if remaining < MIN_FADE_MS || remaining > u64::from(duration_cap_ms) {
         return None;
     }
@@ -328,11 +363,13 @@ pub fn should_crossfade(
 /// under the emit lock; a struct so the two `u64`s can't swap.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct CrossfadeDecision {
-    /// The real remaining media, per [`should_crossfade`].
+    /// The real media left before the fade's end, per [`should_crossfade`].
     pub fade_ms: u64,
     pub track_id: Option<i64>,
     /// Non-zero — [`should_crossfade`] rejects zero.
     pub position_ms: u64,
+    /// `None` starts the incoming track from its top.
+    pub incoming_start: Option<MusicStart>,
 }
 
 /// `0` for a hard cut: resuming at a position, nothing playing to fade out of, or a staged source

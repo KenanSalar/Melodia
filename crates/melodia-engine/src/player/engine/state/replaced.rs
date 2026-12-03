@@ -1,7 +1,7 @@
 //! A play's replace of a queue built by hand, held so its undo can put back the queue and what was
 //! playing over it.
 
-use super::{PlayerAction, PlayerState, play_track_inner, restore_station};
+use super::{PlayerAction, PlayerState, SeatedStart, restore_station};
 use crate::player::engine::queue::ClearedQueue;
 use crate::player::engine::types::{PlaybackSource, PlaybackStatus};
 
@@ -19,6 +19,7 @@ struct HeldPlayback {
     status: PlaybackStatus,
     position_ms: u64,
     duration_ms: u64,
+    seated: SeatedStart,
 }
 
 impl PlayerState {
@@ -30,6 +31,7 @@ impl PlayerState {
             status: self.status,
             position_ms: self.position_ms,
             duration_ms: self.duration_ms,
+            seated: self.seated,
         };
         let queue = self.queue.replace(ids, start)?;
         Some(ReplacedQueue { queue, playback })
@@ -53,13 +55,13 @@ impl PlayerState {
     }
 
     fn resume_held(&mut self, held: HeldPlayback) -> Vec<PlayerAction> {
-        let HeldPlayback { source, status, position_ms, duration_ms } = held;
+        let HeldPlayback { source, status, position_ms, duration_ms, seated } = held;
         match (source, status) {
             (
                 Some(PlaybackSource::Track(track)),
                 PlaybackStatus::Playing | PlaybackStatus::Paused,
             ) => {
-                let mut actions = play_track_inner(self, track, Some(position_ms));
+                let mut actions = self.resume_track(track, position_ms, seated);
                 self.restore_paused(status == PlaybackStatus::Paused, &mut actions);
                 actions
             }

@@ -1898,6 +1898,10 @@ msgid "Normalization mode"
 msgstr "Normalleştirme modu"
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Otomatik, bir albüm sırayla çalarken albümün seviyelerini, diğer her durumda her parçanın kendi seviyesini kullanır."
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr "Kırpılmayı önle"
 
@@ -1908,6 +1912,10 @@ msgstr "Etiketsiz parçaları ölç"
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
 msgstr "Etiketi olmayan parçaların ses düzeyini arka planda ölçer, böylece onlar da eşitlenir. Dosyalarınız değiştirilmez."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Otomatik"
 
 #. Translators: tracks measured so far, then the total
 #: ui/components/settings/replaygain-controls.slint
@@ -4000,6 +4008,14 @@ msgstr "Aynı albüm içinde hariç"
 #: ui/views/settings/playback-section.slint
 msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Aynı albümdeki parçaları boşluksuz çal, böylece kesintisiz mixler akıcı kalır"
+
+#: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Parçalar arasındaki sessizliği atla"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Bir parçayı müziğinin bittiği yerde kıs ve sonrakini müziğinin başladığı yerden başlat, iki uçtaki sessizliği atla"
 
 #: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"

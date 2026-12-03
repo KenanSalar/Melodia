@@ -742,16 +742,17 @@ fn current_id_returns_track() -> Result<(), AppError> {
 
 // ── window_slots ────────────────────────────────────────────────────
 
-/// The slot Previous lands on, the current one and the three a Next and an auto-skip run through,
-/// cut at the ends of a queue that doesn't wrap. Ten slots, so only the edges under test cut it.
+/// The two slots behind the current one, it and the three a Next and an auto-skip run through, cut
+/// at the ends of a queue that doesn't wrap. Ten slots, so only the edges under test cut it.
 #[test]
-fn the_window_runs_from_the_slot_before_the_current_one_to_three_after_it() {
-    let rows: [(&str, usize, Option<usize>, &[usize]); 8] = [
+fn the_window_runs_from_two_slots_before_the_current_one_to_three_after_it() {
+    let rows: [(&str, usize, Option<usize>, &[usize]); 9] = [
         ("at the first slot", 10, Some(0), &[0, 1, 2, 3]),
         ("one slot in", 10, Some(1), &[0, 1, 2, 3, 4]),
-        ("ending on the last slot", 10, Some(6), &[5, 6, 7, 8, 9]),
-        ("one slot past the end", 10, Some(7), &[6, 7, 8, 9]),
-        ("at the last slot", 10, Some(9), &[8, 9]),
+        ("two slots in", 10, Some(2), &[0, 1, 2, 3, 4, 5]),
+        ("ending on the last slot", 10, Some(6), &[4, 5, 6, 7, 8, 9]),
+        ("one slot past the end", 10, Some(7), &[5, 6, 7, 8, 9]),
+        ("at the last slot", 10, Some(9), &[7, 8, 9]),
         ("with nothing current", 10, None, &[0, 1, 2]),
         ("over a single track", 1, Some(0), &[0]),
         ("over an empty queue", 0, None, &[]),
@@ -768,11 +769,11 @@ fn the_window_runs_from_the_slot_before_the_current_one_to_three_after_it() {
 #[test]
 fn a_wrapping_window_carries_on_past_either_end_of_the_queue() {
     let rows: [(&str, usize, Option<usize>, &[usize]); 6] = [
-        ("at the first slot", 10, Some(0), &[9, 0, 1, 2, 3]),
-        ("at the last slot", 10, Some(9), &[8, 9, 0, 1, 2]),
-        ("with nothing current", 10, None, &[8, 9, 0, 1, 2]),
-        ("over a queue shorter than the window", 3, Some(0), &[2, 0, 1, 2, 0]),
-        ("over a single track", 1, Some(0), &[0, 0, 0, 0, 0]),
+        ("at the first slot", 10, Some(0), &[8, 9, 0, 1, 2, 3]),
+        ("at the last slot", 10, Some(9), &[7, 8, 9, 0, 1, 2]),
+        ("with nothing current", 10, None, &[7, 8, 9, 0, 1, 2]),
+        ("over a queue shorter than the window", 3, Some(0), &[1, 2, 0, 1, 2, 0]),
+        ("over a single track", 1, Some(0), &[0, 0, 0, 0, 0, 0]),
         ("over an empty queue", 0, None, &[]),
     ];
     for (what, len, current, expected) in rows {
@@ -789,12 +790,12 @@ fn a_wrapping_window_carries_on_past_either_end_of_the_queue() {
 #[test]
 fn the_window_reaches_past_either_end_only_under_a_repeat() {
     let rows = [
-        (RepeatMode::Off, Some(4), vec![4, 5]),
-        (RepeatMode::All, Some(4), vec![4, 5, 1, 2, 3]),
-        (RepeatMode::One, Some(4), vec![4, 5, 1, 2, 3]),
+        (RepeatMode::Off, Some(4), vec![3, 4, 5]),
+        (RepeatMode::All, Some(4), vec![3, 4, 5, 1, 2]),
+        (RepeatMode::One, Some(4), vec![3, 4, 5, 1, 2]),
         (RepeatMode::Off, Some(0), vec![1, 2, 3, 4]),
-        (RepeatMode::All, Some(0), vec![5, 1, 2, 3, 4]),
-        (RepeatMode::One, Some(0), vec![5, 1, 2, 3, 4]),
+        (RepeatMode::All, Some(0), vec![4, 5, 1, 2, 3]),
+        (RepeatMode::One, Some(0), vec![4, 5, 1, 2, 3]),
     ];
     for (mode, current, expected) in rows {
         let mut q = make_queue(5);
@@ -823,4 +824,43 @@ fn the_window_follows_the_play_order() {
     q.apply_shuffle_order(&[4, 3, 2, 1, 0]);
 
     assert_eq!(q.window_ids(), vec![5, 4, 3, 2]);
+}
+
+/// Anchored at the row a jump lands on, not at the one playing.
+#[test]
+fn the_window_around_a_row_is_the_one_held_once_it_plays() {
+    let mut q = make_queue(10);
+    q.current_index = Some(0);
+
+    assert_eq!(q.window_ids_around(Some(7)), vec![6, 7, 8, 9, 10]);
+}
+
+// ── neighbours ──────────────────────────────────────────────────────
+
+#[test]
+fn a_rows_neighbours_are_the_rows_either_side_of_it() {
+    let rows = [
+        ("inside the queue", 5, RepeatMode::Off, 2, [Some(2), Some(4)]),
+        ("at its start", 5, RepeatMode::Off, 0, [None, Some(2)]),
+        ("at its end", 5, RepeatMode::Off, 4, [Some(4), None]),
+        ("at its start, repeating all", 5, RepeatMode::All, 0, [Some(5), Some(2)]),
+        ("at its end, repeating all", 5, RepeatMode::All, 4, [Some(4), Some(1)]),
+        ("at its end, repeating one", 5, RepeatMode::One, 4, [Some(4), Some(1)]),
+        ("one of two, repeating all", 2, RepeatMode::All, 0, [Some(2), Some(2)]),
+        ("alone, repeating all", 1, RepeatMode::All, 0, [None, None]),
+    ];
+    for (what, len, mode, row, expected) in rows {
+        let mut q = make_queue(len);
+        q.repeat_mode = mode;
+
+        assert_eq!(q.neighbours(row), expected, "{what}");
+    }
+}
+
+#[test]
+fn a_rows_neighbours_follow_the_play_order() {
+    let mut q = make_queue(5);
+    q.apply_shuffle_order(&[4, 3, 2, 1, 0]);
+
+    assert_eq!(q.neighbours(1), [Some(5), Some(3)]);
 }

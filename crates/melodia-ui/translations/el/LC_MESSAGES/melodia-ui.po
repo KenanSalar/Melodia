@@ -1894,6 +1894,10 @@ msgid "Normalization mode"
 msgstr "Λειτουργία κανονικοποίησης"
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Η Αυτόματη χρησιμοποιεί τα επίπεδα του άλμπουμ όσο ένα άλμπουμ παίζει με τη σειρά, και τα επίπεδα κάθε κομματιού για όλα τα υπόλοιπα."
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr "Αποτροπή ψαλιδίσματος"
 
@@ -1904,6 +1908,10 @@ msgstr "Μέτρηση κομματιών χωρίς ετικέτες"
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
 msgstr "Μετρά στο παρασκήνιο την ένταση των κομματιών χωρίς ετικέτες, ώστε να εξισορροπούνται κι αυτά. Τα αρχεία σας μένουν αμετάβλητα."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Αυτόματη"
 
 #. Translators: tracks measured so far, then the total
 #: ui/components/settings/replaygain-controls.slint
@@ -3991,6 +3999,14 @@ msgstr "Εκτός από κομμάτια του ίδιου άλμπουμ"
 #: ui/views/settings/playback-section.slint
 msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Κράτα τα κομμάτια ενός άλμπουμ χωρίς κενά, ώστε τα συνεχόμενα μιξ να παραμένουν αδιάκοπα"
+
+#: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Παράλειψη σιωπής μεταξύ κομματιών"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Χαμήλωσε σταδιακά ένα κομμάτι εκεί που τελειώνει η μουσική του και ξεκίνα το επόμενο εκεί που αρχίζει η δική του, παραλείποντας τη σιωπή και στις δύο άκρες"
 
 #: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"

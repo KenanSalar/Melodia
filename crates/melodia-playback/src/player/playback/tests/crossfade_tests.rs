@@ -4,7 +4,7 @@
 use super::{
     ABORT_RAMP_MS, CrossfadeSettings, CrossfadeShared, DEFAULT_CROSSFADE_MS, FadeShared, Joint,
     MAX_CROSSFADE_MS, MIN_CROSSFADE_MS, MIN_FADE_MS, clamp_crossfade_ms, crossfade_eligible,
-    crossfade_ms_to_secs, is_unity_target, joint, manual_fade_ms, ramp_gain, same_album,
+    crossfade_ms_to_secs, fade_end, is_unity_target, joint, manual_fade_ms, ramp_gain, same_album,
     secs_to_crossfade_ms, should_crossfade,
 };
 use melodia_core::entities::cue::{CueFrames, CueSpan, CueTrack};
@@ -23,6 +23,7 @@ fn settings() -> CrossfadeSettings {
         duration_ms: 2_000,
         manual: false,
         skip_same_album: true,
+        skip_silence: true,
         fade_on_pause: false,
     }
 }
@@ -37,6 +38,7 @@ fn track(album: Option<&str>, artist: Option<&str>) -> TrackSummary {
         title: "A".into(),
         artist: artist.map(Into::into),
         album: album.map(Into::into),
+        album_id: None,
         duration_ms: 180_000,
         artwork_path: None,
         track_number: None,
@@ -483,6 +485,25 @@ fn a_zero_duration_track_never_fires() {
 #[test]
 fn abort_ramp_is_short_enough_to_be_inaudible_but_not_a_step() {
     const { assert!(ABORT_RAMP_MS > 0 && ABORT_RAMP_MS < MIN_FADE_MS) }
+}
+
+// --- fade_end --------------------------------------------------------------
+
+#[test]
+fn a_fade_is_timed_on_the_music_end_while_one_still_fits_before_it() {
+    const MUSIC_END: u64 = 170_000;
+    const DURATION: u64 = 180_000;
+    let rows = [
+        ("no music end found", 100_000, None, DURATION),
+        ("well before it", 100_000, Some(MUSIC_END), MUSIC_END),
+        ("the shortest fade and a step", MUSIC_END - MIN_FADE_MS - 1, Some(MUSIC_END), MUSIC_END),
+        ("just the shortest fade", MUSIC_END - MIN_FADE_MS, Some(MUSIC_END), MUSIC_END),
+        ("a step under the shortest fade", MUSIC_END - MIN_FADE_MS + 1, Some(MUSIC_END), DURATION),
+        ("past it", 175_000, Some(MUSIC_END), DURATION),
+    ];
+    for (what, position_ms, music_end_ms, expected) in rows {
+        assert_eq!(fade_end(position_ms, DURATION, music_end_ms), expected, "{what}");
+    }
 }
 
 // --- manual_fade_ms --------------------------------------------------------

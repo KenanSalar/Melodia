@@ -511,8 +511,8 @@ async fn a_speed_the_settings_file_wont_take_is_reported_to_the_caller() -> Resu
 
 // --- the crossfade cell ---
 
-/// Five one-line forwarders onto one cell, which is exactly the shape a copy-paste crosses wires
-/// in. Driving them from a resting cell to five distinct values is what would catch it.
+/// One-line forwarders onto one cell, which is exactly the shape a copy-paste crosses wires in.
+/// Driving each off its resting value is what would catch it.
 #[tokio::test]
 async fn every_crossfade_door_reaches_the_setting_it_names() -> Result<(), AppError> {
     let fx = TestPlayback::empty().await?;
@@ -520,14 +520,16 @@ async fn every_crossfade_door_reaches_the_setting_it_names() -> Result<(), AppEr
     player_set_crossfade_enabled(&fx.ctx, true);
     player_set_crossfade_duration_ms(&fx.ctx, 4_000);
     player_set_crossfade_manual(&fx.ctx, true);
-    player_set_crossfade_skip_same_album(&fx.ctx, true);
+    player_set_crossfade_skip_same_album(&fx.ctx, false);
+    player_set_crossfade_skip_silence(&fx.ctx, false);
     player_set_crossfade_fade_on_pause(&fx.ctx, true);
 
     let settings = fx.ctx.engine.crossfade_settings();
     assert!(settings.enabled);
     assert_eq!(settings.duration_ms, 4_000);
     assert!(settings.manual);
-    assert!(settings.skip_same_album);
+    assert!(!settings.skip_same_album);
+    assert!(!settings.skip_silence);
     assert!(settings.fade_on_pause);
     Ok(())
 }

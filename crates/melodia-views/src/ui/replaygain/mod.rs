@@ -42,11 +42,10 @@ pub fn install_replaygain(ui: &AppWindow, state: &AppState) -> Result<(), slint:
         });
     }
 
-    // Track / Album, chip index 0 / 1.
     {
         let state = state.clone();
         rg.on_set_mode(move |idx| {
-            let mode = RgMode::from_u8(u8::try_from(idx).unwrap_or(1));
+            let mode = u8::try_from(idx).map_or(RgMode::default(), RgMode::from_u8);
             library::playback::player_set_replaygain_mode(&state.playback_ctx(), mode);
             state.persist_blocking("persist rg_mode", move |paths| {
                 library::settings::set_replaygain_mode(paths, mode)

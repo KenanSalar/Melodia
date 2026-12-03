@@ -165,13 +165,14 @@ impl Decks {
         target.start(source, volume, speed, start);
     }
 
-    /// Starts the source on the idle deck from silence and fades the active one out from wherever
-    /// it is, which may be mid-fade-in, so the two gains still sum to at most unity.
+    /// Fades the source in on the idle deck, its clock anchored at `start`, and the active one out
+    /// from wherever it is, which may be mid-fade-in, so the two gains still sum to at most unity.
     pub fn crossfade_to<S>(
         &mut self,
         fade_ms: u64,
         volume: f64,
         speed: f64,
+        start: Duration,
         build: impl FnOnce(&Deck) -> S,
     ) where
         S: AudioSource + 'static,
@@ -185,8 +186,7 @@ impl Decks {
         // between them would otherwise overshoot by however long the control thread was preempted.
         // This way round the race costs a dip.
         self.active().fade.arm(None, 0.0, fade_ms, true);
-        // From the top: a resume at a position hard-cuts instead.
-        self.decks[target].start(source, volume, speed, Duration::ZERO);
+        self.decks[target].start(source, volume, speed, start);
         self.active = target;
     }
 }

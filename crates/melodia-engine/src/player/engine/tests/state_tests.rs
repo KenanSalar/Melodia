@@ -1,7 +1,8 @@
 use std::sync::Arc;
 
 use super::*;
-use crate::player::engine::fixtures::{cut_rows, whole_file};
+use crate::player::engine::backend::TrackStart;
+use crate::player::engine::fixtures::{cut_rows, test_start, whole_file};
 use crate::player::engine::queue::current_index_from_i32;
 use crate::player::engine::types::{PersistableQueue, PersistedPlayback, RepeatMode};
 use melodia_core::entities::loudness::GainOrigin;
@@ -32,6 +33,7 @@ fn make_summary(id: i64, title: &str, duration_ms: i64) -> Arc<TrackSummary> {
         title: title.to_owned(),
         artist: None,
         album: None,
+        album_id: None,
         duration_ms,
         artwork_path: None,
         track_number: None,
@@ -68,11 +70,10 @@ fn test_play_track_with_start_position() {
     let actions = play_track_inner(&mut state, track, Some(45_000));
 
     assert_eq!(state.position_ms, 45_000);
-    assert!(
-        actions
-            .iter()
-            .any(|a| matches!(a, PlayerAction::PlayMedia { start_position_ms: Some(45_000), .. }))
-    );
+    assert!(actions.iter().any(|a| matches!(
+        a,
+        PlayerAction::PlayMedia(TrackStart { start_position_ms: Some(45_000), .. })
+    )));
 }
 
 #[test]
@@ -96,11 +97,10 @@ fn test_play_track_inner_with_resume_position() -> Result<(), AppError> {
 
     assert_eq!(state.status, PlaybackStatus::Playing);
     assert_eq!(state.position_ms, 60_000);
-    assert!(
-        actions
-            .iter()
-            .any(|a| matches!(a, PlayerAction::PlayMedia { start_position_ms: Some(60_000), .. }))
-    );
+    assert!(actions.iter().any(|a| matches!(
+        a,
+        PlayerAction::PlayMedia(TrackStart { start_position_ms: Some(60_000), .. })
+    )));
     Ok(())
 }
 
@@ -123,9 +123,10 @@ fn test_resume_from_stopped_at_zero_starts_fresh() -> Result<(), AppError> {
 
     assert_eq!(state.position_ms, 0);
     assert!(
-        actions
-            .iter()
-            .any(|a| matches!(a, PlayerAction::PlayMedia { start_position_ms: None, .. }))
+        actions.iter().any(|a| matches!(
+            a,
+            PlayerAction::PlayMedia(TrackStart { start_position_ms: None, .. })
+        ))
     );
     Ok(())
 }
@@ -139,11 +140,10 @@ fn test_play_track_start_position_clamped_to_near_end() {
     let actions = play_track_inner(&mut state, track, Some(200_000));
 
     assert_eq!(state.position_ms, 179_500);
-    assert!(
-        actions
-            .iter()
-            .any(|a| matches!(a, PlayerAction::PlayMedia { start_position_ms: Some(179_500), .. }))
-    );
+    assert!(actions.iter().any(|a| matches!(
+        a,
+        PlayerAction::PlayMedia(TrackStart { start_position_ms: Some(179_500), .. })
+    )));
 }
 
 #[test]
@@ -156,9 +156,10 @@ fn test_play_track_some_zero_filtered_to_none() {
 
     assert_eq!(state.position_ms, 0);
     assert!(
-        actions
-            .iter()
-            .any(|a| matches!(a, PlayerAction::PlayMedia { start_position_ms: None, .. }))
+        actions.iter().any(|a| matches!(
+            a,
+            PlayerAction::PlayMedia(TrackStart { start_position_ms: None, .. })
+        ))
     );
 }
 
@@ -191,9 +192,10 @@ fn test_play_track_start_position_clamp_on_short_track() {
 
     assert_eq!(state.position_ms, 0);
     assert!(
-        actions
-            .iter()
-            .any(|a| matches!(a, PlayerAction::PlayMedia { start_position_ms: None, .. }))
+        actions.iter().any(|a| matches!(
+            a,
+            PlayerAction::PlayMedia(TrackStart { start_position_ms: None, .. })
+        ))
     );
 }
 
@@ -209,11 +211,10 @@ fn test_resume_from_stopped_helper() {
 
     assert_eq!(state.status, PlaybackStatus::Playing);
     assert_eq!(state.position_ms, 60_000);
-    assert!(
-        actions
-            .iter()
-            .any(|a| matches!(a, PlayerAction::PlayMedia { start_position_ms: Some(60_000), .. }))
-    );
+    assert!(actions.iter().any(|a| matches!(
+        a,
+        PlayerAction::PlayMedia(TrackStart { start_position_ms: Some(60_000), .. })
+    )));
 }
 
 #[test]
@@ -408,7 +409,7 @@ fn test_play_track_inner_includes_speed() {
 
     assert!(actions.iter().any(|a| matches!(
         a,
-        PlayerAction::PlayMedia { speed, .. } if (*speed - 1.5).abs() < f64::EPSILON
+        PlayerAction::PlayMedia(TrackStart { speed, .. }) if (*speed - 1.5).abs() < f64::EPSILON
     )));
 }
 
@@ -614,6 +615,7 @@ fn test_restore_queue_with_last_position() {
         title: "Song 1".to_owned(),
         artist: None,
         album: None,
+        album_id: None,
         duration_ms: 180_000,
         artwork_path: None,
         track_number: None,
@@ -668,7 +670,7 @@ fn end_of_stream_advances_when_next_track_present() {
     assert_eq!(state.status, PlaybackStatus::Playing);
     assert_eq!(state.current_track().map(|t| t.id), Some(2));
     assert_eq!(state.queue.current_index, Some(1));
-    assert!(actions.iter().any(|a| matches!(a, PlayerAction::PlayMedia { .. })));
+    assert!(actions.iter().any(|a| matches!(a, PlayerAction::PlayMedia(_))));
     // Counted the track that just ended.
     assert!(actions.iter().any(|a| matches!(a, PlayerAction::UpdatePlayCount(1))));
 }
@@ -715,7 +717,7 @@ fn end_of_stream_pauses_when_sleep_at_track_end_armed() {
     // Emitted a Stop, still counted the finished track, started no new media.
     assert!(actions.iter().any(|a| matches!(a, PlayerAction::Stop { .. })));
     assert!(actions.iter().any(|a| matches!(a, PlayerAction::UpdatePlayCount(1))));
-    assert!(!actions.iter().any(|a| matches!(a, PlayerAction::PlayMedia { .. })));
+    assert!(!actions.iter().any(|a| matches!(a, PlayerAction::PlayMedia(_))));
 }
 
 #[test]
@@ -732,7 +734,7 @@ fn view_model_light_carries_sleep_at_track_end() {
 /// coherent one, then perturb the *state* to model a control op winning the race
 /// between the decision and the emit lock.
 fn decision(fade_ms: u64, track_id: i64, position_ms: u64) -> CrossfadeDecision {
-    CrossfadeDecision { fade_ms, track_id: Some(track_id), position_ms }
+    CrossfadeDecision { fade_ms, track_id: Some(track_id), position_ms, incoming_start: None }
 }
 
 #[test]
@@ -761,7 +763,8 @@ fn crossfade_advances_the_queue_and_starts_the_next_track() {
     assert_eq!(actions[0], PlayerAction::UpdatePlayCount(1));
     let matched = matches!(
         &actions[1],
-        PlayerAction::BeginCrossfade { audio, fade_ms: 1_800, .. } if audio.path == "/music/2.mp3"
+        PlayerAction::BeginCrossfade { start: TrackStart { audio, .. }, fade_ms: 1_800 }
+            if audio.path == "/music/2.mp3"
     );
     assert!(matched, "expected BeginCrossfade for track 2, got {:?}", actions[1]);
 }
@@ -998,34 +1001,29 @@ fn every_player_action_names_what_it_did() {
     let rg = TrackReplayGain::default();
     let cases: Vec<(PlayerAction, &[&str])> = vec![
         (
-            PlayerAction::PlayMedia {
-                audio: whole_file("/music/a.flac"),
-                volume: 1.0,
-                speed: 1.0,
+            PlayerAction::PlayMedia(TrackStart {
                 start_position_ms: Some(4_200),
-                replaygain: rg,
-            },
+                ..test_start(whole_file("/music/a.flac"), rg)
+            }),
             &["/music/a.flac", "4200"],
         ),
+        (PlayerAction::PlayMedia(test_start(whole_file("/music/b.flac"), rg)), &["/music/b.flac"]),
         (
-            PlayerAction::PlayMedia {
-                audio: whole_file("/music/b.flac"),
-                volume: 1.0,
-                speed: 1.0,
-                start_position_ms: None,
-                replaygain: rg,
+            PlayerAction::BeginCrossfade {
+                start: test_start(whole_file("/music/c.flac"), rg),
+                fade_ms: 3_000,
             },
-            &["/music/b.flac"],
+            &["/music/c.flac", "3000"],
         ),
         (
             PlayerAction::BeginCrossfade {
-                audio: whole_file("/music/c.flac"),
-                replaygain: rg,
+                start: TrackStart {
+                    start_position_ms: Some(8_000),
+                    ..test_start(whole_file("/music/d.flac"), rg)
+                },
                 fade_ms: 3_000,
-                volume: 1.0,
-                speed: 1.0,
             },
-            &["/music/c.flac", "3000"],
+            &["/music/d.flac", "3000", "8000"],
         ),
         (PlayerAction::Resume, &["resume"]),
         (PlayerAction::Pause { fade_ms: 250 }, &["pause", "250"]),
@@ -1162,7 +1160,10 @@ fn play_after_a_stop_starts_the_track_over() {
     let actions = state.build_play_actions();
 
     assert!(
-        matches!(actions.as_slice(), [PlayerAction::PlayMedia { start_position_ms: None, .. }]),
+        matches!(
+            actions.as_slice(),
+            [PlayerAction::PlayMedia(TrackStart { start_position_ms: None, .. })]
+        ),
         "play after a stop must start from the top, not where the pause held it: {actions:?}"
     );
 }
@@ -1196,7 +1197,7 @@ fn next_advances_queue() {
     let actions = state.build_next_actions();
 
     assert_eq!(state.current_track().map(|t| t.id), Some(2));
-    assert!(actions.iter().any(|a| matches!(a, PlayerAction::PlayMedia { .. })));
+    assert!(actions.iter().any(|a| matches!(a, PlayerAction::PlayMedia(_))));
 }
 
 /// Half the track is the line between a listen and a skip, and the skip count feeds Recently
@@ -1275,7 +1276,7 @@ fn previous_goes_back_under_threshold() {
     let actions = state.build_previous_actions();
 
     assert_eq!(state.current_track().map(|t| t.id), Some(1), "under the threshold it steps back");
-    assert!(actions.iter().any(|a| matches!(a, PlayerAction::PlayMedia { .. })));
+    assert!(actions.iter().any(|a| matches!(a, PlayerAction::PlayMedia(_))));
 }
 
 #[test]
@@ -1992,7 +1993,7 @@ fn a_replay_starts_the_paused_track_again_from_its_position() {
         let actions = state.build_replay_actions();
 
         let started = actions.iter().find_map(|action| match action {
-            PlayerAction::PlayMedia { start_position_ms, .. } => Some(*start_position_ms),
+            PlayerAction::PlayMedia(start) => Some(start.start_position_ms),
             _ => None,
         });
         assert_eq!(
@@ -2065,7 +2066,7 @@ fn owed_start(actions: &[PlayerAction]) -> Option<AwaitedStart> {
 /// The file `actions` start on the deck, where they start one.
 fn started_path(actions: &[PlayerAction]) -> Option<&str> {
     actions.iter().find_map(|action| match action {
-        PlayerAction::PlayMedia { audio, .. } => Some(audio.path.as_str()),
+        PlayerAction::PlayMedia(start) => Some(start.audio.path.as_str()),
         _ => None,
     })
 }
@@ -2147,7 +2148,7 @@ fn every_transition_onto_a_track_the_window_lacks_owes_that_tracks_start() {
         (
             "a gapless handover the queue moved after the stage",
             holding(playing_first_of(3), &[1, 3]),
-            |s| s.build_gapless_advance_actions(Some(make_summary(3, "Track 3", 180_000))),
+            |s| s.build_gapless_advance_actions(Some(staged(make_summary(3, "Track 3", 180_000)))),
             2,
         ),
     ];
@@ -2314,13 +2315,18 @@ fn a_crossfade_into_a_track_the_window_lacks_is_dropped_without_advancing() {
 
 // --- A gapless handover ---
 
+fn staged(record: Arc<TrackSummary>) -> StagedTrack {
+    StagedTrack { record, replaygain: TrackReplayGain::default() }
+}
+
 /// The deck already plays the staged track, so a start here would cut the gapless join it was
 /// staged for.
 #[test]
 fn a_handover_onto_the_queues_next_starts_nothing() {
     let mut state = playing_first_of(2);
 
-    let actions = state.build_gapless_advance_actions(Some(make_summary(2, "Track 2", 200_000)));
+    let actions =
+        state.build_gapless_advance_actions(Some(staged(make_summary(2, "Track 2", 200_000))));
 
     assert_eq!(actions, vec![PlayerAction::UpdatePlayCount(1)]);
 }
@@ -2330,7 +2336,7 @@ fn a_handover_onto_the_queues_next_starts_nothing() {
 fn a_handover_onto_the_queues_next_seats_the_staged_record() {
     let mut state = playing_first_of(2);
 
-    state.build_gapless_advance_actions(Some(make_summary(2, "Track 2", 200_000)));
+    state.build_gapless_advance_actions(Some(staged(make_summary(2, "Track 2", 200_000))));
 
     assert_eq!(
         (
@@ -2350,7 +2356,8 @@ fn a_handover_onto_the_queues_next_seats_the_staged_record() {
 fn at_a_handover_the_queue_wins_over_a_stale_stage() {
     let mut state = playing_first_of(3);
 
-    let actions = state.build_gapless_advance_actions(Some(make_summary(3, "Track 3", 180_000)));
+    let actions =
+        state.build_gapless_advance_actions(Some(staged(make_summary(3, "Track 3", 180_000))));
 
     assert_eq!(started_path(&actions), Some("/music/2.mp3"));
 }
@@ -2361,7 +2368,8 @@ fn at_a_handover_the_queue_wins_over_a_stale_stage() {
 fn a_handover_past_the_end_of_the_queue_stops() {
     let mut state = playing_first_of(1);
 
-    let actions = state.build_gapless_advance_actions(Some(make_summary(2, "Track 2", 180_000)));
+    let actions =
+        state.build_gapless_advance_actions(Some(staged(make_summary(2, "Track 2", 180_000))));
 
     assert_eq!(
         (actions, state.status),

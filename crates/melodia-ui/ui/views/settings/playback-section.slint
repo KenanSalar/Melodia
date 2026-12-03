@@ -7,7 +7,7 @@ import { SettingRowStacked } from "../../components/settings/setting-row-stacked
 import { ToggleSwitch } from "../../components/settings/toggle-switch.slint";
 import { SettingSlider } from "../../components/settings/setting-slider.slint";
 
-// Two plain rows, plus crossfade, a cluster whose duration slider and three sub-toggles mount only
+// Two plain rows, plus crossfade, a cluster whose duration slider and sub-toggles mount only
 // while its toggle is on. Search visibility follows `language-section.slint`.
 export component PlaybackSection inherits Rectangle {
     background: transparent;
@@ -49,6 +49,8 @@ export component PlaybackSection inherits Rectangle {
     property <string> xf-duration-desc: @tr("How long the two tracks overlap");
     property <string> xf-album-label: @tr("Except on the same album");
     property <string> xf-album-desc: @tr("Keep tracks from one album gapless, so continuous mixes stay seamless");
+    property <string> xf-silence-label: @tr("Skip silence between tracks");
+    property <string> xf-silence-desc: @tr("Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end");
     property <string> xf-manual-label: @tr("Also on manual track change");
     property <string> xf-manual-desc: @tr("Crossfade when you skip to the next or previous track, not only at the end of one");
     property <string> xf-pause-label: @tr("Fade out on pause");
@@ -63,6 +65,7 @@ export component PlaybackSection inherits Rectangle {
     property <bool> show-crossfade: row-visible(crossfade-label, crossfade-desc)
         || row-visible(xf-duration-label, xf-duration-desc)
         || row-visible(xf-album-label, xf-album-desc)
+        || row-visible(xf-silence-label, xf-silence-desc)
         || row-visible(xf-manual-label, xf-manual-desc)
         || row-visible(xf-pause-label, xf-pause-desc);
 
@@ -118,6 +121,16 @@ export component PlaybackSection inherits Rectangle {
             ToggleSwitch {
                 checked <=> Settings.crossfade-skip-same-album;
                 toggled(v) => { Settings.crossfade-skip-same-album-changed(v); }
+            }
+        }
+
+        if root.show-crossfade-details: SettingRow {
+            icon: "content_cut";
+            label: root.xf-silence-label;
+            description: root.xf-silence-desc;
+            ToggleSwitch {
+                checked <=> Settings.crossfade-skip-silence;
+                toggled(v) => { Settings.crossfade-skip-silence-changed(v); }
             }
         }
 

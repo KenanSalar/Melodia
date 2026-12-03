@@ -44,7 +44,7 @@ fn deck<'a>(state: &'a PlayerState, actions: &[PlayerAction]) -> Deck<'a> {
         .map(|track| track.title.as_str())
         .or_else(|| state.station().map(|station| station.name.as_str()));
     let started_at = actions.iter().find_map(|action| match action {
-        PlayerAction::PlayMedia { start_position_ms, .. } => *start_position_ms,
+        PlayerAction::PlayMedia(start) => start.start_position_ms,
         _ => None,
     });
     (state.status, on_deck, state.position_ms, started_at)

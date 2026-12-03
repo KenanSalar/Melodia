@@ -33,7 +33,7 @@ pub use appearance::{
 pub use correction::{set_correction_enabled, set_correction_online, set_corrections};
 pub use crossfade::{
     set_crossfade_duration_ms, set_crossfade_enabled, set_crossfade_fade_on_pause,
-    set_crossfade_manual, set_crossfade_skip_same_album,
+    set_crossfade_manual, set_crossfade_skip_same_album, set_crossfade_skip_silence,
 };
 pub use crossfeed::set_crossfeed;
 pub use diagnostics::set_verbose_logging;

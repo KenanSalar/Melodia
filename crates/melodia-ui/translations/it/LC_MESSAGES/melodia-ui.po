@@ -1893,6 +1893,10 @@ msgid "Normalization mode"
 msgstr "Modalità di normalizzazione"
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Automatica usa i livelli dell'album mentre un album viene riprodotto in ordine, e quelli di ogni brano per tutto il resto."
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr "Previeni clipping"
 
@@ -1903,6 +1907,10 @@ msgstr "Misura i brani senza tag"
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
 msgstr "Misura in background il volume dei brani senza tag, così vengono uniformati anche loro. I tuoi file restano invariati."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Automatica"
 
 #. Translators: tracks measured so far, then the total
 #: ui/components/settings/replaygain-controls.slint
@@ -3987,6 +3995,14 @@ msgstr "Tranne all'interno dello stesso album"
 #: ui/views/settings/playback-section.slint
 msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Mantiene senza pause i brani di uno stesso album, così i mix continui restano fluidi"
+
+#: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Salta il silenzio tra i brani"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Sfuma un brano dove finisce la sua musica e avvia il successivo dove inizia la sua, tralasciando il silenzio a entrambe le estremità"
 
 #: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"

@@ -52,6 +52,7 @@ pub(crate) static TRACK_SUMMARY: Columns = Columns::new(&[
     "title",
     "artist",
     "album",
+    "album_id",
     "duration_ms",
     "artwork_path",
     "track_number",

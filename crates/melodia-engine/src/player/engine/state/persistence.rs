@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use super::{PlayerAction, PlayerState};
+use super::{PlayerAction, PlayerState, duration_ms_of};
 use crate::player::engine::queue::QueueState;
 use crate::player::engine::types::{
     PersistedPlayback, PlaybackSource, PlaybackStatus, RadioNowPlaying,
@@ -37,7 +37,7 @@ pub fn restore_queue(state: &mut PlayerState, queue: QueueState, records: Vec<Ar
     state.window.seat(&state.queue.window_ids(), records);
 
     if let Some(track) = state.queue.current_id().and_then(|id| state.record(id)) {
-        state.duration_ms = u64::try_from(track.duration_ms.max(0)).unwrap_or(0);
+        state.duration_ms = duration_ms_of(&track);
         state.position_ms = u64::try_from(track.last_position.max(0)).unwrap_or(0);
         state.source = Some(PlaybackSource::Track(track));
     }

@@ -1879,6 +1879,10 @@ msgid "Normalization mode"
 msgstr "Mode normalisasi"
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Otomatis memakai level album selama sebuah album diputar berurutan, dan level tiap lagu untuk yang lainnya."
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr "Cegah clipping"
 
@@ -1889,6 +1893,10 @@ msgstr "Ukur lagu tanpa tag"
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
 msgstr "Mengukur kenyaringan lagu tanpa tag di latar belakang agar ikut diratakan. Berkas Anda tidak diubah."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Otomatis"
 
 #. Translators: tracks measured so far, then the total
 #: ui/components/settings/replaygain-controls.slint
@@ -3928,6 +3936,14 @@ msgstr "Kecuali dalam album yang sama"
 #: ui/views/settings/playback-section.slint
 msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Putar lagu dari satu album tanpa jeda, agar mix berkelanjutan tetap mulus"
+
+#: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Lewati hening antarlagu"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Pudarkan lagu di titik musiknya berakhir dan mulai lagu berikutnya di titik musiknya dimulai, tanpa hening di kedua ujungnya"
 
 #: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"

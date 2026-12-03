@@ -178,8 +178,8 @@ pub fn queue_restore_replaced(state: &AppState, replaced: ReplacedQueue) {
     });
 }
 
-/// Play the queue's track at `index`. Its record is fetched first unless the window holds it, a
-/// double-click being able to land anywhere in a queue the size of the library.
+/// Play the queue's track at `index`, fetching first the records around it the window lacks: a
+/// double-click lands anywhere in a library-sized queue, and starting reads the neighbours too.
 ///
 /// The row is carried across the fetch as its entry, the queue being free to move under an index
 /// meanwhile, and one that has left by then plays nothing.
@@ -191,11 +191,14 @@ pub async fn queue_skip_to_index(state: &AppState, index: usize) -> Result<(), A
         let Some(entry) = s.queue.entry_at(index) else {
             return Ok(());
         };
-        (entry, s.queue.id_at(index).filter(|&id| s.record(id).is_none()))
+        let mut unheld = s.queue.window_ids_around(Some(index));
+        unheld.retain(|&id| s.record(id).is_none());
+        (entry, unheld)
     };
-    let fetched = match unheld {
-        Some(id) => queries::track::get_track_summaries_by_ids(&state.db, vec![id]).await?,
-        None => Vec::new(),
+    let fetched = if unheld.is_empty() {
+        Vec::new()
+    } else {
+        queries::track::get_track_summaries_by_ids(&state.db, unheld).await?
     };
     emit_and_execute(&*state.engine, &state.player_state, &state.sinks, |s| {
         let Some(id) = s.queue.skip_to_entry(entry) else {

@@ -30,6 +30,8 @@ pub struct TrackSummary {
     pub title: String,
     pub artist: Option<String>,
     pub album: Option<String>,
+    /// What Automatic `ReplayGain` matches an album run on, since two albums can share a title.
+    pub album_id: Option<i64>,
     pub duration_ms: i64,
     pub artwork_path: Option<String>,
     pub track_number: Option<i32>,
@@ -51,6 +53,12 @@ pub struct TrackSummary {
 impl TrackSummary {
     pub fn audio(&self) -> TrackAudio {
         TrackAudio { path: self.file_path.clone(), span: self.span }
+    }
+
+    /// Whether `audio` is [`Self::audio`], compared in place since building one clones the path.
+    pub fn matches_audio(&self, audio: &TrackAudio) -> bool {
+        let TrackAudio { path, span } = audio;
+        *path == self.file_path && *span == self.span
     }
 
     /// Whether a cue sheet carves this track out of its file.
@@ -106,6 +114,7 @@ impl From<Track> for TrackSummary {
             title: t.title,
             artist: t.artist,
             album: t.album,
+            album_id: t.album_id,
             duration_ms: t.duration_ms,
             artwork_path: t.artwork_path,
             track_number: t.track_number,
@@ -133,6 +142,7 @@ impl From<&Track> for TrackSummary {
             title: t.title.clone(),
             artist: t.artist.clone(),
             album: t.album.clone(),
+            album_id: t.album_id,
             duration_ms: t.duration_ms,
             artwork_path: t.artwork_path.clone(),
             track_number: t.track_number,

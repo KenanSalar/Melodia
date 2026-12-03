@@ -51,6 +51,7 @@ pub fn install_playback_settings(ui: &AppWindow, state: &AppState) {
             s.crossfade.crossfade_duration_ms,
         ));
         g.set_crossfade_skip_same_album(s.crossfade.crossfade_skip_same_album);
+        g.set_crossfade_skip_silence(s.crossfade.crossfade_skip_silence);
         g.set_crossfade_manual(s.crossfade.crossfade_manual);
         g.set_crossfade_fade_on_pause(s.crossfade.crossfade_fade_on_pause);
     }
@@ -87,7 +88,7 @@ pub fn install_playback_settings(ui: &AppWindow, state: &AppState) {
     install_crossfade_callbacks(ui, state);
 }
 
-/// The four crossfade toggles take [`toggle_binding`]'s apply-then-persist shape, and the
+/// The crossfade toggles take [`toggle_binding`]'s apply-then-persist shape, and the
 /// duration slider splits the live drag from the release, as `set-volume` / `commit-volume` do.
 fn install_crossfade_callbacks(ui: &AppWindow, state: &AppState) {
     let g = ui.global::<Settings>();
@@ -103,6 +104,12 @@ fn install_crossfade_callbacks(ui: &AppWindow, state: &AppState) {
         "persist crossfade_skip_same_album",
         library::playback::player_set_crossfade_skip_same_album,
         library::settings::set_crossfade_skip_same_album,
+    ));
+    g.on_crossfade_skip_silence_changed(toggle_binding(
+        state,
+        "persist crossfade_skip_silence",
+        library::playback::player_set_crossfade_skip_silence,
+        library::settings::set_crossfade_skip_silence,
     ));
     g.on_crossfade_manual_changed(toggle_binding(
         state,

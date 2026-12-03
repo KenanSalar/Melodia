@@ -17,7 +17,8 @@ use allocation_counter::AllocationInfo;
 use melodia_audio::player::source::audio::{Sample, SampleRate, Shape, frames_in};
 use melodia_core::entities::correction::{CorrectionFilter, FilterKind};
 use melodia_core::entities::crossfeed::CrossfeedStrength;
-use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine};
+use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine, TrackStart};
+use melodia_engine::player::engine::fixtures::test_start;
 use melodia_playback::player::playback::output::convert::Resampler;
 use melodia_playback::player::playback::output::encode::{BlockEncoder, DeviceFormat};
 use melodia_playback::player::playback::output::mixer::MixerPull;
@@ -184,18 +185,19 @@ struct Rig {
 }
 
 impl Rig {
+    fn fixture_start(&self) -> TrackStart {
+        test_start(self.fixture.track.clone(), BAKED_GAIN)
+    }
+
     fn start(&self) -> io::Result<()> {
-        let track = &self.fixture.track;
-        self.engine.play_media(track, 1.0, 1.0, None, BAKED_GAIN).map_err(io::Error::other)
+        self.engine.play_media(&self.fixture_start()).map_err(io::Error::other)
     }
 
     /// A track start onto a deck already playing, which waits for its clear.
     fn land_start(&mut self) -> io::Result<()> {
         let engine = Arc::clone(&self.engine);
-        let track = self.fixture.track.clone();
-        self.thread
-            .land(move || engine.play_media(&track, 1.0, 1.0, None, BAKED_GAIN))?
-            .map_err(io::Error::other)
+        let track = self.fixture_start();
+        self.thread.land(move || engine.play_media(&track))?.map_err(io::Error::other)
     }
 
     fn land_seek(&mut self, position_ms: u64) -> io::Result<()> {
@@ -308,9 +310,7 @@ async fn a_crossfade_never_reaches_the_allocator_through_its_overlap_and_drain()
     run("a crossfade", CONVERTING, |rig| {
         rig.start()?;
         rig.thread.play(LEAD_IN);
-        rig.engine
-            .begin_crossfade(&rig.fixture.track, BAKED_GAIN, CROSSFADE_MS, 1.0, 1.0)
-            .map_err(io::Error::other)?;
+        rig.engine.begin_crossfade(&rig.fixture_start(), CROSSFADE_MS).map_err(io::Error::other)?;
         assert!(rig.engine.is_crossfading(), "the next track cut in rather than fading");
         rig.thread.play(Duration::from_millis(CROSSFADE_MS).saturating_add(SETTLE));
 

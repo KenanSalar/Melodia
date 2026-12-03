@@ -386,6 +386,7 @@ fn hydrate_audio_dsp(
     engine.set_crossfade_duration_ms(settings.crossfade.crossfade_duration_ms);
     engine.set_crossfade_manual(settings.crossfade.crossfade_manual);
     engine.set_crossfade_skip_same_album(settings.crossfade.crossfade_skip_same_album);
+    engine.set_crossfade_skip_silence(settings.crossfade.crossfade_skip_silence);
     engine.set_crossfade_fade_on_pause(settings.crossfade.crossfade_fade_on_pause);
     engine.set_crossfade_enabled(settings.crossfade.crossfade_enabled);
     engine.set_follow_rate(settings.output.output_follow_rate);

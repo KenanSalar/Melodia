@@ -3,15 +3,22 @@
 
 use std::sync::Arc;
 
+use crate::player::engine::backend::TrackStart;
 use crate::player::engine::queue::{QueueCut, QueueEntry, QueueState};
 use crate::player::engine::state::PlayerViewModelLight;
 use crate::player::engine::types::{RadioNowPlaying, RepeatMode};
 use melodia_core::entities::loudness::GainOrigin;
 use melodia_core::entities::track::{TrackAudio, TrackSummary};
+use melodia_playback::player::playback::replaygain::TrackReplayGain;
 
 /// The whole file at `path`, as a track no cue sheet claims plays.
 pub fn whole_file(path: &str) -> TrackAudio {
     TrackAudio { path: path.to_owned(), span: None }
+}
+
+/// `audio` from its top at unity volume and speed, so a suite spells only what it varies.
+pub fn test_start(audio: TrackAudio, replaygain: TrackReplayGain) -> TrackStart {
+    TrackStart { audio, replaygain, volume: 1.0, speed: 1.0, start_position_ms: None }
 }
 
 /// A queue of `ids` in their own order, nothing playing.
@@ -58,6 +65,7 @@ pub fn test_track(title: &str, artist: Option<&str>, album: Option<&str>) -> Arc
         title: title.to_owned(),
         artist: artist.map(str::to_owned),
         album: album.map(str::to_owned),
+        album_id: None,
         duration_ms: 200_000,
         artwork_path: Some("cover.jpg".to_owned()),
         track_number: None,

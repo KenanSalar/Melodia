@@ -11,7 +11,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use super::*;
-use crate::player::engine::fixtures::whole_file;
+use crate::player::engine::fixtures::{test_start, whole_file};
 use crate::player::engine::state::PlayerViewModelLight;
 use melodia_audio::player::source::audio::{Sample, Shape};
 use melodia_audio::player::source::decode_ahead;
@@ -34,6 +34,7 @@ fn track(id: i64, album: Option<&str>) -> Arc<TrackSummary> {
         title: format!("Track {id}"),
         artist: None,
         album: album.map(str::to_owned),
+        album_id: None,
         duration_ms: 180_000,
         artwork_path: None,
         track_number: None,
@@ -74,6 +75,7 @@ fn crossfade_off() -> CrossfadeSettings {
         duration_ms: 2_000,
         manual: false,
         skip_same_album: true,
+        skip_silence: true,
         fade_on_pause: false,
     }
 }
@@ -88,8 +90,7 @@ fn backend(position_ms: u64, xf: CrossfadeSettings) -> BackendSnapshot {
         clock: DeckClock { heard_ms: position_ms, pulled_ms: position_ms },
         already_preloaded: false,
         crossfading: false,
-        xf,
-        next_needs_reopen: false,
+        asked: AskedAhead { xf, next_needs_reopen: false, music_end: None, music_start: None },
     }
 }
 
@@ -113,7 +114,7 @@ fn tick(state: &mut PlayerState, backend: BackendSnapshot) -> Option<PlayingTick
 
 /// The path of the track this tick staged behind the current one, if any.
 fn staged(t: Option<&PlayingTick>) -> Option<&str> {
-    t.and_then(|t| t.late_preload.as_ref()).map(|track| track.file_path.as_str())
+    t.and_then(|t| t.late_preload.as_ref()).map(|staged| staged.record.file_path.as_str())
 }
 
 /// The fade length this tick decided on, if it decided to crossfade.
@@ -373,7 +374,8 @@ fn a_next_track_the_output_reopens_for_is_never_crossfaded_into() {
     ];
     for (what, xf, next_needs_reopen, expected_fade, expected_staged) in rows {
         let mut state = playing_state();
-        let snapshot = BackendSnapshot { next_needs_reopen, ..backend(at_remaining(1_000), xf) };
+        let mut snapshot = backend(at_remaining(1_000), xf);
+        snapshot.asked.next_needs_reopen = next_needs_reopen;
 
         let t = tick(&mut state, snapshot);
 
@@ -398,6 +400,73 @@ fn a_next_the_window_lacks_is_neither_staged_nor_faded_into() {
 
         assert_eq!((fade_ms(t.as_ref()), staged(t.as_ref())), (None, None), "{what}");
     }
+}
+
+// --- where the music ends and starts ---------------------------------------
+
+/// Playing track 1, on album "A", with `next` queued behind it.
+fn playing_before(next: Arc<TrackSummary>) -> PlayerState {
+    let mut state = playing_state();
+    state.queue.clear();
+    queue_up(&mut state, vec![track(1, Some("A")), next]);
+    state.queue.current_index = Some(0);
+    state
+}
+
+/// The ids of the tracks `t` hands the next poll to scan, outgoing then incoming.
+fn fade_track_ids(t: Option<&PlayingTick>) -> Option<(i64, i64)> {
+    t.and_then(|t| t.fade_tracks.as_ref()).map(|tracks| (tracks.outgoing.id, tracks.incoming.id))
+}
+
+/// Handed out from mid-track, so a scan has landed by the fade, and only where a fade joins the
+/// two: a transition no fade makes costs no decode.
+#[test]
+fn the_tracks_to_scan_are_handed_out_only_while_a_crossfade_is_eligible() {
+    let rows = [
+        ("onto another album", track(2, Some("B")), crossfade_on(2_000), Some((1, 2))),
+        ("with crossfade off", track(2, Some("B")), crossfade_off(), None),
+        ("onto the same album", track(2, Some("A")), crossfade_on(2_000), None),
+    ];
+    for (what, next, xf, expected) in rows {
+        let mut state = playing_before(next);
+
+        let t = tick(&mut state, backend(60_000, xf));
+
+        assert_eq!(fade_track_ids(t.as_ref()), expected, "{what}");
+    }
+}
+
+/// Another track's end, asked about before a start, would otherwise time this one's fade.
+#[test]
+fn a_music_end_times_the_fade_only_for_the_track_it_was_found_on() {
+    const MUSIC_END: u64 = 170_000;
+    let rows = [
+        ("this track's", Some(MusicEnd { track_id: 1, at_ms: MUSIC_END }), Some(1_800)),
+        ("another track's", Some(MusicEnd { track_id: 2, at_ms: MUSIC_END }), None),
+        ("none found", None, None),
+    ];
+    for (what, music_end, expected) in rows {
+        let mut state = playing_state();
+        let mut snapshot = backend(MUSIC_END - 1_800, crossfade_on(2_000));
+        snapshot.asked.music_end = music_end;
+
+        let t = tick(&mut state, snapshot);
+
+        assert_eq!(fade_ms(t.as_ref()), expected, "{what}");
+    }
+}
+
+#[test]
+fn the_decision_carries_where_the_next_tracks_music_starts() {
+    let mut state = playing_state();
+    let start = MusicStart { track_id: 2, at_ms: 8_000 };
+    let mut snapshot = backend(at_remaining(1_000), crossfade_on(2_000));
+    snapshot.asked.music_start = Some(start);
+
+    let t = tick(&mut state, snapshot);
+
+    let carried = t.as_ref().and_then(|t| t.crossfade.as_ref()).and_then(|d| d.incoming_start);
+    assert_eq!(carried, Some(start));
 }
 
 // --- a long pause giving an exclusive device back --------------------------
@@ -459,7 +528,7 @@ async fn a_release_never_writes_back_the_position_a_seek_moved_off() -> Result<(
     let (mixer, mut pull) = mixer::pair(DECK_COUNT, device_shape());
     let engine =
         PlaybackEngine::new(&mixer, tokio::runtime::Handle::current(), decode_ahead::DEPTH)?;
-    engine.play_media(&fixture, 1.0, 1.0, None, TrackReplayGain::default())?;
+    engine.play_media(&test_start(fixture.clone(), TrackReplayGain::default()))?;
     let mut block: Vec<Sample> = vec![0.0; 4_096];
     pull.fill(&mut block);
     engine.pause();

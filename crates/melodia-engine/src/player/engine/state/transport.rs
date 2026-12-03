@@ -1,16 +1,17 @@
 //! The track transport: every builder a play, pause, skip, seek or end-of-stream goes through, and
-//! the one writer of what "now playing this track" means.
+//! the one writer of what starting a track means.
 
 use std::sync::Arc;
 
-use super::volume_to_amplitude;
 use super::{
     AwaitedStart, MAX_SPEED, MAX_VOLUME, MIN_SPEED, PlayerAction, PlayerState, RESTART_THRESHOLD_MS,
 };
+use super::{duration_ms_of, volume_to_amplitude};
+use crate::player::engine::backend::TrackStart;
 use crate::player::engine::types::{PlaybackSource, PlaybackStatus};
-use melodia_core::entities::track::{TrackAudio, TrackSummary};
+use melodia_core::entities::track::TrackSummary;
 use melodia_playback::player::playback::crossfade::CrossfadeDecision;
-use melodia_playback::player::playback::replaygain::TrackReplayGain;
+use melodia_playback::player::playback::replaygain::{GainPair, PlayOrder, TrackReplayGain};
 
 impl PlayerState {
     /// The volume as a backend amplitude, through the [`volume_to_amplitude`] MPRIS shares.
@@ -40,7 +41,10 @@ impl PlayerState {
         if self.status != PlaybackStatus::Paused {
             return vec![];
         }
-        replay_current_track(self).unwrap_or_default()
+        let Some(track) = self.current_track().cloned() else {
+            return vec![];
+        };
+        self.resume_track(track, self.position_ms, self.seated)
     }
 
     /// `fade_ms` is the pause-fade length, `0` with the setting off. A station's connection is
@@ -93,7 +97,7 @@ impl PlayerState {
         Some(PlayerAction::Seek {
             position_ms,
             audio: track.audio(),
-            replaygain: track.as_ref().into(),
+            replaygain: TrackReplayGain::new(track, self.seated.automatic_pair),
         })
     }
 
@@ -102,6 +106,7 @@ impl PlayerState {
     fn build_move_to_actions(&mut self, position_ms: u64) -> Vec<PlayerAction> {
         let seek = self.seek_action(position_ms);
         self.position_ms = position_ms;
+        self.seated.music_start_ms = 0;
         seek.into_iter().collect()
     }
 
@@ -199,7 +204,7 @@ impl PlayerState {
         }
         let was_paused = self.status == PlaybackStatus::Paused;
 
-        if self.position_ms > RESTART_THRESHOLD_MS {
+        if self.position_ms > self.seated.music_start_ms.saturating_add(RESTART_THRESHOLD_MS) {
             return self.build_move_to_actions(0);
         }
 
@@ -271,7 +276,8 @@ impl PlayerState {
     }
 
     /// Starts the next track on the other deck as this one fades out over `fade_ms`, the state
-    /// advancing at fade start. Empty where there is no next record or the decision went stale.
+    /// advancing at fade start, past its leading silence where the decision measured that track.
+    /// Empty where there is no next record or the decision went stale.
     ///
     /// The monitor decides under the state lock but lands here after `exec_lock`, so any control
     /// op can come between. The status guards a pause, the track id a pick or skip, and the
@@ -296,7 +302,7 @@ impl PlayerState {
 
         // No record means no crossfade: a fade can't wait on a fetch, and the end-of-stream the
         // track drains to can.
-        let Some(track) = self.queue.peek_next().and_then(|id| self.record(id)) else {
+        let Some(track) = self.next_record() else {
             return actions;
         };
         self.queue.advance();
@@ -304,15 +310,14 @@ impl PlayerState {
         // Counted at fade start, once there is somewhere to go.
         actions.push(PlayerAction::UpdatePlayCount(outgoing_id));
 
-        let start = begin_track(self, track, None);
-
-        actions.push(PlayerAction::BeginCrossfade {
-            audio: start.audio,
-            replaygain: start.replaygain,
-            fade_ms: decision.fade_ms,
-            volume: start.volume,
-            speed: start.speed,
-        });
+        let music_start = decision
+            .incoming_start
+            .filter(|start| start.track_id == track.id)
+            .map(|start| start.at_ms);
+        let automatic_pair = self.starting_automatic_pair(&track);
+        let start = self.begin_track(track, music_start, automatic_pair);
+        self.seated.music_start_ms = self.position_ms;
+        actions.push(PlayerAction::BeginCrossfade { start, fade_ms: decision.fade_ms });
         actions
     }
 
@@ -322,7 +327,7 @@ impl PlayerState {
     /// moved the queue's next, the queue wins, cut to at most a poll into the staged track.
     pub fn build_gapless_advance_actions(
         &mut self,
-        staged: Option<Arc<TrackSummary>>,
+        staged: Option<StagedTrack>,
     ) -> Vec<PlayerAction> {
         let mut actions = Vec::with_capacity(2);
 
@@ -331,16 +336,43 @@ impl PlayerState {
         }
 
         match (self.queue.advance(), staged) {
-            (Some(id), Some(track)) if track.id == id => {
+            (Some(id), Some(StagedTrack { record, replaygain })) if record.id == id => {
                 self.position_ms = 0;
-                self.duration_ms = u64::try_from(track.duration_ms.max(0)).unwrap_or(0);
-                self.source = Some(PlaybackSource::Track(track));
+                self.duration_ms = duration_ms_of(&record);
+                self.seated =
+                    SeatedStart { automatic_pair: replaygain.automatic, music_start_ms: 0 };
+                self.source = Some(PlaybackSource::Track(record));
             }
             (Some(id), _) => actions.extend(self.start_queued(id, false, 0)),
             (None, _) => actions.extend(stop_end_of_queue(self)),
         }
 
         actions
+    }
+
+    /// The track queued next as a gapless stage bakes it, `None` while the window lacks its record.
+    pub fn staged_next(&self) -> Option<StagedTrack> {
+        let row = self.queue.next_index()?;
+        let record = self.record(self.queue.id_at(row)?)?;
+        let replaygain = TrackReplayGain::new(&record, self.automatic_pair_at(&record, row));
+        Some(StagedTrack { record, replaygain })
+    }
+
+    fn automatic_pair_at(&self, track: &TrackSummary, row: usize) -> GainPair {
+        let [before, after] =
+            self.queue.neighbours(row).map(|id| id.and_then(|id| self.record(id)));
+        PlayOrder {
+            shuffled: self.queue.shuffle_enabled,
+            before: before.as_deref(),
+            after: after.as_deref(),
+        }
+        .pair_for(track)
+    }
+
+    fn starting_automatic_pair(&self, track: &TrackSummary) -> GainPair {
+        // Play after a stop can restart a track whose row has left the queue: no neighbours.
+        let row = self.queue.playing_index().filter(|&row| self.queue.id_at(row) == Some(track.id));
+        row.map_or(GainPair::Track, |row| self.automatic_pair_at(track, row))
     }
 
     pub fn build_set_speed_actions(&mut self, speed: f64) -> Vec<PlayerAction> {
@@ -355,6 +387,25 @@ impl PlayerState {
     }
 }
 
+/// A track staged behind the playing one, with the gain its source baked, which the gapless
+/// advance seats along with it.
+#[derive(Debug, Clone)]
+pub struct StagedTrack {
+    pub record: Arc<TrackSummary>,
+    pub replaygain: TrackReplayGain,
+}
+
+/// How the seated track started, which a resume puts back rather than deciding anew.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct SeatedStart {
+    /// The pair Automatic `ReplayGain` took, baked again by a seek too: a step mid-song is worse
+    /// than one track at the other level.
+    automatic_pair: GainPair,
+    /// Where a crossfade started the track, past its leading silence, cleared by a seek. Previous
+    /// counts its restart window from here, nothing before it heard.
+    music_start_ms: u64,
+}
+
 /// What the monitor saw when it decided a pause had held the device long enough, for
 /// [`PlayerState::build_release_actions`] to check again under the emit lock.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -367,41 +418,47 @@ pub struct ReleaseDecision {
     pub resume_ms: u64,
 }
 
-/// What a start action needs about the track [`begin_track`] pointed the state at.
-struct TrackStart {
-    audio: TrackAudio,
-    replaygain: TrackReplayGain,
-    volume: f64,
-    speed: f64,
-    /// Clamped; `None` is from the top.
-    start_position_ms: Option<u64>,
-}
+impl PlayerState {
+    /// Points the state at a track the deck is told to start, shared by every start, resume and
+    /// crossfade so they can't drift.
+    fn begin_track(
+        &mut self,
+        track: Arc<TrackSummary>,
+        start_position_ms: Option<u64>,
+        automatic_pair: GainPair,
+    ) -> TrackStart {
+        end_evicted_session(self);
 
-/// Points `state` at `track`: the one writer of what "now playing this" means, shared by
-/// [`play_track_inner`] and the crossfade so the two can't drift.
-fn begin_track(
-    state: &mut PlayerState,
-    track: Arc<TrackSummary>,
-    start_position_ms: Option<u64>,
-) -> TrackStart {
-    end_evicted_session(state);
+        self.status = PlaybackStatus::Playing;
+        self.duration_ms = duration_ms_of(&track);
+        // Clamp to 500ms before end to avoid immediate EOS detection by the playback monitor.
+        let max_resume_pos = self.duration_ms.saturating_sub(500);
+        let clamped_pos = start_position_ms.map(|p| p.min(max_resume_pos)).filter(|&p| p > 0);
+        self.position_ms = clamped_pos.unwrap_or(0);
+        self.seated = SeatedStart { automatic_pair, music_start_ms: 0 };
 
-    state.status = PlaybackStatus::Playing;
-    state.duration_ms = u64::try_from(track.duration_ms.max(0)).unwrap_or(0);
-    // Clamp to 500ms before end to avoid immediate EOS detection by the playback monitor.
-    let max_resume_pos = state.duration_ms.saturating_sub(500);
-    let clamped_pos = start_position_ms.map(|p| p.min(max_resume_pos)).filter(|&p| p > 0);
-    state.position_ms = clamped_pos.unwrap_or(0);
+        let start = TrackStart {
+            audio: track.audio(),
+            replaygain: TrackReplayGain::new(&track, automatic_pair),
+            volume: self.effective_volume(),
+            speed: self.playback_speed,
+            start_position_ms: clamped_pos,
+        };
+        self.source = Some(PlaybackSource::Track(track));
+        start
+    }
 
-    let start = TrackStart {
-        audio: track.audio(),
-        replaygain: track.as_ref().into(),
-        volume: state.effective_volume(),
-        speed: state.playback_speed,
-        start_position_ms: clamped_pos,
-    };
-    state.source = Some(PlaybackSource::Track(track));
-    start
+    /// Picks `track` up again at `position_ms`, on the pair and the music start it began with.
+    pub(super) fn resume_track(
+        &mut self,
+        track: Arc<TrackSummary>,
+        position_ms: u64,
+        seated: SeatedStart,
+    ) -> Vec<PlayerAction> {
+        let start = self.begin_track(track, Some(position_ms), seated.automatic_pair);
+        self.seated = seated;
+        vec![PlayerAction::PlayMedia(start)]
+    }
 }
 
 /// Ends a station's session as a track replaces it, or a connect in flight would pass its
@@ -418,17 +475,8 @@ pub fn play_track_inner(
     track: Arc<TrackSummary>,
     start_position_ms: Option<u64>,
 ) -> Vec<PlayerAction> {
-    let start = begin_track(state, track, start_position_ms);
-
-    // No gapless preload here: the monitor stages one late, so a queue or repeat change mid-track
-    // still counts.
-    vec![PlayerAction::PlayMedia {
-        audio: start.audio,
-        volume: start.volume,
-        speed: start.speed,
-        start_position_ms: start.start_position_ms,
-        replaygain: start.replaygain,
-    }]
+    let automatic_pair = state.starting_automatic_pair(&track);
+    vec![PlayerAction::PlayMedia(state.begin_track(track, start_position_ms, automatic_pair))]
 }
 
 /// Stop at the end of the queue. Never faded: the track has already run out of audio, so there is
@@ -443,8 +491,9 @@ pub fn resume_from_stopped(state: &mut PlayerState) -> Vec<PlayerAction> {
     if state.status != PlaybackStatus::Stopped {
         return vec![];
     }
-    if let Some(actions) = replay_current_track(state) {
-        return actions;
+    if let Some(track) = state.current_track().cloned() {
+        let resume_pos = (state.position_ms > 0).then_some(state.position_ms);
+        return play_track_inner(state, track, resume_pos);
     }
     match state.queue.current_id() {
         Some(id) => state.start_queued(id, false, 0),
@@ -452,10 +501,6 @@ pub fn resume_from_stopped(state: &mut PlayerState) -> Vec<PlayerAction> {
     }
 }
 
-/// Start the track the state points at again from its position, or `None` where it points at
-/// none. A stop and a paused track taken off the deck both come back this way.
-fn replay_current_track(state: &mut PlayerState) -> Option<Vec<PlayerAction>> {
-    let track = state.current_track().cloned()?;
-    let resume_pos = (state.position_ms > 0).then_some(state.position_ms);
-    Some(play_track_inner(state, track, resume_pos))
-}
+#[cfg(test)]
+#[path = "../tests/transport_tests.rs"]
+mod tests;

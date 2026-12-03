@@ -1,5 +1,5 @@
-//! The records behind the queue slots a transition can move onto. A transition runs under the
-//! state lock, where nothing waits on the database, so the app's window task fetches them ahead
+//! The records behind the queue slots a transition can move onto or read. A transition runs under
+//! the state lock, where nothing waits on the database, so the app's window task fetches them ahead
 //! against [`QueueState::window_ids`](super::queue::QueueState::window_ids).
 
 use std::sync::Arc;

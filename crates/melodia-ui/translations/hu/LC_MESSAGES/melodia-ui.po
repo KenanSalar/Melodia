@@ -1895,6 +1895,10 @@ msgid "Normalization mode"
 msgstr "Normalizálási mód"
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Az Automatikus mód az album szintjeit használja, amíg egy album sorrendben szól, minden más esetben pedig az egyes számokét."
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr "Túlvezérlés megelőzése"
 
@@ -1905,6 +1909,10 @@ msgstr "Címke nélküli számok mérése"
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
 msgstr "A háttérben megméri a címke nélküli számok hangosságát, hogy azok is kiegyenlítődjenek. A fájljaid nem változnak."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Automatikus"
 
 #. Translators: tracks measured so far, then the total
 #: ui/components/settings/replaygain-controls.slint
@@ -3989,6 +3997,14 @@ msgstr "Kivéve ugyanazon az albumon"
 #: ui/views/settings/playback-section.slint
 msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Az egy albumon lévő számok szünetmentesek maradnak, így a folyamatos mixek zökkenőmentesek"
+
+#: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Csend kihagyása a számok között"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Az egyik szám ott halkul el, ahol a zenéje véget ér, a következő pedig ott indul, ahol a zenéje kezdődik, a két végén lévő csend kimarad"
 
 #: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"

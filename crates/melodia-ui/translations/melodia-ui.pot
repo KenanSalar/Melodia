@@ -1893,6 +1893,10 @@ msgid "Normalization mode"
 msgstr ""
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr ""
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr ""
 
@@ -1902,6 +1906,10 @@ msgstr ""
 
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
+msgstr ""
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
 msgstr ""
 
 #. Translators: tracks measured so far, then the total
@@ -3986,6 +3994,14 @@ msgstr ""
 
 #: ui/views/settings/playback-section.slint
 msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
+msgstr ""
+
+#: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr ""
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
 msgstr ""
 
 #: ui/views/settings/playback-section.slint

@@ -21,6 +21,7 @@ fn summary(id: i64, duration_ms: i64) -> Arc<TrackSummary> {
         title: String::new(),
         artist: None,
         album: None,
+        album_id: None,
         duration_ms,
         artwork_path: None,
         track_number: None,
