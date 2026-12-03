@@ -12,5 +12,6 @@ pub mod now_playing;
 pub mod queue;
 pub mod queue_window;
 pub mod signal_path;
+pub mod silence_scan;
 pub mod state;
 pub mod types;

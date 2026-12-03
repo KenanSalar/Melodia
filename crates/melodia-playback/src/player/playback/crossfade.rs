@@ -1,7 +1,7 @@
 //! The crossfade's ramp cell the audio thread reads, the settings cell the control layer writes,
 //! and the two pure predicates deciding when a transition becomes a crossfade.
-//! The ramp lives in [`EqSource`], counting media samples after the clamp, so it lands on the
-//! track's end; the curve is complementary linear, so two decks sum inside ±1 unclamped.
+//! The ramp lives in [`EqSource`], counting media samples after the clamp, so it lands where it was
+//! timed; the curve is complementary linear, so two decks sum inside ±1 unclamped.
 //!
 //! [`EqSource`]: super::equalizer::EqSource
 
@@ -299,25 +299,35 @@ pub fn crossfade_eligible(
     xf.enabled && xf.duration_ms > 0 && !drains_to_end && fades_into_next
 }
 
-/// Adds timing and liveness, returning the real remaining media, never clamped up, so the ramp
-/// lands on the track end. The window also filters a position gone stale between the monitor's
-/// read and its action.
+/// The end a crossfade is timed against: where the music ends, found by a scan, unless the play
+/// head is already less than [`MIN_FADE_MS`] short of it, when the silence plays out to
+/// `duration_ms` as it would unscanned.
+#[must_use]
+pub fn fade_end(position_ms: u64, duration_ms: u64, music_end_ms: Option<u64>) -> u64 {
+    music_end_ms
+        .filter(|&end| position_ms.saturating_add(MIN_FADE_MS) <= end)
+        .unwrap_or(duration_ms)
+}
+
+/// Adds timing and liveness, returning the real media left before `end_ms`, never clamped up, so
+/// the ramp lands there. The window also filters a position gone stale between the monitor's read
+/// and its action.
 #[must_use]
 pub fn should_crossfade(
     eligible: bool,
     gapless_pending: bool,
     is_crossfading: bool,
     position_ms: u64,
-    duration_ms: u64,
+    end_ms: u64,
     duration_cap_ms: u32,
 ) -> Option<u64> {
     if !eligible || gapless_pending || is_crossfading {
         return None;
     }
-    if duration_ms == 0 || position_ms == 0 {
+    if end_ms == 0 || position_ms == 0 {
         return None;
     }
-    let remaining = duration_ms.saturating_sub(position_ms);
+    let remaining = end_ms.saturating_sub(position_ms);
     if remaining < MIN_FADE_MS || remaining > u64::from(duration_cap_ms) {
         return None;
     }

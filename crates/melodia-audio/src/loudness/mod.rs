@@ -13,7 +13,6 @@ use melodia_core::error::{AppError, describe};
 use melodia_core::utils::reach;
 
 use self::meter::{AlbumMeters, Layout, MemberMeters};
-use crate::player::source::audio::AudioSource;
 use crate::player::source::decode::Ended;
 use crate::player::source::file_decode::FileDecoder;
 
@@ -130,7 +129,7 @@ fn read(
         if stop() {
             return Err(Stopped);
         }
-        fill_block(&mut decoder, &mut block);
+        decoder.fill_block(&mut block, BLOCK_FRAMES);
         if block.is_empty() {
             break;
         }
@@ -160,15 +159,6 @@ fn open_refused(path: &Path, e: &AppError) -> Read {
 fn meter_refused(path: &Path, e: ebur128::Error) -> Read {
     log::debug!("Loudness not measured: the meter refused {}: {}", path.display(), describe(&e));
     Read::Failed
-}
-
-/// Leaves `block` empty once the decoder has ended.
-fn fill_block(decoder: &mut FileDecoder, block: &mut Vec<f32>) {
-    let channels = usize::from(decoder.channels().get());
-    block.clear();
-    block.extend(decoder.by_ref().take(BLOCK_FRAMES * channels));
-    // The meters take whole frames only.
-    block.truncate(block.len() - block.len() % channels);
 }
 
 /// The file was open, so no lock refused it, and only its going puts it out of reach.

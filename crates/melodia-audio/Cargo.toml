@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Decode, the source kinds that can feed Melodia's playback chain, and loudness measured off the same decode"
+description = "Decode, the source kinds that can feed Melodia's playback chain, and loudness and silence measured off the same decode"
 publish = false
 
 [lib]

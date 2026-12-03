@@ -91,6 +91,7 @@ fn backend(position_ms: u64, xf: CrossfadeSettings) -> BackendSnapshot {
         crossfading: false,
         xf,
         next_needs_reopen: false,
+        music_end: None,
     }
 }
 

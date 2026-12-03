@@ -182,6 +182,16 @@ impl FileDecoder {
         }
     }
 
+    /// Refills `block` with up to `frames` whole frames, for a reader measuring off the deck.
+    /// Empty once the decoder has ended.
+    pub(crate) fn fill_block(&mut self, block: &mut Vec<Sample>, frames: usize) {
+        let channels = usize::from(self.channels().get());
+        block.clear();
+        block.extend(self.by_ref().take(frames * channels));
+        // The measures take whole frames, and a read failing mid-frame leaves part of one.
+        block.truncate(block.len() - block.len() % channels);
+    }
+
     /// The speakers this source's channels feed, where its first packet named them.
     pub(crate) fn channel_positions(&self) -> Option<Position> {
         self.cursor.positions()
