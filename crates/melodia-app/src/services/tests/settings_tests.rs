@@ -325,6 +325,17 @@ fn a_settings_file_from_before_the_mini_backdrop_keeps_it_off() -> Result<(), Ap
     Ok(())
 }
 
+/// A shipped file predates the key, and has to read as the switch's default.
+#[test]
+fn a_settings_file_from_before_the_silence_switch_skips_silence() -> Result<(), AppError> {
+    let crossfade: CrossfadeFlags =
+        serde_json::from_str(r#"{"crossfade_enabled": true, "crossfade_skip_same_album": false}"#)
+            .map_err(json_err)?;
+
+    assert!(crossfade.crossfade_skip_silence);
+    Ok(())
+}
+
 /// A shipped file predates the panel. No width means `Theme`'s, a panel never dragged following
 /// the default.
 #[test]

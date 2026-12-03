@@ -17,6 +17,7 @@ use melodia_playback::player::playback::replaygain::TrackReplayGain;
 use melodia_testkit::ASSETS_DIR;
 
 use super::PlaybackEngine;
+use crate::player::engine::backend::TrackStart;
 use crate::player::engine::fixtures::{test_start, whole_file};
 
 const RATE: u32 = 44_100;
@@ -146,5 +147,25 @@ async fn a_deck_holding_nothing_answers_the_held_position_rather_than_its_zeroed
     let settled = engine.query_settled_position(HELD_MS);
 
     assert_eq!(settled, Some(HELD_MS));
+    Ok(())
+}
+
+/// A crossfade past the next track's leading silence starts that deck's clock at the skip. From
+/// the top, the bar would jump back and the track's own fade would be timed a lead too late.
+#[tokio::test]
+async fn a_crossfade_past_a_lead_reads_the_incoming_clock_from_the_skip() -> Result<(), AppError> {
+    let (engine, mut pull) = engine()?;
+    play(&engine)?;
+    pull_ms(&mut pull, PLAYED_MS);
+    let past_lead = TrackStart {
+        start_position_ms: Some(SEEK_MS),
+        ..test_start(fixture(), TrackReplayGain::default())
+    };
+    engine.begin_crossfade(&past_lead, 500)?;
+    pull_ms(&mut pull, 10);
+
+    let pulled = engine.query_settled_clock().map(|clock| clock.pulled_ms);
+
+    assert_eq!(pulled, Some(SEEK_MS + 10));
     Ok(())
 }

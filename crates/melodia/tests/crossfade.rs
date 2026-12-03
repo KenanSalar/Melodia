@@ -18,7 +18,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine};
+use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine, TrackStart};
 use melodia_engine::player::engine::fixtures::{test_start, whole_file};
 use melodia_playback::player::playback::decks::DECK_COUNT;
 use melodia_playback::player::playback::output::convert::Resampler;
@@ -116,6 +116,15 @@ fn write_dc_wav(path: &Path, seconds: u32, left: f32, right: f32) -> std::io::Re
     let frames = usize::try_from(RATE * seconds).map_err(std::io::Error::other)?;
     let frame = [pcm_sample(left).to_le_bytes(), pcm_sample(right).to_le_bytes()];
     write_wav(path, shape(CHANNELS, RATE), 16, &frame.as_flattened().repeat(frames))
+}
+
+/// [`AMPLITUDE`] on both channels for `seconds`, after `lead_ms` of digital silence.
+fn write_dc_wav_after_silence(path: &Path, lead_ms: u64, seconds: u32) -> std::io::Result<()> {
+    let silent = [0_i16.to_le_bytes(); 2];
+    let dc = [pcm_sample(AMPLITUDE).to_le_bytes(); 2];
+    let mut data = silent.as_flattened().repeat(frames_for_ms(lead_ms));
+    data.extend(dc.as_flattened().repeat(frames_for_ms(u64::from(seconds) * 1_000)));
+    write_wav(path, shape(CHANNELS, RATE), 16, &data)
 }
 
 #[expect(
@@ -461,6 +470,32 @@ async fn a_manual_crossfade_also_holds_the_amplitude() -> std::io::Result<()> {
         AMPLITUDE * SKEW,
         "manual mid-overlap sum",
     );
+
+    Ok(())
+}
+
+/// The incoming track decodes from past its silent lead: from its top, the lead would play under
+/// the fade and the sum would dip with the outgoing ramp.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_crossfade_past_a_silent_lead_holds_the_amplitude() -> std::io::Result<()> {
+    const LEAD_MS: u64 = 1_000;
+    let fx = fixture()?;
+    let tmp = tempfile::tempdir()?;
+    let led = tmp.path().join("led.wav");
+    write_dc_wav_after_silence(&led, LEAD_MS, FIXTURE_SECONDS - 1)?;
+    let (engine, mut mix) = player()?;
+    start(&engine, &fx.track_a);
+    pull_lenient(&mut mix, WARMUP_FRAMES * 2);
+
+    let past_lead = TrackStart {
+        start_position_ms: Some(LEAD_MS),
+        ..test_start(whole_file(&led.to_string_lossy()), TrackReplayGain::default())
+    };
+    let r = engine.begin_crossfade(&past_lead, FADE_MS);
+    assert!(r.is_ok(), "begin_crossfade failed: {:?}", r.err());
+
+    let during = pull(&mut mix, frames_for_ms(FADE_MS));
+    assert_holds_at(&during[WARMUP_FRAMES..], AMPLITUDE, AMPLITUDE * SKEW, "mid-overlap sum");
 
     Ok(())
 }

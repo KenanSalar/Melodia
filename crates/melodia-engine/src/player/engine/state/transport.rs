@@ -500,3 +500,7 @@ pub fn resume_from_stopped(state: &mut PlayerState) -> Vec<PlayerAction> {
         None => vec![],
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/transport_tests.rs"]
+mod tests;

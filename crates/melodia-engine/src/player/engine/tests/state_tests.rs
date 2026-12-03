@@ -1015,6 +1015,16 @@ fn every_player_action_names_what_it_did() {
             },
             &["/music/c.flac", "3000"],
         ),
+        (
+            PlayerAction::BeginCrossfade {
+                start: TrackStart {
+                    start_position_ms: Some(8_000),
+                    ..test_start(whole_file("/music/d.flac"), rg)
+                },
+                fade_ms: 3_000,
+            },
+            &["/music/d.flac", "3000", "8000"],
+        ),
         (PlayerAction::Resume, &["resume"]),
         (PlayerAction::Pause { fade_ms: 250 }, &["pause", "250"]),
         (PlayerAction::Stop { fade_ms: 0 }, &["stop", "0"]),

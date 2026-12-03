@@ -825,3 +825,42 @@ fn the_window_follows_the_play_order() {
 
     assert_eq!(q.window_ids(), vec![5, 4, 3, 2]);
 }
+
+/// Anchored at the row a jump lands on, not at the one playing.
+#[test]
+fn the_window_around_a_row_is_the_one_held_once_it_plays() {
+    let mut q = make_queue(10);
+    q.current_index = Some(0);
+
+    assert_eq!(q.window_ids_around(Some(7)), vec![6, 7, 8, 9, 10]);
+}
+
+// ── neighbours ──────────────────────────────────────────────────────
+
+#[test]
+fn a_rows_neighbours_are_the_rows_either_side_of_it() {
+    let rows = [
+        ("inside the queue", 5, RepeatMode::Off, 2, [Some(2), Some(4)]),
+        ("at its start", 5, RepeatMode::Off, 0, [None, Some(2)]),
+        ("at its end", 5, RepeatMode::Off, 4, [Some(4), None]),
+        ("at its start, repeating all", 5, RepeatMode::All, 0, [Some(5), Some(2)]),
+        ("at its end, repeating all", 5, RepeatMode::All, 4, [Some(4), Some(1)]),
+        ("at its end, repeating one", 5, RepeatMode::One, 4, [Some(4), Some(1)]),
+        ("one of two, repeating all", 2, RepeatMode::All, 0, [Some(2), Some(2)]),
+        ("alone, repeating all", 1, RepeatMode::All, 0, [None, None]),
+    ];
+    for (what, len, mode, row, expected) in rows {
+        let mut q = make_queue(len);
+        q.repeat_mode = mode;
+
+        assert_eq!(q.neighbours(row), expected, "{what}");
+    }
+}
+
+#[test]
+fn a_rows_neighbours_follow_the_play_order() {
+    let mut q = make_queue(5);
+    q.apply_shuffle_order(&[4, 3, 2, 1, 0]);
+
+    assert_eq!(q.neighbours(1), [Some(5), Some(3)]);
+}

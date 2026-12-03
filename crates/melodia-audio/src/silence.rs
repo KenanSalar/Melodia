@@ -192,3 +192,7 @@ fn open_at_tail(track: &TrackAudio) -> Option<(FileDecoder, Duration)> {
     }
     Some((decoder, from))
 }
+
+#[cfg(test)]
+#[path = "tests/silence_tests.rs"]
+mod tests;

@@ -1,4 +1,5 @@
 use super::*;
+use crate::entities::cue::{CueError, CueFrames};
 
 fn make_track() -> Track {
     Track {
@@ -78,6 +79,7 @@ fn from_track_maps_all_summary_fields() {
     assert_eq!(summary.title, track.title);
     assert_eq!(summary.artist, track.artist);
     assert_eq!(summary.album, track.album);
+    assert_eq!(summary.album_id, track.album_id);
     assert_eq!(summary.duration_ms, track.duration_ms);
     assert_eq!(summary.artwork_path, track.artwork_path);
     assert_eq!(summary.track_number, track.track_number);
@@ -110,4 +112,27 @@ fn from_track_preserves_none_optionals() {
     assert_eq!(summary.artwork_path, None);
     assert_eq!(summary.track_number, None);
     assert_eq!(summary.disc_number, None);
+}
+
+/// The cue span from `start` to `end`, in cue frames.
+fn span(start: i64, end: i64) -> Result<Option<CueSpan>, CueError> {
+    CueSpan::new(CueFrames::try_from(start)?, Some(CueFrames::try_from(end)?)).map(Some)
+}
+
+/// A cue sheet's tracks share their image's path, so a match on the path alone would hand one
+/// track's scanned edges to the next.
+#[test]
+fn a_track_matches_only_its_own_path_and_span() -> Result<(), CueError> {
+    let summary = TrackSummary { span: span(0, 13_500)?, ..TrackSummary::from(make_track()) };
+    let next_track = TrackAudio { span: span(13_500, 27_000)?, ..summary.audio() };
+    let rows = [
+        ("its own", summary.audio(), true),
+        ("its image's next track", next_track, false),
+        ("its image whole", TrackAudio { span: None, ..summary.audio() }, false),
+        ("another file", TrackAudio { path: "/music/other.flac".into(), ..summary.audio() }, false),
+    ];
+    for (what, audio, expected) in rows {
+        assert_eq!(summary.matches_audio(&audio), expected, "{what}");
+    }
+    Ok(())
 }
