@@ -8667,6 +8667,7 @@ dependencies = [
  "flate2",
  "getrandom 0.4.2",
  "indexmap",
+ "jiff",
  "libc",
  "memchr",
  "nix",
