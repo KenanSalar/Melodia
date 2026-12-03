@@ -4,9 +4,9 @@ use std::time::Duration;
 use tokio::sync::watch;
 
 use crate::player::engine::actions::{emit_and_execute, execute_actions, start_awaited};
-use crate::player::engine::backend::PlayerBackend;
+use crate::player::engine::backend::{PlayerBackend, TrackStart};
 use crate::player::engine::event_sink::{MediaControlsSync, PlayerSinks};
-use crate::player::engine::fixtures::{test_track, whole_file};
+use crate::player::engine::fixtures::{test_start, test_track, whole_file};
 use crate::player::engine::state::{
     AwaitedStart, PlayerAction, PlayerState, PlayerStateHandle, PlayerViewModelLight, lock_state,
     with_state_emit,
@@ -84,36 +84,23 @@ impl MockBackend {
 }
 
 impl PlayerBackend for MockBackend {
-    fn play_media(
-        &self,
-        audio: &TrackAudio,
-        volume: f64,
-        speed: f64,
-        start_position_ms: Option<u64>,
-        _baked_rg: TrackReplayGain,
-    ) -> Result<(), AppError> {
+    fn play_media(&self, track: &TrackStart) -> Result<(), AppError> {
         let mut inner = self.inner();
         if inner.play_media_should_fail {
             return Err(AppError::player_msg("mock failure"));
         }
-        inner.play_media_calls.push((audio.path.clone(), volume, speed, start_position_ms));
+        let TrackStart { audio, volume, speed, start_position_ms, .. } = track;
+        inner.play_media_calls.push((audio.path.clone(), *volume, *speed, *start_position_ms));
         Ok(())
     }
 
-    fn begin_crossfade(
-        &self,
-        audio: &TrackAudio,
-        _baked_rg: TrackReplayGain,
-        fade_ms: u64,
-        volume: f64,
-        speed: f64,
-        _start_position_ms: Option<u64>,
-    ) -> Result<(), AppError> {
+    fn begin_crossfade(&self, track: &TrackStart, fade_ms: u64) -> Result<(), AppError> {
         let mut inner = self.inner();
         if inner.begin_crossfade_should_fail {
             return Err(AppError::player_msg("mock crossfade failure"));
         }
-        inner.begin_crossfade_calls.push((audio.path.clone(), fade_ms, volume, speed));
+        let TrackStart { audio, volume, speed, .. } = track;
+        inner.begin_crossfade_calls.push((audio.path.clone(), fade_ms, *volume, *speed));
         Ok(())
     }
 
@@ -194,13 +181,11 @@ async fn execute_play_media_calls_backend() -> Result<(), AppError> {
     let fx = fixture()?;
     let mock = MockBackend::new();
 
-    let actions = vec![PlayerAction::PlayMedia {
-        audio: whole_file(&fx.track_path),
+    let actions = vec![PlayerAction::PlayMedia(TrackStart {
         volume: 0.8,
-        speed: 1.0,
         start_position_ms: Some(5000),
-        replaygain: TrackReplayGain::default(),
-    }];
+        ..test_start(whole_file(&fx.track_path), TrackReplayGain::default())
+    })];
 
     crate::player::engine::actions::execute_actions(actions, &mock, &fx.player_state, &fx.sinks);
 
@@ -223,13 +208,10 @@ async fn execute_play_media_decode_failure_triggers_auto_skip() -> Result<(), Ap
     let fx = fixture()?;
     let mock = MockBackend::with_play_failure();
 
-    let actions = vec![PlayerAction::PlayMedia {
-        audio: whole_file(&fx.track_path),
+    let actions = vec![PlayerAction::PlayMedia(TrackStart {
         volume: 0.5,
-        speed: 1.0,
-        start_position_ms: None,
-        replaygain: TrackReplayGain::default(),
-    }];
+        ..test_start(whole_file(&fx.track_path), TrackReplayGain::default())
+    })];
 
     crate::player::engine::actions::execute_actions(actions, &mock, &fx.player_state, &fx.sinks);
 
@@ -247,13 +229,10 @@ async fn execute_play_media_vanished_file_pre_flights() -> Result<(), AppError> 
     let fx = fixture()?;
     let mock = MockBackend::new();
 
-    let actions = vec![PlayerAction::PlayMedia {
-        audio: whole_file("/nonexistent/track.mp3"),
-        volume: 1.0,
-        speed: 1.0,
-        start_position_ms: None,
-        replaygain: TrackReplayGain::default(),
-    }];
+    let actions = vec![PlayerAction::PlayMedia(test_start(
+        whole_file("/nonexistent/track.mp3"),
+        TrackReplayGain::default(),
+    ))];
 
     crate::player::engine::actions::execute_actions(actions, &mock, &fx.player_state, &fx.sinks);
 
@@ -320,12 +299,11 @@ async fn execute_begin_crossfade_calls_backend() -> Result<(), AppError> {
     let mock = MockBackend::new();
 
     let actions = vec![PlayerAction::BeginCrossfade {
-        audio: whole_file(&fx.track_path),
-        replaygain: TrackReplayGain::default(),
+        start: TrackStart {
+            volume: 0.8,
+            ..test_start(whole_file(&fx.track_path), TrackReplayGain::default())
+        },
         fade_ms: 1_800,
-        volume: 0.8,
-        speed: 1.0,
-        start_position_ms: None,
     }];
 
     crate::player::engine::actions::execute_actions(actions, &mock, &fx.player_state, &fx.sinks);
@@ -349,12 +327,8 @@ async fn execute_begin_crossfade_vanished_file_skips_without_stopping() -> Resul
     let mock = MockBackend::new();
 
     let actions = vec![PlayerAction::BeginCrossfade {
-        audio: whole_file("/nonexistent/track.mp3"),
-        replaygain: TrackReplayGain::default(),
+        start: test_start(whole_file("/nonexistent/track.mp3"), TrackReplayGain::default()),
         fade_ms: 2_000,
-        volume: 1.0,
-        speed: 1.0,
-        start_position_ms: None,
     }];
 
     crate::player::engine::actions::execute_actions(actions, &mock, &fx.player_state, &fx.sinks);
@@ -371,12 +345,8 @@ async fn execute_begin_crossfade_decode_failure_triggers_auto_skip() -> Result<(
     let mock = MockBackend::with_crossfade_failure();
 
     let actions = vec![PlayerAction::BeginCrossfade {
-        audio: whole_file(&fx.track_path),
-        replaygain: TrackReplayGain::default(),
+        start: test_start(whole_file(&fx.track_path), TrackReplayGain::default()),
         fade_ms: 2_000,
-        volume: 1.0,
-        speed: 1.0,
-        start_position_ms: None,
     }];
 
     crate::player::engine::actions::execute_actions(actions, &mock, &fx.player_state, &fx.sinks);
@@ -468,13 +438,7 @@ async fn execute_multiple_actions_in_order() -> Result<(), AppError> {
     let mock = MockBackend::new();
 
     let actions = vec![
-        PlayerAction::PlayMedia {
-            audio: whole_file(&fx.track_path),
-            volume: 1.0,
-            speed: 1.0,
-            start_position_ms: None,
-            replaygain: TrackReplayGain::default(),
-        },
+        PlayerAction::PlayMedia(test_start(whole_file(&fx.track_path), TrackReplayGain::default())),
         PlayerAction::SetSpeed(1.5),
         PlayerAction::SetVolume(0.5),
     ];

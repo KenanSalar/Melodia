@@ -11,7 +11,7 @@ use std::sync::Arc;
 
 use melodia_audio::player::source::decode_ahead;
 use melodia_engine::player::engine::backend::PlaybackEngine;
-use melodia_engine::player::engine::fixtures::whole_file;
+use melodia_engine::player::engine::fixtures::{test_start, whole_file};
 use melodia_playback::player::playback::decks::DECK_COUNT;
 use melodia_playback::player::playback::output::encode::{BlockEncoder, DeviceFormat};
 use melodia_playback::player::playback::output::mixer::{self, MixerPull};
@@ -78,12 +78,8 @@ fn play_through(path: &Path, case: &Case, eq_on: bool) -> std::io::Result<Vec<u8
     }
 
     let starting = Arc::clone(&engine);
-    let audio = whole_file(&path.to_string_lossy());
-    land(
-        || pull.service(),
-        move || starting.play_media(&audio, 1.0, 1.0, None, TrackReplayGain::default()),
-    )?
-    .map_err(std::io::Error::other)?;
+    let track = test_start(whole_file(&path.to_string_lossy()), TrackReplayGain::default());
+    land(|| pull.service(), move || starting.play_media(&track))?.map_err(std::io::Error::other)?;
     let mut out = drain(&mut pull);
 
     let block_samples = WRITER_BLOCK_FRAMES * usize::from(CHANNELS);

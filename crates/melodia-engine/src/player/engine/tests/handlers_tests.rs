@@ -11,7 +11,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use super::*;
-use crate::player::engine::fixtures::whole_file;
+use crate::player::engine::fixtures::{test_start, whole_file};
 use crate::player::engine::state::PlayerViewModelLight;
 use melodia_audio::player::source::audio::{Sample, Shape};
 use melodia_audio::player::source::decode_ahead;
@@ -461,7 +461,7 @@ async fn a_release_never_writes_back_the_position_a_seek_moved_off() -> Result<(
     let (mixer, mut pull) = mixer::pair(DECK_COUNT, device_shape());
     let engine =
         PlaybackEngine::new(&mixer, tokio::runtime::Handle::current(), decode_ahead::DEPTH)?;
-    engine.play_media(&fixture, 1.0, 1.0, None, TrackReplayGain::default())?;
+    engine.play_media(&test_start(fixture.clone(), TrackReplayGain::default()))?;
     let mut block: Vec<Sample> = vec![0.0; 4_096];
     pull.fill(&mut block);
     engine.pause();

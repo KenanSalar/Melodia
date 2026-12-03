@@ -230,8 +230,8 @@ or C++.
   skip, so Previous counts its restart window from it rather than from the file's top. A resume
   carries it as it carries the pair (`resume_track`, a replace's undo); a seek or a restart clears
   it, everything before the skip being in reach again.
-- **The start reaches the deck**: `PlayerAction::BeginCrossfade` and `begin_crossfade` take it as
-  `start_position_ms`, `play_media`'s spelling; both open through `PlaybackEngine::open_from`,
+- **The start reaches the deck**: `PlayerAction::BeginCrossfade` and `begin_crossfade` carry it in
+  the `TrackStart` `play_media` takes; both open through `PlaybackEngine::open_from`,
   which seeks before `DecodeAhead::start`, a refused seek logging and starting from the top.
   `Entry::Fade` carries where the source stands to `start_track`, whose blocked-fade fallback cuts
   at that same start, and `Decks::crossfade_to` anchors the incoming clock at it.
@@ -274,7 +274,9 @@ or C++.
 - **`music_end`'s block loop** became `silence.rs`'s `Blocks` reader before `music_start` walked
   it too (Phase 3).
 - **`play_media`'s open-and-seek** became `PlaybackEngine::open_from` before `begin_crossfade`
-  called it too, and `TrackStart::begin_crossfade` builds the action beside `play_media` (Phase 3).
+  called it too (Phase 3).
+- **The deck start's five values** became `TrackStart`, taken by `play_media`, `begin_crossfade`
+  and both start actions, in place of a positional list each spelled in its own order.
 
 **Grown files**, all staying under 800: `backend/mod.rs` (688, the tightest), `handlers.rs` (646),
 `settings.slint` (643), `transport.rs` (527), `file_decode.rs` (474), `crossfade.rs` (383),

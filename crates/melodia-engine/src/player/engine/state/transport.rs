@@ -7,8 +7,9 @@ use super::{
     AwaitedStart, MAX_SPEED, MAX_VOLUME, MIN_SPEED, PlayerAction, PlayerState, RESTART_THRESHOLD_MS,
 };
 use super::{duration_ms_of, volume_to_amplitude};
+use crate::player::engine::backend::TrackStart;
 use crate::player::engine::types::{PlaybackSource, PlaybackStatus};
-use melodia_core::entities::track::{TrackAudio, TrackSummary};
+use melodia_core::entities::track::TrackSummary;
 use melodia_playback::player::playback::crossfade::CrossfadeDecision;
 use melodia_playback::player::playback::replaygain::{GainPair, PlayOrder, TrackReplayGain};
 
@@ -316,7 +317,7 @@ impl PlayerState {
         let automatic_pair = self.starting_automatic_pair(&track);
         let start = self.begin_track(track, music_start, automatic_pair);
         self.seated.music_start_ms = self.position_ms;
-        actions.push(start.begin_crossfade(decision.fade_ms));
+        actions.push(PlayerAction::BeginCrossfade { start, fade_ms: decision.fade_ms });
         actions
     }
 
@@ -417,41 +418,6 @@ pub struct ReleaseDecision {
     pub resume_ms: u64,
 }
 
-/// What a start action needs about the track [`PlayerState::begin_track`] pointed the state at.
-struct TrackStart {
-    audio: TrackAudio,
-    replaygain: TrackReplayGain,
-    volume: f64,
-    speed: f64,
-    /// Clamped; `None` is from the top.
-    start_position_ms: Option<u64>,
-}
-
-impl TrackStart {
-    /// The deck's start, with no gapless preload: the monitor stages one late, so a queue or
-    /// repeat change mid-track still counts.
-    fn play_media(self) -> PlayerAction {
-        PlayerAction::PlayMedia {
-            audio: self.audio,
-            volume: self.volume,
-            speed: self.speed,
-            start_position_ms: self.start_position_ms,
-            replaygain: self.replaygain,
-        }
-    }
-
-    fn begin_crossfade(self, fade_ms: u64) -> PlayerAction {
-        PlayerAction::BeginCrossfade {
-            audio: self.audio,
-            replaygain: self.replaygain,
-            fade_ms,
-            volume: self.volume,
-            speed: self.speed,
-            start_position_ms: self.start_position_ms,
-        }
-    }
-}
-
 impl PlayerState {
     /// Points the state at a track the deck is told to start, shared by every start, resume and
     /// crossfade so they can't drift.
@@ -491,7 +457,7 @@ impl PlayerState {
     ) -> Vec<PlayerAction> {
         let start = self.begin_track(track, Some(position_ms), seated.automatic_pair);
         self.seated = seated;
-        vec![start.play_media()]
+        vec![PlayerAction::PlayMedia(start)]
     }
 }
 
@@ -510,7 +476,7 @@ pub fn play_track_inner(
     start_position_ms: Option<u64>,
 ) -> Vec<PlayerAction> {
     let automatic_pair = state.starting_automatic_pair(&track);
-    vec![state.begin_track(track, start_position_ms, automatic_pair).play_media()]
+    vec![PlayerAction::PlayMedia(state.begin_track(track, start_position_ms, automatic_pair))]
 }
 
 /// Stop at the end of the queue. Never faded: the track has already run out of audio, so there is

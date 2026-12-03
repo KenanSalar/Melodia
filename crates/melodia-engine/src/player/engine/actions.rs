@@ -34,25 +34,18 @@ fn run<B: PlayerBackend>(
         // Per action is fine: nothing periodic reaches here.
         log::debug!("player: {action}");
         match action {
-            PlayerAction::PlayMedia { audio, volume, speed, start_position_ms, replaygain } => {
+            PlayerAction::PlayMedia(start) => {
                 start_or_skip(
                     &mut pending,
                     engine,
                     player_state,
                     sinks,
-                    &audio.path,
+                    &start.audio.path,
                     StartMode::Fresh,
-                    || engine.play_media(&audio, volume, speed, start_position_ms, replaygain),
+                    || engine.play_media(&start),
                 );
             }
-            PlayerAction::BeginCrossfade {
-                audio,
-                replaygain,
-                fade_ms,
-                volume,
-                speed,
-                start_position_ms,
-            } => {
+            PlayerAction::BeginCrossfade { start, fade_ms } => {
                 // Already advanced onto this track, so a failure's skip lands on the one after,
                 // stepping off a `RepeatMode::One` track too.
                 start_or_skip(
@@ -60,18 +53,9 @@ fn run<B: PlayerBackend>(
                     engine,
                     player_state,
                     sinks,
-                    &audio.path,
+                    &start.audio.path,
                     StartMode::Crossfade,
-                    || {
-                        engine.begin_crossfade(
-                            &audio,
-                            replaygain,
-                            fade_ms,
-                            volume,
-                            speed,
-                            start_position_ms,
-                        )
-                    },
+                    || engine.begin_crossfade(&start, fade_ms),
                 );
             }
             PlayerAction::Resume => engine.resume(),

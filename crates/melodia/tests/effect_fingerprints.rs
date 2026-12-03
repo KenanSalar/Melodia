@@ -13,7 +13,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use melodia_audio::player::source::audio::{Sample, Shape, frames_in};
-use melodia_engine::player::engine::backend::PlaybackEngine;
+use melodia_engine::player::engine::backend::{PlaybackEngine, TrackStart};
+use melodia_engine::player::engine::fixtures::test_start;
 use melodia_playback::player::playback::decks::DECK_COUNT;
 use melodia_playback::player::playback::output::mixer::MixerPull;
 
@@ -154,9 +155,9 @@ impl Run {
     fn start(case: &Case) -> io::Result<Self> {
         let fixture = Fixture::write()?;
         let (engine, pull) = case.engine(DECODE_AHEAD)?;
-        engine
-            .play_media(&fixture.track, 1.0, case.speed, None, BAKED_GAIN)
-            .map_err(io::Error::other)?;
+        let track =
+            TrackStart { speed: case.speed, ..test_start(fixture.track.clone(), BAKED_GAIN) };
+        engine.play_media(&track).map_err(io::Error::other)?;
         Ok(Self {
             name: case.name,
             engine,
@@ -252,7 +253,7 @@ async fn a_crossfade_plays_as_pinned() -> io::Result<()> {
         let mut run = Run::start(&CROSSFADE)?;
         run.play_to(CROSSFADE_AT)?;
         run.engine
-            .begin_crossfade(&run.fixture.track, BAKED_GAIN, CROSSFADE_MS, 1.0, 1.0, None)
+            .begin_crossfade(&test_start(run.fixture.track.clone(), BAKED_GAIN), CROSSFADE_MS)
             .map_err(io::Error::other)?;
         run.play_to(SPAN)?;
         run.assert_pinned(&pinned::CROSSFADE);

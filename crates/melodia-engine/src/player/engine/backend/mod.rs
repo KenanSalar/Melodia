@@ -15,7 +15,7 @@ mod player_backend;
 mod reads;
 
 pub use output::OutputChoice;
-pub use player_backend::PlayerBackend;
+pub use player_backend::{PlayerBackend, TrackStart};
 pub use reads::DeckClock;
 
 use headphones::HeadphoneControls;
@@ -229,20 +229,13 @@ impl PlaybackEngine {
         )
     }
 
-    /// Starts a track already positioned at `start_position_ms`, so the monitor never reads ~0
+    /// Starts a track already positioned at its `start_position_ms`, so the monitor never reads ~0
     /// between the play and the seek.
-    pub fn play_media(
-        &self,
-        audio: &TrackAudio,
-        volume: f64,
-        speed: f64,
-        start_position_ms: Option<u64>,
-        baked_rg: TrackReplayGain,
-    ) -> Result<(), AppError> {
-        let fade_ms = self.manual_fade_ms(start_position_ms);
-        let (source, start) = self.open_from(audio, start_position_ms)?;
+    pub fn play_media(&self, track: &TrackStart) -> Result<(), AppError> {
+        let fade_ms = self.manual_fade_ms(track.start_position_ms);
+        let (source, start) = self.open_from(&track.audio, track.start_position_ms)?;
         let entry = if fade_ms > 0 { Entry::Fade { fade_ms, start } } else { Entry::Cut(start) };
-        self.start_track(source, baked_rg, entry, volume, speed);
+        self.start_track(source, track.replaygain, entry, track.volume, track.speed);
         Ok(())
     }
 
@@ -402,20 +395,12 @@ impl PlaybackEngine {
         Ok(())
     }
 
-    /// Starts `audio` on the idle deck, fading over `fade_ms` media milliseconds; the outgoing
+    /// Starts `track` on the idle deck, fading over `fade_ms` media milliseconds; the outgoing
     /// source ends itself when its ramp lands, which is how [`Self::is_crossfading`] sees the
     /// overlap end. A decode failure touches no deck, so the caller can fall back to a skip, and a
     /// track the output must reopen for is cut to, the monitor's decision having gone stale.
-    pub fn begin_crossfade(
-        &self,
-        audio: &TrackAudio,
-        baked_rg: TrackReplayGain,
-        fade_ms: u64,
-        volume: f64,
-        speed: f64,
-        start_position_ms: Option<u64>,
-    ) -> Result<(), AppError> {
-        let (source, start) = self.open_from(audio, start_position_ms)?;
+    pub fn begin_crossfade(&self, track: &TrackStart, fade_ms: u64) -> Result<(), AppError> {
+        let (source, start) = self.open_from(&track.audio, track.start_position_ms)?;
 
         // A staged source would share the outgoing fade cell. `crossfade_eligible` keeps the
         // preload off, so one here is a bug `start_track`'s fallback cut would hide.
@@ -423,7 +408,8 @@ impl PlaybackEngine {
             !self.gapless_pending.load(Ordering::Acquire),
             "crossfade must never race a staged gapless preload"
         );
-        self.start_track(source, baked_rg, Entry::Fade { fade_ms, start }, volume, speed);
+        let entry = Entry::Fade { fade_ms, start };
+        self.start_track(source, track.replaygain, entry, track.volume, track.speed);
         Ok(())
     }
 

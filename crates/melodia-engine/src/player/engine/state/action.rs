@@ -1,28 +1,20 @@
 //! The side effects a state transition hands back, run once the lock is dropped.
 
+use crate::player::engine::backend::TrackStart;
 use melodia_core::entities::track::TrackAudio;
 use melodia_playback::player::playback::replaygain::TrackReplayGain;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum PlayerAction {
-    PlayMedia {
-        audio: TrackAudio,
-        volume: f64,
-        speed: f64,
-        start_position_ms: Option<u64>,
-        replaygain: TrackReplayGain,
-    },
+    /// With no gapless preload: the monitor stages one late, so a queue or repeat change mid-track
+    /// still counts.
+    PlayMedia(TrackStart),
     /// Fades over `fade_ms` media milliseconds into the next track on the other deck, the current
     /// one staying audible.
     BeginCrossfade {
-        audio: TrackAudio,
-        /// The incoming track's own.
-        replaygain: TrackReplayGain,
+        /// The incoming track, past its leading silence where a scan found one.
+        start: TrackStart,
         fade_ms: u64,
-        volume: f64,
-        speed: f64,
-        /// Past the incoming track's leading silence, `None` from its top.
-        start_position_ms: Option<u64>,
     },
     Resume,
     /// `fade_ms` is the pause-fade length for a user-initiated pause, and `0` where a fade would be
@@ -74,16 +66,18 @@ pub struct AwaitedStart {
 impl std::fmt::Display for PlayerAction {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
-            Self::PlayMedia { audio, start_position_ms, .. } => match start_position_ms {
+            Self::PlayMedia(TrackStart { audio, start_position_ms, .. }) => match start_position_ms
+            {
                 Some(ms) => write!(f, "play {audio} from {ms}ms"),
                 None => write!(f, "play {audio}"),
             },
-            Self::BeginCrossfade { audio, fade_ms, start_position_ms, .. } => {
-                match start_position_ms {
-                    Some(ms) => write!(f, "crossfade {fade_ms}ms into {audio} from {ms}ms"),
-                    None => write!(f, "crossfade {fade_ms}ms into {audio}"),
-                }
-            }
+            Self::BeginCrossfade {
+                start: TrackStart { audio, start_position_ms, .. },
+                fade_ms,
+            } => match start_position_ms {
+                Some(ms) => write!(f, "crossfade {fade_ms}ms into {audio} from {ms}ms"),
+                None => write!(f, "crossfade {fade_ms}ms into {audio}"),
+            },
             Self::Resume => f.write_str("resume"),
             Self::Pause { fade_ms } => write!(f, "pause (fade {fade_ms}ms)"),
             Self::Stop { fade_ms } => write!(f, "stop (fade {fade_ms}ms)"),

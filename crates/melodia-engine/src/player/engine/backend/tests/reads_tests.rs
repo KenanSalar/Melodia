@@ -17,7 +17,7 @@ use melodia_playback::player::playback::replaygain::TrackReplayGain;
 use melodia_testkit::ASSETS_DIR;
 
 use super::PlaybackEngine;
-use crate::player::engine::fixtures::whole_file;
+use crate::player::engine::fixtures::{test_start, whole_file};
 
 const RATE: u32 = 44_100;
 const CHANNELS: u16 = 2;
@@ -52,7 +52,7 @@ fn fixture() -> TrackAudio {
 }
 
 fn play(engine: &PlaybackEngine) -> Result<(), AppError> {
-    engine.play_media(&fixture(), 1.0, 1.0, None, TrackReplayGain::default())
+    engine.play_media(&test_start(fixture(), TrackReplayGain::default()))
 }
 
 /// Pull `ms` of audio, as the output callback would.

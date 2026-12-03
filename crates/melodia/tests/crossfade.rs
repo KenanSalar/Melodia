@@ -19,7 +19,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine};
-use melodia_engine::player::engine::fixtures::whole_file;
+use melodia_engine::player::engine::fixtures::{test_start, whole_file};
 use melodia_playback::player::playback::decks::DECK_COUNT;
 use melodia_playback::player::playback::output::convert::Resampler;
 use melodia_playback::player::playback::output::mixer::{self, MixerPull};
@@ -255,19 +255,13 @@ fn player() -> std::io::Result<(Arc<PlaybackEngine>, MixerPull)> {
 }
 
 fn start(engine: &PlaybackEngine, path: &str) {
-    let r = engine.play_media(&whole_file(path), 1.0, 1.0, None, TrackReplayGain::default());
+    let r = engine.play_media(&test_start(whole_file(path), TrackReplayGain::default()));
     assert!(r.is_ok(), "play_media failed: {:?}", r.err());
 }
 
 fn crossfade_into(engine: &PlaybackEngine, path: &str) {
-    let r = engine.begin_crossfade(
-        &whole_file(path),
-        TrackReplayGain::default(),
-        FADE_MS,
-        1.0,
-        1.0,
-        None,
-    );
+    let track = test_start(whole_file(path), TrackReplayGain::default());
+    let r = engine.begin_crossfade(&track, FADE_MS);
     assert!(r.is_ok(), "begin_crossfade failed: {:?}", r.err());
 }
 

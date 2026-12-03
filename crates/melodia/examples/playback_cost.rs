@@ -20,8 +20,8 @@ use melodia_audio::player::source::file_decode::FileDecoder;
 use melodia_core::entities::track::TrackAudio;
 use melodia_core::error::describe;
 use melodia_core::utils::audio_ext::is_audio_extension;
-use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine};
-use melodia_engine::player::engine::fixtures::whole_file;
+use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine, TrackStart};
+use melodia_engine::player::engine::fixtures::{test_start, whole_file};
 use melodia_playback::player::playback::output::mixer::MixerPull;
 use stats_alloc::{INSTRUMENTED_SYSTEM, StatsAlloc};
 
@@ -112,7 +112,7 @@ fn measure(case: &Case, folder: &Path) -> io::Result<()> {
     let _entered = runtime.enter();
     let mut rig = Rig::new(case, longest + DECODE_AHEAD_MARGIN)?;
     let mut output = Output::new(case.device.shape());
-    rig.play(&tracks, &mut output)?;
+    rig.play(tracks, &mut output)?;
     let allocated = ALLOCATOR.stats();
 
     let report = Report {
@@ -165,15 +165,13 @@ impl Rig {
     }
 
     /// Plays `tracks` gapless to the end, advancing them as the monitor's tick does.
-    fn play(&mut self, tracks: &[TrackAudio], output: &mut Output) -> io::Result<()> {
-        let mut upcoming = tracks.iter();
+    fn play(&mut self, tracks: Vec<TrackAudio>, output: &mut Output) -> io::Result<()> {
+        let mut upcoming = tracks.into_iter();
         if let Some(first) = upcoming.next() {
-            let engine = &self.engine;
-            engine
-                .play_media(first, 1.0, self.speed, None, BAKED_GAIN)
-                .map_err(io::Error::other)?;
+            let track = TrackStart { speed: self.speed, ..test_start(first, BAKED_GAIN) };
+            self.engine.play_media(&track).map_err(io::Error::other)?;
         }
-        self.stage(upcoming.next())?;
+        self.stage(upcoming.next().as_ref())?;
         loop {
             output.pull(&mut self.mixer);
             match self.engine.check_playback_state() {
@@ -182,7 +180,7 @@ impl Rig {
                     self.engine.claim_gapless_handover();
                     // Ahead of the stage, so two whole files are the most held at once.
                     self.engine.collect_spent();
-                    self.stage(upcoming.next())?;
+                    self.stage(upcoming.next().as_ref())?;
                 }
                 PlaybackCheck::EndOfStream => return Ok(()),
             }
