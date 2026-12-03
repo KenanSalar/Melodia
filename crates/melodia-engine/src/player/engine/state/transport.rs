@@ -10,7 +10,7 @@ use super::{
 use crate::player::engine::types::{PlaybackSource, PlaybackStatus};
 use melodia_core::entities::track::{TrackAudio, TrackSummary};
 use melodia_playback::player::playback::crossfade::CrossfadeDecision;
-use melodia_playback::player::playback::replaygain::TrackReplayGain;
+use melodia_playback::player::playback::replaygain::{GainPair, PlayOrder, TrackReplayGain};
 
 impl PlayerState {
     /// The volume as a backend amplitude, through the [`volume_to_amplitude`] MPRIS shares.
@@ -93,7 +93,7 @@ impl PlayerState {
         Some(PlayerAction::Seek {
             position_ms,
             audio: track.audio(),
-            replaygain: track.as_ref().into(),
+            replaygain: TrackReplayGain::new(track, self.automatic_pair),
         })
     }
 
@@ -322,7 +322,7 @@ impl PlayerState {
     /// moved the queue's next, the queue wins, cut to at most a poll into the staged track.
     pub fn build_gapless_advance_actions(
         &mut self,
-        staged: Option<Arc<TrackSummary>>,
+        staged: Option<StagedTrack>,
     ) -> Vec<PlayerAction> {
         let mut actions = Vec::with_capacity(2);
 
@@ -331,16 +331,36 @@ impl PlayerState {
         }
 
         match (self.queue.advance(), staged) {
-            (Some(id), Some(track)) if track.id == id => {
+            (Some(id), Some(StagedTrack { record, replaygain })) if record.id == id => {
                 self.position_ms = 0;
-                self.duration_ms = u64::try_from(track.duration_ms.max(0)).unwrap_or(0);
-                self.source = Some(PlaybackSource::Track(track));
+                self.duration_ms = u64::try_from(record.duration_ms.max(0)).unwrap_or(0);
+                self.automatic_pair = replaygain.automatic;
+                self.source = Some(PlaybackSource::Track(record));
             }
             (Some(id), _) => actions.extend(self.start_queued(id, false, 0)),
             (None, _) => actions.extend(stop_end_of_queue(self)),
         }
 
         actions
+    }
+
+    /// The track queued next as a gapless stage bakes it, `None` while the window lacks its record.
+    pub fn staged_next(&self) -> Option<StagedTrack> {
+        let row = self.queue.next_index()?;
+        let record = self.record(self.queue.id_at(row)?)?;
+        let replaygain = TrackReplayGain::new(&record, self.automatic_pair_at(&record, row));
+        Some(StagedTrack { record, replaygain })
+    }
+
+    fn automatic_pair_at(&self, track: &TrackSummary, row: usize) -> GainPair {
+        let [before, after] =
+            self.queue.neighbours(row).map(|id| id.and_then(|id| self.record(id)));
+        PlayOrder {
+            shuffled: self.queue.shuffle_enabled,
+            before: before.as_deref(),
+            after: after.as_deref(),
+        }
+        .pair_for(track)
     }
 
     pub fn build_set_speed_actions(&mut self, speed: f64) -> Vec<PlayerAction> {
@@ -353,6 +373,14 @@ impl PlayerState {
         self.playback_speed = speed;
         vec![PlayerAction::SetSpeed(speed)]
     }
+}
+
+/// A track staged behind the playing one, with the gain its source baked, which the gapless
+/// advance seats along with it.
+#[derive(Debug, Clone)]
+pub struct StagedTrack {
+    pub record: Arc<TrackSummary>,
+    pub replaygain: TrackReplayGain,
 }
 
 /// What the monitor saw when it decided a pause had held the device long enough, for
@@ -393,9 +421,13 @@ fn begin_track(
     let clamped_pos = start_position_ms.map(|p| p.min(max_resume_pos)).filter(|&p| p > 0);
     state.position_ms = clamped_pos.unwrap_or(0);
 
+    // A replay can start a track whose row has left the queue, which leaves it no neighbours.
+    let row = state.queue.playing_index().filter(|&row| state.queue.id_at(row) == Some(track.id));
+    state.automatic_pair = row.map_or(GainPair::Track, |row| state.automatic_pair_at(&track, row));
+
     let start = TrackStart {
         audio: track.audio(),
-        replaygain: track.as_ref().into(),
+        replaygain: TrackReplayGain::new(&track, state.automatic_pair),
         volume: state.effective_volume(),
         speed: state.playback_speed,
         start_position_ms: clamped_pos,

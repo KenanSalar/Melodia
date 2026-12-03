@@ -184,8 +184,8 @@ pub async fn get_whole_file_paths_by_ids(
     .await
 }
 
-/// `TrackLinks` for `ids`, in order: the foreign keys the now-playing bar's menu needs, which
-/// `TrackSummary` doesn't carry.
+/// `TrackLinks` for `ids`, in order: the foreign keys the now-playing bar's menu needs, of which
+/// `TrackSummary` carries only the album's.
 pub async fn get_track_links_by_ids(
     db: &DbPool,
     ids: Vec<i64>,

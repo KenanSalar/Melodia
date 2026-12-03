@@ -34,6 +34,7 @@ fn track(id: i64, album: Option<&str>) -> Arc<TrackSummary> {
         title: format!("Track {id}"),
         artist: None,
         album: album.map(str::to_owned),
+        album_id: None,
         duration_ms: 180_000,
         artwork_path: None,
         track_number: None,
@@ -113,7 +114,7 @@ fn tick(state: &mut PlayerState, backend: BackendSnapshot) -> Option<PlayingTick
 
 /// The path of the track this tick staged behind the current one, if any.
 fn staged(t: Option<&PlayingTick>) -> Option<&str> {
-    t.and_then(|t| t.late_preload.as_ref()).map(|track| track.file_path.as_str())
+    t.and_then(|t| t.late_preload.as_ref()).map(|staged| staged.record.file_path.as_str())
 }
 
 /// The fade length this tick decided on, if it decided to crossfade.

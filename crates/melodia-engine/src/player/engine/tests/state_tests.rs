@@ -32,6 +32,7 @@ fn make_summary(id: i64, title: &str, duration_ms: i64) -> Arc<TrackSummary> {
         title: title.to_owned(),
         artist: None,
         album: None,
+        album_id: None,
         duration_ms,
         artwork_path: None,
         track_number: None,
@@ -614,6 +615,7 @@ fn test_restore_queue_with_last_position() {
         title: "Song 1".to_owned(),
         artist: None,
         album: None,
+        album_id: None,
         duration_ms: 180_000,
         artwork_path: None,
         track_number: None,
@@ -2147,7 +2149,7 @@ fn every_transition_onto_a_track_the_window_lacks_owes_that_tracks_start() {
         (
             "a gapless handover the queue moved after the stage",
             holding(playing_first_of(3), &[1, 3]),
-            |s| s.build_gapless_advance_actions(Some(make_summary(3, "Track 3", 180_000))),
+            |s| s.build_gapless_advance_actions(Some(staged(make_summary(3, "Track 3", 180_000)))),
             2,
         ),
     ];
@@ -2314,13 +2316,18 @@ fn a_crossfade_into_a_track_the_window_lacks_is_dropped_without_advancing() {
 
 // --- A gapless handover ---
 
+fn staged(record: Arc<TrackSummary>) -> StagedTrack {
+    StagedTrack { record, replaygain: TrackReplayGain::default() }
+}
+
 /// The deck already plays the staged track, so a start here would cut the gapless join it was
 /// staged for.
 #[test]
 fn a_handover_onto_the_queues_next_starts_nothing() {
     let mut state = playing_first_of(2);
 
-    let actions = state.build_gapless_advance_actions(Some(make_summary(2, "Track 2", 200_000)));
+    let actions =
+        state.build_gapless_advance_actions(Some(staged(make_summary(2, "Track 2", 200_000))));
 
     assert_eq!(actions, vec![PlayerAction::UpdatePlayCount(1)]);
 }
@@ -2330,7 +2337,7 @@ fn a_handover_onto_the_queues_next_starts_nothing() {
 fn a_handover_onto_the_queues_next_seats_the_staged_record() {
     let mut state = playing_first_of(2);
 
-    state.build_gapless_advance_actions(Some(make_summary(2, "Track 2", 200_000)));
+    state.build_gapless_advance_actions(Some(staged(make_summary(2, "Track 2", 200_000))));
 
     assert_eq!(
         (
@@ -2350,7 +2357,8 @@ fn a_handover_onto_the_queues_next_seats_the_staged_record() {
 fn at_a_handover_the_queue_wins_over_a_stale_stage() {
     let mut state = playing_first_of(3);
 
-    let actions = state.build_gapless_advance_actions(Some(make_summary(3, "Track 3", 180_000)));
+    let actions =
+        state.build_gapless_advance_actions(Some(staged(make_summary(3, "Track 3", 180_000))));
 
     assert_eq!(started_path(&actions), Some("/music/2.mp3"));
 }
@@ -2361,7 +2369,8 @@ fn at_a_handover_the_queue_wins_over_a_stale_stage() {
 fn a_handover_past_the_end_of_the_queue_stops() {
     let mut state = playing_first_of(1);
 
-    let actions = state.build_gapless_advance_actions(Some(make_summary(2, "Track 2", 180_000)));
+    let actions =
+        state.build_gapless_advance_actions(Some(staged(make_summary(2, "Track 2", 180_000))));
 
     assert_eq!(
         (actions, state.status),

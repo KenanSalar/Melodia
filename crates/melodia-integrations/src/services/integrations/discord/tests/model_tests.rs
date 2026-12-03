@@ -26,6 +26,7 @@ fn track(
         title: title.to_owned(),
         artist: artist.map(str::to_owned),
         album: album.map(str::to_owned),
+        album_id: None,
         duration_ms,
         artwork_path: None,
         track_number: None,

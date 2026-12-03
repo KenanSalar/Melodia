@@ -39,6 +39,7 @@ by_name!(TrackSummary {
     title,
     artist,
     album,
+    album_id,
     duration_ms,
     artwork_path,
     track_number,

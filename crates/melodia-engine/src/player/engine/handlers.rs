@@ -13,12 +13,11 @@ use super::event_sink::PlayerSinks;
 use super::signal_path::{SignalPath, Transport};
 use super::state::{
     MAX_SPEED, PlayerAction, PlayerState, PlayerStateHandle, PositionTick, ReleaseDecision,
-    lock_state, with_state_emit,
+    StagedTrack, lock_state, with_state_emit,
 };
 use super::types::{PersistedPlayback, PlaybackSource, PlaybackStatus};
 use melodia_audio::player::source::decode_ahead;
 use melodia_audio::player::source::prebuffer::StreamShared;
-use melodia_core::entities::track::TrackSummary;
 use melodia_playback::player::playback::crossfade::{self, Joint};
 use melodia_playback::player::playback::decks::DECK_COUNT;
 
@@ -151,8 +150,8 @@ pub struct BackendSnapshot {
 /// make the same transition.
 pub struct PlayingTick {
     pub tick: PositionTick,
-    /// The monitor keeps the record to seat once the deck hands over to it.
-    pub late_preload: Option<Arc<TrackSummary>>,
+    /// Baked under the lock its play order needs, and kept to seat once the deck hands over to it.
+    pub late_preload: Option<StagedTrack>,
     pub crossfade: Option<crossfade::CrossfadeDecision>,
 }
 
@@ -225,7 +224,7 @@ pub fn evaluate_playing_tick(
         && pulled_ms <= state.duration_ms
         && state.duration_ms.saturating_sub(pulled_ms) < PRELOAD_LEAD_MS
     {
-        next
+        state.staged_next()
     } else {
         None
     };
@@ -362,9 +361,9 @@ struct Monitor {
     publish: SecondGate,
     pause_watch: PauseWatch,
     hold_watch: HoldWatch,
-    /// The record of the track last staged behind the current one, which the deck plays once it
-    /// hands over. Only the monitor stages, and a deck holds one stage at a time.
-    staged: Option<Arc<TrackSummary>>,
+    /// The track last staged behind the current one, which the deck plays once it hands over. Only
+    /// the monitor stages, and a deck holds one stage at a time.
+    staged: Option<StagedTrack>,
     /// Last ICY title generation reconciled into `PlayerState`. Generations are process-wide
     /// tickets starting at 1, so this holds across stations and `0` means nothing seen yet.
     last_title_generation: u64,
@@ -501,10 +500,9 @@ impl Monitor {
             emit_and_execute(&*self.engine, &self.player_state, &self.sinks, |state| {
                 state.build_crossfade_actions(decision)
             });
-        } else if let Some(track) = late_preload {
-            // Its own tags' gain, baked into its own source.
-            self.engine.preload_gapless(&track.audio(), track.as_ref().into());
-            self.staged = Some(track);
+        } else if let Some(staged) = late_preload {
+            self.engine.preload_gapless(&staged.record.audio(), staged.replaygain);
+            self.staged = Some(staged);
         }
         Poll::Counted
     }

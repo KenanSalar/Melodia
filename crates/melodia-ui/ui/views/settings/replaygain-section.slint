@@ -24,7 +24,7 @@ export component ReplayGainSection inherits Rectangle {
 
     // One cluster, as on the equalizer card.
     out property <bool> has-matches: row-visible(ReplayGainText.enable-label, ReplayGainText.enable-desc)
-        || row-visible(ReplayGainText.mode-label, "")
+        || row-visible(ReplayGainText.mode-label, ReplayGainText.mode-desc)
         || row-visible(ReplayGainText.preamp-label, "")
         || row-visible(ReplayGainText.clipping-label, "")
         || row-visible(ReplayGainText.measure-label, ReplayGainText.measure-desc);
@@ -47,6 +47,7 @@ export component ReplayGainSection inherits Rectangle {
         if root.show-details: SettingRowStacked {
             icon: "album";
             label: ReplayGainText.mode-label;
+            description: ReplayGainText.mode-desc;
             RgModePicker { }
         }
 

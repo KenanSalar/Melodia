@@ -356,10 +356,31 @@ impl QueueState {
     }
 
     pub fn peek_next(&self) -> Option<i64> {
+        self.id_at(self.next_index()?)
+    }
+
+    /// The row an end of stream moves onto, the playing one again under `RepeatMode::One`.
+    pub fn next_index(&self) -> Option<usize> {
         if self.repeats_current() {
-            return self.current_id();
+            return self.current_index;
         }
-        self.next_slot(self.repeat_mode == RepeatMode::All).and_then(|slot| self.id_at(slot))
+        self.next_slot(self.repeat_mode == RepeatMode::All)
+    }
+
+    /// The tracks either side of the row at `play_index`, before then after, wrapping as
+    /// [`window_slots`] does so the window holds them for the current row and the next. A row is
+    /// never its own neighbour.
+    pub fn neighbours(&self, play_index: usize) -> [Option<i64>; 2] {
+        let len = self.len();
+        let wraps = self.repeat_mode.wraps();
+        let before = if play_index > 0 {
+            Some(play_index - 1)
+        } else {
+            wraps.then(|| len.saturating_sub(1))
+        };
+        let after = if play_index + 1 < len { Some(play_index + 1) } else { wraps.then_some(0) };
+        [before, after]
+            .map(|row| row.filter(|&row| row != play_index).and_then(|row| self.id_at(row)))
     }
 
     /// `RepeatMode::One` plays the playing row again, which a row that took its place isn't.

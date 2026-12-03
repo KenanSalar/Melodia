@@ -1907,6 +1907,10 @@ msgid "Normalization mode"
 msgstr "Режим нормалізації"
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Автоматичний режим використовує рівні альбому, поки альбом грає по порядку, і рівні кожного треку в усіх інших випадках."
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr "Запобігати кліпінгу"
 
@@ -1917,6 +1921,10 @@ msgstr "Вимірювати треки без тегів"
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
 msgstr "Вимірює у фоні гучність треків без тегів, щоб вирівняти й їх. Ваші файли залишаються без змін."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Автоматичний"
 
 #. Translators: tracks measured so far, then the total
 #: ui/components/settings/replaygain-controls.slint

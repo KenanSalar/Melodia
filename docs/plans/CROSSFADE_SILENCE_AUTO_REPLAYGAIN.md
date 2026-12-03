@@ -2,7 +2,7 @@
 
 Working doc. Delete when the last phase, Tests included, lands.
 
-Status: **planned; Phase 1 next** · Created: 2026-12-03 · Branch
+Status: **Phase 1 done, hand-checked; Phase 2 next** · Created: 2026-12-03 · Branch
 `feat/crossfade-silence-auto-replaygain`, linked to #188
 
 Issue [#188](https://github.com/KenanSalar/Melodia/issues/188). Its suggested phases are replaced
@@ -142,13 +142,16 @@ or C++.
 - **Why order and shuffle both.** The album gain exists to keep an album's levels as sequenced;
   out of sequence that context is gone, and a quiet interlude reads as a level drop. Shuffle alone
   misreads singles played in order; neighbours alone misread a shuffled album.
-- **Neighbours** are the queue's rows either side in play order, repeat-all wrapping and
-  repeat-one reading the same rows, their records from the `TrackWindow` (one behind, three
-  ahead), which every bake site already reads under the state lock.
-- **Baked once per start**, where the gain is baked today: `begin_track` (`transport.rs:398`),
-  `seek_action` (`:96`) and the late gapless preload (`handlers.rs:506`), all three through one
-  helper. A queue edit or a shuffle toggle mid-song reaches the next track, never the playing one:
-  a level step mid-song is worse than one track at the other level.
+- **Neighbours** are the queue's rows either side in play order (`QueueState::neighbours`),
+  wrapping under either repeat mode as the window does, repeat-one's next being the playing row,
+  their records from the `TrackWindow` (one behind, three ahead), read under the state lock.
+- **Decided once per start.** `begin_track` and the late gapless preload (`staged_next`, inside
+  `evaluate_playing_tick`) decide through `PlayerState::automatic_pair_at`, and every bake, those
+  two and `seek_action`, goes through `TrackReplayGain::new`, which takes the pair. A seek
+  re-bakes the pair its track started with (`PlayerState.automatic_pair`), and `StagedTrack`
+  carries the staged one to the gapless advance. A queue edit or a shuffle toggle mid-song reaches
+  the next track, never the playing one: a level step mid-song is worse than one track at the
+  other level.
 - **The shape.** `RgMode::Automatic`, settings token `"auto"`, chip index 2. `TrackReplayGain`
   carries the pair Automatic takes for its track, an enum naming the pair rather than a `bool`,
   Track where no queue context exists (a station). `compute_linear_gain` resolves the mode to a
@@ -240,15 +243,15 @@ or C++.
 | `crossfade.rs` | `fade_end`; `CrossfadeShared` grows the switch |
 | `handlers.rs` | Asking, and handing the answers to `evaluate_playing_tick` through `BackendSnapshot` |
 | `transport.rs`, `backend/mod.rs`, `decks.rs` | The incoming start, from the decision to the deck clock |
-| `replaygain.rs` | `RgMode::Automatic`, the baked pair, the album-order rule over `TrackSummary` neighbours |
-| `transport.rs` | The one gain-baking helper the three bake sites call |
+| `replaygain.rs` | `RgMode::Automatic`, `GainPair`, `TrackReplayGain::new`, the album-order rule (`PlayOrder`) |
+| `transport.rs` | The pair's one decision (`automatic_pair_at`), the seated pair a seek re-bakes, `StagedTrack` |
 | `queue/mod.rs` | The rows either side of a slot in play order |
 | `TrackSummary` + `queries/track/columns.rs` + `rows/track.rs` | `album_id`, projected and decoded |
 
 **Collapsed first, in the phase that needs it:**
 
-- **The three gain bakes** (`transport.rs:96`, `:398`, `handlers.rs:506`) become one helper
-  before Automatic adds its context (Phase 1).
+- **The three gain bakes** go through `TrackReplayGain::new(track, pair)` in place of the
+  `From<&TrackSummary>`, so none can skip the pair (Phase 1).
 - **`loudness::fill_block`** (`loudness/mod.rs`) moves where both the loudness pass and the scan
   read blocks from, before the scan is its second caller (Phase 2).
 - **The pre-lock read of the next record** in `next_needs_reopen` serves the scan ask too, one
@@ -269,7 +272,7 @@ breaks (a signature, a `TrackSummary` literal), and audits its comments against
 `.claude/rules/code-style.md` before it is reported done. A phase with a new `@tr` string runs
 `scripts/update-translations.py` and fills all 15 catalogs, no empty `msgstr` and no `#, fuzzy`.
 
-### Phase 1: Automatic ReplayGain
+### Phase 1: Automatic ReplayGain ✅ done
 
 - `TrackSummary.album_id`, projected in `TRACK_SUMMARY` and decoded in `by_name!`; every literal
   the compiler names.

@@ -1893,6 +1893,10 @@ msgid "Normalization mode"
 msgstr "Mode de normalisation"
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Automatique utilise les niveaux de l'album tant qu'un album est lu dans l'ordre, et ceux de chaque piste pour tout le reste."
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr "Éviter la saturation"
 
@@ -1903,6 +1907,10 @@ msgstr "Mesurer les pistes sans balises"
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
 msgstr "Mesure en arrière-plan le volume des pistes sans balises, pour qu'elles soient harmonisées elles aussi. Vos fichiers restent inchangés."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Automatique"
 
 #. Translators: tracks measured so far, then the total
 #: ui/components/settings/replaygain-controls.slint

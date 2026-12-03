@@ -27,7 +27,7 @@ export global Equalizer {
 // Mirrors `state::MeasurePhase`.
 export enum MeasurePhase { idle, running, waiting-for-scan, stopped }
 
-// `mode-idx` matches `player::replaygain::RgMode`.
+// `mode-idx` is `RgMode::to_u8`.
 export global ReplayGain {
     in-out property <bool> enabled;
     in-out property <int> mode-idx;
@@ -45,7 +45,7 @@ export global ReplayGain {
         : 0;
 
     callback set-enabled(bool);
-    callback set-mode(int /*0 = Track, 1 = Album*/);
+    callback set-mode(int /*0 = Track, 1 = Album, 2 = Automatic*/);
     callback set-prevent-clipping(bool);
     callback set-preamp(float /*dB*/);
     callback commit-preamp(float /*dB*/);

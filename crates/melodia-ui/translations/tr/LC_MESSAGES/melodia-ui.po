@@ -1898,6 +1898,10 @@ msgid "Normalization mode"
 msgstr "Normalleştirme modu"
 
 #: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Otomatik, bir albüm sırayla çalarken albümün seviyelerini, diğer her durumda her parçanın kendi seviyesini kullanır."
+
+#: ui/components/settings/replaygain-controls.slint
 msgid "Prevent clipping"
 msgstr "Kırpılmayı önle"
 
@@ -1908,6 +1912,10 @@ msgstr "Etiketsiz parçaları ölç"
 #: ui/components/settings/replaygain-controls.slint
 msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
 msgstr "Etiketi olmayan parçaların ses düzeyini arka planda ölçer, böylece onlar da eşitlenir. Dosyalarınız değiştirilmez."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Otomatik"
 
 #. Translators: tracks measured so far, then the total
 #: ui/components/settings/replaygain-controls.slint

@@ -58,6 +58,7 @@ pub fn test_track(title: &str, artist: Option<&str>, album: Option<&str>) -> Arc
         title: title.to_owned(),
         artist: artist.map(str::to_owned),
         album: album.map(str::to_owned),
+        album_id: None,
         duration_ms: 200_000,
         artwork_path: Some("cover.jpg".to_owned()),
         track_number: None,

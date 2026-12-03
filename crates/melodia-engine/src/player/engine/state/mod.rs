@@ -7,6 +7,7 @@ use super::queue::{ClearedQueue, QueueCut, QueueEntry, QueueState};
 use super::queue_window::TrackWindow;
 use super::types::{PlaybackSource, PlaybackStatus, RadioNowPlaying};
 use melodia_core::entities::track::TrackSummary;
+use melodia_playback::player::playback::replaygain::GainPair;
 
 mod action;
 mod persistence;
@@ -22,7 +23,9 @@ pub use replaced::ReplacedQueue;
 pub use summary_sync::{
     WindowFill, seat_window_records, sync_current_track_if_in, window_ungained, window_wanted,
 };
-pub use transport::{ReleaseDecision, play_track_inner, resume_from_stopped, stop_end_of_queue};
+pub use transport::{
+    ReleaseDecision, StagedTrack, play_track_inner, resume_from_stopped, stop_end_of_queue,
+};
 pub use view_model::{PlayerViewModel, PlayerViewModelLight, PositionTick, QueueViewModel};
 
 /// Restart-from-beginning threshold for Previous command (ms).
@@ -54,6 +57,9 @@ pub fn amplitude_to_volume(amplitude: f64) -> u32 {
 pub struct PlayerState {
     pub status: PlaybackStatus,
     pub source: Option<PlaybackSource>,
+    /// The pair Automatic `ReplayGain` took for the seated track as it started, which a seek bakes
+    /// again rather than deciding anew: a level step mid-song is worse than a track at the other.
+    pub(crate) automatic_pair: GainPair,
     pub position_ms: u64,
     pub duration_ms: u64,
     /// Orders every published position across the two channels it travels on, so
@@ -81,6 +87,7 @@ impl Default for PlayerState {
         Self {
             status: PlaybackStatus::Stopped,
             source: None,
+            automatic_pair: GainPair::default(),
             position_ms: 0,
             duration_ms: 0,
             position_stamp: 0,

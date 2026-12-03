@@ -37,6 +37,7 @@ fn track(album: Option<&str>, artist: Option<&str>) -> TrackSummary {
         title: "A".into(),
         artist: artist.map(Into::into),
         album: album.map(Into::into),
+        album_id: None,
         duration_ms: 180_000,
         artwork_path: None,
         track_number: None,
