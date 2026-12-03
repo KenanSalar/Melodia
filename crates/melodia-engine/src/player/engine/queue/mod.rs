@@ -8,8 +8,9 @@ use super::types::{PersistableQueue, RepeatMode};
 
 pub use removal::{ClearedQueue, PruneOutcome, QueueCut};
 
-/// Slots before the current one whose records the window holds: the one Previous lands on.
-const WINDOW_BEHIND: i64 = 1;
+/// Slots before the current one whose records the window holds: the one Previous lands on, and the
+/// one before that, which Automatic `ReplayGain` reads as its neighbour when Previous starts it.
+const WINDOW_BEHIND: i64 = 2;
 
 /// Slots after the current one whose records the window holds. The first is next under any repeat
 /// mode and under a manual skip; the two beyond carry an auto-skip past unplayable files without a
@@ -87,7 +88,7 @@ pub fn current_index_from_i32(idx: i32) -> Option<usize> {
 }
 
 /// The play-order slots of a queue of `len` whose records the window holds around `current`: the
-/// one before it, it and the three after, wrapping where `wraps` as `previous` and `advance_skip`
+/// two before it, it and the three after, wrapping where `wraps` as `previous` and `advance_skip`
 /// do. With nothing current the next slot is the first.
 pub fn window_slots(
     len: usize,
@@ -199,12 +200,17 @@ impl QueueState {
         }
     }
 
-    /// The tracks a transition can move onto without a fetch, those at [`window_slots`], each id
-    /// once.
+    /// The tracks a transition can move onto or read without a fetch, those at [`window_slots`],
+    /// each id once.
     pub fn window_ids(&self) -> Vec<i64> {
         // Anchored at the gap, so one at the end still holds the row Previous lands on.
         let anchor =
             if self.playing_left { Some(self.upcoming_from()) } else { self.current_index };
+        self.window_ids_around(anchor)
+    }
+
+    /// [`Self::window_ids`] as it reads once `anchor` is current, for a fetch ahead of a jump there.
+    pub fn window_ids_around(&self, anchor: Option<usize>) -> Vec<i64> {
         let mut ids = Vec::new();
         for slot in window_slots(self.len(), anchor, self.repeat_mode.wraps()) {
             if let Some(id) = self.id_at(slot)
@@ -368,8 +374,8 @@ impl QueueState {
     }
 
     /// The tracks either side of the row at `play_index`, before then after, wrapping as
-    /// [`window_slots`] does so the window holds them for the current row and the next. A row is
-    /// never its own neighbour.
+    /// [`window_slots`] does so the window holds them for the current row and the ones either side
+    /// of it. A row is never its own neighbour.
     pub fn neighbours(&self, play_index: usize) -> [Option<i64>; 2] {
         let len = self.len();
         let wraps = self.repeat_mode.wraps();

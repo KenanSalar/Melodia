@@ -1,5 +1,5 @@
 //! The track transport: every builder a play, pause, skip, seek or end-of-stream goes through, and
-//! the one writer of what "now playing this track" means.
+//! the one writer of what starting a track means.
 
 use std::sync::Arc;
 
@@ -40,7 +40,10 @@ impl PlayerState {
         if self.status != PlaybackStatus::Paused {
             return vec![];
         }
-        replay_current_track(self).unwrap_or_default()
+        let Some(track) = self.current_track().cloned() else {
+            return vec![];
+        };
+        self.resume_track(track, self.position_ms, self.automatic_pair)
     }
 
     /// `fade_ms` is the pause-fade length, `0` with the setting off. A station's connection is
@@ -304,7 +307,8 @@ impl PlayerState {
         // Counted at fade start, once there is somewhere to go.
         actions.push(PlayerAction::UpdatePlayCount(outgoing_id));
 
-        let start = begin_track(self, track, None);
+        let automatic_pair = self.starting_automatic_pair(&track);
+        let start = self.begin_track(track, None, automatic_pair);
 
         actions.push(PlayerAction::BeginCrossfade {
             audio: start.audio,
@@ -363,6 +367,12 @@ impl PlayerState {
         .pair_for(track)
     }
 
+    fn starting_automatic_pair(&self, track: &TrackSummary) -> GainPair {
+        // Play after a stop can restart a track whose row has left the queue: no neighbours.
+        let row = self.queue.playing_index().filter(|&row| self.queue.id_at(row) == Some(track.id));
+        row.map_or(GainPair::Track, |row| self.automatic_pair_at(track, row))
+    }
+
     pub fn build_set_speed_actions(&mut self, speed: f64) -> Vec<PlayerAction> {
         // A live mount runs at 1.0 or its ring starves or overruns. Refused rather than clamped,
         // so the transport shows the speed the deck runs at.
@@ -395,7 +405,7 @@ pub struct ReleaseDecision {
     pub resume_ms: u64,
 }
 
-/// What a start action needs about the track [`begin_track`] pointed the state at.
+/// What a start action needs about the track [`PlayerState::begin_track`] pointed the state at.
 struct TrackStart {
     audio: TrackAudio,
     replaygain: TrackReplayGain,
@@ -405,35 +415,59 @@ struct TrackStart {
     start_position_ms: Option<u64>,
 }
 
-/// Points `state` at `track`: the one writer of what "now playing this" means, shared by
-/// [`play_track_inner`] and the crossfade so the two can't drift.
-fn begin_track(
-    state: &mut PlayerState,
-    track: Arc<TrackSummary>,
-    start_position_ms: Option<u64>,
-) -> TrackStart {
-    end_evicted_session(state);
+impl TrackStart {
+    /// The deck's start, with no gapless preload: the monitor stages one late, so a queue or
+    /// repeat change mid-track still counts.
+    fn play_media(self) -> PlayerAction {
+        PlayerAction::PlayMedia {
+            audio: self.audio,
+            volume: self.volume,
+            speed: self.speed,
+            start_position_ms: self.start_position_ms,
+            replaygain: self.replaygain,
+        }
+    }
+}
 
-    state.status = PlaybackStatus::Playing;
-    state.duration_ms = u64::try_from(track.duration_ms.max(0)).unwrap_or(0);
-    // Clamp to 500ms before end to avoid immediate EOS detection by the playback monitor.
-    let max_resume_pos = state.duration_ms.saturating_sub(500);
-    let clamped_pos = start_position_ms.map(|p| p.min(max_resume_pos)).filter(|&p| p > 0);
-    state.position_ms = clamped_pos.unwrap_or(0);
+impl PlayerState {
+    /// Points the state at a track the deck is told to start, shared by every start, resume and
+    /// crossfade so they can't drift.
+    fn begin_track(
+        &mut self,
+        track: Arc<TrackSummary>,
+        start_position_ms: Option<u64>,
+        automatic_pair: GainPair,
+    ) -> TrackStart {
+        end_evicted_session(self);
 
-    // A replay can start a track whose row has left the queue, which leaves it no neighbours.
-    let row = state.queue.playing_index().filter(|&row| state.queue.id_at(row) == Some(track.id));
-    state.automatic_pair = row.map_or(GainPair::Track, |row| state.automatic_pair_at(&track, row));
+        self.status = PlaybackStatus::Playing;
+        self.duration_ms = u64::try_from(track.duration_ms.max(0)).unwrap_or(0);
+        // Clamp to 500ms before end to avoid immediate EOS detection by the playback monitor.
+        let max_resume_pos = self.duration_ms.saturating_sub(500);
+        let clamped_pos = start_position_ms.map(|p| p.min(max_resume_pos)).filter(|&p| p > 0);
+        self.position_ms = clamped_pos.unwrap_or(0);
+        self.automatic_pair = automatic_pair;
 
-    let start = TrackStart {
-        audio: track.audio(),
-        replaygain: TrackReplayGain::new(&track, state.automatic_pair),
-        volume: state.effective_volume(),
-        speed: state.playback_speed,
-        start_position_ms: clamped_pos,
-    };
-    state.source = Some(PlaybackSource::Track(track));
-    start
+        let start = TrackStart {
+            audio: track.audio(),
+            replaygain: TrackReplayGain::new(&track, automatic_pair),
+            volume: self.effective_volume(),
+            speed: self.playback_speed,
+            start_position_ms: clamped_pos,
+        };
+        self.source = Some(PlaybackSource::Track(track));
+        start
+    }
+
+    /// Picks `track` up again at `position_ms` on the pair it started with, as a seek does.
+    pub(super) fn resume_track(
+        &mut self,
+        track: Arc<TrackSummary>,
+        position_ms: u64,
+        automatic_pair: GainPair,
+    ) -> Vec<PlayerAction> {
+        vec![self.begin_track(track, Some(position_ms), automatic_pair).play_media()]
+    }
 }
 
 /// Ends a station's session as a track replaces it, or a connect in flight would pass its
@@ -450,17 +484,8 @@ pub fn play_track_inner(
     track: Arc<TrackSummary>,
     start_position_ms: Option<u64>,
 ) -> Vec<PlayerAction> {
-    let start = begin_track(state, track, start_position_ms);
-
-    // No gapless preload here: the monitor stages one late, so a queue or repeat change mid-track
-    // still counts.
-    vec![PlayerAction::PlayMedia {
-        audio: start.audio,
-        volume: start.volume,
-        speed: start.speed,
-        start_position_ms: start.start_position_ms,
-        replaygain: start.replaygain,
-    }]
+    let automatic_pair = state.starting_automatic_pair(&track);
+    vec![state.begin_track(track, start_position_ms, automatic_pair).play_media()]
 }
 
 /// Stop at the end of the queue. Never faded: the track has already run out of audio, so there is
@@ -475,19 +500,12 @@ pub fn resume_from_stopped(state: &mut PlayerState) -> Vec<PlayerAction> {
     if state.status != PlaybackStatus::Stopped {
         return vec![];
     }
-    if let Some(actions) = replay_current_track(state) {
-        return actions;
+    if let Some(track) = state.current_track().cloned() {
+        let resume_pos = (state.position_ms > 0).then_some(state.position_ms);
+        return play_track_inner(state, track, resume_pos);
     }
     match state.queue.current_id() {
         Some(id) => state.start_queued(id, false, 0),
         None => vec![],
     }
-}
-
-/// Start the track the state points at again from its position, or `None` where it points at
-/// none. A stop and a paused track taken off the deck both come back this way.
-fn replay_current_track(state: &mut PlayerState) -> Option<Vec<PlayerAction>> {
-    let track = state.current_track().cloned()?;
-    let resume_pos = (state.position_ms > 0).then_some(state.position_ms);
-    Some(play_track_inner(state, track, resume_pos))
 }

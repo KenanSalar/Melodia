@@ -1,9 +1,10 @@
 //! A play's replace of a queue built by hand, held so its undo can put back the queue and what was
 //! playing over it.
 
-use super::{PlayerAction, PlayerState, play_track_inner, restore_station};
+use super::{PlayerAction, PlayerState, restore_station};
 use crate::player::engine::queue::ClearedQueue;
 use crate::player::engine::types::{PlaybackSource, PlaybackStatus};
+use melodia_playback::player::playback::replaygain::GainPair;
 
 /// What a play took: the queue, moved, and the playback it ended.
 #[derive(Debug)]
@@ -19,6 +20,7 @@ struct HeldPlayback {
     status: PlaybackStatus,
     position_ms: u64,
     duration_ms: u64,
+    automatic_pair: GainPair,
 }
 
 impl PlayerState {
@@ -30,6 +32,7 @@ impl PlayerState {
             status: self.status,
             position_ms: self.position_ms,
             duration_ms: self.duration_ms,
+            automatic_pair: self.automatic_pair,
         };
         let queue = self.queue.replace(ids, start)?;
         Some(ReplacedQueue { queue, playback })
@@ -53,13 +56,13 @@ impl PlayerState {
     }
 
     fn resume_held(&mut self, held: HeldPlayback) -> Vec<PlayerAction> {
-        let HeldPlayback { source, status, position_ms, duration_ms } = held;
+        let HeldPlayback { source, status, position_ms, duration_ms, automatic_pair } = held;
         match (source, status) {
             (
                 Some(PlaybackSource::Track(track)),
                 PlaybackStatus::Playing | PlaybackStatus::Paused,
             ) => {
-                let mut actions = play_track_inner(self, track, Some(position_ms));
+                let mut actions = self.resume_track(track, position_ms, automatic_pair);
                 self.restore_paused(status == PlaybackStatus::Paused, &mut actions);
                 actions
             }

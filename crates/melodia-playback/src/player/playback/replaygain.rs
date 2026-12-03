@@ -138,9 +138,9 @@ pub struct PlayOrder<'a> {
 }
 
 impl PlayOrder<'_> {
-    /// Album levels while `track` continues an album run with either neighbour and shuffle is off,
-    /// a shuffled album still running forward at about every other step. Either neighbour counts,
-    /// so a run's first and last tracks keep them too.
+    /// Album levels while `track` continues an album run with either neighbour, a run's first and
+    /// last tracks included, and shuffle is off: a shuffled album still steps forward about every
+    /// other track.
     #[must_use]
     pub fn pair_for(&self, track: &TrackSummary) -> GainPair {
         let in_album_order = !self.shuffled

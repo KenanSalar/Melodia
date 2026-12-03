@@ -144,14 +144,20 @@ or C++.
   misreads singles played in order; neighbours alone misread a shuffled album.
 - **Neighbours** are the queue's rows either side in play order (`QueueState::neighbours`),
   wrapping under either repeat mode as the window does, repeat-one's next being the playing row,
-  their records from the `TrackWindow` (one behind, three ahead), read under the state lock.
-- **Decided once per start.** `begin_track` and the late gapless preload (`staged_next`, inside
-  `evaluate_playing_tick`) decide through `PlayerState::automatic_pair_at`, and every bake, those
-  two and `seek_action`, goes through `TrackReplayGain::new`, which takes the pair. A seek
-  re-bakes the pair its track started with (`PlayerState.automatic_pair`), and `StagedTrack`
+  their records from the `TrackWindow` (two behind, three ahead), read under the state lock. The
+  second one behind is there for Previous: the row it lands on starts at once, and its own earlier
+  neighbour has to be held already.
+- **Decided once per start.** A start (`play_track_inner`, the crossfade) and the late gapless
+  preload (`staged_next`, inside `evaluate_playing_tick`) decide through
+  `PlayerState::automatic_pair_at`, and every bake goes through `TrackReplayGain::new`, which takes
+  the pair. A seek and a resume (`resume_track`: a replay after a released pause, a replace's undo)
+  re-bake the pair the track started with (`PlayerState.automatic_pair`), and `StagedTrack`
   carries the staged one to the gapless advance. A queue edit or a shuffle toggle mid-song reaches
   the next track, never the playing one: a level step mid-song is worse than one track at the
   other level.
+- **A jump fetches its neighbours.** `queue_skip_to_index` fetches the records of the window
+  around the picked row (`QueueState::window_ids_around`) before it starts, so a row far from the
+  playing one still finds its neighbours.
 - **The shape.** `RgMode::Automatic`, settings token `"auto"`, chip index 2. `TrackReplayGain`
   carries the pair Automatic takes for its track, an enum naming the pair rather than a `bool`,
   Track where no queue context exists (a station). `compute_linear_gain` resolves the mode to a
@@ -244,8 +250,8 @@ or C++.
 | `handlers.rs` | Asking, and handing the answers to `evaluate_playing_tick` through `BackendSnapshot` |
 | `transport.rs`, `backend/mod.rs`, `decks.rs` | The incoming start, from the decision to the deck clock |
 | `replaygain.rs` | `RgMode::Automatic`, `GainPair`, `TrackReplayGain::new`, the album-order rule (`PlayOrder`) |
-| `transport.rs` | The pair's one decision (`automatic_pair_at`), the seated pair a seek re-bakes, `StagedTrack` |
-| `queue/mod.rs` | The rows either side of a slot in play order |
+| `transport.rs` | The pair's one decision (`automatic_pair_at`), the seated pair a seek or a resume re-bakes, `StagedTrack` |
+| `queue/mod.rs` | The rows either side of a slot in play order, the window around a row a jump lands on |
 | `TrackSummary` + `queries/track/columns.rs` + `rows/track.rs` | `album_id`, projected and decoded |
 
 **Collapsed first, in the phase that needs it:**

@@ -57,8 +57,8 @@ pub fn amplitude_to_volume(amplitude: f64) -> u32 {
 pub struct PlayerState {
     pub status: PlaybackStatus,
     pub source: Option<PlaybackSource>,
-    /// The pair Automatic `ReplayGain` took for the seated track as it started, which a seek bakes
-    /// again rather than deciding anew: a level step mid-song is worse than a track at the other.
+    /// The pair Automatic `ReplayGain` took as the seated track started, baked again by a seek or a
+    /// resume rather than decided anew: a step mid-song is worse than one track at the other level.
     pub(crate) automatic_pair: GainPair,
     pub position_ms: u64,
     pub duration_ms: u64,
