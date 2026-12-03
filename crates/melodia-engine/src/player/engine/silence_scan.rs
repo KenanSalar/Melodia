@@ -99,13 +99,10 @@ enum Slot {
 }
 
 impl Slot {
-    /// Compared in place: `TrackSummary::audio` clones the path, and the monitor asks every poll.
     fn holds(&self, track: &TrackSummary) -> bool {
         match self {
             Self::Idle => false,
-            Self::Scanning { audio, .. } | Self::Done { audio, .. } => {
-                audio.path == track.file_path && audio.span == track.span
-            }
+            Self::Scanning { audio, .. } | Self::Done { audio, .. } => track.plays(audio),
         }
     }
 }

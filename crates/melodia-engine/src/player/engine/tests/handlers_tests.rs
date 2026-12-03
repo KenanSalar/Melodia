@@ -90,10 +90,7 @@ fn backend(position_ms: u64, xf: CrossfadeSettings) -> BackendSnapshot {
         clock: DeckClock { heard_ms: position_ms, pulled_ms: position_ms },
         already_preloaded: false,
         crossfading: false,
-        xf,
-        next_needs_reopen: false,
-        music_end: None,
-        music_start: None,
+        asked: AskedAhead { xf, next_needs_reopen: false, music_end: None, music_start: None },
     }
 }
 
@@ -377,7 +374,8 @@ fn a_next_track_the_output_reopens_for_is_never_crossfaded_into() {
     ];
     for (what, xf, next_needs_reopen, expected_fade, expected_staged) in rows {
         let mut state = playing_state();
-        let snapshot = BackendSnapshot { next_needs_reopen, ..backend(at_remaining(1_000), xf) };
+        let mut snapshot = backend(at_remaining(1_000), xf);
+        snapshot.asked.next_needs_reopen = next_needs_reopen;
 
         let t = tick(&mut state, snapshot);
 

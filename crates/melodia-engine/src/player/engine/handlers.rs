@@ -143,6 +143,13 @@ pub struct BackendSnapshot {
     pub clock: DeckClock,
     pub already_preloaded: bool,
     pub crossfading: bool,
+    pub asked: AskedAhead,
+}
+
+/// What a poll asks ahead of the exec lock, which the transport would otherwise wait on while an
+/// ask opens a file or starts a scan.
+#[derive(Copy, Clone)]
+pub struct AskedAhead {
     pub xf: crossfade::CrossfadeSettings,
     /// The output has to reopen for the track queued next, which no crossfade can cross.
     pub next_needs_reopen: bool,
@@ -179,10 +186,7 @@ pub fn evaluate_playing_tick(
         clock: DeckClock { heard_ms: position_ms, pulled_ms },
         already_preloaded,
         crossfading,
-        xf,
-        next_needs_reopen,
-        music_end,
-        music_start,
+        asked: AskedAhead { xf, next_needs_reopen, music_end, music_start },
     } = backend;
 
     if state.status != PlaybackStatus::Playing {
@@ -200,7 +204,7 @@ pub fn evaluate_playing_tick(
 
     // A next track whose record the window doesn't hold yet is no next yet: neither the crossfade
     // nor the stage below can wait on a fetch, and the next poll asks again.
-    let next = state.queue.peek_next().and_then(|id| state.record(id));
+    let next = state.next_record();
     let current = state.current_track().map(Arc::as_ref);
     let current_id = current.map(|track| track.id);
     let joint = next.as_deref().map(|next| crossfade::joint(current, next));
@@ -275,7 +279,7 @@ fn next_needs_reopen(
         if !state.source_allows(PlaybackSource::advances_queue) {
             return false;
         }
-        state.queue.peek_next().and_then(|id| state.record(id)).map(|track| track.audio())
+        state.next_record().map(|track| track.audio())
     };
     next_audio.is_some_and(|audio| engine.reopens_for(&audio))
 }
@@ -375,16 +379,6 @@ pub fn spawn_playback_monitor(tracker: &TaskTracker, ctx: PlaybackMonitorContext
 enum Poll {
     Counted,
     Skipped,
-}
-
-/// What a poll asks ahead of the exec lock, which the transport would otherwise wait on while an
-/// ask opens a file or starts a scan.
-#[derive(Copy, Clone)]
-struct AskedAhead {
-    xf: crossfade::CrossfadeSettings,
-    next_needs_reopen: bool,
-    music_end: Option<MusicEnd>,
-    music_start: Option<MusicStart>,
 }
 
 /// The monitor's handles, and what it carries from one poll to the next.
@@ -583,15 +577,11 @@ impl Monitor {
 
     /// `None` while the deck has yet to act on what it was sent.
     fn read_backend(&self, asked: AskedAhead) -> Option<BackendSnapshot> {
-        let AskedAhead { xf, next_needs_reopen, music_end, music_start } = asked;
         Some(BackendSnapshot {
             clock: self.engine.query_settled_clock()?,
             already_preloaded: self.engine.is_gapless_preloaded(),
             crossfading: self.engine.is_crossfading(),
-            xf,
-            next_needs_reopen,
-            music_end,
-            music_start,
+            asked,
         })
     }
 

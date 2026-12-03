@@ -7,7 +7,7 @@ use super::queue::{ClearedQueue, QueueCut, QueueEntry, QueueState};
 use super::queue_window::TrackWindow;
 use super::types::{PlaybackSource, PlaybackStatus, RadioNowPlaying};
 use melodia_core::entities::track::TrackSummary;
-use melodia_playback::player::playback::replaygain::GainPair;
+use transport::SeatedStart;
 
 mod action;
 mod persistence;
@@ -54,16 +54,15 @@ pub fn amplitude_to_volume(amplitude: f64) -> u32 {
     (amplitude.clamp(0.0, 1.0) * 100.0).round() as u32
 }
 
+fn duration_ms_of(track: &TrackSummary) -> u64 {
+    u64::try_from(track.duration_ms.max(0)).unwrap_or(0)
+}
+
 pub struct PlayerState {
     pub status: PlaybackStatus,
     pub source: Option<PlaybackSource>,
-    /// The pair Automatic `ReplayGain` took as the seated track started, baked again by a seek or a
-    /// resume rather than decided anew: a step mid-song is worse than one track at the other level.
-    pub(crate) automatic_pair: GainPair,
+    pub(crate) seated: SeatedStart,
     pub position_ms: u64,
-    /// Where a crossfade started the seated track, past its leading silence, kept by a resume and
-    /// cleared by a seek. Previous counts its restart window from here, nothing before it heard.
-    pub(crate) music_start_ms: u64,
     pub duration_ms: u64,
     /// Orders every published position across the two channels it travels on, so
     /// `ui::shell::bridge::ShownPosition` can drop the older of two arriving out of order.
@@ -90,9 +89,8 @@ impl Default for PlayerState {
         Self {
             status: PlaybackStatus::Stopped,
             source: None,
-            automatic_pair: GainPair::default(),
+            seated: SeatedStart::default(),
             position_ms: 0,
-            music_start_ms: 0,
             duration_ms: 0,
             position_stamp: 0,
             volume: 100,
@@ -205,6 +203,11 @@ impl PlayerState {
     /// The record for queued track `id`, from the window or, where it is the one playing, the deck.
     pub fn record(&self, id: i64) -> Option<Arc<TrackSummary>> {
         self.window.get(id).or_else(|| self.current_track().filter(|track| track.id == id)).cloned()
+    }
+
+    /// [`Self::record`] for the queue's next track.
+    pub fn next_record(&self) -> Option<Arc<TrackSummary>> {
+        self.queue.peek_next().and_then(|id| self.record(id))
     }
 
     /// The station on the deck, including through the stretch where it is still connecting.

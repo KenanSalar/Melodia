@@ -151,7 +151,7 @@ or C++.
   preload (`staged_next`, inside `evaluate_playing_tick`) decide through
   `PlayerState::automatic_pair_at`, and every bake goes through `TrackReplayGain::new`, which takes
   the pair. A seek and a resume (`resume_track`: a replay after a released pause, a replace's undo)
-  re-bake the pair the track started with (`PlayerState.automatic_pair`), and `StagedTrack`
+  re-bake the pair the track started with (`SeatedStart.automatic_pair`), and `StagedTrack`
   carries the staged one to the gapless advance. A queue edit or a shuffle toggle mid-song reaches
   the next track, never the playing one: a level step mid-song is worse than one track at the
   other level.
@@ -226,7 +226,7 @@ or C++.
   is still that id, else the next starts from the top. `MusicStart` lives in `crossfade.rs` with
   the decision, and `MusicEnd` moved beside it.
 - **`begin_track(.., Some(start))`**, so the state's position, the bar and the scrobbler read from
-  the skip; its clamp to 500 ms before the end holds. `PlayerState::music_start_ms` keeps the
+  the skip; its clamp to 500 ms before the end holds. `SeatedStart.music_start_ms` keeps the
   skip, so Previous counts its restart window from it rather than from the file's top. A resume
   carries it as it carries the pair (`resume_track`, a replace's undo); a seek or a restart clears
   it, everything before the skip being in reach again.

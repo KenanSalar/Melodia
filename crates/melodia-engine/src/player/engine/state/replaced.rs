@@ -1,10 +1,9 @@
 //! A play's replace of a queue built by hand, held so its undo can put back the queue and what was
 //! playing over it.
 
-use super::{PlayerAction, PlayerState, restore_station};
+use super::{PlayerAction, PlayerState, SeatedStart, restore_station};
 use crate::player::engine::queue::ClearedQueue;
 use crate::player::engine::types::{PlaybackSource, PlaybackStatus};
-use melodia_playback::player::playback::replaygain::GainPair;
 
 /// What a play took: the queue, moved, and the playback it ended.
 #[derive(Debug)]
@@ -20,8 +19,7 @@ struct HeldPlayback {
     status: PlaybackStatus,
     position_ms: u64,
     duration_ms: u64,
-    automatic_pair: GainPair,
-    music_start_ms: u64,
+    seated: SeatedStart,
 }
 
 impl PlayerState {
@@ -33,8 +31,7 @@ impl PlayerState {
             status: self.status,
             position_ms: self.position_ms,
             duration_ms: self.duration_ms,
-            automatic_pair: self.automatic_pair,
-            music_start_ms: self.music_start_ms,
+            seated: self.seated,
         };
         let queue = self.queue.replace(ids, start)?;
         Some(ReplacedQueue { queue, playback })
@@ -58,21 +55,13 @@ impl PlayerState {
     }
 
     fn resume_held(&mut self, held: HeldPlayback) -> Vec<PlayerAction> {
-        let HeldPlayback {
-            source,
-            status,
-            position_ms,
-            duration_ms,
-            automatic_pair,
-            music_start_ms,
-        } = held;
+        let HeldPlayback { source, status, position_ms, duration_ms, seated } = held;
         match (source, status) {
             (
                 Some(PlaybackSource::Track(track)),
                 PlaybackStatus::Playing | PlaybackStatus::Paused,
             ) => {
-                let mut actions =
-                    self.resume_track(track, position_ms, automatic_pair, music_start_ms);
+                let mut actions = self.resume_track(track, position_ms, seated);
                 self.restore_paused(status == PlaybackStatus::Paused, &mut actions);
                 actions
             }

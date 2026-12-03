@@ -55,6 +55,12 @@ impl TrackSummary {
         TrackAudio { path: self.file_path.clone(), span: self.span }
     }
 
+    /// Whether `audio` is [`Self::audio`], compared in place since building one clones the path.
+    pub fn plays(&self, audio: &TrackAudio) -> bool {
+        let TrackAudio { path, span } = audio;
+        *path == self.file_path && *span == self.span
+    }
+
     /// Whether a cue sheet carves this track out of its file.
     pub fn is_sheet_track(&self) -> bool {
         self.cue_track.is_some()

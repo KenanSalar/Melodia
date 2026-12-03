@@ -3,10 +3,10 @@
 
 use std::sync::Arc;
 
-use super::volume_to_amplitude;
 use super::{
     AwaitedStart, MAX_SPEED, MAX_VOLUME, MIN_SPEED, PlayerAction, PlayerState, RESTART_THRESHOLD_MS,
 };
+use super::{duration_ms_of, volume_to_amplitude};
 use crate::player::engine::types::{PlaybackSource, PlaybackStatus};
 use melodia_core::entities::track::{TrackAudio, TrackSummary};
 use melodia_playback::player::playback::crossfade::CrossfadeDecision;
@@ -43,7 +43,7 @@ impl PlayerState {
         let Some(track) = self.current_track().cloned() else {
             return vec![];
         };
-        self.resume_track(track, self.position_ms, self.automatic_pair, self.music_start_ms)
+        self.resume_track(track, self.position_ms, self.seated)
     }
 
     /// `fade_ms` is the pause-fade length, `0` with the setting off. A station's connection is
@@ -96,7 +96,7 @@ impl PlayerState {
         Some(PlayerAction::Seek {
             position_ms,
             audio: track.audio(),
-            replaygain: TrackReplayGain::new(track, self.automatic_pair),
+            replaygain: TrackReplayGain::new(track, self.seated.automatic_pair),
         })
     }
 
@@ -105,7 +105,7 @@ impl PlayerState {
     fn build_move_to_actions(&mut self, position_ms: u64) -> Vec<PlayerAction> {
         let seek = self.seek_action(position_ms);
         self.position_ms = position_ms;
-        self.music_start_ms = 0;
+        self.seated.music_start_ms = 0;
         seek.into_iter().collect()
     }
 
@@ -203,7 +203,7 @@ impl PlayerState {
         }
         let was_paused = self.status == PlaybackStatus::Paused;
 
-        if self.position_ms > self.music_start_ms.saturating_add(RESTART_THRESHOLD_MS) {
+        if self.position_ms > self.seated.music_start_ms.saturating_add(RESTART_THRESHOLD_MS) {
             return self.build_move_to_actions(0);
         }
 
@@ -301,7 +301,7 @@ impl PlayerState {
 
         // No record means no crossfade: a fade can't wait on a fetch, and the end-of-stream the
         // track drains to can.
-        let Some(track) = self.queue.peek_next().and_then(|id| self.record(id)) else {
+        let Some(track) = self.next_record() else {
             return actions;
         };
         self.queue.advance();
@@ -315,7 +315,7 @@ impl PlayerState {
             .map(|start| start.at_ms);
         let automatic_pair = self.starting_automatic_pair(&track);
         let start = self.begin_track(track, music_start, automatic_pair);
-        self.music_start_ms = self.position_ms;
+        self.seated.music_start_ms = self.position_ms;
         actions.push(start.begin_crossfade(decision.fade_ms));
         actions
     }
@@ -337,9 +337,9 @@ impl PlayerState {
         match (self.queue.advance(), staged) {
             (Some(id), Some(StagedTrack { record, replaygain })) if record.id == id => {
                 self.position_ms = 0;
-                self.music_start_ms = 0;
-                self.duration_ms = u64::try_from(record.duration_ms.max(0)).unwrap_or(0);
-                self.automatic_pair = replaygain.automatic;
+                self.seated.music_start_ms = 0;
+                self.duration_ms = duration_ms_of(&record);
+                self.seated.automatic_pair = replaygain.automatic;
                 self.source = Some(PlaybackSource::Track(record));
             }
             (Some(id), _) => actions.extend(self.start_queued(id, false, 0)),
@@ -392,6 +392,17 @@ impl PlayerState {
 pub struct StagedTrack {
     pub record: Arc<TrackSummary>,
     pub replaygain: TrackReplayGain,
+}
+
+/// How the seated track started, which a resume puts back rather than deciding anew.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct SeatedStart {
+    /// The pair Automatic `ReplayGain` took, baked again by a seek too: a step mid-song is worse
+    /// than one track at the other level.
+    automatic_pair: GainPair,
+    /// Where a crossfade started the track, past its leading silence, cleared by a seek. Previous
+    /// counts its restart window from here, nothing before it heard.
+    music_start_ms: u64,
 }
 
 /// What the monitor saw when it decided a pause had held the device long enough, for
@@ -453,13 +464,12 @@ impl PlayerState {
         end_evicted_session(self);
 
         self.status = PlaybackStatus::Playing;
-        self.duration_ms = u64::try_from(track.duration_ms.max(0)).unwrap_or(0);
+        self.duration_ms = duration_ms_of(&track);
         // Clamp to 500ms before end to avoid immediate EOS detection by the playback monitor.
         let max_resume_pos = self.duration_ms.saturating_sub(500);
         let clamped_pos = start_position_ms.map(|p| p.min(max_resume_pos)).filter(|&p| p > 0);
         self.position_ms = clamped_pos.unwrap_or(0);
-        self.music_start_ms = 0;
-        self.automatic_pair = automatic_pair;
+        self.seated = SeatedStart { automatic_pair, music_start_ms: 0 };
 
         let start = TrackStart {
             audio: track.audio(),
@@ -477,11 +487,10 @@ impl PlayerState {
         &mut self,
         track: Arc<TrackSummary>,
         position_ms: u64,
-        automatic_pair: GainPair,
-        music_start_ms: u64,
+        seated: SeatedStart,
     ) -> Vec<PlayerAction> {
-        let start = self.begin_track(track, Some(position_ms), automatic_pair);
-        self.music_start_ms = music_start_ms;
+        let start = self.begin_track(track, Some(position_ms), seated.automatic_pair);
+        self.seated = seated;
         vec![start.play_media()]
     }
 }
