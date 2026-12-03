@@ -265,9 +265,9 @@ tempfile = "3.27.0"
 # archive zipped elsewhere reliably uses; the defaults add AES, bzip2, Deflate64, lzma,
 # xz, zstd, PPMd and zopfli for nothing we write or expect to read. `deflate-flate2` names
 # no backend of its own: `lofty` already builds `flate2` with its pure-Rust one, and a tree
-# that lost that would fail to compile rather than misbehave. No date feature: `jiff-02`
-# converts jiff 0.2's types, a second jiff beside ours, so `archive.rs` dates each entry itself.
-zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2"] }
+# that lost that would fail to compile rather than misbehave. `jiff-1` dates each entry from
+# the export's local `civil::DateTime`, where the default `time` would stamp it UTC now.
+zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2", "jiff-1"] }
 # Test-only: the rules pin expands each `.claude/rules` `paths:` glob.
 glob = "0.3.4"
 # Test-only: the translations pin reads the bundled faces' character maps, which needs

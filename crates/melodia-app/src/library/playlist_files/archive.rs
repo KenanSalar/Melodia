@@ -6,7 +6,6 @@ use std::io::{Read, Seek, Write};
 use std::path::Path;
 
 use jiff::civil;
-use zip::result::DateTimeRangeError;
 use zip::write::SimpleFileOptions;
 use zip::{CompressionMethod, ZipArchive, ZipWriter};
 
@@ -65,7 +64,7 @@ pub struct Contents {
     pub unreadable: u32,
 }
 
-/// Zips `entries` into `out`, each dated `modified`.
+/// Zips `entries` into `out`, each dated `modified`, without which every entry reads 1980.
 ///
 /// A date the format can't hold (before 1980 or past 2107) takes the format's own epoch rather
 /// than failing an export over a clock.
@@ -76,7 +75,7 @@ pub fn write<W: Write + Seek>(
 ) -> Result<(), AppError> {
     let options = SimpleFileOptions::default()
         .compression_method(CompressionMethod::Deflated)
-        .last_modified_time(entry_date(modified).unwrap_or_default());
+        .last_modified_time(zip::DateTime::try_from(modified).unwrap_or_default());
 
     let mut archive = ZipWriter::new(out);
     for entry in entries {
@@ -85,18 +84,6 @@ pub fn write<W: Write + Seek>(
     }
     archive.finish().map_err(AppError::io_source)?;
     Ok(())
-}
-
-/// `at` as an entry's date, without which every extracted entry reads 1980.
-fn entry_date(at: civil::DateTime) -> Result<zip::DateTime, DateTimeRangeError> {
-    zip::DateTime::from_date_and_time(
-        at.year().try_into()?,
-        at.month().try_into()?,
-        at.day().try_into()?,
-        at.hour().try_into()?,
-        at.minute().try_into()?,
-        at.second().try_into()?,
-    )
 }
 
 /// Reads every `.m3u8` and `.m3u` entry out of an archive. Anything else in it is ignored.
