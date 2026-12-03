@@ -32,6 +32,12 @@ pub fn set_crossfade_skip_same_album(paths: &Paths, on: bool) -> Result<(), AppE
     })
 }
 
+pub fn set_crossfade_skip_silence(paths: &Paths, on: bool) -> Result<(), AppError> {
+    services::settings::mutate_settings(paths, move |settings| {
+        settings.crossfade.crossfade_skip_silence = on;
+    })
+}
+
 /// Covers a user stop too, and the fade back in on resume.
 pub fn set_crossfade_fade_on_pause(paths: &Paths, on: bool) -> Result<(), AppError> {
     services::settings::mutate_settings(paths, move |settings| {

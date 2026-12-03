@@ -4001,6 +4001,14 @@ msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Κράτα τα κομμάτια ενός άλμπουμ χωρίς κενά, ώστε τα συνεχόμενα μιξ να παραμένουν αδιάκοπα"
 
 #: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Παράλειψη σιωπής μεταξύ κομματιών"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Χαμήλωσε σταδιακά ένα κομμάτι εκεί που τελειώνει η μουσική του και ξεκίνα το επόμενο εκεί που αρχίζει η δική του, παραλείποντας τη σιωπή και στις δύο άκρες"
+
+#: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"
 msgstr "Και σε χειροκίνητη αλλαγή κομματιού"
 

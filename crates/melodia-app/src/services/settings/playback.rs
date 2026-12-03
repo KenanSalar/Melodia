@@ -133,6 +133,8 @@ pub struct CrossfadeFlags {
     pub crossfade_duration_ms: u32,
     pub crossfade_manual: bool,
     pub crossfade_skip_same_album: bool,
+    /// Ships on, unlike most new behaviour: it changes only a crossfade, which ships off.
+    pub crossfade_skip_silence: bool,
     pub crossfade_fade_on_pause: bool,
 }
 
@@ -143,6 +145,7 @@ impl Default for CrossfadeFlags {
             crossfade_duration_ms: DEFAULT_CROSSFADE_MS,
             crossfade_manual: false,
             crossfade_skip_same_album: true,
+            crossfade_skip_silence: true,
             crossfade_fade_on_pause: false,
         }
     }

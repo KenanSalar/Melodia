@@ -3938,6 +3938,14 @@ msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Putar lagu dari satu album tanpa jeda, agar mix berkelanjutan tetap mulus"
 
 #: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Lewati hening antarlagu"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Pudarkan lagu di titik musiknya berakhir dan mulai lagu berikutnya di titik musiknya dimulai, tanpa hening di kedua ujungnya"
+
+#: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"
 msgstr "Juga saat ganti lagu manual"
 

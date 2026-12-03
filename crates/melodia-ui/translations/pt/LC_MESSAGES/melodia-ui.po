@@ -3997,6 +3997,14 @@ msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Mantém sem intervalos as faixas de um mesmo álbum, para que as misturas contínuas não sejam interrompidas"
 
 #: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Saltar o silêncio entre faixas"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Desvanece uma faixa onde a sua música termina e inicia a seguinte onde a sua música começa, sem o silêncio em ambas as pontas"
+
+#: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"
 msgstr "Também ao mudar de faixa manualmente"
 

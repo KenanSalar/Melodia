@@ -516,7 +516,8 @@ impl Monitor {
 
     fn playing(&mut self) -> Poll {
         let xf = self.engine.crossfade_settings();
-        let fade_tracks = self.fade_tracks.as_ref();
+        // Gated here rather than where `fade_tracks` is set, which is a poll behind this `xf`.
+        let fade_tracks = self.fade_tracks.as_ref().filter(|_| xf.skip_silence);
         let asked = AskedAhead {
             xf,
             // Ahead of the positions, which a first open of the next file would leave stale.

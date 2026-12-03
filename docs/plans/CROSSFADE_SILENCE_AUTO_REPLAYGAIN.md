@@ -2,7 +2,7 @@
 
 Working doc. Delete when the last phase, Tests included, lands.
 
-Status: **Phase 3 done, hand-checked; Phase 4 next** · Created: 2026-12-03 · Branch
+Status: **Phase 4 done, hand-checked; Phase 5 (Tests) next** · Created: 2026-12-03 · Branch
 `feat/crossfade-silence-auto-replaygain`, linked to #188
 
 Issue [#188](https://github.com/KenanSalar/Melodia/issues/188). Its suggested phases are replaced
@@ -346,13 +346,18 @@ breaks (a signature, a `TrackSummary` literal), and audits its comments against
   are digital zero, hiss or room tone; the tonal ones are the first seconds of a fade-in or the
   last of a fade-out, under a ramp's low gain during the fade. No constant moved.
 
-### Phase 4: The switch
+### Phase 4: The switch ✅ done
 
 - The flag, the engine gate, the Settings row and its strings, as Decisions state.
 - Docs: the README's crossfade bullet (`README.md:126`) gains the skip.
-- **Hand test**: off, crossfades time and start as before Phase 2 and the log shows no scan; on,
-  as Phases 2 and 3; a `settings.json` without the key reads on; the row is found by the Settings
-  search on its label and its description.
+- **Hand-checked** through `cargo mcp` into a null sink, Crossfade on at 5 s, the switch flipped
+  by MCP clicks, on the Phase 2 noise-tail tone into the Phase 3 noise-lead one:
+  - A `settings.json` without the key painted the row on, and the click wrote the key.
+  - Off: the first tone ran its 20 s, 11.2 s passed with no tone, and the second came in from
+    its top, MPRIS reading it 6.4 s in, 6.4 s after the swap. No scan was logged.
+  - On: the tones overlapped 4.8 s summing to 1, the fade logged "from 8000ms" and both scans.
+  - "silence" and "begins", the latter only in the description, each brought up the Crossfade
+    cluster, and "begins" dropped every row outside it.
 
 ### Phase 5: Tests
 

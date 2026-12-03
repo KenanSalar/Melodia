@@ -4056,6 +4056,14 @@ msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Відтворювати треки одного альбому без пауз, щоб безперервні мікси залишалися цілісними"
 
 #: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Пропускати тишу між треками"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Плавно приглушувати трек там, де закінчується його музика, і починати наступний там, де починається його музика, пропускаючи тишу на обох кінцях"
+
+#: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"
 msgstr "І під час ручної зміни треку"
 

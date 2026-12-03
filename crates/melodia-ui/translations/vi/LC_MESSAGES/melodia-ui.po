@@ -3938,6 +3938,14 @@ msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Giữ các bản nhạc trong cùng album liền mạch, để các bản mix liên tục không bị ngắt quãng"
 
 #: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Bỏ qua khoảng lặng giữa các bản nhạc"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Giảm dần âm lượng một bản nhạc tại nơi phần nhạc kết thúc và bắt đầu bản tiếp theo tại nơi phần nhạc của nó bắt đầu, bỏ qua khoảng lặng ở hai đầu"
+
+#: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"
 msgstr "Cả khi chuyển bài thủ công"
 

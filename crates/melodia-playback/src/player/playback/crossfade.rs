@@ -214,6 +214,8 @@ pub struct CrossfadeSettings {
     pub manual: bool,
     /// Leave same-album transitions gapless (protects continuous-mix albums).
     pub skip_same_album: bool,
+    /// Skip the silence at a track's end and the next one's start under an automatic fade.
+    pub skip_silence: bool,
     /// Fade out on pause and user-initiated stop; fade back in on resume.
     pub fade_on_pause: bool,
 }
@@ -224,6 +226,7 @@ pub struct CrossfadeShared {
     duration_ms: AtomicU32,
     manual: AtomicBool,
     skip_same_album: AtomicBool,
+    skip_silence: AtomicBool,
     fade_on_pause: AtomicBool,
 }
 
@@ -235,6 +238,7 @@ impl CrossfadeShared {
             duration_ms: AtomicU32::new(DEFAULT_CROSSFADE_MS),
             manual: AtomicBool::new(false),
             skip_same_album: AtomicBool::new(true),
+            skip_silence: AtomicBool::new(true),
             fade_on_pause: AtomicBool::new(false),
         })
     }
@@ -253,6 +257,10 @@ impl CrossfadeShared {
 
     pub fn set_skip_same_album(&self, on: bool) {
         self.skip_same_album.store(on, Ordering::Relaxed);
+    }
+
+    pub fn set_skip_silence(&self, on: bool) {
+        self.skip_silence.store(on, Ordering::Relaxed);
     }
 
     pub fn set_fade_on_pause(&self, on: bool) {
@@ -276,6 +284,7 @@ impl CrossfadeShared {
             duration_ms: self.duration_ms.load(Ordering::Relaxed),
             manual: self.manual.load(Ordering::Relaxed),
             skip_same_album: self.skip_same_album.load(Ordering::Relaxed),
+            skip_silence: self.skip_silence.load(Ordering::Relaxed),
             fade_on_pause: self.fade_on_pause.load(Ordering::Relaxed),
         }
     }

@@ -3999,6 +3999,14 @@ msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Az egy albumon lévő számok szünetmentesek maradnak, így a folyamatos mixek zökkenőmentesek"
 
 #: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Csend kihagyása a számok között"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Az egyik szám ott halkul el, ahol a zenéje véget ér, a következő pedig ott indul, ahol a zenéje kezdődik, a két végén lévő csend kimarad"
+
+#: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"
 msgstr "Kézi számváltáskor is"
 

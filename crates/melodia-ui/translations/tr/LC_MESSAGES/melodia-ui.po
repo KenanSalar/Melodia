@@ -4010,6 +4010,14 @@ msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Aynı albümdeki parçaları boşluksuz çal, böylece kesintisiz mixler akıcı kalır"
 
 #: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Parçalar arasındaki sessizliği atla"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Bir parçayı müziğinin bittiği yerde kıs ve sonrakini müziğinin başladığı yerden başlat, iki uçtaki sessizliği atla"
+
+#: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"
 msgstr "Elle parça değiştirirken de"
 

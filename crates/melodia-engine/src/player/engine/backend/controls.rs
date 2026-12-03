@@ -85,6 +85,11 @@ impl PlaybackEngine {
         self.xf.set_skip_same_album(on);
     }
 
+    /// Skip the silence at a track's end and the next one's start under an automatic fade.
+    pub fn set_crossfade_skip_silence(&self, on: bool) {
+        self.xf.set_skip_silence(on);
+    }
+
     /// Fade out on pause / user stop, fade back in on resume.
     pub fn set_crossfade_fade_on_pause(&self, on: bool) {
         self.xf.set_fade_on_pause(on);

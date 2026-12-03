@@ -3998,6 +3998,14 @@ msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
 msgstr "Titel eines Albums lückenlos abspielen, damit durchgehende Mixe nahtlos bleiben"
 
 #: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Stille zwischen Titeln überspringen"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Einen Titel dort ausblenden, wo seine Musik endet, und den nächsten dort beginnen, wo seine Musik einsetzt, ohne die Stille an beiden Enden"
+
+#: ui/views/settings/playback-section.slint
 msgid "Also on manual track change"
 msgstr "Auch beim manuellen Titelwechsel"
 

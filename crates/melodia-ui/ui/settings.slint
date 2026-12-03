@@ -89,6 +89,8 @@ export global Settings {
     callback crossfade-duration-committed(float /* seconds */);
     in-out property <bool> crossfade-skip-same-album: true;
     callback crossfade-skip-same-album-changed(bool);
+    in-out property <bool> crossfade-skip-silence: true;
+    callback crossfade-skip-silence-changed(bool);
     in-out property <bool> crossfade-manual: false;
     callback crossfade-manual-changed(bool);
     in-out property <bool> crossfade-fade-on-pause: false;

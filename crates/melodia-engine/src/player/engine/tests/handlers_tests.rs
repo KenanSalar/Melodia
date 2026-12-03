@@ -75,6 +75,7 @@ fn crossfade_off() -> CrossfadeSettings {
         duration_ms: 2_000,
         manual: false,
         skip_same_album: true,
+        skip_silence: true,
         fade_on_pause: false,
     }
 }
