@@ -211,7 +211,7 @@ pub(crate) fn release(ui: &AppWindow, ly: &LyricsUi) {
     ui.global::<Lyrics>().set_state(LyricsState::Idle);
 }
 
-/// Aborts the lookup behind the claim that is ending, so a song skipped past stops while it waits
+/// Moves the ending claim's ticket and aborts its lookup: a skipped song's stops while it waits
 /// its turn at the directory, before it sends.
 fn end_lookup(ly: &LyricsUi) {
     ly.claim_ticket.set(ly.claim_ticket.get().wrapping_add(1));
