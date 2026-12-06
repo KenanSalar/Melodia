@@ -136,6 +136,7 @@ gapless and crossfade; idle memory.
 | `melodia-store/src/database/pool/lane.rs` | the burst rule: the checked-out count beside the idle stack, `CHECK_IN_GRACE`, wait-then-open |
 | `melodia-store/src/database/mod.rs` (`init_database`) | the band, now the ceiling for reads still running past the grace |
 | `melodia-engine/src/player/engine/state/view_model.rs` | `PlayerViewModelLight::status: PlaybackStatus` |
+| `melodia-engine/src/player/engine/types.rs` | `PlaybackStatus::is_idle`, read by the play/pause toggle and the idle trim |
 | `melodia-views/src/ui/shell/bridge.rs` | the one `as_str()` left, for Slint's `status` |
 | `melodia-integrations/.../scrobble/detector.rs` | `NOW_PLAYING_AFTER_MS` and when now-playing fires |
 | `melodia-views/src/ui/now_playing/lyrics/{mod.rs,sheet.rs}` | the in-flight lookup's abort handle, aborted wherever a claim ends |
@@ -226,15 +227,18 @@ gapless and crossfade; idle memory.
 
 ## Phase 5: a trim once playback goes idle
 
-- [ ] `heap_trim::spawn` takes the view-model receiver; the idle trim per Decision 3, logged at
+- [x] `heap_trim::spawn` takes the view-model receiver; the idle trim per Decision 3, logged at
   debug when it fires; `boot/tasks.rs:42` passes it.
-- [ ] Docs: `heap_trim.rs`'s `//!` ("Two heap trims after startup"), ADR 0030's trim bullet
-  (`docs/adr/0030-memory-is-a-product-requirement.md:26-28`, already stale on "one-shot"),
+- [x] `PlaybackStatus::is_idle` holds the playing-or-loading against paused-or-stopped split, which
+  `player_toggle_play_pause` matched on alone before the idle trim needed it too.
+- [x] Docs: `heap_trim.rs`'s `//!` ("Two heap trims after startup"),
   `scripts/measure-footprint.py:129-133` ("which no switch triggers": none of the default
-  scenarios pauses).
-- [ ] Check: pause after a skip run, and 76 s later the census shows the freed whole pages
-  returned; resume before 76 s and nothing fires.
-- [ ] Final column, the branch's last memory change: Phase 0's skip test on a build of this phase's
+  scenarios pauses). ADR 0030's trim bullet
+  (`docs/adr/0030-memory-is-a-product-requirement.md:26-28`) stays as written: ADR 0001 has an
+  accepted ADR superseded rather than edited.
+- [x] Check: pause after a skip run, and 76 s later the census shows the freed whole pages
+  returned; resume before 76 s and nothing fires ([Final column](#final-column)).
+- [x] Final column, the branch's last memory change: Phase 0's skip test on a build of this phase's
   commit, then a pause and a census 76 s later, against the
   [Before column](#before-column) and net of the resizer's scratch chunk. It confirms what
   [Context](#context) promises after: memory ends near where it began, less the sub-page fragments.
@@ -374,6 +378,47 @@ Measured 2026-12-06 under the same conditions with the same scripts:
   - Each launch opened 3 readers, against 3 or 4. Two boot reads per launch, the `search_text`
     backfill and `missing_ids`, waited 3.6–4.3 ms and then opened. That is the grace plus tokio's
     millisecond timer.
+
+### Final column
+
+Measured 2026-12-06 under the same conditions with the same scripts, the debug level on for
+`heap_trim`. A KWin script handed focus back from every Melodia window in the control launches, so
+no keystroke reached one.
+
+- **Build:** a release build of `30d8795d` with Phase 5's change applied, in a detached worktree at
+  `target/song-change/idle-trim`.
+- **Compared with:** the [Before column](#before-column).
+- **After the skip test:** a pause, censused 60 s and 80 s into it (either side of the trim); a
+  resume 40 s into a second pause; a stop, censused 80 s later.
+
+| Census (MiB) | Anonymous | Live | Free whole pages | Fragments | 48,016 B | 87,376 B | fds |
+|---|---|---|---|---|---|---|---|
+| stopped, 90 s after launch | 35.89 | 17.98 | 0.04 | 2.75 | ×1 | ×0 | 81 |
+| playing, before skipping | 37.50 | 19.50 | 0.39 | 2.48 | ×2 | ×1 | 85 |
+| after loop 1 | 38.40 | 20.14 | 1.11 | 1.97 | ×3 | ×2 | 87 |
+| after loop 2 | 38.35 | 20.02 | 0.97 | 2.15 | ×3 | ×2 | 87 |
+| after the burst | 38.43 | 20.06 | 1.04 | 2.12 | ×3 | ×2 | 87 |
+| after window, readers reaped | 39.02 | 20.30 | 1.13 | 2.43 | ×2 | ×1 | 86 |
+| paused 60 s | 39.02 | 19.96 | 1.26 | 2.64 | ×1 | ×0 | 82 |
+| paused 80 s | 37.70 | 19.92 | 0.00 | 2.69 | ×1 | ×0 | 82 |
+| stopped 80 s | 36.82 | 18.94 | 0.06 | 2.74 | ×1 | ×0 | 81 |
+
+- **The trim** logged 76.0 s after the pause and 76.0 s after the stop. The resumed second pause
+  logged none by 90 s after it.
+- **What it handed back:** between the censuses 60 s and 80 s into the pause, free whole pages
+  went 1.26 → 0.00 MiB and Anonymous 39.02 → 37.70. Live heap moved 0.04 MiB.
+- **Where memory ends:** 80 s into the pause, Anonymous is 37.70 MiB against 37.50 before
+  skipping. The resizer's scratch chunk is live at the pause and wasn't before skipping, so net of
+  it the run ends 0.37 MiB below where it began. The before column ended its run at 38.30, still
+  holding its 1.74 MiB of free whole pages.
+- **The fragments** sat at 1.97–2.75 MiB from this launch's first census, against about 1 MiB in
+  Phases 0 and 3. The step is in the main `[heap]`, 14.1 MiB against 10.9–11.1, with other
+  anonymous memory at 10.4 against 12.0–12.1: where the boot's allocations landed, not the trim,
+  which can't fire before a pause.
+  - Control: six launches alternating Phase 3's after build and this one, censused stopped 90 s
+    after launch with nothing played.
+  - Phase 3's build: 34.2, 34.4 and 35.8 MiB Anonymous; fragments 0.80, 0.85 and 2.00.
+  - This build: 34.0, 34.1 and 34.8; fragments 0.58, 0.48 and 1.26.
 
 ### What the 2026-12-05 notes got right and wrong
 

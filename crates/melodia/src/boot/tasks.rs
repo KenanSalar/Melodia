@@ -39,7 +39,7 @@ pub fn spawn_background_tasks(
     tasks::embedded_cue_probe::spawn(spawner, state);
     // Before any callback can set a rating.
     tasks::rating_writeback::spawn(spawner, state);
-    tasks::heap_trim::spawn(spawner);
+    tasks::heap_trim::spawn(spawner, state.sinks.view_model.subscribe());
     tasks::audio_health::spawn(spawner, state);
     tasks::device_volume::spawn(spawner, state);
     // Before any playback can fire an `UpdatePlayCount`.

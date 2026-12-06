@@ -239,9 +239,8 @@ pub fn player_toggle_play_pause(ctx: &PlaybackContext) -> Result<(), AppError> {
     }
     let fade_ms = transport_fade_ms(ctx);
     let engine = &ctx.engine;
-    ctx.emit_and_execute(move |s| match s.status {
-        PlaybackStatus::Playing | PlaybackStatus::Loading => s.build_pause_actions(fade_ms),
-        PlaybackStatus::Paused | PlaybackStatus::Stopped => play_actions(s, engine),
+    ctx.emit_and_execute(move |s| {
+        if s.status.is_idle() { play_actions(s, engine) } else { s.build_pause_actions(fade_ms) }
     });
     Ok(())
 }
