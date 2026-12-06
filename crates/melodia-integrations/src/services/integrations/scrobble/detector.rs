@@ -38,6 +38,12 @@ pub enum Effect {
     Finalize { track_id: i64, timestamp: i64 },
 }
 
+#[derive(Clone, Copy)]
+enum PlayEnd {
+    Superseded,
+    Terminal,
+}
+
 #[derive(Debug, Default)]
 pub struct DetectorState {
     current_id: Option<i64>,
@@ -58,12 +64,9 @@ impl DetectorState {
             return Vec::new();
         };
 
-        if vm.status == PlaybackStatus::Stopped || vm.current_track.is_none() {
-            return self.end_current(true);
-        }
-
-        let Some(track) = vm.current_track.as_ref() else {
-            return Vec::new();
+        let stopped = vm.status == PlaybackStatus::Stopped;
+        let Some(track) = vm.current_track.as_ref().filter(|_| !stopped) else {
+            return self.end_current(PlayEnd::Terminal);
         };
         let incoming_id = track.id;
         let incoming_duration = u64::try_from(track.duration_ms).unwrap_or(0);
@@ -76,7 +79,7 @@ impl DetectorState {
             return Vec::new();
         }
 
-        let effects = self.end_current(false);
+        let effects = self.end_current(PlayEnd::Superseded);
         // A resumed track starts mid-way, and the jump there is no played time.
         self.begin_play(incoming_id, incoming_duration, now_ts, vm.position_ms);
         effects
@@ -93,11 +96,8 @@ impl DetectorState {
         }
 
         if tick.position_ms <= RESTART_EPSILON_MS && self.last_position_ms >= RESTART_MIN_MS {
-            let mut effects = Vec::new();
-            if self.qualified() {
-                effects.push(Effect::Scrobble { track_id: id, timestamp: self.started_at });
-            }
             let duration = self.current_duration_ms;
+            let effects = self.end_current(PlayEnd::Superseded);
             self.begin_play(id, duration, now_ts, tick.position_ms);
             return effects;
         }
@@ -116,19 +116,18 @@ impl DetectorState {
     }
 
     pub fn on_shutdown(&mut self) -> Vec<Effect> {
-        self.end_current(true)
+        self.end_current(PlayEnd::Terminal)
     }
 
-    fn end_current(&mut self, terminal: bool) -> Vec<Effect> {
+    fn end_current(&mut self, ending: PlayEnd) -> Vec<Effect> {
         let mut effects = Vec::new();
         if let Some(id) = self.current_id
             && self.qualified()
         {
             let timestamp = self.started_at;
-            effects.push(if terminal {
-                Effect::Finalize { track_id: id, timestamp }
-            } else {
-                Effect::Scrobble { track_id: id, timestamp }
+            effects.push(match ending {
+                PlayEnd::Superseded => Effect::Scrobble { track_id: id, timestamp },
+                PlayEnd::Terminal => Effect::Finalize { track_id: id, timestamp },
             });
         }
         self.current_id = None;

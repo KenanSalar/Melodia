@@ -26,7 +26,7 @@ pub use summary_sync::{
 pub use transport::{
     ReleaseDecision, StagedTrack, play_track_inner, resume_from_stopped, stop_end_of_queue,
 };
-pub use view_model::{PlayerViewModel, PlayerViewModelLight, PositionTick, QueueViewModel};
+pub use view_model::{PlayerViewModelLight, PositionTick, QueueViewModel};
 
 /// Restart-from-beginning threshold for Previous command (ms).
 pub const RESTART_THRESHOLD_MS: u64 = 3000;

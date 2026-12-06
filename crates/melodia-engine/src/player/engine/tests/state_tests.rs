@@ -343,7 +343,7 @@ fn test_view_model() {
         ..Default::default()
     };
 
-    let vm = state.to_view_model();
+    let vm = state.to_view_model_light();
 
     assert_eq!(vm.status, PlaybackStatus::Playing);
     assert_eq!(vm.volume, 75);
@@ -416,79 +416,50 @@ fn test_play_track_inner_includes_speed() {
 // ── ViewModel tests ──
 
 #[test]
-fn test_to_view_model_empty_queue() {
+fn test_view_models_of_an_empty_queue() {
     let state = PlayerState::default();
-    let vm = state.to_view_model();
+    let vm = state.to_view_model_light();
+    let queue = state.to_queue_view_model();
 
     assert_eq!(vm.status, PlaybackStatus::Stopped);
     assert!(vm.current_track.is_none());
-    assert_eq!(vm.queue_ids.len(), 0);
-    assert_eq!(vm.queue_index, -1);
+    assert_eq!(queue.ids.len(), 0);
+    assert_eq!(queue.queue_index, -1);
     assert!(!vm.has_next);
     assert!(!vm.has_previous);
     assert!((vm.progress_percent - 0.0).abs() < f64::EPSILON);
 }
 
 #[test]
-fn test_to_view_model_has_previous_with_repeat_all() {
+fn test_to_view_model_light_has_previous_with_repeat_all() {
     let mut state = PlayerState::default();
     let tracks = vec![make_summary(1, "Song 1", 100_000), make_summary(2, "Song 2", 100_000)];
     queue_up(&mut state, tracks);
     state.queue.current_index = Some(0);
     state.queue.repeat_mode = RepeatMode::All;
 
-    let vm = state.to_view_model();
+    let vm = state.to_view_model_light();
     assert!(vm.has_previous); // wraps around with RepeatMode::All
 }
 
 #[test]
-fn test_to_view_model_has_previous_false_at_start() {
+fn test_to_view_model_light_has_previous_false_at_start() {
     let mut state = PlayerState::default();
     let tracks = vec![make_summary(1, "Song 1", 100_000), make_summary(2, "Song 2", 100_000)];
     queue_up(&mut state, tracks);
     state.queue.current_index = Some(0);
     state.queue.repeat_mode = RepeatMode::Off;
 
-    let vm = state.to_view_model();
+    let vm = state.to_view_model_light();
     assert!(!vm.has_previous);
 }
 
 #[test]
-fn test_to_view_model_zero_duration() {
+fn test_to_view_model_light_zero_duration() {
     let state = PlayerState { duration_ms: 0, position_ms: 0, ..Default::default() };
 
-    let vm = state.to_view_model();
+    let vm = state.to_view_model_light();
     assert!((vm.progress_percent - 0.0).abs() < f64::EPSILON); // not NaN or Inf
-}
-
-#[test]
-fn test_to_view_model_light_mirrors_full() {
-    let mut state = PlayerState {
-        status: PlaybackStatus::Playing,
-        volume: 80,
-        position_ms: 50_000,
-        duration_ms: 200_000,
-        ..Default::default()
-    };
-
-    let tracks = vec![make_summary(1, "Song 1", 200_000), make_summary(2, "Song 2", 100_000)];
-    queue_up(&mut state, tracks);
-    state.queue.current_index = Some(0);
-    state.source = Some(PlaybackSource::Track(make_summary(1, "Song 1", 200_000)));
-
-    let full = state.to_view_model();
-    let light = state.to_view_model_light();
-
-    assert_eq!(full.status, light.status);
-    assert_eq!(full.position_ms, light.position_ms);
-    assert_eq!(full.duration_ms, light.duration_ms);
-    assert_eq!(full.volume, light.volume);
-    assert_eq!(full.is_muted, light.is_muted);
-    assert!((full.playback_speed - light.playback_speed).abs() < f64::EPSILON);
-    assert_eq!(full.gapless_enabled, light.gapless_enabled);
-    assert_eq!(full.has_next, light.has_next);
-    assert_eq!(full.has_previous, light.has_previous);
-    assert!((full.progress_percent - light.progress_percent).abs() < f64::EPSILON);
 }
 
 /// The OS media panel reads both off the light model. Neither is the resting value, so a builder
