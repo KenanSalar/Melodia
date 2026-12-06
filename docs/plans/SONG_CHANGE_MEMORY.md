@@ -208,7 +208,8 @@ gapless and crossfade; idle memory.
   hand check found it: a launch's restored track resumed at its saved 3.9 s, and the jump there
   counted as played time under `SEEK_GUARD_MS`, so its now-playing went out 1.6 s after Play.
 - [x] The detector tests asserting now-playing at a play's start (`detector_tests.rs`, ten of its
-  twelve) assert it at the threshold instead.
+  twelve) assert that a play's start sends none, and three of them that the tick crossing the
+  threshold sends it.
 - [x] Docs: `detector.rs:5` ("once at each play's start"), `Effect::NowPlaying`'s doc (`:24`),
   `on_view_model`'s doc (`:46-47`).
 - [x] By hand with a provider connected (Kenan's account, his call): a burst of skips shows one

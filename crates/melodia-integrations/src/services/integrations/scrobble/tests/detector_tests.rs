@@ -1,6 +1,6 @@
 use std::sync::Arc;
 
-use super::{DetectorState, Effect, NOW_PLAYING_AFTER_MS};
+use super::{DetectorState, Effect, NOW_PLAYING_AFTER_MS, SEEK_GUARD_MS};
 use melodia_core::entities::loudness::GainOrigin;
 use melodia_core::entities::track::TrackSummary;
 use melodia_engine::player::engine::fixtures::test_view_model;
@@ -11,7 +11,7 @@ use melodia_engine::player::engine::types::PlaybackStatus;
 /// timestamp.
 const START: i64 = 1_000;
 
-/// A minimal `TrackSummary`: only `id` and `duration_ms` matter to the detector.
+/// Only `id` and `duration_ms` matter to the detector.
 fn summary(id: i64, duration_ms: i64) -> Arc<TrackSummary> {
     Arc::new(TrackSummary {
         id,
@@ -38,8 +38,7 @@ fn summary(id: i64, duration_ms: i64) -> Arc<TrackSummary> {
     })
 }
 
-/// A view model carrying `status` and an optional current track at position 0, all the
-/// detector reads.
+/// A view model with `status` and an optional current track at position 0.
 fn vm(status: PlaybackStatus, current_track: Option<Arc<TrackSummary>>) -> PlayerViewModelLight {
     PlayerViewModelLight { status, ..test_view_model(current_track, None, 0) }
 }
@@ -48,14 +47,12 @@ fn tick(position_ms: u64, duration_ms: u64) -> PositionTick {
     PositionTick { position_ms, duration_ms, stamp: 0 }
 }
 
-/// Feed position ticks from the play's start up to `target_ms` in
-/// `SEEK_GUARD`-sized steps, so every delta counts as real playback and the
-/// accumulator lands on `target_ms`. Returns what the ticks emitted.
+/// Plays from 0 to `target_ms` in steps the seek guard counts, returning what they emitted.
 fn play_to(d: &mut DetectorState, target_ms: u64, duration_ms: u64, now: i64) -> Vec<Effect> {
     let mut effects = Vec::new();
     let mut p = 0;
     while p < target_ms {
-        p = (p + 5_000).min(target_ms);
+        p = (p + SEEK_GUARD_MS).min(target_ms);
         effects.extend(d.on_position(&tick(p, duration_ms), now));
     }
     effects
@@ -72,7 +69,7 @@ fn now_playing_waits_for_played_time() {
         d.on_view_model(Some(&vm(PlaybackStatus::Playing, Some(summary(1, 180_000)))), START);
     let played = play_to(&mut d, NOW_PLAYING_AFTER_MS, 180_000, START);
 
-    assert_eq!(started, vec![]);
+    assert_eq!(started, [] as [Effect; 0]);
     assert_eq!(played, vec![Effect::NowPlaying { track_id: 1 }]);
 }
 
@@ -95,7 +92,7 @@ fn skip_before_threshold_does_not_scrobble() {
 
     let changed =
         d.on_view_model(Some(&vm(PlaybackStatus::Playing, Some(summary(2, 200_000)))), 100_000);
-    assert_eq!(changed, vec![]);
+    assert_eq!(changed, [] as [Effect; 0]);
 }
 
 #[test]
@@ -114,12 +111,11 @@ fn a_seek_past_the_bar_is_not_counted_as_played_time() {
     let mut d = DetectorState::new();
     d.on_view_model(Some(&vm(PlaybackStatus::Playing, Some(summary(1, 180_000)))), START);
     play_to(&mut d, 40_000, 180_000, START); // real play, below threshold
-    // A forward seek near the end: a jump past SEEK_GUARD_MS must not accumulate.
     d.on_position(&tick(175_000, 180_000), START);
 
     let changed =
         d.on_view_model(Some(&vm(PlaybackStatus::Playing, Some(summary(2, 200_000)))), 300_000);
-    assert_eq!(changed, vec![]);
+    assert_eq!(changed, [] as [Effect; 0]);
 }
 
 #[test]
@@ -127,14 +123,13 @@ fn a_paused_frozen_position_does_not_accumulate() {
     let mut d = DetectorState::new();
     d.on_view_model(Some(&vm(PlaybackStatus::Playing, Some(summary(1, 180_000)))), START);
     play_to(&mut d, 85_000, 180_000, START); // just below 90 s
-    // Fifty frozen-position ticks (a long pause): zero deltas, no accumulation.
     for _ in 0..50 {
         d.on_position(&tick(85_000, 180_000), START);
     }
 
     let changed =
         d.on_view_model(Some(&vm(PlaybackStatus::Playing, Some(summary(2, 200_000)))), 500_000);
-    assert_eq!(changed, vec![]);
+    assert_eq!(changed, [] as [Effect; 0]);
 }
 
 #[test]
@@ -146,11 +141,11 @@ fn a_restart_scrobbles_the_prior_play_and_now_plays_again() {
     let restart = d.on_position(&tick(0, 180_000), 300_000); // position dropped to 0
     assert_eq!(restart, vec![Effect::Scrobble { track_id: 1, timestamp: START }]);
 
-    // The accumulator reset: a short replay now-plays again, then stop must not scrobble again.
+    // The replay now-plays again, and the stop must not scrobble the prior play twice.
     let replayed = play_to(&mut d, 10_000, 180_000, 300_000);
     assert_eq!(replayed, vec![Effect::NowPlaying { track_id: 1 }]);
     let stopped = d.on_view_model(Some(&vm(PlaybackStatus::Stopped, None)), 400_000);
-    assert_eq!(stopped, vec![]);
+    assert_eq!(stopped, [] as [Effect; 0]);
 }
 
 #[test]
@@ -160,7 +155,7 @@ fn a_restart_before_threshold_does_not_scrobble() {
     play_to(&mut d, 20_000, 180_000, START); // below threshold
 
     let restart = d.on_position(&tick(0, 180_000), 300_000);
-    assert_eq!(restart, vec![]);
+    assert_eq!(restart, [] as [Effect; 0]);
 }
 
 #[test]
@@ -169,8 +164,7 @@ fn republishes_of_the_same_track_now_play_only_once() {
     let mut plays = now_playing_count(
         &d.on_view_model(Some(&vm(PlaybackStatus::Playing, Some(summary(1, 180_000)))), START),
     );
-    // A pause, a volume-change republish and a loading blip of the same id, then ten seconds of
-    // play: the played time alone fires it, and only once.
+    // Same-id republishes send nothing; the played time alone fires it, once.
     plays += now_playing_count(
         &d.on_view_model(Some(&vm(PlaybackStatus::Paused, Some(summary(1, 180_000)))), START),
     );
@@ -212,5 +206,5 @@ fn a_track_under_thirty_seconds_never_scrobbles() {
 
     let changed =
         d.on_view_model(Some(&vm(PlaybackStatus::Playing, Some(summary(2, 200_000)))), 100_000);
-    assert_eq!(changed, vec![]);
+    assert_eq!(changed, [] as [Effect; 0]);
 }
