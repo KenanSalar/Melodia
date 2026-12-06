@@ -1,5 +1,6 @@
 //! One lane of connections: a bound on how many calls run at once, the idle connections kept for
-//! the next, and every call run on the runtime's blocking pool.
+//! the next, and every call run on the runtime's blocking pool. A call finding none idle waits
+//! [`CHECK_IN_GRACE`] for one out with another call before opening its own.
 //!
 //! **A call's permit travels with its connection** into the blocking task and is released only
 //! after the connection is back, so a dropped future never frees a permit while its connection
@@ -27,17 +28,36 @@ pub(super) const IDLE_TIMEOUT: Duration = Duration::from_mins(1);
 /// out with a call, is retried rather than spun on.
 pub(super) const REAP_RETRY: Duration = Duration::from_secs(1);
 
+/// How long a call that finds no idle connection, while another call holds one, waits for it to be
+/// checked in before opening its own.
+///
+/// Calls woken by one event arrive together, and each that opened would keep its connection's
+/// caches a full [`IDLE_TIMEOUT`]. Kept near what an open costs, so waiting costs more than opening
+/// only behind a slow call.
+const CHECK_IN_GRACE: Duration = Duration::from_millis(3);
+
 pub(super) struct Lane {
     capacity: u32,
     permits: Arc<Semaphore>,
-    /// Most recently used last, so a burst's surplus is what sits idle long enough to reap.
-    idle: Mutex<Vec<Idle>>,
+    connections: Mutex<Connections>,
     source: Source,
     runtime: Handle,
     closing: AtomicBool,
+    /// Wakes the calls waiting out [`CHECK_IN_GRACE`] whenever a checked-out connection comes back
+    /// or is lost. Through `notify_waiters`: `notify_one` with nobody waiting keeps a permit, which
+    /// would end the next burst's wait at once.
+    waiter_wake: Notify,
     /// Wakes the reaper ahead of its deadline: when the idle stack gains its first connection, and
     /// when the lane closes or drops.
     reaper_wake: Arc<Notify>,
+}
+
+/// One lock over both, so of two calls arriving together only one finds nothing checked out.
+struct Connections {
+    /// Most recently used last, so a burst's surplus is what sits idle long enough to reap.
+    idle: Vec<Idle>,
+    /// Calls holding a connection or opening one.
+    checked_out: u32,
 }
 
 struct Idle {
@@ -57,7 +77,7 @@ enum Source {
 }
 
 impl Lane {
-    /// Up to `capacity` connections to `path`, opened on first use and closed once idle for
+    /// Up to `capacity` connections to `path`, opened as calls need them and closed once idle for
     /// [`IDLE_TIMEOUT`], so neither a scan's cached pages nor a boot's prefetch burst outlive the
     /// work. A cold reopen costs nothing at this scale.
     pub(super) fn file(path: PathBuf, role: Role, capacity: u32, runtime: Handle) -> Arc<Self> {
@@ -76,10 +96,11 @@ impl Lane {
         Self {
             capacity,
             permits: Arc::new(Semaphore::new(capacity as usize)),
-            idle: Mutex::new(idle),
+            connections: Mutex::new(Connections { idle, checked_out: 0 }),
             source,
             runtime,
             closing: AtomicBool::new(false),
+            waiter_wake: Notify::new(),
             reaper_wake: Arc::new(Notify::new()),
         }
     }
@@ -98,8 +119,8 @@ impl Lane {
             .acquire_owned()
             .await
             .map_err(|_| AppError::DatabaseClosed)?;
-        let lane = Arc::clone(self);
-        let task = self.runtime.spawn_blocking(move || lane.run_holding(permit, work));
+        let checkout = self.check_out(permit).await?;
+        let task = self.runtime.spawn_blocking(move || checkout.run(work));
         match task.await {
             Ok(result) => result,
             Err(failure) if failure.is_panic() => std::panic::resume_unwind(failure.into_panic()),
@@ -107,35 +128,54 @@ impl Lane {
         }
     }
 
-    fn run_holding<T>(
-        &self,
+    /// Takes an idle connection, or the turn to open one once no other call holds a connection or
+    /// [`CHECK_IN_GRACE`] has passed. Decided here rather than in the blocking task, so a wait
+    /// holds no blocking thread.
+    async fn check_out(
+        self: &Arc<Self>,
         permit: OwnedSemaphorePermit,
-        work: impl FnOnce(&mut Connection) -> Result<T, AppError>,
-    ) -> Result<T, AppError> {
-        let mut conn = self.checkout()?;
-        let result = work(&mut conn);
-        self.check_in(conn);
-        // Only now, so the next caller finds the connection rather than opening another.
-        drop(permit);
-        result
+    ) -> Result<Checkout, AppError> {
+        let deadline = Instant::now() + CHECK_IN_GRACE;
+        loop {
+            // Before the look, so a check-in landing between the look and the wait still wakes it.
+            let checked_in = self.waiter_wake.notified();
+            {
+                let mut connections = self.connections();
+                let taken = connections.idle.pop().map(|entry| entry.conn);
+                let nothing_to_wait_for =
+                    connections.checked_out == 0 || Instant::now() >= deadline;
+                if taken.is_some() || nothing_to_wait_for {
+                    connections.checked_out += 1;
+                    return Ok(Checkout { lane: Arc::clone(self), conn: taken, _permit: permit });
+                }
+            }
+            tokio::select! {
+                () = tokio::time::sleep_until(deadline) => {}
+                () = checked_in => {}
+            }
+            if self.closing.load(Ordering::Acquire) {
+                return Err(AppError::DatabaseClosed);
+            }
+        }
     }
 
-    /// Returns `conn` to the idle stack, waking the reaper if the stack was empty, the one time it
-    /// sleeps with no deadline.
-    fn check_in(&self, conn: Connection) {
-        let mut idle = self.idle();
-        let was_empty = idle.is_empty();
-        idle.push(Idle { conn, since: Instant::now() });
-        drop(idle);
-        if was_empty {
+    /// Uncounts a call's connection and puts it back unless it was lost, waking the waiting calls,
+    /// and the reaper if the stack was empty, the one time it sleeps with no deadline.
+    fn check_in(&self, conn: Option<Connection>) {
+        let mut connections = self.connections();
+        connections.checked_out -= 1;
+        let first_idle = conn.is_some() && connections.idle.is_empty();
+        if let Some(conn) = conn {
+            connections.idle.push(Idle { conn, since: Instant::now() });
+        }
+        drop(connections);
+        self.waiter_wake.notify_waiters();
+        if first_idle {
             self.reaper_wake.notify_one();
         }
     }
 
-    fn checkout(&self) -> Result<Connection, AppError> {
-        if let Some(idle) = self.idle().pop() {
-            return Ok(idle.conn);
-        }
+    fn open_connection(&self) -> Result<Connection, AppError> {
         match &self.source {
             Source::File { path, role } => Ok(open::open(path, *role)?),
             Source::Fixed => Err(AppError::DatabaseClosed),
@@ -151,7 +191,7 @@ impl Lane {
             running.forget();
         }
         self.permits.close();
-        let idle = std::mem::take(&mut *self.idle());
+        let idle = std::mem::take(&mut self.connections().idle);
         close_all(&self.runtime, idle.into_iter().map(|entry| entry.conn).collect()).await;
     }
 
@@ -164,9 +204,9 @@ impl Lane {
     /// The connections idle for [`IDLE_TIMEOUT`], each with a permit held until it has closed so
     /// the lane never holds more connections than permits.
     fn take_expired(&self) -> (Vec<Connection>, Vec<OwnedSemaphorePermit>) {
-        let mut idle = self.idle();
+        let mut connections = self.connections();
         let mut permits = Vec::new();
-        for entry in idle.iter() {
+        for entry in &connections.idle {
             if entry.since.elapsed() < IDLE_TIMEOUT {
                 break;
             }
@@ -175,17 +215,17 @@ impl Lane {
             };
             permits.push(permit);
         }
-        let expired = idle.drain(..permits.len()).map(|entry| entry.conn).collect();
+        let expired = connections.idle.drain(..permits.len()).map(|entry| entry.conn).collect();
         (expired, permits)
     }
 
     /// When the longest-idle connection reaches [`IDLE_TIMEOUT`], or `None` while none is idle.
     fn next_expiry(&self) -> Option<Instant> {
-        self.idle().first().map(|entry| entry.since + IDLE_TIMEOUT)
+        self.connections().idle.first().map(|entry| entry.since + IDLE_TIMEOUT)
     }
 
-    fn idle(&self) -> MutexGuard<'_, Vec<Idle>> {
-        self.idle.lock().unwrap_or_else(PoisonError::into_inner)
+    fn connections(&self) -> MutexGuard<'_, Connections> {
+        self.connections.lock().unwrap_or_else(PoisonError::into_inner)
     }
 }
 
@@ -193,6 +233,37 @@ impl Drop for Lane {
     // Lets a reaper waiting with no deadline find the lane gone rather than wait for a check-in.
     fn drop(&mut self) {
         self.reaper_wake.notify_one();
+    }
+}
+
+/// A call's connection and permit, counted in [`Connections::checked_out`] until dropped.
+struct Checkout {
+    lane: Arc<Lane>,
+    /// `None` until opened, and while `work` has it, so a panic in `work` drops it unreturned.
+    conn: Option<Connection>,
+    /// Freed after `drop` checks the connection in, so the next caller finds it rather than
+    /// opening another.
+    _permit: OwnedSemaphorePermit,
+}
+
+impl Checkout {
+    fn run<T>(
+        mut self,
+        work: impl FnOnce(&mut Connection) -> Result<T, AppError>,
+    ) -> Result<T, AppError> {
+        let mut conn = match self.conn.take() {
+            Some(conn) => conn,
+            None => self.lane.open_connection()?,
+        };
+        let result = work(&mut conn);
+        self.conn = Some(conn);
+        result
+    }
+}
+
+impl Drop for Checkout {
+    fn drop(&mut self) {
+        self.lane.check_in(self.conn.take());
     }
 }
 

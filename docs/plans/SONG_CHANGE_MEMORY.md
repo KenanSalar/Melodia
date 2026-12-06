@@ -186,12 +186,13 @@ gapless and crossfade; idle memory.
 
 ## Phase 3: a burst of reads shares one reader
 
-- [ ] `lane.rs`: the checked-out count beside the idle stack, the wait-then-open decision in
-  `run` before the blocking hop (the popped connection travelling into it), `check_in` waking one
-  waiter, `closing` re-checked after a wait. The reaper and `close` keep their shape.
-- [ ] Docs: `lane.rs`'s `//!` and `Lane::file`'s doc ("opened on first use"),
+- [x] `lane.rs`: the checked-out count beside the idle stack, the wait-then-open decision in
+  `run` before the blocking hop (the popped connection travelling into it), `check_in` waking
+  every waiter (a `notify_one` nobody waits for keeps a permit, ending the next burst's wait at
+  once), `closing` re-checked after a wait. The reaper and `close` keep their shape.
+- [x] Docs: `lane.rs`'s `//!` and `Lane::file`'s doc ("opened on first use"),
   `init_database`'s band comment (`database/mod.rs:70-74`).
-- [ ] After column against Phase 0's build: one reader through the skip run and the 50-skip burst,
+- [x] After column against Phase 0's build: one reader through the skip run and the 50-skip burst,
   the chunk counts at their idle values, Anonymous after the run, and launch-to-first-page within
   noise of the before column. Launch timing applies the same probe patch to the after commit, and
   Anonymous is compared net of the resizer's 593,904 B scratch chunk, which comes and goes with the
@@ -316,6 +317,49 @@ The footprint windows read 36.2 MiB Anonymous before skipping and 38.3 MiB after
   - A natural song end and its preload kept nothing: live heap went 20.31 → 20.23 MiB from 18 s
     before the end to 80 s into the next song.
 
+### After column
+
+Measured 2026-12-06 under the same conditions with the same scripts:
+
+- **Build:** a release build of `697509f0` with Phase 3's change applied, in a detached worktree at
+  `target/song-change/after`.
+- **Compared with:** Phase 0's builds of `e76279cd`.
+- **Probe:** the probe build carries `target/song-change/lane-probe-after.patch`. It is Phase 0's
+  probe rebased onto the new lane, with each call's wait added.
+
+| Census (MiB) | Anonymous | Live | Free whole pages | Fragments | 48,016 B | 87,376 B | fds |
+|---|---|---|---|---|---|---|---|
+| stopped, 90 s after launch | 34.34 | 17.41 | 0.12 | 0.92 | ×1 | ×0 | 81 |
+| playing, before skipping | 36.19 | 18.74 | 0.68 | 0.85 | ×2 | ×1 | 85 |
+| after loop 1 | 38.14 | 19.21 | 2.50 | 0.47 | ×3 | ×2 | 87 |
+| after loop 2 | 38.28 | 19.14 | 2.56 | 0.61 | ×3 | ×2 | 87 |
+| after the burst | 38.28 | 19.17 | 2.55 | 0.59 | ×3 | ×2 | 87 |
+| after window, readers reaped | 38.14 | 19.40 | 1.91 | 0.91 | ×2 | ×1 | 86 |
+
+- **Readers while skipping:** one. A reader is one of each chunk and two fds, so the run sits at
+  ×3/×2 and 87 fds, against the before column's ×4/×3 and 89. In the probe run, 1 of the 200
+  reads from the first press opened a reader, against 2 before.
+- **The waits:** in 72 of the 100 changes, the second read found the first one's connection held.
+  None of them opened.
+  - They waited a median 1.9 ms (max 5.0 ms), though the holder checked its connection in a
+    median 0.16 ms after its call.
+  - 68 of the 72 are the bar's links read. It runs on the Slint event loop (`track_links.rs:58`),
+    so its wake-up waits until the UI thread finishes handling the song change.
+  - A read woken after the grace finds the connection back and takes it.
+- **Anonymous:** it grew 1.38 MiB over the run, net of the resizer's scratch chunk. Phase 0's two
+  runs of `main` grew 1.53 and 1.40, so the change sits inside their spread. The second reader's
+  memory is freed but kept either way, until a trim hands it back (Phase 5).
+- **Launch to the first library page:** five launches, alternated with five of Phase 0's probe
+  build.
+  - After: 49.5, 51.4, 53.4, 54.9 and 56.9 ms.
+  - Before: 49.2, 50.0, 50.7, 52.2 and 53.1 ms.
+  - The means differ by 2.2 ms. The launches vary by 1.6 to 3.7 ms (standard deviation), and a
+    permutation test gives p = 0.19, so these launches can't resolve the difference.
+  - The first-page read itself never waited.
+  - Each launch opened 3 readers, against 3 or 4. Two boot reads per launch, the `search_text`
+    backfill and `missing_ids`, waited 3.6–4.3 ms and then opened. That is the grace plus tokio's
+    millisecond timer.
+
 ### What the 2026-12-05 notes got right and wrong
 
 | Claim | Verdict |
@@ -336,9 +380,9 @@ The footprint windows read 36.2 MiB Anonymous before skipping and 38.3 MiB after
 ## Risks
 
 - A read colliding with a slow one waits up to `CHECK_IN_GRACE` before getting its own
-  connection; the boot's burst serialises its fast reads. Replayed over five launches, 3 ms holds
-  four boot reads back by 3 ms each, against a first page at 47.5–56.5 ms. Phase 3's launch timing
-  is the check.
+  connection, and the boot's burst serialises its fast reads. Measured, two boot reads per launch
+  wait 3.6–4.3 ms and then open. The first page lands at 49.5–56.9 ms against 49.2–53.1, which
+  five launches can't resolve ([After column](#after-column)).
 - Now-playing reaches the providers five seconds later on every song.
 - An idle trim walks the arenas under their locks; nothing is playing when it runs.
 - A lyrics lookup aborted mid-request stores nothing, so that song asks lrclib again on its next
