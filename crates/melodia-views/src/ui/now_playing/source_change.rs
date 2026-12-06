@@ -100,8 +100,8 @@ pub(super) async fn apply_source_change(
 
     // Kicked, not awaited, and ahead of both reads: the lookup reaches a file and then a socket,
     // and awaited it would hold the cover and title behind a request that can time out. The hook
-    // claims before its first `.await` and drops a result a newer song overtook, the guard below
-    // one layer in.
+    // claims before its first `.await` and aborts the lookup a newer song overtakes, the guard
+    // below one layer in.
     np_state.lyrics.kick();
 
     let meta = fetch_track_meta(state, track.as_ref()).await;

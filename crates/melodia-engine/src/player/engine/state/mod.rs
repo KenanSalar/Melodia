@@ -26,7 +26,7 @@ pub use summary_sync::{
 pub use transport::{
     ReleaseDecision, StagedTrack, play_track_inner, resume_from_stopped, stop_end_of_queue,
 };
-pub use view_model::{PlayerViewModel, PlayerViewModelLight, PositionTick, QueueViewModel};
+pub use view_model::{PlayerViewModel, PositionTick, QueueViewModel};
 
 /// Restart-from-beginning threshold for Previous command (ms).
 pub const RESTART_THRESHOLD_MS: u64 = 3000;
@@ -256,9 +256,8 @@ where
     let queue_version_before = guard.queue.version;
     let result = f(&mut guard);
     guard.stamp_position();
-    let status = guard.status;
-    state.status_atomic.store(status as u8, Ordering::Relaxed);
-    let vm_light = guard.to_view_model_light();
+    state.status_atomic.store(guard.status as u8, Ordering::Relaxed);
+    let vm = guard.to_view_model();
     let queue_vm = if guard.queue.version == queue_version_before {
         None
     } else {
@@ -270,9 +269,9 @@ where
         let _ = sinks.queue.send(Some(qvm));
     }
     if let Some(mc) = sinks.media_controls.as_ref() {
-        mc.sync(&vm_light, status);
+        mc.sync(&vm);
     }
-    let _ = sinks.view_model.send(Some(vm_light));
+    let _ = sinks.view_model.send(Some(vm));
 
     result
 }

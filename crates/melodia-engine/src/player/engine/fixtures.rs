@@ -5,8 +5,8 @@ use std::sync::Arc;
 
 use crate::player::engine::backend::TrackStart;
 use crate::player::engine::queue::{QueueCut, QueueEntry, QueueState};
-use crate::player::engine::state::PlayerViewModelLight;
-use crate::player::engine::types::{RadioNowPlaying, RepeatMode};
+use crate::player::engine::state::PlayerViewModel;
+use crate::player::engine::types::{PlaybackStatus, RadioNowPlaying, RepeatMode};
 use melodia_core::entities::loudness::GainOrigin;
 use melodia_core::entities::track::{TrackAudio, TrackSummary};
 use melodia_playback::player::playback::replaygain::TrackReplayGain;
@@ -87,9 +87,9 @@ pub fn test_view_model(
     current_track: Option<Arc<TrackSummary>>,
     radio: Option<Arc<RadioNowPlaying>>,
     duration_ms: u64,
-) -> PlayerViewModelLight {
-    PlayerViewModelLight {
-        status: "playing",
+) -> PlayerViewModel {
+    PlayerViewModel {
+        status: PlaybackStatus::Playing,
         current_track,
         position_ms: 0,
         duration_ms,

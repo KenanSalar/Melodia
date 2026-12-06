@@ -67,8 +67,8 @@ pub async fn init_database(paths: &Paths) -> Result<DbPool, AppError> {
     // Before the writer's first open creates the file, or a first launch backs up an empty schema.
     let db_existed = db_path.exists();
 
-    // A small fixed band rather than a connection per core: reads here are tiny and effectively
-    // sequential, and more connections only multiply page-cache and statement memory.
+    // A small fixed band rather than a connection per core: the ceiling for reads still running
+    // past `CHECK_IN_GRACE`, each further connection multiplying page-cache and statement memory.
     let read_conns = std::thread::available_parallelism()
         .map_or(4, |n| u32::try_from(n.get()).unwrap_or(u32::MAX))
         .clamp(2, 4);

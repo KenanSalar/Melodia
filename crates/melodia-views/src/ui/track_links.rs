@@ -12,7 +12,7 @@ use melodia_app::library;
 use melodia_app::state::AppState;
 use melodia_core::entities::track::TrackLinks;
 use melodia_core::error::describe;
-use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::state::PlayerViewModel;
 use melodia_ui::{AppWindow, Player};
 
 /// The FK trio as the Slint row spells it: 0 for absent, so the menu's `album-id != 0` gate
@@ -89,7 +89,7 @@ pub fn spawn_playing_links_subscriber(
 async fn refresh(
     ui: &Weak<AppWindow>,
     state: &AppState,
-    playing_rx: &watch::Receiver<Option<PlayerViewModelLight>>,
+    playing_rx: &watch::Receiver<Option<PlayerViewModel>>,
     id: Option<i64>,
 ) {
     let Some(id) = id else { return };
@@ -99,7 +99,7 @@ async fn refresh(
     }
 }
 
-fn playing_track_id(vm: Option<&PlayerViewModelLight>) -> Option<i64> {
+fn playing_track_id(vm: Option<&PlayerViewModel>) -> Option<i64> {
     vm?.current_track.as_ref().map(|t| t.id)
 }
 

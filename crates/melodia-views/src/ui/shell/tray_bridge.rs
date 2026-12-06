@@ -17,7 +17,8 @@ use melodia_app::state::Signal;
 use melodia_app::tasks::TaskSpawner;
 use melodia_core::error::describe;
 use melodia_engine::player::engine::event_sink::{EventSink, PlayerEvent};
-use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::state::PlayerViewModel;
+use melodia_engine::player::engine::types::PlaybackStatus;
 use melodia_platform::services::platform::tray::{
     self, TRAY_ACTION_CHANNEL_CAP, TrayAction, TraySnapshot,
 };
@@ -318,7 +319,7 @@ fn toggle_window(ui_weak: &slint::Weak<AppWindow>) {
 }
 
 /// Through `source()`, so a station reaches the tooltip without this file learning what one is.
-fn snapshot_from_vm(vm: Option<&PlayerViewModelLight>) -> TraySnapshot {
+fn snapshot_from_vm(vm: Option<&PlayerViewModel>) -> TraySnapshot {
     let Some(vm) = vm else {
         return TraySnapshot::default();
     };
@@ -326,7 +327,7 @@ fn snapshot_from_vm(vm: Option<&PlayerViewModelLight>) -> TraySnapshot {
     TraySnapshot {
         track_title: source.as_ref().map(|s| s.title.to_owned()),
         track_artist: source.as_ref().and_then(|s| s.secondary.map(str::to_owned)),
-        is_playing: vm.status == "playing",
+        is_playing: vm.status == PlaybackStatus::Playing,
         has_next: vm.has_next,
         has_previous: vm.has_previous,
     }

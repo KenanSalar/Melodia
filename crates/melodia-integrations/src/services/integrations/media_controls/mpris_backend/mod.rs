@@ -16,8 +16,7 @@ use zbus::blocking::object_server::InterfaceRef;
 
 use melodia_core::error::describe;
 use melodia_engine::player::engine::event_sink::{MediaControlsSync, PlayerEvent};
-use melodia_engine::player::engine::state::PlayerViewModelLight;
-use melodia_engine::player::engine::types::PlaybackStatus;
+use melodia_engine::player::engine::state::PlayerViewModel;
 
 use crate::services::integrations::media_controls::published::Published;
 use interface::{Player, Root, micros};
@@ -138,11 +137,11 @@ fn send(player: &InterfaceRef<Player>, emit: Emit) -> zbus::Result<()> {
 }
 
 impl MediaControlsSync for MediaControlsHandle {
-    fn sync(&self, vm: &PlayerViewModelLight, status: PlaybackStatus) {
+    fn sync(&self, vm: &PlayerViewModel) {
         let changes = {
             let mut published = self.published.lock();
-            let changes = published.changes(vm, status);
-            published.record(vm, status, changes);
+            let changes = published.changes(vm);
+            published.record(vm, changes);
             changes
         };
 

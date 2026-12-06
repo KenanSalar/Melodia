@@ -16,7 +16,7 @@ use crate::tasks::TaskSpawner;
 use melodia_core::entities::track::ScrobbleRow;
 use melodia_core::error::describe;
 use melodia_core::utils::now_unix;
-use melodia_engine::player::engine::state::{PlayerViewModelLight, PositionTick};
+use melodia_engine::player::engine::state::{PlayerViewModel, PositionTick};
 use melodia_integrations::services::integrations::scrobble::detector::{DetectorState, Effect};
 use melodia_integrations::services::integrations::scrobble::live_detector::{
     LiveDetector, LiveEffect,
@@ -57,7 +57,7 @@ async fn run_detector(
     service: Arc<ScrobbleService>,
     db: DbPool,
     radio_scrobble: SharedFlag,
-    mut vm_rx: watch::Receiver<Option<PlayerViewModelLight>>,
+    mut vm_rx: watch::Receiver<Option<PlayerViewModel>>,
     mut pos_rx: watch::Receiver<Option<PositionTick>>,
 ) {
     let mut detector = DetectorState::new();

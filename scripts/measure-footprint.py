@@ -130,7 +130,8 @@ DEFAULT_SCENARIOS = list(SCENARIO_SETUP)
 # prompt, so neither startup's reads nor a switch's reach a window. Every connection maps
 # melodia.db, and the reaper closes one a minute after its last query (IDLE_TIMEOUT in
 # melodia-store's database/pool/lane.rs). The launch's also clears the heap trim that follows the
-# boot's closes (AFTER_POOL_CLOSES in melodia-app's tasks/heap_trim.rs), which no switch triggers.
+# boot's closes (AFTER_POOL_CLOSES in melodia-app's tasks/heap_trim.rs); pausing or stopping
+# playback sets off another inside the window, which no default scenario does.
 DEFAULT_SETTLE_SECONDS = "90"
 DEFAULT_SWITCH_SETTLE_SECONDS = "70"
 DEFAULT_DURATION_SECONDS = "60"

@@ -19,13 +19,13 @@ pub fn seed_initial_view_model(
     use melodia_engine::player::engine::state::lock_state;
 
     let s = lock_state(&state.player_state);
-    let light = s.to_view_model_light();
+    let vm = s.to_view_model();
     let qvm = s.to_queue_view_model();
     drop(s);
 
     let player = app.global::<Player>();
-    player.set_vm(ui::shell::bridge::to_slint_player_vm(&light, cover_thumbs));
-    ui::shell::bridge::show_position(&player, light.position_ms, light.duration_ms);
+    player.set_vm(ui::shell::bridge::to_slint_player_vm(&vm, cover_thumbs));
+    ui::shell::bridge::show_position(&player, vm.position_ms, vm.duration_ms);
     player.set_queue(ui::shell::bridge::to_slint_queue_vm(&qvm));
 
     // The seed above always misses the still-empty row tier, and a paused restore owes no
@@ -34,14 +34,14 @@ pub fn seed_initial_view_model(
         app.as_weak(),
         &state.runtime,
         cover_thumbs,
-        light.current_track.as_ref().and_then(|t| t.artwork_path.clone()).unwrap_or_default(),
+        vm.current_track.as_ref().and_then(|t| t.artwork_path.clone()).unwrap_or_default(),
         ui::shell::bridge::VmCoverSlot::Track,
     );
     ui::shell::bridge::warm_vm_cover(
         app.as_weak(),
         &state.runtime,
         cover_thumbs,
-        light.radio.as_ref().and_then(|r| r.artwork_path.clone()).unwrap_or_default(),
+        vm.radio.as_ref().and_then(|r| r.artwork_path.clone()).unwrap_or_default(),
         ui::shell::bridge::VmCoverSlot::Station,
     );
 }

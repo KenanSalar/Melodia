@@ -14,6 +14,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
+use tokio::task::AbortHandle;
 
 use super::NowPlayingState;
 use crate::ui::settings::lyrics_settings;
@@ -176,6 +177,11 @@ pub(crate) struct LyricsUi {
     /// the reseed idempotent**, so the three edges reaching it cost one lookup between them. An id
     /// rather than a path, every track of an image a cue sheet splits sharing its path.
     holding: RefCell<Option<i64>>,
+    /// Moved wherever a claim ends: an aborted lookup lands as nothing found, which a later claim
+    /// on the same track mustn't take.
+    claim_ticket: Cell<u64>,
+    /// The lookup behind a Loading claim, aborted wherever the claim ends.
+    lookup: RefCell<Option<AbortHandle>>,
     /// Filled after [`install`] returns, needing the `NowPlayingState` this is a field of.
     reseed: RefCell<Option<super::Hook>>,
     model: Rc<VecModel<LyricRow>>,
@@ -210,6 +216,8 @@ pub(super) fn install(ui: &AppWindow, state: &AppState) -> Rc<LyricsUi> {
         pinned_at_ms: Cell::new(0),
         published_cut: Cell::new(None),
         holding: RefCell::new(None),
+        claim_ticket: Cell::new(0),
+        lookup: RefCell::new(None),
         reseed: RefCell::new(None),
         model,
     });

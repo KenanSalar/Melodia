@@ -5,7 +5,7 @@
 //! phone among them.
 
 use melodia_engine::player::engine::fixtures::{test_track, test_view_model};
-use melodia_engine::player::engine::types::RepeatMode;
+use melodia_engine::player::engine::types::{PlaybackStatus, RepeatMode};
 
 use super::*;
 
@@ -32,7 +32,7 @@ fn handle() -> (MediaControlsHandle, std_mpsc::Receiver<Emit>) {
     (handle, announced)
 }
 
-fn playing() -> PlayerViewModelLight {
+fn playing() -> PlayerViewModel {
     test_view_model(
         Some(test_track("Sunset Drive", Some("The Coastliners"), Some("Long Way Round"))),
         None,
@@ -41,12 +41,12 @@ fn playing() -> PlayerViewModelLight {
 }
 
 /// The signals a sync of `moved` sends over a handle that has already announced `playing()`.
-fn announced_after(moved: &PlayerViewModelLight, status: PlaybackStatus) -> Vec<&'static str> {
+fn announced_after(moved: &PlayerViewModel) -> Vec<&'static str> {
     let (handle, announced) = handle();
-    handle.sync(&playing(), PlaybackStatus::Playing);
+    handle.sync(&playing());
     announced.try_iter().for_each(drop);
 
-    handle.sync(moved, status);
+    handle.sync(moved);
 
     announced.try_iter().map(tag).collect()
 }
@@ -56,9 +56,9 @@ fn announced_after(moved: &PlayerViewModelLight, status: PlaybackStatus) -> Vec<
 /// between the changes a listener would notice.
 #[test]
 fn a_position_that_only_advanced_announces_nothing() {
-    let advanced = PlayerViewModelLight { position_ms: 61_000, ..playing() };
+    let advanced = PlayerViewModel { position_ms: 61_000, ..playing() };
 
-    let signals = announced_after(&advanced, PlaybackStatus::Playing);
+    let signals = announced_after(&advanced);
 
     assert!(signals.is_empty(), "announced {signals:?}");
 }
@@ -78,39 +78,31 @@ fn a_polled_position_announces_nothing() {
 fn each_part_a_panel_draws_is_announced_under_its_own_signal() {
     let reference = playing();
 
-    assert_eq!(announced_after(&reference, PlaybackStatus::Paused), ["playback-status"], "a pause");
     assert_eq!(
-        announced_after(
-            &PlayerViewModelLight { volume: 40, ..reference.clone() },
-            PlaybackStatus::Playing
-        ),
+        announced_after(&PlayerViewModel { status: PlaybackStatus::Paused, ..reference.clone() }),
+        ["playback-status"],
+        "a pause"
+    );
+    assert_eq!(
+        announced_after(&PlayerViewModel { volume: 40, ..reference.clone() }),
         ["volume"],
         "the volume"
     );
     assert_eq!(
-        announced_after(
-            &PlayerViewModelLight { repeat_mode: RepeatMode::One, ..reference.clone() },
-            PlaybackStatus::Playing
-        ),
+        announced_after(&PlayerViewModel { repeat_mode: RepeatMode::One, ..reference.clone() }),
         ["loop-status"],
         "repeat"
     );
     assert_eq!(
-        announced_after(
-            &PlayerViewModelLight { shuffle_enabled: true, ..reference.clone() },
-            PlaybackStatus::Playing
-        ),
+        announced_after(&PlayerViewModel { shuffle_enabled: true, ..reference.clone() }),
         ["shuffle"],
         "shuffle"
     );
     assert_eq!(
-        announced_after(
-            &PlayerViewModelLight {
-                current_track: Some(test_track("Night Bus", Some("The Coastliners"), None)),
-                ..reference
-            },
-            PlaybackStatus::Playing
-        ),
+        announced_after(&PlayerViewModel {
+            current_track: Some(test_track("Night Bus", Some("The Coastliners"), None)),
+            ..reference
+        }),
         ["metadata"],
         "the next track"
     );

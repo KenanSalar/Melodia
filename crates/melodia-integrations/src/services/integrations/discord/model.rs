@@ -4,7 +4,8 @@
 
 use melodia_core::entities::integrations::DiscordFlags;
 use melodia_engine::player::engine::now_playing::{SourceId, SourceSummary};
-use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::state::PlayerViewModel;
+use melodia_engine::player::engine::types::PlaybackStatus;
 
 /// Fallback album line / large-image caption when a track is untagged.
 const APP_NAME: &str = "Melodia";
@@ -116,10 +117,10 @@ impl PresenceState {
         self.last = Identity::Cleared;
     }
 
-    /// `None` when nothing is to be sent: the card is current, or a `loading` transition holds it.
+    /// `None` when nothing is to be sent: the card is current, or a `Loading` transition holds it.
     pub fn on_view_model(
         &mut self,
-        vm: Option<&PlayerViewModelLight>,
+        vm: Option<&PlayerViewModel>,
         now_ts: i64,
         flags: &DiscordFlags,
     ) -> Option<Update> {
@@ -145,7 +146,7 @@ enum Decision<'a> {
 }
 
 fn classify<'a>(
-    vm: Option<&'a PlayerViewModelLight>,
+    vm: Option<&'a PlayerViewModel>,
     now_ts: i64,
     flags: &DiscordFlags,
 ) -> Option<(Identity, Decision<'a>)> {
@@ -153,15 +154,15 @@ fn classify<'a>(
         return Some((Identity::Cleared, Decision::Clear));
     };
     match vm.status {
-        // Every track change passes through `loading`, and a clear here would flash the card off
+        // Every track change passes through `Loading`, and a clear here would flash the card off
         // and back on, spending an update window.
-        "loading" => None,
-        "stopped" => Some((Identity::Cleared, Decision::Clear)),
-        _ => {
+        PlaybackStatus::Loading => None,
+        PlaybackStatus::Stopped => Some((Identity::Cleared, Decision::Clear)),
+        PlaybackStatus::Playing | PlaybackStatus::Paused => {
             let Some(source) = vm.source() else {
                 return Some((Identity::Cleared, Decision::Clear));
             };
-            let paused = vm.status == "paused";
+            let paused = vm.status == PlaybackStatus::Paused;
             if paused && flags.discord_rpc_hide_when_paused {
                 return Some((Identity::Cleared, Decision::Clear));
             }

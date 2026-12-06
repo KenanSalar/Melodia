@@ -345,7 +345,7 @@ fn test_view_model() {
 
     let vm = state.to_view_model();
 
-    assert_eq!(vm.status, "playing");
+    assert_eq!(vm.status, PlaybackStatus::Playing);
     assert_eq!(vm.volume, 75);
     assert_eq!(vm.position_ms, 30_000);
     assert_eq!(vm.duration_ms, 120_000);
@@ -416,14 +416,15 @@ fn test_play_track_inner_includes_speed() {
 // ── ViewModel tests ──
 
 #[test]
-fn test_to_view_model_empty_queue() {
+fn test_view_models_of_an_empty_queue() {
     let state = PlayerState::default();
     let vm = state.to_view_model();
+    let queue = state.to_queue_view_model();
 
-    assert_eq!(vm.status, "stopped");
+    assert_eq!(vm.status, PlaybackStatus::Stopped);
     assert!(vm.current_track.is_none());
-    assert_eq!(vm.queue_ids.len(), 0);
-    assert_eq!(vm.queue_index, -1);
+    assert_eq!(*queue.ids, [] as [i64; 0]);
+    assert_eq!(queue.queue_index, -1);
     assert!(!vm.has_next);
     assert!(!vm.has_previous);
     assert!((vm.progress_percent - 0.0).abs() < f64::EPSILON);
@@ -461,62 +462,32 @@ fn test_to_view_model_zero_duration() {
     assert!((vm.progress_percent - 0.0).abs() < f64::EPSILON); // not NaN or Inf
 }
 
+/// The OS media panel reads both off the player's view model. Neither is the resting value, so a
+/// builder that filled either with a default would fail here.
 #[test]
-fn test_to_view_model_light_mirrors_full() {
-    let mut state = PlayerState {
-        status: PlaybackStatus::Playing,
-        volume: 80,
-        position_ms: 50_000,
-        duration_ms: 200_000,
-        ..Default::default()
-    };
-
-    let tracks = vec![make_summary(1, "Song 1", 200_000), make_summary(2, "Song 2", 100_000)];
-    queue_up(&mut state, tracks);
-    state.queue.current_index = Some(0);
-    state.source = Some(PlaybackSource::Track(make_summary(1, "Song 1", 200_000)));
-
-    let full = state.to_view_model();
-    let light = state.to_view_model_light();
-
-    assert_eq!(full.status, light.status);
-    assert_eq!(full.position_ms, light.position_ms);
-    assert_eq!(full.duration_ms, light.duration_ms);
-    assert_eq!(full.volume, light.volume);
-    assert_eq!(full.is_muted, light.is_muted);
-    assert!((full.playback_speed - light.playback_speed).abs() < f64::EPSILON);
-    assert_eq!(full.gapless_enabled, light.gapless_enabled);
-    assert_eq!(full.has_next, light.has_next);
-    assert_eq!(full.has_previous, light.has_previous);
-    assert!((full.progress_percent - light.progress_percent).abs() < f64::EPSILON);
-}
-
-/// The OS media panel reads both off the light model. Neither is the resting value, so a builder
-/// that filled either with a default would fail here.
-#[test]
-fn the_light_view_model_carries_the_queues_shuffle_and_repeat() {
+fn the_view_model_carries_the_queues_shuffle_and_repeat() {
     let mut state = PlayerState::default();
     state.queue.shuffle_enabled = true;
     state.queue.repeat_mode = RepeatMode::One;
 
-    let light = state.to_view_model_light();
+    let vm = state.to_view_model();
 
-    assert!(light.shuffle_enabled, "shuffle");
-    assert_eq!(light.repeat_mode, RepeatMode::One, "repeat");
+    assert!(vm.shuffle_enabled, "shuffle");
+    assert_eq!(vm.repeat_mode, RepeatMode::One, "repeat");
 }
 
 /// The other side of each, so a builder answering with the constants the test above sets still
 /// fails somewhere.
 #[test]
-fn the_light_view_model_carries_shuffle_off_and_the_third_repeat_mode() {
+fn the_view_model_carries_shuffle_off_and_the_third_repeat_mode() {
     let mut state = PlayerState::default();
     state.queue.shuffle_enabled = false;
     state.queue.repeat_mode = RepeatMode::All;
 
-    let light = state.to_view_model_light();
+    let vm = state.to_view_model();
 
-    assert!(!light.shuffle_enabled, "shuffle");
-    assert_eq!(light.repeat_mode, RepeatMode::All, "repeat");
+    assert!(!vm.shuffle_enabled, "shuffle");
+    assert_eq!(vm.repeat_mode, RepeatMode::All, "repeat");
 }
 
 // ── QueueViewModel tests ──
@@ -721,11 +692,11 @@ fn end_of_stream_pauses_when_sleep_at_track_end_armed() {
 }
 
 #[test]
-fn view_model_light_carries_sleep_at_track_end() {
+fn view_model_carries_sleep_at_track_end() {
     let mut state = PlayerState::default();
-    assert!(!state.to_view_model_light().sleep_at_track_end);
+    assert!(!state.to_view_model().sleep_at_track_end);
     state.pause_after_current_track = true;
-    assert!(state.to_view_model_light().sleep_at_track_end);
+    assert!(state.to_view_model().sleep_at_track_end);
 }
 
 // --- crossfade -------------------------------------------------------------
@@ -1692,12 +1663,12 @@ fn a_station_reports_no_next_or_previous() {
     let (mut state, generation) = tuned_in();
     assert!(state.queue.peek_next().is_some(), "the queue underneath still has one");
 
-    let vm = state.to_view_model_light();
+    let vm = state.to_view_model();
     assert!(!vm.has_next);
     assert!(!vm.has_previous);
 
     let _started = state.build_station_connected_actions(generation);
-    let vm = state.to_view_model_light();
+    let vm = state.to_view_model();
     assert!(!vm.has_next);
     assert!(!vm.has_previous);
 }
@@ -1722,7 +1693,7 @@ fn an_empty_deck_rules_nothing_out() {
         assert!(state.source_allows(capability));
     }
 
-    let vm = state.to_view_model_light();
+    let vm = state.to_view_model();
     assert!(vm.has_next, "a loaded queue offers Next before its first track plays");
 }
 
@@ -1736,9 +1707,9 @@ fn the_view_model_carries_the_station_instead_of_a_track() {
         radio.buffering = true;
     }
 
-    let vm = state.to_view_model_light();
+    let vm = state.to_view_model();
 
-    assert_eq!(vm.status, "playing", "a buffering station has not stopped");
+    assert_eq!(vm.status, PlaybackStatus::Playing, "a buffering station has not stopped");
     assert!(vm.current_track.is_none());
     assert_eq!(vm.duration_ms, 0);
     assert!((vm.progress_percent - 0.0).abs() < f64::EPSILON);
@@ -1784,7 +1755,7 @@ fn the_transport_is_a_tracks_again_once_one_replaces_the_station() {
 
     let _actions = play_track_inner(&mut state, make_summary(1, "One", 180_000), None);
 
-    let vm = state.to_view_model_light();
+    let vm = state.to_view_model();
     assert!(vm.radio.is_none());
     assert!(vm.has_next, "the queue underneath is reachable again");
 
@@ -2416,7 +2387,7 @@ fn a_library_tick_asks_for_the_playing_track_a_cleared_queue_no_longer_names() {
 fn emitting_track_one() -> (
     PlayerStateHandle,
     crate::player::engine::event_sink::PlayerSinks,
-    tokio::sync::watch::Receiver<Option<PlayerViewModelLight>>,
+    tokio::sync::watch::Receiver<Option<PlayerViewModel>>,
 ) {
     let (view_model, published) = tokio::sync::watch::channel(None);
     let (queue, _) = tokio::sync::watch::channel(None);

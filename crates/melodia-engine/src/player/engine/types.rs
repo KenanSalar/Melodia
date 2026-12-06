@@ -25,6 +25,14 @@ impl PlaybackStatus {
             PlaybackStatus::Loading => "loading",
         }
     }
+
+    /// Paused or stopped: nothing sounds and nothing is on its way.
+    pub fn is_idle(self) -> bool {
+        match self {
+            PlaybackStatus::Paused | PlaybackStatus::Stopped => true,
+            PlaybackStatus::Playing | PlaybackStatus::Loading => false,
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

@@ -2,8 +2,8 @@ use std::sync::Arc;
 
 use tokio::sync::watch;
 
-use super::state::{AwaitedStart, PlayerViewModelLight, QueueViewModel};
-use super::types::{PlaybackStatus, RepeatMode};
+use super::state::{AwaitedStart, PlayerViewModel, QueueViewModel};
+use super::types::RepeatMode;
 
 /// Events that come *from* OS media controls (MPRIS, SMTC, `MediaPlayer`) into the player.
 #[derive(Debug, Clone)]
@@ -32,7 +32,7 @@ impl EventSink for NoopEventSink {
 
 /// The OS media controls' push direction, synced by `with_state_emit` after every mutation.
 pub trait MediaControlsSync: Send + Sync + 'static {
-    fn sync(&self, vm: &PlayerViewModelLight, status: PlaybackStatus);
+    fn sync(&self, vm: &PlayerViewModel);
 
     /// The playing position, on every poll. Cheap by contract: a backend that pays per push
     /// throttles itself, since only it knows what a push costs.
@@ -46,7 +46,7 @@ pub trait MediaControlsSync: Send + Sync + 'static {
 /// What `with_state_emit` publishes into, `Option` payloads because there is no meaningful view
 /// model at startup.
 pub struct PlayerSinks {
-    pub view_model: watch::Sender<Option<PlayerViewModelLight>>,
+    pub view_model: watch::Sender<Option<PlayerViewModel>>,
     pub queue: watch::Sender<Option<QueueViewModel>>,
     pub media_controls: Option<Arc<dyn MediaControlsSync>>,
     /// The newest track start owed to a record the window lacked, for the app's window task to
