@@ -109,7 +109,9 @@ gapless and crossfade; idle memory.
 4. **The view model carries `PlaybackStatus`, not its string.** Five files compare
    `vm.status` against string literals today (`bridge.rs:297`, `tray_bridge.rs:329`,
    `live_detector.rs:65`, `detector.rs:52`, `discord/model.rs:155-164`), and Phases 4 and 5 add
-   readers. Collapsed first, so a new status breaks one match per reader at compile time.
+   readers. Collapsed first, so a renamed status fails to compile at every reader and a new one
+   at every exhaustive match. `MediaControlsSync::sync` and `Published::{changes, record}`, which
+   took the enum beside the view model for want of it there, read it off the view model.
 5. **A newer song cancels the lyrics lookup it overtakes; nothing delays one.** A sheet's first
    line can come within seconds of the start, so a wait like now-playing's would draw lyrics late
    on every song.
@@ -169,15 +171,16 @@ gapless and crossfade; idle memory.
 
 ## Phase 1: the heap-trim note
 
-- [ ] `heap_trim.rs:5-7` names the source: egl-wayland2 1.0.2 never dispatching the queue it puts
+- [x] `heap_trim.rs:5-7` names the source: egl-wayland2 1.0.2 never dispatching the queue it puts
   the window's buffers on under explicit sync, growing with frames drawn in any view, live memory
   `malloc_trim` can't return, fixed upstream in 6235dd8. "Must not become periodic" stays.
 
 ## Phase 2: the view model carries the status enum
 
-- [ ] `PlayerViewModelLight::status` becomes `PlaybackStatus`; `to_view_model_light` stops calling
-  `as_str()`; the five readers match the enum and `bridge.rs:296` converts for Slint.
-- [ ] Fixtures (`melodia-engine/.../fixtures.rs:92`) and every test building a view model from a
+- [x] `PlayerViewModelLight::status` becomes `PlaybackStatus`; `to_view_model_light` stops calling
+  `as_str()`; the five readers match the enum and `bridge.rs:296` converts for Slint;
+  `MediaControlsSync::sync` and `Published::{changes, record}` drop their status parameter.
+- [x] Fixtures (`melodia-engine/.../fixtures.rs:92`) and every test building a view model from a
   string take the enum.
 
 ## Phase 3: a burst of reads shares one reader

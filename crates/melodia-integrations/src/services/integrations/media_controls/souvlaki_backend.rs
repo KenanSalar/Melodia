@@ -162,11 +162,11 @@ fn translate_event(event: MediaControlEvent) -> Option<PlayerEvent> {
 }
 
 impl MediaControlsSync for MediaControlsHandle {
-    fn sync(&self, vm: &PlayerViewModelLight, status: PlaybackStatus) {
+    fn sync(&self, vm: &PlayerViewModelLight) {
         let mut guard = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let inner = &mut *guard;
 
-        let changes = inner.published.changes(vm, status);
+        let changes = inner.published.changes(vm);
         let Some(controls) = inner.controls.as_mut() else {
             return;
         };
@@ -191,7 +191,7 @@ impl MediaControlsSync for MediaControlsHandle {
 
         if changes.status || changes.metadata || changes.position {
             let progress = Some(MediaPosition(Duration::from_millis(vm.position_ms)));
-            let playback = match status {
+            let playback = match vm.status {
                 PlaybackStatus::Playing => MediaPlayback::Playing { progress },
                 PlaybackStatus::Paused => MediaPlayback::Paused { progress },
                 PlaybackStatus::Stopped | PlaybackStatus::Loading => MediaPlayback::Stopped,
@@ -210,7 +210,7 @@ impl MediaControlsSync for MediaControlsHandle {
             log::debug!("Failed to set media shuffle state: {}", describe(&e));
         }
 
-        inner.published.record(vm, status, changes);
+        inner.published.record(vm, changes);
     }
 
     fn update_position(&self, position_ms: u64) {

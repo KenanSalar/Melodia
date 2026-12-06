@@ -2,9 +2,10 @@
 //! the allocator keeps rather than returns, and one after the pool closes the connections the
 //! boot opened.
 //!
-//! **It must not become periodic.** The RSS climb over a long session with Now Playing open is
-//! live memory, Wayland event closures piling up under a high repaint rate, which `malloc_trim`
-//! cannot release: reach for the producer. An ad-hoc
+//! **It must not become periodic.** The RSS climb over a long session is live memory
+//! `malloc_trim` cannot return: egl-wayland2 1.0.2 never dispatches the queue it puts the window's
+//! buffers on under explicit sync, so it grows by an event per frame drawn, in any view. Fixed
+//! upstream in 6235dd8. An ad-hoc
 //! [`trim`](melodia_platform::services::platform::allocator::trim) after a bulk free is still fine.
 
 use std::time::Duration;

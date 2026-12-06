@@ -96,11 +96,11 @@ fn playing() -> PlayerViewModelLight {
     )
 }
 
-/// A snapshot that has already recorded `vm` while playing.
+/// A snapshot that has already recorded `vm`.
 fn published_after(vm: &PlayerViewModelLight) -> Published {
     let mut published = Published::default();
-    let changes = published.changes(vm, PlaybackStatus::Playing);
-    published.record(vm, PlaybackStatus::Playing, changes);
+    let changes = published.changes(vm);
+    published.record(vm, changes);
     published
 }
 
@@ -111,7 +111,7 @@ fn a_view_model_already_recorded_changes_nothing() {
     let vm = playing();
     let published = published_after(&vm);
 
-    let changes = published.changes(&vm, PlaybackStatus::Playing);
+    let changes = published.changes(&vm);
 
     assert_eq!(changes, NO_CHANGES);
 }
@@ -123,55 +123,39 @@ fn a_view_model_already_recorded_changes_nothing() {
 fn each_part_of_the_panel_is_flagged_on_its_own() {
     let reference = playing();
     let published = published_after(&reference);
-    let flagged = |vm: &PlayerViewModelLight, status| published.changes(vm, status);
 
-    assert_eq!(
-        flagged(&reference, PlaybackStatus::Paused),
-        Changes { status: true, ..NO_CHANGES },
-        "a pause"
-    );
+    let paused = PlayerViewModelLight { status: PlaybackStatus::Paused, ..reference.clone() };
+    assert_eq!(published.changes(&paused), Changes { status: true, ..NO_CHANGES }, "a pause");
 
     let advanced = PlayerViewModelLight { position_ms: 61_000, ..reference.clone() };
     assert_eq!(
-        flagged(&advanced, PlaybackStatus::Playing),
+        published.changes(&advanced),
         Changes { position: true, ..NO_CHANGES },
         "playback advancing"
     );
 
     let quieter = PlayerViewModelLight { volume: 40, ..reference.clone() };
-    assert_eq!(
-        flagged(&quieter, PlaybackStatus::Playing),
-        Changes { volume: true, ..NO_CHANGES },
-        "the volume"
-    );
+    assert_eq!(published.changes(&quieter), Changes { volume: true, ..NO_CHANGES }, "the volume");
 
     let muted = PlayerViewModelLight { is_muted: true, ..reference.clone() };
     assert_eq!(
-        flagged(&muted, PlaybackStatus::Playing),
+        published.changes(&muted),
         Changes { volume: true, ..NO_CHANGES },
         "a mute at the same level, which a panel shows as silence"
     );
 
     let shuffled = PlayerViewModelLight { shuffle_enabled: true, ..reference.clone() };
-    assert_eq!(
-        flagged(&shuffled, PlaybackStatus::Playing),
-        Changes { shuffle: true, ..NO_CHANGES },
-        "shuffle"
-    );
+    assert_eq!(published.changes(&shuffled), Changes { shuffle: true, ..NO_CHANGES }, "shuffle");
 
     let repeating = PlayerViewModelLight { repeat_mode: RepeatMode::One, ..reference.clone() };
-    assert_eq!(
-        flagged(&repeating, PlaybackStatus::Playing),
-        Changes { repeat: true, ..NO_CHANGES },
-        "repeat"
-    );
+    assert_eq!(published.changes(&repeating), Changes { repeat: true, ..NO_CHANGES }, "repeat");
 
     let next_track = PlayerViewModelLight {
         current_track: Some(test_track("Night Bus", Some("The Coastliners"), None)),
         ..reference
     };
     assert_eq!(
-        flagged(&next_track, PlaybackStatus::Playing),
+        published.changes(&next_track),
         Changes { metadata: true, ..NO_CHANGES },
         "the next track"
     );

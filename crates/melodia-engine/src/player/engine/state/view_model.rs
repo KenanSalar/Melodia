@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use super::PlayerState;
 use crate::player::engine::queue::current_index_to_i32;
-use crate::player::engine::types::{PlaybackSource, RadioNowPlaying, RepeatMode};
+use crate::player::engine::types::{PlaybackSource, PlaybackStatus, RadioNowPlaying, RepeatMode};
 use melodia_core::entities::track::TrackSummary;
 
 /// The 500 ms position tick, on its own channel so a tick doesn't republish the view model.
@@ -24,7 +24,7 @@ pub struct PositionTick {
 )]
 #[derive(Debug, Clone)]
 pub struct PlayerViewModel {
-    pub status: String,
+    pub status: PlaybackStatus,
     pub current_track: Option<Arc<TrackSummary>>,
     pub position_ms: u64,
     pub duration_ms: u64,
@@ -50,7 +50,7 @@ pub struct PlayerViewModel {
 )]
 #[derive(Debug, Clone)]
 pub struct PlayerViewModelLight {
-    pub status: &'static str,
+    pub status: PlaybackStatus,
     pub current_track: Option<Arc<TrackSummary>>,
     pub position_ms: u64,
     pub duration_ms: u64,
@@ -114,7 +114,7 @@ impl PlayerState {
     #[cfg(test)]
     pub fn to_view_model(&self) -> PlayerViewModel {
         PlayerViewModel {
-            status: self.status.as_str().to_owned(),
+            status: self.status,
             current_track: self.current_track().cloned(),
             position_ms: self.position_ms,
             duration_ms: self.duration_ms,
@@ -136,7 +136,7 @@ impl PlayerState {
 
     pub fn to_view_model_light(&self) -> PlayerViewModelLight {
         PlayerViewModelLight {
-            status: self.status.as_str(),
+            status: self.status,
             current_track: self.current_track().cloned(),
             position_ms: self.position_ms,
             duration_ms: self.duration_ms,

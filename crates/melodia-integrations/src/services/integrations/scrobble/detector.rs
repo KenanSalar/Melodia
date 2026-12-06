@@ -6,6 +6,7 @@
 
 use crate::services::integrations::scrobble::model::scrobble_threshold_ms;
 use melodia_engine::player::engine::state::{PlayerViewModelLight, PositionTick};
+use melodia_engine::player::engine::types::PlaybackStatus;
 
 /// A forward jump past this is a seek and adds no played time; the 500 ms poll leaves generous
 /// headroom for a coalesced tick.
@@ -49,7 +50,7 @@ impl DetectorState {
             return Vec::new();
         };
 
-        if vm.status == "stopped" || vm.current_track.is_none() {
+        if vm.status == PlaybackStatus::Stopped || vm.current_track.is_none() {
             return self.end_current(true);
         }
 

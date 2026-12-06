@@ -104,13 +104,13 @@ impl Published {
         self.rate.is_none_or(|rate| rate.variable)
     }
 
-    pub(super) fn changes(&self, vm: &PlayerViewModelLight, status: PlaybackStatus) -> Changes {
+    pub(super) fn changes(&self, vm: &PlayerViewModelLight) -> Changes {
         Changes {
             metadata: !PublishedMetadata::still_current(
                 self.metadata.as_ref(),
                 vm.source().as_ref(),
             ),
-            status: self.status != Some(status),
+            status: self.status != Some(vm.status),
             position: self.position_ms != vm.position_ms,
             volume: self.volume != vm.volume || self.is_muted != vm.is_muted,
             shuffle: self.shuffle_enabled != Some(vm.shuffle_enabled),
@@ -119,18 +119,13 @@ impl Published {
         }
     }
 
-    pub(super) fn record(
-        &mut self,
-        vm: &PlayerViewModelLight,
-        status: PlaybackStatus,
-        changes: Changes,
-    ) {
+    pub(super) fn record(&mut self, vm: &PlayerViewModelLight, changes: Changes) {
         // Only on a move: unchanged, the held value already describes the source, and a volume
         // drag reaches here per pointer move.
         if changes.metadata {
             self.metadata = vm.source().as_ref().map(PublishedMetadata::from);
         }
-        self.status = Some(status);
+        self.status = Some(vm.status);
         self.position_ms = vm.position_ms;
         self.volume = vm.volume;
         self.is_muted = vm.is_muted;

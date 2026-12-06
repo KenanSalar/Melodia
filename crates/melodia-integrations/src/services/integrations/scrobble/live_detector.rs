@@ -5,11 +5,12 @@
 //! for longer than [`MIN_TRACK_MS`]. The song playing when a station is tuned, or when a paused one
 //! reconnects, started before we were listening, and nothing on the wire says how much was missed,
 //! so it gets a now-playing and never a scrobble. Pause closes the stream, so any stretch out of
-//! `playing` is the same interruption. A line naming no artist is a jingle or an ad to both
+//! `Playing` is the same interruption. A line naming no artist is a jingle or an ad to both
 //! services, and ends the song before it without starting one.
 
 use crate::services::integrations::scrobble::model::{MIN_TRACK_MS, ScrobbleTrack};
 use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::types::PlaybackStatus;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum LiveEffect {
@@ -61,8 +62,9 @@ impl LiveDetector {
         now_ts: i64,
         enabled: bool,
     ) -> Vec<LiveEffect> {
-        let radio =
-            vm.filter(|vm| enabled && vm.status == "playing").and_then(|vm| vm.radio.as_deref());
+        let radio = vm
+            .filter(|vm| enabled && vm.status == PlaybackStatus::Playing)
+            .and_then(|vm| vm.radio.as_deref());
         let Some(radio) = radio else {
             self.interrupt();
             return Vec::new();

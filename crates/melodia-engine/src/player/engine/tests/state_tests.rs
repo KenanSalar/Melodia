@@ -345,7 +345,7 @@ fn test_view_model() {
 
     let vm = state.to_view_model();
 
-    assert_eq!(vm.status, "playing");
+    assert_eq!(vm.status, PlaybackStatus::Playing);
     assert_eq!(vm.volume, 75);
     assert_eq!(vm.position_ms, 30_000);
     assert_eq!(vm.duration_ms, 120_000);
@@ -420,7 +420,7 @@ fn test_to_view_model_empty_queue() {
     let state = PlayerState::default();
     let vm = state.to_view_model();
 
-    assert_eq!(vm.status, "stopped");
+    assert_eq!(vm.status, PlaybackStatus::Stopped);
     assert!(vm.current_track.is_none());
     assert_eq!(vm.queue_ids.len(), 0);
     assert_eq!(vm.queue_index, -1);
@@ -1738,7 +1738,7 @@ fn the_view_model_carries_the_station_instead_of_a_track() {
 
     let vm = state.to_view_model_light();
 
-    assert_eq!(vm.status, "playing", "a buffering station has not stopped");
+    assert_eq!(vm.status, PlaybackStatus::Playing, "a buffering station has not stopped");
     assert!(vm.current_track.is_none());
     assert_eq!(vm.duration_ms, 0);
     assert!((vm.progress_percent - 0.0).abs() < f64::EPSILON);

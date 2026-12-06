@@ -139,7 +139,7 @@ impl Detector {
         let vm = vm_rx.borrow_and_update().clone();
         let flags = self.service.flags();
         let Some(update) = self.presence.on_view_model(vm.as_ref(), now_unix(), &flags) else {
-            return; // deduped, or holding through a `loading` transition
+            return; // deduped, or holding through a `Loading` transition
         };
         match update {
             Update::Set(mut card) => {

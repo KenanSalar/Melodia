@@ -389,7 +389,7 @@ impl SeekRecorder {
 }
 
 impl MediaControlsSync for SeekRecorder {
-    fn sync(&self, _vm: &PlayerViewModelLight, _status: PlaybackStatus) {}
+    fn sync(&self, _vm: &PlayerViewModelLight) {}
 
     fn seeked(&self, position_ms: u64) {
         self.seeks.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(position_ms);
