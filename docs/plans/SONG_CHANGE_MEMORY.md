@@ -120,8 +120,10 @@ gapless and crossfade; idle memory.
    - `LyricsUi` keeps the `AbortHandle` `spawn_landing` already answers (`ui/landing.rs:18`), and
      both places a claim ends abort it: a new claim (`mark_loading`) and a release (`release`, on
      Now Playing closing or lyrics switching off).
-   - A skipped song's lookup then stops while it waits on the pacer, and the landing still reads
-     the claim, so an aborted one lands as `None` on a claim it no longer holds and draws nothing.
+   - A skipped song's lookup then stops while it waits on the pacer. An aborted one lands as
+     `None`, read as nothing found, so the landing checks a ticket that moves wherever a claim
+     ends, not the track id: closing and reopening Now Playing, a lookup switch turned on, lyrics
+     off and on, and a finder pick each claim the same song again mid-lookup.
    - The cost: a lookup aborted mid-request stores no answer, so that song asks again when it next
      plays.
    - The automatic lookup only: the finder's search is asked for, and runs to its end.
@@ -140,7 +142,7 @@ gapless and crossfade; idle memory.
 | `melodia-engine/src/player/engine/types.rs` | `PlaybackStatus::is_idle`, read by the play/pause toggle and the idle trim |
 | `melodia-views/src/ui/shell/bridge.rs` | the one `as_str()` left, for Slint's `status` |
 | `melodia-integrations/.../scrobble/detector.rs` | `NOW_PLAYING_AFTER_MS` and when now-playing fires |
-| `melodia-views/src/ui/now_playing/lyrics/{mod.rs,sheet.rs}` | the in-flight lookup's abort handle, aborted wherever a claim ends |
+| `melodia-views/src/ui/now_playing/lyrics/{mod.rs,sheet.rs}` | the in-flight lookup's abort handle and the claim's ticket, both moved wherever a claim ends |
 | `melodia-app/src/tasks/heap_trim.rs` | every scheduled trim: startup's two and the idle one |
 | `melodia/src/boot/tasks.rs` | hands `heap_trim::spawn` the state it watches |
 
@@ -246,15 +248,36 @@ gapless and crossfade; idle memory.
 
 ## Phase 6: a newer song cancels the lyrics lookup it overtakes
 
-- [ ] `LyricsUi` holds the lookup's `AbortHandle`; `reseed` stores what `spawn_landing` answers,
-  and `mark_loading` and `release` abort the one they replace, per Decision 5.
-- [ ] Docs: the kick's comment in `source_change.rs:101-104` ("drops a result a newer song
-  overtook"). The landing's claim check in `sheet.rs` stays, still catching a lookup that finished
-  before its abort.
-- [ ] By hand, the online and automatic lookups on for the run (Kenan's call, it reaches lrclib),
+- [x] `LyricsUi` holds the lookup's `AbortHandle` and a claim ticket; `reseed` stores what
+  `spawn_landing` answers, and `mark_loading` and `release` move the ticket and abort the one they
+  replace, per Decision 5. The landing takes its own handle, which would otherwise keep the
+  finished task's allocation until the next claim.
+- [x] Docs: the kick's comment in `source_change.rs:101-104` ("drops a result a newer song
+  overtook"). The landing's claim check in `sheet.rs` becomes the ticket check, which still catches
+  a lookup that finished before its abort.
+- [x] By hand, the online and automatic lookups on for the run (Kenan's call, it reaches lrclib),
   on songs with no stored answer: a burst of skips with Now Playing open adds answers to
   `<data>/lyrics/` for the song landed on and any lookup that finished before the next skip, not
   one per song passed; the landed song's sheet draws as quickly as a single change's does today.
+  Closing and reopening Now Playing mid-lookup, and a Find lyrics pick applied while the same
+  song's automatic lookup runs, show Loading and then the sheet, with no "No lyrics found" between.
+  - Run on 2026-12-06 on a `cargo mcp` build, against a debug build of `0b9b6d36` from a detached
+    worktree. Audio went to a null sink, Last.fm, ListenBrainz and Discord were off, and
+    `Melodia-dev` was restored from a backup after.
+  - HTTPS went through a local proxy that logged lrclib's traffic and could hold its answers back.
+    The panel's heading was polled through the MCP server about every 15 ms.
+  - The queue was twelve vocal tracks from `~/Music/1/`. The burst was six `Next`s 0.15 s apart,
+    after one single change.
+  - Burst, before against after: 6 requests against 4, and answers stored for 5 skipped songs
+    against 3. In the after build two skipped lookups ended on the pacer without sending, and the
+    three stored had finished before the next skip.
+  - The landed song's answer was stored 338 ms (before) and 337 ms (after) from its `Next`, each one
+    pacer slot. The pacer serves its waiters in no set order, so the before build's landed lookup
+    took that slot here, and its two skipped lookups still waiting sent after it.
+  - Close and reopen, lrclib's answers held 3 s: closing dropped the held request, the reopen sent
+    a new one, and the panel went from Loading to the sheet, with the two 0.8 s and 93 ms apart.
+  - Finder pick, the automatic lookup's answer held 9 s: applying the pick aborted it, and the panel
+    drew the pick 0.1 s later and kept it for the next 20 s, past the aborted lookup's landing.
 
 ## Phase 7: Tests
 

@@ -56,6 +56,7 @@ fn reseed(weak: &Weak<AppWindow>, state: &AppState, np_state: &Rc<NowPlayingStat
     }
 
     mark_loading(&ui, ly, track.id);
+    let ticket = ly.claim_ticket.get();
     let lookup = {
         let state = state.clone();
         let track = Arc::clone(&track);
@@ -65,16 +66,19 @@ fn reseed(weak: &Weak<AppWindow>, state: &AppState, np_state: &Rc<NowPlayingStat
     let weak = weak.clone();
     let state = state.clone();
     let np_state = np_state.clone();
-    spawn_landing(runtime, "ui::now_playing lyrics reseed", lookup, move |outcome| {
-        // A task that never finished still brings the panel off Loading.
-        let outcome = outcome.unwrap_or(LyricsOutcome::Absent);
+    let landing = spawn_landing(runtime, "ui::now_playing lyrics reseed", lookup, move |outcome| {
         let Some(ui) = weak.upgrade() else { return };
-        // The song may have moved under the lookup; the claim says so.
-        if !np_state.lyrics.holds(track.id) {
+        let ly = &np_state.lyrics;
+        if ly.claim_ticket.get() != ticket {
             return;
         }
-        apply(&ui, &np_state.lyrics, &track, &outcome, state.lyrics_online_enabled.get());
+        // A held handle keeps the finished task's allocation alive.
+        ly.lookup.take();
+        // A task that never finished still brings the panel off Loading.
+        let outcome = outcome.unwrap_or(LyricsOutcome::Absent);
+        apply(&ui, ly, &track, &outcome, state.lyrics_online_enabled.get());
     });
+    *ly.lookup.borrow_mut() = landing;
 }
 
 /// **Reads what is playing at click time**: the menu outlives any one track, so a handle taken at
@@ -192,6 +196,7 @@ fn apply(
 /// **Claims the track before the lookup starts**: it can reach a file and then a socket, and a
 /// reseed landing in that window would start a second one for the same song.
 fn mark_loading(ui: &AppWindow, ly: &LyricsUi, track_id: i64) {
+    end_lookup(ly);
     clear(ui, ly);
     *ly.holding.borrow_mut() = Some(track_id);
     ui.global::<Lyrics>().set_state(LyricsState::Loading);
@@ -200,9 +205,19 @@ fn mark_loading(ui: &AppWindow, ly: &LyricsUi, track_id: i64) {
 /// Hands back the rows and the table with the claim, so the next open looks the sheet up again
 /// rather than believing it is still on screen.
 pub(crate) fn release(ui: &AppWindow, ly: &LyricsUi) {
+    end_lookup(ly);
     ly.holding.borrow_mut().take();
     clear(ui, ly);
     ui.global::<Lyrics>().set_state(LyricsState::Idle);
+}
+
+/// Aborts the lookup behind the claim that is ending, so a song skipped past stops while it waits
+/// its turn at the directory, before it sends.
+fn end_lookup(ly: &LyricsUi) {
+    ly.claim_ticket.set(ly.claim_ticket.get().wrapping_add(1));
+    if let Some(lookup) = ly.lookup.take() {
+        lookup.abort();
+    }
 }
 
 fn clear(ui: &AppWindow, ly: &LyricsUi) {
