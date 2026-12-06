@@ -78,6 +78,9 @@ gapless and crossfade; idle memory.
      nothing checked out and both open, which is exactly this burst.
    - **`CHECK_IN_GRACE` is sized from Phase 0's measured cost of opening a reader**, so a waiting
      call is never slower than an open would have been unless the read it waits on is slow too.
+     It is 3 ms: an open took a 1.6 ms median (2.4 ms p90), 2.5 ms with its first statement's
+     schema load, and a song-change read holds its connection 0.22 ms at most
+     ([Before column](#before-column)).
    - A capacity-1 lane (the writer, the in-memory test pool) can never wait: the caller holding
      the only permit always finds nothing checked out.
    - Prior art: sqlx-core 0.9.0 opens at once whenever it is below its maximum
@@ -153,13 +156,16 @@ gapless and crossfade; idle memory.
 
 ## Phase 0: before
 
-- [ ] Before column: the notes' skip test (25 Next 6 s apart twice, then 50 at 0.25 s) on a build
+- [x] Before column: the notes' skip test (25 Next 6 s apart twice, then 50 at 0.25 s) on a build
   of `main`: Anonymous and heap census before and after, the 48,016 B and 87,376 B chunk counts,
-  open fds, and the log's timestamps from launch to the first library page.
-- [ ] Size `CHECK_IN_GRACE`: a throwaway build (never committed) logging how long each reader open
-  takes and how long each song-change read holds its connection.
-- [ ] Pin down the 0.57 MiB a gapless preload added and kept in run 1: census size classes before
-  and after a preload. Live memory goes to Follow-ups; freed-but-kept is Phase 5's to return.
+  open fds, and launch to the first library page, timed by the probe below since `main` logs no
+  line there ([Before column](#before-column)).
+- [x] Size `CHECK_IN_GRACE`: a throwaway build (never committed) logging how long each reader open
+  takes and how long each song-change read holds its connection. The patch is kept as
+  `target/song-change/lane-probe.patch` for Phase 3's timing.
+- [x] Pin down the 0.57 MiB run 1 kept: censuses either side of a natural song end and its preload
+  kept nothing. The step is `image_decode`'s per-thread resizer scratch, live by design and bounded
+  by `RESIZER_SCRATCH_CAP` ([Before column](#before-column)).
 
 ## Phase 1: the heap-trim note
 
@@ -183,7 +189,9 @@ gapless and crossfade; idle memory.
   `init_database`'s band comment (`database/mod.rs:70-74`).
 - [ ] After column against Phase 0's build: one reader through the skip run and the 50-skip burst,
   the chunk counts at their idle values, Anonymous after the run, and launch-to-first-page within
-  noise of the before column.
+  noise of the before column. Launch timing applies the same probe patch to the after commit, and
+  Anonymous is compared net of the resizer's 593,904 B scratch chunk, which comes and goes with the
+  blocking thread holding it.
 
 ## Phase 4: now-playing after five seconds of play
 
@@ -206,6 +214,10 @@ gapless and crossfade; idle memory.
   scenarios pauses).
 - [ ] Check: pause after a skip run, and 76 s later the census shows the freed whole pages
   returned; resume before 76 s and nothing fires.
+- [ ] Final column, the branch's last memory change: Phase 0's skip test on a build of this phase's
+  commit, then a pause and a census 76 s later, against the
+  [Before column](#before-column) and net of the resizer's scratch chunk. It confirms what
+  [Context](#context) promises after: memory ends near where it began, less the sub-page fragments.
 
 ## Phase 6: a newer song cancels the lyrics lookup it overtakes
 
@@ -242,6 +254,64 @@ Traced 2026-12-06. Reader lane unless marked.
 No database access on a change: MPRIS, the tray, gapless and crossfade (window records only), the
 playing-row highlight (a Slint binding). `last_position` writes every 30 s of playback.
 
+### Before column
+
+Measured 2026-12-06 under [Every phase](#every-phase)'s conditions, audio to a null sink:
+
+- **Build:** a release build of `main` (`e76279cd`) in a detached worktree at
+  `target/song-change/main`.
+- **Library:** `Melodia-dev`, 51,025 tracks.
+- **Queue:** the 26-song Synthwave playlist on repeat, with its detail open.
+- **Skip test:** the notes' sequence, landing on a 233 s song.
+
+| Census (MiB) | Anonymous | Live | Free whole pages | Fragments | 48,016 B | 87,376 B | fds |
+|---|---|---|---|---|---|---|---|
+| stopped, 90 s after launch | 34.52 | 18.08 | 0.11 | 1.01 | ×1 | ×0 | 81 |
+| playing, before skipping | 36.20 | 19.59 | 0.52 | 0.75 | ×2 | ×1 | 85 |
+| after loop 1 | 37.53 | 20.35 | 1.47 | 0.34 | ×4 | ×3 | 89 |
+| after loop 2 | 37.65 | 20.26 | 1.52 | 0.52 | ×4 | ×3 | 89 |
+| after the burst | 37.72 | 20.30 | 1.52 | 0.54 | ×4 | ×3 | 89 |
+| after window, readers reaped | 38.30 | 20.28 | 1.74 | 0.94 | ×2 | ×1 | 87 |
+
+The footprint windows read 36.2 MiB Anonymous before skipping and 38.3 MiB after. The +2.10 MiB is
+0.57 MiB of resizer scratch (below), 0.12 MiB of other live heap, 1.22 MiB of free whole pages and
+0.19 MiB of fragments.
+
+- **Reads per song change:** two, started together:
+  - the queue window's `get_track_summaries_by_ids`, held 67–221 µs, median 156;
+  - the bar's `get_track_links_by_ids`, held 20–151 µs, median 35.
+
+  With no idle reader, both open, the second while the first still holds its connection. The
+  first change opens the two readers the chunk counts gain, and they serve all 100 changes, with
+  never more than two reads at once.
+- **Opening a reader:** 23 opens took 0.45–3.2 ms, median 1.6 ms, p90 2.4 ms. For the 11 opens
+  whose first statement could be separated out, the open plus that statement's schema load took a
+  median 2.5 ms, p90 3.5 ms, max 5.0 ms.
+- **Launch to the first library page:** measured from "Melodia starting" to the end of the
+  playlist detail's first tracks-page read, over five launches of the probe build: 47.5, 49.0,
+  49.5, 53.6 and 56.5 ms. Each launch made 53 reads and opened 3 or 4 readers.
+- **The rule, replayed** over those launches' logged holds: of the 18 opens at boot, 13 started
+  while another call held a connection.
+
+  | Grace | Boot opens avoided | Longest added wait |
+  |---|---|---|
+  | 1 ms | 3 | 1 ms |
+  | 2 ms | 5 | 2 ms |
+  | 3 ms | 9 | 3 ms |
+  | 5 ms | 9 | 5 ms |
+  | 10 ms | 13 | 5.4 ms |
+
+  While skipping, any grace of 1 ms or more keeps the second reader closed.
+- **The 0.57 MiB run 1 kept** is a live 593,904 B mmapped chunk holding a 512 × 384 RGB image:
+  the Synthwave thumbnail (512 × 512) partway through its resize to the 384 px cover tile.
+  - It is the vertical pass's intermediate in `fast_image_resize`'s scratch, which
+    `image_decode::RESIZER` keeps per thread.
+  - It goes once its blocking thread idles out (tokio's 10 s keep-alive), so it appears at no fixed
+    point: 66 s after the burst in one run, by the stopped census in a repeat, 2 s after launch in
+    a third, and in none of the probe run's last three censuses.
+  - A natural song end and its preload kept nothing: live heap went 20.31 → 20.23 MiB from 18 s
+    before the end to 80 s into the next song.
+
 ### What the 2026-12-05 notes got right and wrong
 
 | Claim | Verdict |
@@ -256,12 +326,15 @@ playing-row highlight (a Slint binding). `last_position` writes every 30 s of pl
 | A launch restores without playing | Right: status `stopped`, no now-playing sent at launch |
 | The driver workaround needs a new `unsafe` site in melodia-platform | Wrong: `prepare_process` already sets `PIPEWIRE_ALSA` (`main.rs:168`) |
 | melodia-store can't call the trim | Right: it depends on core, artwork and audio only |
+| The gapless preload added 0.57 MiB that stayed | Wrong: the preload stages 1.5 s before the end (`PRELOAD_LEAD_MS`) and kept nothing; the step is the resizer's scratch ([Before column](#before-column)) |
 | Melodia already trims in many places | Right: views' leaves, dialogs, Now Playing's cache, the loudness pass, scan reconcile |
 
 ## Risks
 
 - A read colliding with a slow one waits up to `CHECK_IN_GRACE` before getting its own
-  connection; the boot's burst serialises its fast reads. Phase 3's launch timing is the check.
+  connection; the boot's burst serialises its fast reads. Replayed over five launches, 3 ms holds
+  four boot reads back by 3 ms each, against a first page at 47.5–56.5 ms. Phase 3's launch timing
+  is the check.
 - Now-playing reaches the providers five seconds later on every song.
 - An idle trim walks the arenas under their locks; nothing is playing when it runs.
 - A lyrics lookup aborted mid-request stores nothing, so that song asks lrclib again on its next
@@ -270,6 +343,5 @@ playing-row highlight (a Slint binding). `last_position` writes every 30 s of pl
 ## Follow-ups (not in this plan)
 
 - The driver workaround, if egl-wayland2 1.0.3 isn't packaged when this lands.
-- The gapless preload's 0.57 MiB, if Phase 0 shows it is live.
 - Fetching the next queued song's lyrics a while into the current one, while the panel shows, so
   a natural change reads them from the store with no request.
