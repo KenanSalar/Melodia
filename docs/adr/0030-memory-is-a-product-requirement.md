@@ -42,3 +42,8 @@ a gate, which is the weakest form of any of these decisions.
 
 This ADR was written in September 2026. The arena cap predates the repository's first commit; the
 blocking pool ceiling was set on 2026-08-14.
+
+**Amendment, 2026-12-06:** startup trims twice rather than once, the second after the database pool
+closes the connections the boot opened, and playback going idle, paused or stopped, trims once
+more after the pool closes what the songs before it opened, unless it resumes first. It still
+never becomes periodic, for the reason `tasks::heap_trim` gives.

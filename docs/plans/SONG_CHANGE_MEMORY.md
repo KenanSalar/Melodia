@@ -103,10 +103,11 @@ gapless and crossfade; idle memory.
 3. **One trim per pause, edge-triggered, owned by `heap_trim.rs`.** It arms when the status leaves
    playing or loading for paused or stopped, fires `IDLE_CONNECTIONS_CLOSED_WITHIN` +
    `AFTER_POOL_CLOSES` (76 s) later, and disarms if playback resumes or the app quits. An edge, not
-   a level: a launch restores the queue as stopped (`PlayerState::default`,
-   `melodia-engine/src/player/engine/state/mod.rs:90`) with startup's second trim already due at
-   that moment. The delay counts from the pause, so reads made while browsing paused can still be
-   open when it fires; those wait for the next pause.
+   a level: a launch restores idle, stopped (`PlayerState::default`,
+   `melodia-engine/src/player/engine/state/mod.rs:90`) or paused for a station (`restore_station`,
+   `state/persistence.rs:55`), with startup's second trim already due at that moment. The delay
+   counts from the pause, so reads made while browsing paused can still be open when it fires;
+   those wait for the next pause.
 4. **The view model carries `PlaybackStatus`, not its string.** Five files compared
    `vm.status` against string literals at `e76279cd` (`bridge.rs:297`, `tray_bridge.rs:329`,
    `live_detector.rs:65`, `detector.rs:52`, `discord/model.rs:155-164`), and Phases 4 and 5 add
@@ -234,8 +235,8 @@ gapless and crossfade; idle memory.
 - [x] Docs: `heap_trim.rs`'s `//!` ("Two heap trims after startup"),
   `scripts/measure-footprint.py:129-133` ("which no switch triggers": none of the default
   scenarios pauses). ADR 0030's trim bullet
-  (`docs/adr/0030-memory-is-a-product-requirement.md:26-28`) stays as written: ADR 0001 has an
-  accepted ADR superseded rather than edited.
+  (`docs/adr/0030-memory-is-a-product-requirement.md:27-29`) gets a dated amendment, the decision
+  standing while the fact moved (`docs/adr/README.md:124-126`).
 - [x] Check: pause after a skip run, and 76 s later the census shows the freed whole pages
   returned; resume before 76 s and nothing fires ([Final column](#final-column)).
 - [x] Final column, the branch's last memory change: Phase 0's skip test on a build of this phase's

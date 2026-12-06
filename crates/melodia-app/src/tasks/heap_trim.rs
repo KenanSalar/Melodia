@@ -1,7 +1,7 @@
 //! Two heap trims after startup: one once the boot's short-lived allocations have settled, which
 //! the allocator keeps rather than returns, and one after the pool closes the connections the
-//! boot opened. Then one each time playback pauses or stops, once the pool has closed what the
-//! song changes opened.
+//! boot opened. Then one each time playback goes idle, paused or stopped, once the pool has closed
+//! what the song changes opened.
 //!
 //! **It must not become periodic.** The RSS climb over a long session is live memory
 //! `malloc_trim` cannot return: egl-wayland2 1.0.2 never dispatches the queue it puts the window's
@@ -27,10 +27,10 @@ const AFTER_STARTUP: Duration = Duration::from_secs(10);
 /// [`IDLE_CONNECTIONS_CLOSED_WITHIN`] of a last call that may land after the wait starts.
 const AFTER_POOL_CLOSES: Duration = Duration::from_secs(15);
 
-const UNTIL_POOL_CLOSED: Duration =
+const UNTIL_CONNECTIONS_REAPED: Duration =
     IDLE_CONNECTIONS_CLOSED_WITHIN.saturating_add(AFTER_POOL_CLOSES);
 
-const TRIMS: [Duration; 2] = [AFTER_STARTUP, UNTIL_POOL_CLOSED];
+const TRIMS: [Duration; 2] = [AFTER_STARTUP, UNTIL_CONNECTIONS_REAPED];
 
 pub fn spawn(spawner: &TaskSpawner, view_model: watch::Receiver<Option<PlayerViewModelLight>>) {
     let started = Instant::now();
@@ -53,16 +53,16 @@ async fn trim_after_startup(shutdown: CancellationToken, started: Instant) {
     }
 }
 
-/// Trims [`UNTIL_POOL_CLOSED`] after playback pauses or stops, unless it resumes first. Armed by
-/// the change rather than the status, since a launch restores its queue stopped with startup's
-/// second trim due then.
+/// Trims [`UNTIL_CONNECTIONS_REAPED`] after playback pauses or stops, unless it resumes first.
+/// Armed by the change rather than the status: a launch restores idle, and startup's second trim
+/// already covers that moment.
 async fn trim_once_playback_idles(
     shutdown: CancellationToken,
     mut view_model: watch::Receiver<Option<PlayerViewModelLight>>,
 ) {
     let mut idle = is_idle(view_model.borrow_and_update().as_ref());
     // A placeholder until the first pause, and a fired `Sleep` stays ready, so `armed` guards it.
-    let trim_due = tokio::time::sleep(UNTIL_POOL_CLOSED);
+    let trim_due = tokio::time::sleep(UNTIL_CONNECTIONS_REAPED);
     tokio::pin!(trim_due);
     let mut armed = false;
 
@@ -77,7 +77,7 @@ async fn trim_once_playback_idles(
                 let now_idle = is_idle(view_model.borrow().as_ref());
                 match (idle, now_idle) {
                     (false, true) => {
-                        trim_due.as_mut().reset(Instant::now() + UNTIL_POOL_CLOSED);
+                        trim_due.as_mut().reset(Instant::now() + UNTIL_CONNECTIONS_REAPED);
                         armed = true;
                     }
                     (true, false) => armed = false,
