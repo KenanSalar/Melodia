@@ -96,7 +96,6 @@ fn playing() -> PlayerViewModelLight {
     )
 }
 
-/// A snapshot that has already recorded `vm`.
 fn published_after(vm: &PlayerViewModelLight) -> Published {
     let mut published = Published::default();
     let changes = published.changes(vm);

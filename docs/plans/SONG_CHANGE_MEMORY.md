@@ -29,8 +29,9 @@ Working doc. Tick a step in the change that lands it; delete the doc when Phase 
 - With the lyrics panel showing and the automatic lookup on, every song you skip past that has no
   sheet of its own or stored answer starts a lookup of one or two requests that nothing cancels.
   They queue behind the lyrics pacer's 350 ms floor, and the song you land on waits behind them.
-- The note in `crates/melodia-app/src/tasks/heap_trim.rs:5-7` blames the long-session climb on
-  Wayland closures piling up under Melodia's repaint rate with Now Playing open.
+- At `e76279cd`, the note in `crates/melodia-app/src/tasks/heap_trim.rs:5-7` blamed the
+  long-session climb on Wayland closures piling up under Melodia's repaint rate with Now Playing
+  open.
 
 **Why.**
 
@@ -41,11 +42,11 @@ Working doc. Tick a step in the change that lands it; delete the doc when Phase 
   (`database/mod.rs:72-74`). Skipping every few seconds reuses all four before any reaches the
   minute's idle timeout. Each costs its schema, statement cache, a 48,000 B lookaside and an
   87,360 B page-cache block: x2 to x6 and x1 to x5 of those chunks while skipping.
-- The scrobble detector emits now-playing at a play's start (`scrobble/detector.rs:72`), and the
+- The scrobble detector emits now-playing at a play's start (`scrobble/detector.rs:73`), and the
   service spawns one request per provider for each (`scrobble/mod.rs:322,335`).
 - The lyrics reseed drops the abort handle `spawn_landing` answers (`now_playing/lyrics/sheet.rs:68`),
   so a lookup a newer song overtook runs to its end and its answer is thrown away on landing.
-- The heap-trim note predates finding the driver's queue.
+- The heap-trim note predated finding the driver's queue.
 
 **What you'll see after.**
 
@@ -88,7 +89,7 @@ gapless and crossfade; idle memory.
      at `CHECK_IN_GRACE`'s doc comment.
 2. **Now-playing waits for five seconds of played time, counted in the detector.**
    `DetectorState` already sums real playback from the 500 ms position ticks
-   (`detector.rs:78-101`), so the wait is a threshold on it: no timer in the task, a pause holds
+   (`detector.rs:79-102`), so the wait is a threshold on it: no timer in the task, a pause holds
    it, a seek adds nothing, a restart waits again, and it is tested where the detector is.
    - Five seconds is a choice, not a measurement: under the shortest scrobble threshold (15 s for a
      30,001 ms track, `model_tests.rs:88`), so every scrobbled play has sent its now-playing first.
@@ -106,8 +107,8 @@ gapless and crossfade; idle memory.
    `melodia-engine/src/player/engine/state/mod.rs:90`) with startup's second trim already due at
    that moment. The delay counts from the pause, so reads made while browsing paused can still be
    open when it fires; those wait for the next pause.
-4. **The view model carries `PlaybackStatus`, not its string.** Five files compare
-   `vm.status` against string literals today (`bridge.rs:297`, `tray_bridge.rs:329`,
+4. **The view model carries `PlaybackStatus`, not its string.** Five files compared
+   `vm.status` against string literals at `e76279cd` (`bridge.rs:297`, `tray_bridge.rs:329`,
    `live_detector.rs:65`, `detector.rs:52`, `discord/model.rs:155-164`), and Phases 4 and 5 add
    readers. Collapsed first, so a renamed status fails to compile at every reader and a new one
    at every exhaustive match. `MediaControlsSync::sync` and `Published::{changes, record}`, which
@@ -147,7 +148,7 @@ gapless and crossfade; idle memory.
   `cargo test --locked --workspace`; a phase touching only markdown runs none.
 - Comments audited against `code-style.md`'s "Auditing a change"; `/doc-style` loaded first.
 - The docs a phase makes wrong change in that phase (listed per phase).
-- No file nears 800 lines: `lane.rs` 251, `detector.rs` 143, `heap_trim.rs` 44, the lyrics panel's
+- No file nears 800 lines: `lane.rs` 251, `detector.rs` 144, `heap_trim.rs` 45, the lyrics panel's
   `mod.rs` 351 and `sheet.rs` 230, `view_model.rs` and the five status readers well under.
 - A test the phase breaks is fixed in the phase; new tests wait for Phase 7.
 - Every run launches only on Kenan's ask: fresh release builds of the commits either side in
@@ -171,7 +172,7 @@ gapless and crossfade; idle memory.
 
 ## Phase 1: the heap-trim note
 
-- [x] `heap_trim.rs:5-7` names the source: egl-wayland2 1.0.2 never dispatching the queue it puts
+- [x] `heap_trim.rs:5-8` names the source: egl-wayland2 1.0.2 never dispatching the queue it puts
   the window's buffers on under explicit sync, growing with frames drawn in any view, live memory
   `malloc_trim` can't return, fixed upstream in 6235dd8. "Must not become periodic" stays.
 
@@ -203,7 +204,7 @@ gapless and crossfade; idle memory.
 - [ ] The detector tests asserting now-playing at a play's start (`detector_tests.rs`, ten of its
   twelve) assert it at the threshold instead.
 - [ ] Docs: `detector.rs:5` ("once at each play's start"), `Effect::NowPlaying`'s doc (`:24`),
-  `on_view_model`'s doc (`:45-46`).
+  `on_view_model`'s doc (`:46-47`).
 - [ ] By hand with a provider connected (Kenan's account, his call): a burst of skips shows one
   now-playing on the profile, for the song landed on.
 
