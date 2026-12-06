@@ -73,6 +73,46 @@ fn now_playing_waits_for_played_time() {
     assert_eq!(played, vec![Effect::NowPlaying { track_id: 1 }]);
 }
 
+/// A burst of skips plays each song it passes for less than the wait.
+#[test]
+fn a_play_short_of_the_wait_sends_no_now_playing() {
+    let mut d = DetectorState::new();
+    d.on_view_model(Some(&vm(PlaybackStatus::Playing, Some(summary(1, 180_000)))), START);
+
+    let played = play_to(&mut d, NOW_PLAYING_AFTER_MS - 1, 180_000, START);
+
+    assert_eq!(played, [] as [Effect; 0]);
+}
+
+/// Ticks keep a fixed period from wherever playback started, so the one past the wait rarely
+/// lands on it.
+#[test]
+fn now_playing_goes_out_on_the_tick_that_passes_the_wait() {
+    let mut d = DetectorState::new();
+    d.on_view_model(Some(&vm(PlaybackStatus::Playing, Some(summary(1, 180_000)))), START);
+    play_to(&mut d, 4_800, 180_000, START);
+
+    let passed = d.on_position(&tick(5_300, 180_000), START);
+
+    assert_eq!(passed, vec![Effect::NowPlaying { track_id: 1 }]);
+}
+
+/// A restored track resumes at its saved position, a jump from 0 small enough to pass the seek
+/// guard.
+#[test]
+fn a_resumed_play_counts_its_played_time_from_where_it_resumed() {
+    let mut d = DetectorState::new();
+    let resumed = PlayerViewModel {
+        position_ms: 4_500,
+        ..vm(PlaybackStatus::Playing, Some(summary(1, 180_000)))
+    };
+    d.on_view_model(Some(&resumed), START);
+
+    let half_a_second_in = d.on_position(&tick(5_000, 180_000), START);
+
+    assert_eq!(half_a_second_in, [] as [Effect; 0]);
+}
+
 #[test]
 fn normal_play_then_track_change_scrobbles() {
     let mut d = DetectorState::new();
