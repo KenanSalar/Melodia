@@ -353,8 +353,8 @@ Measured 2026-12-06 under the same conditions with the same scripts:
   build.
   - After: 49.5, 51.4, 53.4, 54.9 and 56.9 ms.
   - Before: 49.2, 50.0, 50.7, 52.2 and 53.1 ms.
-  - The means differ by 2.2 ms. The launches vary by 1.6 to 3.7 ms (standard deviation), and a
-    permutation test gives p = 0.19, so these launches can't resolve the difference.
+  - The means differ by 2.2 ms. The launches' standard deviations are 2.9 ms after and 1.6 ms
+    before, and a permutation test gives p = 0.19, so these launches can't resolve the difference.
   - The first-page read itself never waited.
   - Each launch opened 3 readers, against 3 or 4. Two boot reads per launch, the `search_text`
     backfill and `missing_ids`, waited 3.6–4.3 ms and then opened. That is the grace plus tokio's

@@ -7,6 +7,7 @@
 //! still works, and a lane never holds more connections than permits.
 
 use std::path::PathBuf;
+use std::pin::Pin;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::time::Duration;
@@ -14,7 +15,7 @@ use std::time::Duration;
 use rusqlite::Connection;
 use tokio::runtime::Handle;
 use tokio::sync::{Notify, OwnedSemaphorePermit, Semaphore};
-use tokio::time::Instant;
+use tokio::time::{Instant, Sleep};
 
 use melodia_core::error::{AppError, describe};
 
@@ -32,8 +33,8 @@ pub(super) const REAP_RETRY: Duration = Duration::from_secs(1);
 /// checked in before opening its own.
 ///
 /// Calls woken by one event arrive together, and each that opened would keep its connection's
-/// caches a full [`IDLE_TIMEOUT`]. Kept near what an open costs, so waiting costs more than opening
-/// only behind a slow call.
+/// caches a full [`IDLE_TIMEOUT`]. About what an open costs, so a call waits longer than opening
+/// would have taken only behind a slow one.
 const CHECK_IN_GRACE: Duration = Duration::from_millis(3);
 
 pub(super) struct Lane {
@@ -44,8 +45,8 @@ pub(super) struct Lane {
     runtime: Handle,
     closing: AtomicBool,
     /// Wakes the calls waiting out [`CHECK_IN_GRACE`] whenever a checked-out connection comes back
-    /// or is lost. Through `notify_waiters`: `notify_one` with nobody waiting keeps a permit, which
-    /// would end the next burst's wait at once.
+    /// or is lost. Through `notify_waiters`: `notify_one` with nobody waiting stores the wake-up
+    /// for the next waiter, which would end the next burst's wait at once.
     waiter_wake: Notify,
     /// Wakes the reaper ahead of its deadline: when the idle stack gains its first connection, and
     /// when the lane closes or drops.
@@ -79,7 +80,7 @@ enum Source {
 impl Lane {
     /// Up to `capacity` connections to `path`, opened as calls need them and closed once idle for
     /// [`IDLE_TIMEOUT`], so neither a scan's cached pages nor a boot's prefetch burst outlive the
-    /// work. A cold reopen costs nothing at this scale.
+    /// work.
     pub(super) fn file(path: PathBuf, role: Role, capacity: u32, runtime: Handle) -> Arc<Self> {
         let lane = Arc::new(Self::new(Source::File { path, role }, capacity, Vec::new(), runtime));
         spawn_reaper(&lane);
@@ -136,21 +137,27 @@ impl Lane {
         permit: OwnedSemaphorePermit,
     ) -> Result<Checkout, AppError> {
         let deadline = Instant::now() + CHECK_IN_GRACE;
+        let mut grace: Option<Pin<Box<Sleep>>> = None;
         loop {
             // Before the look, so a check-in landing between the look and the wait still wakes it.
             let checked_in = self.waiter_wake.notified();
             {
                 let mut connections = self.connections();
                 let taken = connections.idle.pop().map(|entry| entry.conn);
-                let nothing_to_wait_for =
-                    connections.checked_out == 0 || Instant::now() >= deadline;
-                if taken.is_some() || nothing_to_wait_for {
+                let done_waiting = connections.checked_out == 0 || Instant::now() >= deadline;
+                if taken.is_some() || done_waiting {
                     connections.checked_out += 1;
                     return Ok(Checkout { lane: Arc::clone(self), conn: taken, _permit: permit });
                 }
             }
+            let grace_over = grace.get_or_insert_with(|| {
+                // A `Sleep` takes its timer from the runtime it's built in, and a call can be
+                // polled off the runtime's threads.
+                let _entered = self.runtime.enter();
+                Box::pin(tokio::time::sleep_until(deadline))
+            });
             tokio::select! {
-                () = tokio::time::sleep_until(deadline) => {}
+                () = grace_over.as_mut() => {}
                 () = checked_in => {}
             }
             if self.closing.load(Ordering::Acquire) {
@@ -239,7 +246,7 @@ impl Drop for Lane {
 /// A call's connection and permit, counted in [`Connections::checked_out`] until dropped.
 struct Checkout {
     lane: Arc<Lane>,
-    /// `None` until opened, and while `work` has it, so a panic in `work` drops it unreturned.
+    /// `None` until opened if none was idle, and while `work` has it: a panic drops it unreturned.
     conn: Option<Connection>,
     /// Freed after `drop` checks the connection in, so the next caller finds it rather than
     /// opening another.
