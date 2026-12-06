@@ -7,7 +7,7 @@ Status: **proposed** · Owner: Kenan · Created: 2026-12-06 · Issue #213
 > a song change causes; the lane, its tests and every doc restating it; prior art) and the sources
 > of libsqlite3-sys 0.40.0 (SQLite 3.54.1) and sqlx-core 0.9.0.
 
-Working doc. Tick a step in the change that lands it; delete the doc when Phase 6 lands.
+Working doc. Tick a step in the change that lands it; delete the doc when Phase 7 lands.
 
 ## Context
 
@@ -26,6 +26,9 @@ Working doc. Tick a step in the change that lands it; delete the doc when Phase 
 - Last.fm and ListenBrainz show "now playing" for every song you skip past, the instant it starts.
   A 50-skip burst is up to 50 row reads and up to 100 requests, detached and never cancelled, each
   allowed 10 s to connect and a minute per read (`melodia-net/src/services/net/mod.rs:26-27`).
+- With the lyrics panel showing and the automatic lookup on, every song you skip past that has no
+  sheet of its own or stored answer starts a lookup of one or two requests that nothing cancels.
+  They queue behind the lyrics pacer's 350 ms floor, and the song you land on waits behind them.
 - The note in `crates/melodia-app/src/tasks/heap_trim.rs:5-7` blames the long-session climb on
   Wayland closures piling up under Melodia's repaint rate with Now Playing open.
 
@@ -40,6 +43,8 @@ Working doc. Tick a step in the change that lands it; delete the doc when Phase 
   87,360 B page-cache block: x2 to x6 and x1 to x5 of those chunks while skipping.
 - The scrobble detector emits now-playing at a play's start (`scrobble/detector.rs:72`), and the
   service spawns one request per provider for each (`scrobble/mod.rs:322,335`).
+- The lyrics reseed drops the abort handle `spawn_landing` answers (`now_playing/lyrics/sheet.rs:68`),
+  so a lookup a newer song overtook runs to its end and its answer is thrown away on landing.
 - The heap-trim note predates finding the driver's queue.
 
 **What you'll see after.**
@@ -49,12 +54,15 @@ Working doc. Tick a step in the change that lands it; delete the doc when Phase 
   less the sub-page fragments glibc can't return (0.7 to 0.9 MiB in these runs).
 - Now-playing reaches the providers five seconds into a song you stay on. A burst of skips ends in
   one request per provider, for the song you land on, and skipped songs read no row.
+- Skipping with the lyrics panel showing looks up the song you land on at the pacer's next slot; a
+  skipped song's lookup stops while it waits its turn, before it sends.
 - Pausing or stopping for 76 s hands back whatever was freed by then (a manual `malloc_trim` on
   the running app returned 1.06 MiB on 2026-12-05).
 
 **What keeps working**, unchanged: every list, view and the bar as they load today; scrobbles
 (threshold, timestamp, queue, retries); radio's now-playing; Discord presence and its four-second
-throttle; startup's two trims and every trim after a view or dialog lets go; the writer lane;
+throttle; lyrics for a song you stay on, as fast as today; the lyrics finder; the lyrics pacer and
+its `Retry-After` stop; startup's two trims and every trim after a view or dialog lets go; the writer lane;
 gapless and crossfade; idle memory.
 
 ## Decisions settled here
@@ -99,9 +107,21 @@ gapless and crossfade; idle memory.
    `vm.status` against string literals today (`bridge.rs:297`, `tray_bridge.rs:329`,
    `live_detector.rs:65`, `detector.rs:52`, `discord/model.rs:155-164`), and Phases 4 and 5 add
    readers. Collapsed first, so a new status breaks one match per reader at compile time.
-5. **Out:** the driver workaround (precedent if 1.0.3 slips: `prepare_process`'s `set_var`,
+5. **A newer song cancels the lyrics lookup it overtakes; nothing delays one.** A sheet's first
+   line can come within seconds of the start, so a wait like now-playing's would draw lyrics late
+   on every song.
+   - `LyricsUi` keeps the `AbortHandle` `spawn_landing` already answers (`ui/landing.rs:18`), and
+     both places a claim ends abort it: a new claim (`mark_loading`) and a release (`release`, on
+     Now Playing closing or lyrics switching off).
+   - A skipped song's lookup then stops while it waits on the pacer, and the landing still reads
+     the claim, so an aborted one lands as `None` on a claim it no longer holds and draws nothing.
+   - The cost: a lookup aborted mid-request stores no answer, so that song asks again when it next
+     plays.
+   - The automatic lookup only: the finder's search is asked for, and runs to its end.
+6. **Out:** the driver workaround (precedent if 1.0.3 slips: `prepare_process`'s `set_var`,
    `crates/melodia/src/main.rs:168`); lowering the band; radio's now-playing; carrying track links
-   on `TrackSummary` (the pool makes it unneeded); the sub-page fragments.
+   on `TrackSummary` (the pool makes it unneeded); the sub-page fragments; fetching the next queued
+   song's lyrics ahead of its start.
 
 ## Structure (who owns what afterwards)
 
@@ -112,6 +132,7 @@ gapless and crossfade; idle memory.
 | `melodia-engine/src/player/engine/state/view_model.rs` | `PlayerViewModelLight::status: PlaybackStatus` |
 | `melodia-views/src/ui/shell/bridge.rs` | the one `as_str()` left, for Slint's `status` |
 | `melodia-integrations/.../scrobble/detector.rs` | `NOW_PLAYING_AFTER_MS` and when now-playing fires |
+| `melodia-views/src/ui/now_playing/lyrics/{mod.rs,sheet.rs}` | the in-flight lookup's abort handle, aborted wherever a claim ends |
 | `melodia-app/src/tasks/heap_trim.rs` | every scheduled trim: startup's two and the idle one |
 | `melodia/src/boot/tasks.rs` | hands `heap_trim::spawn` the state it watches |
 
@@ -121,9 +142,9 @@ gapless and crossfade; idle memory.
   `cargo test --locked --workspace`; a phase touching only markdown runs none.
 - Comments audited against `code-style.md`'s "Auditing a change"; `/doc-style` loaded first.
 - The docs a phase makes wrong change in that phase (listed per phase).
-- No file nears 800 lines: `lane.rs` 251, `detector.rs` 143, `heap_trim.rs` 44, `view_model.rs`
-  and the five status readers well under.
-- A test the phase breaks is fixed in the phase; new tests wait for Phase 6.
+- No file nears 800 lines: `lane.rs` 251, `detector.rs` 143, `heap_trim.rs` 44, the lyrics panel's
+  `mod.rs` 351 and `sheet.rs` 230, `view_model.rs` and the five status readers well under.
+- A test the phase breaks is fixed in the phase; new tests wait for Phase 7.
 - Every run launches only on Kenan's ask: fresh release builds of the commits either side in
   detached worktrees (`cmp` before measuring), `Melodia-dev` with backup and restore, Last.fm,
   ListenBrainz and Discord off, `__NV_DISABLE_EXPLICIT_SYNC=1`, transport over MPRIS, quit from
@@ -186,7 +207,19 @@ gapless and crossfade; idle memory.
 - [ ] Check: pause after a skip run, and 76 s later the census shows the freed whole pages
   returned; resume before 76 s and nothing fires.
 
-## Phase 6: Tests
+## Phase 6: a newer song cancels the lyrics lookup it overtakes
+
+- [ ] `LyricsUi` holds the lookup's `AbortHandle`; `reseed` stores what `spawn_landing` answers,
+  and `mark_loading` and `release` abort the one they replace, per Decision 5.
+- [ ] Docs: the kick's comment in `source_change.rs:101-104` ("drops a result a newer song
+  overtook"). The landing's claim check in `sheet.rs` stays, still catching a lookup that finished
+  before its abort.
+- [ ] By hand, the online and automatic lookups on for the run (Kenan's call, it reaches lrclib),
+  on songs with no stored answer: a burst of skips with Now Playing open adds answers to
+  `<data>/lyrics/` for the song landed on and any lookup that finished before the next skip, not
+  one per song passed; the landed song's sheet draws as quickly as a single change's does today.
+
+## Phase 7: Tests
 
 ## Evidence
 
@@ -204,6 +237,7 @@ Traced 2026-12-06. Reader lane unless marked.
 | Up Next | `now_playing/up_next.rs:327` | Now Playing open or the miniplayer showing (`:59`) |
 | play and skip counts (writer) | `tasks/play_count_flusher.rs:121,128` | batched 2 s; a skip counts only before halfway |
 | play stats after a play-count flush | `playlists/grid.rs:156` and the open detail | a natural end, while the playlists section is active |
+| the credit behind a lyrics lookup | `library/lyrics/online.rs:85` | the lyrics panel drawn, lyrics and both lookup switches on, no sidecar, timed tag or stored answer |
 
 No database access on a change: MPRIS, the tray, gapless and crossfade (window records only), the
 playing-row highlight (a Slint binding). `last_position` writes every 30 s of playback.
@@ -230,8 +264,12 @@ playing-row highlight (a Slint binding). `last_position` writes every 30 s of pl
   connection; the boot's burst serialises its fast reads. Phase 3's launch timing is the check.
 - Now-playing reaches the providers five seconds later on every song.
 - An idle trim walks the arenas under their locks; nothing is playing when it runs.
+- A lyrics lookup aborted mid-request stores nothing, so that song asks lrclib again on its next
+  play.
 
 ## Follow-ups (not in this plan)
 
 - The driver workaround, if egl-wayland2 1.0.3 isn't packaged when this lands.
 - The gapless preload's 0.57 MiB, if Phase 0 shows it is live.
+- Fetching the next queued song's lyrics a while into the current one, while the panel shows, so
+  a natural change reads them from the store with no request.
