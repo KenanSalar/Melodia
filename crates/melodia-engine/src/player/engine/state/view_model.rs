@@ -16,13 +16,13 @@ pub struct PositionTick {
     pub stamp: u64,
 }
 
-/// Published on every state change, the queue left to [`QueueViewModel`].
+/// Published on every state change, the queue's order left to [`QueueViewModel`].
 #[expect(
     clippy::struct_excessive_bools,
     reason = "ViewModel mirrors Slint struct shape across the FFI boundary"
 )]
 #[derive(Debug, Clone)]
-pub struct PlayerViewModelLight {
+pub struct PlayerViewModel {
     pub status: PlaybackStatus,
     pub current_track: Option<Arc<TrackSummary>>,
     pub position_ms: u64,
@@ -83,8 +83,8 @@ impl PlayerState {
         self.source_allows(PlaybackSource::advances_queue) && self.queue.has_previous()
     }
 
-    pub fn to_view_model_light(&self) -> PlayerViewModelLight {
-        PlayerViewModelLight {
+    pub fn to_view_model(&self) -> PlayerViewModel {
+        PlayerViewModel {
             status: self.status,
             current_track: self.current_track().cloned(),
             position_ms: self.position_ms,

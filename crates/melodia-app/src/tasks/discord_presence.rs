@@ -15,7 +15,7 @@ use crate::state::AppState;
 use crate::tasks::TaskSpawner;
 use melodia_core::error;
 use melodia_core::utils::now_unix;
-use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::state::PlayerViewModel;
 use melodia_integrations::services::integrations::discord::DiscordPresenceService;
 use melodia_integrations::services::integrations::discord::model::{PresenceState, Update};
 use melodia_store::database::{DbPool, queries};
@@ -37,7 +37,7 @@ async fn run_detector(
     shutdown: CancellationToken,
     service: Arc<DiscordPresenceService>,
     db: DbPool,
-    mut vm_rx: watch::Receiver<Option<PlayerViewModelLight>>,
+    mut vm_rx: watch::Receiver<Option<PlayerViewModel>>,
 ) {
     let mut detector = Detector::new(service, db);
     detector.prime(&mut vm_rx).await;
@@ -106,7 +106,7 @@ impl Detector {
     }
 
     /// Handle the receiver's primed value once before the loop.
-    async fn prime(&mut self, vm_rx: &mut watch::Receiver<Option<PlayerViewModelLight>>) {
+    async fn prime(&mut self, vm_rx: &mut watch::Receiver<Option<PlayerViewModel>>) {
         if self.service.armed() {
             self.evaluate_and_send(vm_rx).await;
         } else {
@@ -116,7 +116,7 @@ impl Detector {
 
     /// The settings path already cleared the card. Dropping the throttle anchor lets a re-enable
     /// paint at once.
-    fn on_disabled(&mut self, vm_rx: &mut watch::Receiver<Option<PlayerViewModelLight>>) {
+    fn on_disabled(&mut self, vm_rx: &mut watch::Receiver<Option<PlayerViewModel>>) {
         let _ = vm_rx.borrow_and_update();
         self.was_armed = false;
         self.last_update = None;
@@ -128,10 +128,7 @@ impl Detector {
     }
 
     /// Assumes the feature is armed.
-    async fn evaluate_and_send(
-        &mut self,
-        vm_rx: &mut watch::Receiver<Option<PlayerViewModelLight>>,
-    ) {
+    async fn evaluate_and_send(&mut self, vm_rx: &mut watch::Receiver<Option<PlayerViewModel>>) {
         if !self.was_armed {
             self.presence.reset();
             self.was_armed = true;
@@ -158,7 +155,7 @@ impl Detector {
 
     /// **A station has no `current_track`, so it keeps the app logo**: its stored logo is a local
     /// path Discord's CDN can't read, and directory favicons sit on hosts Discord rejects at will.
-    async fn resolve_cover(&mut self, vm: Option<&PlayerViewModelLight>) -> Option<String> {
+    async fn resolve_cover(&mut self, vm: Option<&PlayerViewModel>) -> Option<String> {
         let track = vm.and_then(|v| v.current_track.as_ref())?;
         if let Some((id, url)) = self.last_art.as_ref()
             && *id == track.id

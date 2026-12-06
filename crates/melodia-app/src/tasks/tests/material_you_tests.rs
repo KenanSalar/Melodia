@@ -35,8 +35,8 @@ struct Coordinator {
     last: LastApplied,
     appearance: AppearanceSnapshot,
     /// Held only so the receiver below has a live sender behind it.
-    _view_model_tx: watch::Sender<Option<PlayerViewModelLight>>,
-    view_model_rx: watch::Receiver<Option<PlayerViewModelLight>>,
+    _view_model_tx: watch::Sender<Option<PlayerViewModel>>,
+    view_model_rx: watch::Receiver<Option<PlayerViewModel>>,
     repaint_tx: watch::Sender<SystemColorState>,
     repaint_rx: watch::Receiver<SystemColorState>,
     thumbs: Arc<CoverThumbs>,

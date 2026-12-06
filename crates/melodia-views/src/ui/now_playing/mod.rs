@@ -21,7 +21,7 @@ use melodia_artwork::media::image::cover_thumbs::CoverThumbs;
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::describe;
 use melodia_engine::player::engine::now_playing::SourceId;
-use melodia_engine::player::engine::state::{PlayerViewModelLight, QueueViewModel, lock_state};
+use melodia_engine::player::engine::state::{PlayerViewModel, QueueViewModel, lock_state};
 use melodia_ui::{AppWindow, MiniLayout, MiniPlayer, Nav, NowPlaying, Player, QueueRow, Theme};
 
 use async_compat::Compat;
@@ -73,7 +73,7 @@ impl SourceKey {
 }
 
 impl NowPlayingSource {
-    pub(super) fn from_vm(vm: &PlayerViewModelLight) -> Option<Self> {
+    pub(super) fn from_vm(vm: &PlayerViewModel) -> Option<Self> {
         let source = vm.source()?;
         // Off the key's own arm: `source` has settled which half wins, and `current_track` read
         // beside it would hand the chips a `tracks` row under a station.
@@ -231,7 +231,7 @@ pub fn install(
     // Seeded from the state: the startup queue restore broadcast before anything subscribed.
     let (current_source, qvm) = {
         let s = lock_state(&state.player_state);
-        (NowPlayingSource::from_vm(&s.to_view_model_light()), s.to_queue_view_model())
+        (NowPlayingSource::from_vm(&s.to_view_model()), s.to_queue_view_model())
     };
     let initial_key = current_source.as_ref().map(|s| s.key.clone());
     let np_state = Rc::new(NowPlayingState::new(ui, state, current_source, &qvm));

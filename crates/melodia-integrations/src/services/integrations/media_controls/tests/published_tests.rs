@@ -88,7 +88,7 @@ const NO_CHANGES: Changes = Changes {
     rate: false,
 };
 
-fn playing() -> PlayerViewModelLight {
+fn playing() -> PlayerViewModel {
     test_view_model(
         Some(test_track("Sunset Drive", Some("The Coastliners"), Some("Long Way Round"))),
         None,
@@ -96,7 +96,7 @@ fn playing() -> PlayerViewModelLight {
     )
 }
 
-fn published_after(vm: &PlayerViewModelLight) -> Published {
+fn published_after(vm: &PlayerViewModel) -> Published {
     let mut published = Published::default();
     let changes = published.changes(vm);
     published.record(vm, changes);
@@ -123,33 +123,33 @@ fn each_part_of_the_panel_is_flagged_on_its_own() {
     let reference = playing();
     let published = published_after(&reference);
 
-    let paused = PlayerViewModelLight { status: PlaybackStatus::Paused, ..reference.clone() };
+    let paused = PlayerViewModel { status: PlaybackStatus::Paused, ..reference.clone() };
     assert_eq!(published.changes(&paused), Changes { status: true, ..NO_CHANGES }, "a pause");
 
-    let advanced = PlayerViewModelLight { position_ms: 61_000, ..reference.clone() };
+    let advanced = PlayerViewModel { position_ms: 61_000, ..reference.clone() };
     assert_eq!(
         published.changes(&advanced),
         Changes { position: true, ..NO_CHANGES },
         "playback advancing"
     );
 
-    let quieter = PlayerViewModelLight { volume: 40, ..reference.clone() };
+    let quieter = PlayerViewModel { volume: 40, ..reference.clone() };
     assert_eq!(published.changes(&quieter), Changes { volume: true, ..NO_CHANGES }, "the volume");
 
-    let muted = PlayerViewModelLight { is_muted: true, ..reference.clone() };
+    let muted = PlayerViewModel { is_muted: true, ..reference.clone() };
     assert_eq!(
         published.changes(&muted),
         Changes { volume: true, ..NO_CHANGES },
         "a mute at the same level, which a panel shows as silence"
     );
 
-    let shuffled = PlayerViewModelLight { shuffle_enabled: true, ..reference.clone() };
+    let shuffled = PlayerViewModel { shuffle_enabled: true, ..reference.clone() };
     assert_eq!(published.changes(&shuffled), Changes { shuffle: true, ..NO_CHANGES }, "shuffle");
 
-    let repeating = PlayerViewModelLight { repeat_mode: RepeatMode::One, ..reference.clone() };
+    let repeating = PlayerViewModel { repeat_mode: RepeatMode::One, ..reference.clone() };
     assert_eq!(published.changes(&repeating), Changes { repeat: true, ..NO_CHANGES }, "repeat");
 
-    let next_track = PlayerViewModelLight {
+    let next_track = PlayerViewModel {
         current_track: Some(test_track("Night Bus", Some("The Coastliners"), None)),
         ..reference
     };

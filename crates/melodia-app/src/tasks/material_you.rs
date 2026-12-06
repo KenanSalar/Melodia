@@ -22,7 +22,7 @@ use melodia_artwork::media::image::material_you::{
 use melodia_core::error::describe;
 use melodia_core::themes::material3::MATERIAL3;
 use melodia_core::themes::{Palette, SystemColorState};
-use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::state::PlayerViewModel;
 
 /// `repaint_tx` carries each snapshot to `ui::appearance::install`'s subscriber, `tasks/` naming no
 /// `ui::*`.
@@ -30,7 +30,7 @@ pub fn spawn(
     spawner: &TaskSpawner,
     state: AppState,
     os_state: Arc<RwLock<SystemColorState>>,
-    view_model_rx: watch::Receiver<Option<PlayerViewModelLight>>,
+    view_model_rx: watch::Receiver<Option<PlayerViewModel>>,
     kick_rx: watch::Receiver<u64>,
     repaint_tx: watch::Sender<SystemColorState>,
     cover_thumbs: Arc<CoverThumbs>,
@@ -79,7 +79,7 @@ async fn read_appearance(state: &AppState) -> Option<AppearanceSnapshot> {
 async fn run(
     state: AppState,
     os_state: Arc<RwLock<SystemColorState>>,
-    mut view_model_rx: watch::Receiver<Option<PlayerViewModelLight>>,
+    mut view_model_rx: watch::Receiver<Option<PlayerViewModel>>,
     mut kick_rx: watch::Receiver<u64>,
     repaint_tx: watch::Sender<SystemColorState>,
     cover_thumbs: Arc<CoverThumbs>,
@@ -134,7 +134,7 @@ async fn react(
     seed_cache: &mut SeedCache,
     last: &mut LastApplied,
     appearance: Option<&AppearanceSnapshot>,
-    view_model_rx: &watch::Receiver<Option<PlayerViewModelLight>>,
+    view_model_rx: &watch::Receiver<Option<PlayerViewModel>>,
     repaint_tx: &watch::Sender<SystemColorState>,
     cover_thumbs: &Arc<CoverThumbs>,
 ) {

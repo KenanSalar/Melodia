@@ -16,7 +16,7 @@ use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
 use crate::tasks::TaskSpawner;
-use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::state::PlayerViewModel;
 use melodia_platform::services::platform::allocator::trim;
 use melodia_store::database::IDLE_CONNECTIONS_CLOSED_WITHIN;
 
@@ -32,7 +32,7 @@ const UNTIL_CONNECTIONS_REAPED: Duration =
 
 const TRIMS: [Duration; 2] = [AFTER_STARTUP, UNTIL_CONNECTIONS_REAPED];
 
-pub fn spawn(spawner: &TaskSpawner, view_model: watch::Receiver<Option<PlayerViewModelLight>>) {
+pub fn spawn(spawner: &TaskSpawner, view_model: watch::Receiver<Option<PlayerViewModel>>) {
     let started = Instant::now();
     spawner.spawn_cancellable(move |shutdown| trim_after_startup(shutdown, started));
     spawner.spawn_cancellable(move |shutdown| trim_once_playback_idles(shutdown, view_model));
@@ -58,7 +58,7 @@ async fn trim_after_startup(shutdown: CancellationToken, started: Instant) {
 /// already covers that moment.
 async fn trim_once_playback_idles(
     shutdown: CancellationToken,
-    mut view_model: watch::Receiver<Option<PlayerViewModelLight>>,
+    mut view_model: watch::Receiver<Option<PlayerViewModel>>,
 ) {
     let mut idle = is_idle(view_model.borrow_and_update().as_ref());
     // A placeholder until the first pause, and a fired `Sleep` stays ready, so `armed` guards it.
@@ -94,6 +94,6 @@ async fn trim_once_playback_idles(
     }
 }
 
-fn is_idle(view_model: Option<&PlayerViewModelLight>) -> bool {
+fn is_idle(view_model: Option<&PlayerViewModel>) -> bool {
     view_model.is_none_or(|vm| vm.status.is_idle())
 }

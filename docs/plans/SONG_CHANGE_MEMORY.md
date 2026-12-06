@@ -138,7 +138,7 @@ gapless and crossfade; idle memory.
 |---|---|
 | `melodia-store/src/database/pool/lane.rs` | the burst rule: the checked-out count beside the idle stack, `CHECK_IN_GRACE`, wait-then-open |
 | `melodia-store/src/database/mod.rs` (`init_database`) | the band, now the ceiling for reads still running past the grace |
-| `melodia-engine/src/player/engine/state/view_model.rs` | `PlayerViewModelLight::status: PlaybackStatus` |
+| `melodia-engine/src/player/engine/state/view_model.rs` | `PlayerViewModel::status: PlaybackStatus` |
 | `melodia-engine/src/player/engine/types.rs` | `PlaybackStatus::is_idle`, read by the play/pause toggle and the idle trim |
 | `melodia-views/src/ui/shell/bridge.rs` | the one `as_str()` left, for Slint's `status` |
 | `melodia-integrations/.../scrobble/detector.rs` | `NOW_PLAYING_AFTER_MS` and when now-playing fires |

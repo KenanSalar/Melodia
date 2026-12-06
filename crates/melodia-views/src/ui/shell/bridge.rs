@@ -15,7 +15,7 @@ use crate::ui::util::{clamp_i64_to_i32, len_as_i32, opt_shared};
 use melodia_artwork::media::image::cover_thumbs::CoverThumbs;
 use melodia_core::entities::track::TrackSummary;
 use melodia_engine::player::engine::event_sink::PlayerSinks;
-use melodia_engine::player::engine::state::{PlayerViewModelLight, PositionTick, QueueViewModel};
+use melodia_engine::player::engine::state::{PlayerViewModel, PositionTick, QueueViewModel};
 use melodia_engine::player::engine::types::{PlaybackStatus, RadioNowPlaying};
 use melodia_ui::{AppWindow, Player, PlayerVm, QueueVm, RadioVm, TrackSummaryRow};
 
@@ -284,7 +284,7 @@ pub fn warm_vm_cover(
     });
 }
 
-pub fn to_slint_player_vm(vm: &PlayerViewModelLight, cover_thumbs: &CoverThumbs) -> PlayerVm {
+pub fn to_slint_player_vm(vm: &PlayerViewModel, cover_thumbs: &CoverThumbs) -> PlayerVm {
     let track =
         vm.current_track.as_ref().map_or_default(|t| to_slint_track(t.as_ref(), cover_thumbs));
     let radio = vm.radio.as_ref().map_or_default(|r| to_slint_radio_vm(r, cover_thumbs));

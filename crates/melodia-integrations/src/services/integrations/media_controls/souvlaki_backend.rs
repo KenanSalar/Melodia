@@ -9,7 +9,7 @@ use tokio::sync::mpsc;
 
 use melodia_core::error::describe;
 use melodia_engine::player::engine::event_sink::{MediaControlsSync, PlayerEvent};
-use melodia_engine::player::engine::state::{PlayerViewModelLight, amplitude_to_volume};
+use melodia_engine::player::engine::state::{PlayerViewModel, amplitude_to_volume};
 use melodia_engine::player::engine::types::PlaybackStatus;
 
 use super::published::Published;
@@ -162,7 +162,7 @@ fn translate_event(event: MediaControlEvent) -> Option<PlayerEvent> {
 }
 
 impl MediaControlsSync for MediaControlsHandle {
-    fn sync(&self, vm: &PlayerViewModelLight) {
+    fn sync(&self, vm: &PlayerViewModel) {
         let mut guard = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let inner = &mut *guard;
 

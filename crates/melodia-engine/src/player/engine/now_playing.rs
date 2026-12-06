@@ -1,12 +1,12 @@
 //! What is playing, with the track-or-station split made once for the OS media panel, the tray,
 //! the Discord card and the Slint bridge: the song a stream announced, falling back to the
-//! station's name. Borrowed, since [`PlayerViewModelLight::source`] runs on every emit.
+//! station's name. Borrowed, since [`PlayerViewModel::source`] runs on every emit.
 //!
 //! Spelled again in Slint as `Player.source-{title,subtitle,tertiary}`, only `@tr` at a literal
 //! reaching the catalogues. Same order, different empty arms: a label always paints something,
 //! where an OS surface wants an absent field.
 
-use super::state::PlayerViewModelLight;
+use super::state::PlayerViewModel;
 use super::types::RadioNowPlaying;
 
 /// Which source a summary describes, and what tells one instance of it from the next.
@@ -25,8 +25,8 @@ pub struct SourceSummary<'a> {
     /// The song: a track's title, or what the stream announced. A station that has announced
     /// nothing yet lends its own name here, so this is never empty for a station.
     pub title: &'a str,
-    /// Who by: a track's artist, or the station's name once [`Self::title`] is the song. `None`
-    /// where there is nothing to add — an untagged track, or a station still lending its name.
+    /// Who by: a track's or an announcement's artist, or the station's name under a line that
+    /// doesn't split. `None` for an untagged track or a station still lending its name.
     pub secondary: Option<&'a str>,
     /// A track's album. A station lends its name here once [`Self::secondary`] is an artist, so an
     /// OS panel with three slots still says what is tuned.
@@ -36,7 +36,7 @@ pub struct SourceSummary<'a> {
     pub duration_ms: Option<u64>,
 }
 
-impl PlayerViewModelLight {
+impl PlayerViewModel {
     /// Radio is asked first, so a view model ever carrying both reads as the more specific.
     pub fn source(&self) -> Option<SourceSummary<'_>> {
         if let Some(radio) = self.radio.as_ref() {

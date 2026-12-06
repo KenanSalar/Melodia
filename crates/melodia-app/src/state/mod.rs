@@ -30,7 +30,7 @@ use melodia_engine::player::engine::backend::PlaybackEngine;
 use melodia_engine::player::engine::event_sink::{MediaControlsSync, PlayerEvent, PlayerSinks};
 use melodia_engine::player::engine::signal_path::SignalPath;
 use melodia_engine::player::engine::state::{
-    PlayerStateHandle, PlayerViewModelLight, PositionTick, QueueViewModel, lock_state,
+    PlayerStateHandle, PlayerViewModel, PositionTick, QueueViewModel, lock_state,
 };
 use melodia_integrations::services::integrations::discord::DiscordPresenceService;
 use melodia_integrations::services::integrations::media_controls::{self, MediaControlsHandle};
@@ -173,7 +173,7 @@ impl AppState {
 
         let cover_cache: CoverCache = melodia_artwork::media::image::artwork::new_cover_cache();
 
-        let (vm_tx, _) = watch::channel::<Option<PlayerViewModelLight>>(None);
+        let (vm_tx, _) = watch::channel::<Option<PlayerViewModel>>(None);
         let (q_tx, _) = watch::channel::<Option<QueueViewModel>>(None);
         let (position_tx, _) = watch::channel::<Option<PositionTick>>(None);
         let (signal_path_tx, _) = watch::channel::<Option<SignalPath>>(None);

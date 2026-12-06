@@ -4,7 +4,7 @@ use super::{DetectorState, Effect, NOW_PLAYING_AFTER_MS, SEEK_GUARD_MS};
 use melodia_core::entities::loudness::GainOrigin;
 use melodia_core::entities::track::TrackSummary;
 use melodia_engine::player::engine::fixtures::test_view_model;
-use melodia_engine::player::engine::state::{PlayerViewModelLight, PositionTick};
+use melodia_engine::player::engine::state::{PlayerViewModel, PositionTick};
 use melodia_engine::player::engine::types::PlaybackStatus;
 
 /// UNIX-seconds "now" at each play's start; every scrobble should carry it as its
@@ -39,8 +39,8 @@ fn summary(id: i64, duration_ms: i64) -> Arc<TrackSummary> {
 }
 
 /// A view model with `status` and an optional current track at position 0.
-fn vm(status: PlaybackStatus, current_track: Option<Arc<TrackSummary>>) -> PlayerViewModelLight {
-    PlayerViewModelLight { status, ..test_view_model(current_track, None, 0) }
+fn vm(status: PlaybackStatus, current_track: Option<Arc<TrackSummary>>) -> PlayerViewModel {
+    PlayerViewModel { status, ..test_view_model(current_track, None, 0) }
 }
 
 fn tick(position_ms: u64, duration_ms: u64) -> PositionTick {

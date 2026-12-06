@@ -4,7 +4,7 @@
 
 use melodia_core::entities::integrations::DiscordFlags;
 use melodia_engine::player::engine::now_playing::{SourceId, SourceSummary};
-use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::state::PlayerViewModel;
 use melodia_engine::player::engine::types::PlaybackStatus;
 
 /// Fallback album line / large-image caption when a track is untagged.
@@ -120,7 +120,7 @@ impl PresenceState {
     /// `None` when nothing is to be sent: the card is current, or a `Loading` transition holds it.
     pub fn on_view_model(
         &mut self,
-        vm: Option<&PlayerViewModelLight>,
+        vm: Option<&PlayerViewModel>,
         now_ts: i64,
         flags: &DiscordFlags,
     ) -> Option<Update> {
@@ -146,7 +146,7 @@ enum Decision<'a> {
 }
 
 fn classify<'a>(
-    vm: Option<&'a PlayerViewModelLight>,
+    vm: Option<&'a PlayerViewModel>,
     now_ts: i64,
     flags: &DiscordFlags,
 ) -> Option<(Identity, Decision<'a>)> {

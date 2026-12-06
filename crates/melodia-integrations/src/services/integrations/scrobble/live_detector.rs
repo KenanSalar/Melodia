@@ -9,7 +9,7 @@
 //! services, and ends the song before it without starting one.
 
 use crate::services::integrations::scrobble::model::{MIN_TRACK_MS, ScrobbleTrack};
-use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::state::PlayerViewModel;
 use melodia_engine::player::engine::types::PlaybackStatus;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -58,7 +58,7 @@ impl LiveDetector {
     /// rather than scrobbling it once back on.
     pub fn on_view_model(
         &mut self,
-        vm: Option<&PlayerViewModelLight>,
+        vm: Option<&PlayerViewModel>,
         now_ts: i64,
         enabled: bool,
     ) -> Vec<LiveEffect> {

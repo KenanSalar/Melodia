@@ -8,7 +8,7 @@ use crate::player::engine::backend::{PlayerBackend, TrackStart};
 use crate::player::engine::event_sink::{MediaControlsSync, PlayerSinks};
 use crate::player::engine::fixtures::{test_start, test_track, whole_file};
 use crate::player::engine::state::{
-    AwaitedStart, PlayerAction, PlayerState, PlayerStateHandle, PlayerViewModelLight, lock_state,
+    AwaitedStart, PlayerAction, PlayerState, PlayerStateHandle, PlayerViewModel, lock_state,
     with_state_emit,
 };
 use crate::player::engine::types::{PlaybackStatus, RepeatMode};
@@ -389,7 +389,7 @@ impl SeekRecorder {
 }
 
 impl MediaControlsSync for SeekRecorder {
-    fn sync(&self, _vm: &PlayerViewModelLight) {}
+    fn sync(&self, _vm: &PlayerViewModel) {}
 
     fn seeked(&self, position_ms: u64) {
         self.seeks.lock().unwrap_or_else(std::sync::PoisonError::into_inner).push(position_ms);

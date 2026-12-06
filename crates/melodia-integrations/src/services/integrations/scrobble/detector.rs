@@ -5,7 +5,7 @@
 //! met [`scrobble_threshold_ms`]. Now-playing goes out once per play, `NOW_PLAYING_AFTER_MS` in.
 
 use crate::services::integrations::scrobble::model::{MIN_TRACK_MS, scrobble_threshold_ms};
-use melodia_engine::player::engine::state::{PlayerViewModelLight, PositionTick};
+use melodia_engine::player::engine::state::{PlayerViewModel, PositionTick};
 use melodia_engine::player::engine::types::PlaybackStatus;
 
 /// Played time a play needs before its now-playing goes out, so a burst of skips sends one only
@@ -59,7 +59,7 @@ impl DetectorState {
     }
 
     /// A same-id republish (volume, pause, loading) continues the play rather than starting one.
-    pub fn on_view_model(&mut self, vm: Option<&PlayerViewModelLight>, now_ts: i64) -> Vec<Effect> {
+    pub fn on_view_model(&mut self, vm: Option<&PlayerViewModel>, now_ts: i64) -> Vec<Effect> {
         let Some(vm) = vm else {
             return Vec::new();
         };

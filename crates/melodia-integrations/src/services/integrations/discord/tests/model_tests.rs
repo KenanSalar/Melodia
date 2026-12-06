@@ -5,7 +5,7 @@ use melodia_core::entities::integrations::DiscordFlags;
 use melodia_core::entities::loudness::GainOrigin;
 use melodia_core::entities::track::TrackSummary;
 use melodia_engine::player::engine::fixtures::test_view_model;
-use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::state::PlayerViewModel;
 use melodia_engine::player::engine::types::PlaybackStatus;
 
 /// A fixed UNIX-seconds "now" for anchor arithmetic.
@@ -48,12 +48,8 @@ fn vm(
     current_track: Option<Arc<TrackSummary>>,
     position_ms: u64,
     duration_ms: u64,
-) -> PlayerViewModelLight {
-    PlayerViewModelLight {
-        status,
-        position_ms,
-        ..test_view_model(current_track, None, duration_ms)
-    }
+) -> PlayerViewModel {
+    PlayerViewModel { status, position_ms, ..test_view_model(current_track, None, duration_ms) }
 }
 
 fn flags(hide_when_paused: bool) -> DiscordFlags {

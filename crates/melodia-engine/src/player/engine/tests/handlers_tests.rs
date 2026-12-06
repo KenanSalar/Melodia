@@ -12,7 +12,7 @@ use std::sync::Arc;
 
 use super::*;
 use crate::player::engine::fixtures::{test_start, whole_file};
-use crate::player::engine::state::PlayerViewModelLight;
+use crate::player::engine::state::PlayerViewModel;
 use melodia_audio::player::source::audio::{Sample, Shape};
 use melodia_audio::player::source::decode_ahead;
 use melodia_core::entities::loudness::GainOrigin;
@@ -659,7 +659,7 @@ fn a_live_source_still_publishes_its_elapsed_time() {
 /// see whether a tick published anything.
 fn seated(
     state: PlayerState,
-) -> (PlayerStateHandle, PlayerSinks, watch::Receiver<Option<PlayerViewModelLight>>) {
+) -> (PlayerStateHandle, PlayerSinks, watch::Receiver<Option<PlayerViewModel>>) {
     let handle = PlayerStateHandle::default();
     *lock_state(&handle) = state;
     let (view_model, published) = watch::channel(None);

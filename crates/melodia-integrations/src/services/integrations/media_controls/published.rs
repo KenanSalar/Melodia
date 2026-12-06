@@ -4,7 +4,7 @@
 //! here once rather than drifting apart per platform.
 
 use melodia_engine::player::engine::now_playing::SourceSummary;
-use melodia_engine::player::engine::state::PlayerViewModelLight;
+use melodia_engine::player::engine::state::PlayerViewModel;
 use melodia_engine::player::engine::types::{PlaybackStatus, RepeatMode};
 
 /// The metadata last handed to the panel.
@@ -60,7 +60,7 @@ pub(super) struct PublishedRate {
 }
 
 impl PublishedRate {
-    fn of(vm: &PlayerViewModelLight) -> Self {
+    fn of(vm: &PlayerViewModel) -> Self {
         Self { rate: vm.playback_speed, variable: vm.radio.is_none() }
     }
 }
@@ -104,7 +104,7 @@ impl Published {
         self.rate.is_none_or(|rate| rate.variable)
     }
 
-    pub(super) fn changes(&self, vm: &PlayerViewModelLight) -> Changes {
+    pub(super) fn changes(&self, vm: &PlayerViewModel) -> Changes {
         Changes {
             metadata: !PublishedMetadata::still_current(
                 self.metadata.as_ref(),
@@ -119,7 +119,7 @@ impl Published {
         }
     }
 
-    pub(super) fn record(&mut self, vm: &PlayerViewModelLight, changes: Changes) {
+    pub(super) fn record(&mut self, vm: &PlayerViewModel, changes: Changes) {
         // Only on a move: unchanged, the held value already describes the source, and a volume
         // drag reaches here per pointer move.
         if changes.metadata {
