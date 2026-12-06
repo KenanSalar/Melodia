@@ -1,0 +1,237 @@
+# Plan: a song change keeps one reader, now-playing waits for a listen, a pause trims the heap
+
+Status: **proposed** · Owner: Kenan · Created: 2026-12-06 · Issue #213
+
+> **Validated 2026-12-06** against `e76279cd`, the measurement of 2026-12-05 (0.24.0, installed
+> release build, pids 7829 and 17323), three read-only code traces (every database read and write
+> a song change causes; the lane, its tests and every doc restating it; prior art) and the sources
+> of libsqlite3-sys 0.40.0 (SQLite 3.54.1) and sqlx-core 0.9.0.
+
+Working doc. Tick a step in the change that lands it; delete the doc when Phase 6 lands.
+
+## Context
+
+**What you see today.**
+
+- Memory climbs while you skip through songs and stays higher afterwards, even replaying the same
+  queue. Two causes, measured 2026-12-05:
+  - NVIDIA's egl-wayland2 1.0.2 keeps one Wayland event per frame drawn under explicit sync, with
+    no bound: 8,048 events (1.75 MiB) after the runs and some fast clicking. Not Melodia's, and out
+    of scope: fixed upstream in 6235dd8, unreleased on 2026-12-06.
+  - Each song change opens extra database readers, which stay open while songs keep changing and
+    close a minute after the last change; glibc keeps what they free. With the driver's part off
+    (`__NV_DISABLE_EXPLICIT_SYNC=1`) the skip run ended 2.3 MiB above where it began (31.8 to
+    34.1 MiB Anonymous), 0.49 MiB live and 1.69 MiB freed but kept. Bounded: it plateaus after
+    about ten skips, and a 50-skip burst added nothing.
+- Last.fm and ListenBrainz show "now playing" for every song you skip past, the instant it starts.
+  A 50-skip burst is up to 50 row reads and up to 100 requests, detached and never cancelled, each
+  allowed 10 s to connect and a minute per read (`melodia-net/src/services/net/mod.rs:26-27`).
+- The note in `crates/melodia-app/src/tasks/heap_trim.rs:5-7` blames the long-session climb on
+  Wayland closures piling up under Melodia's repaint rate with Now Playing open.
+
+**Why.**
+
+- Four tasks read the database the moment the playing song changes (Now Playing closed, the
+  measured settings; [Evidence](#reads-and-writes-on-a-song-change)). They wake on the same
+  view-model send on different runtime threads, and the reader lane opens a connection whenever a
+  call finds none idle (`melodia-store/src/database/pool/lane.rs:135`), up to the band of four
+  (`database/mod.rs:72-74`). Skipping every few seconds reuses all four before any reaches the
+  minute's idle timeout. Each costs its schema, statement cache, a 48,000 B lookaside and an
+  87,360 B page-cache block: x2 to x6 and x1 to x5 of those chunks while skipping.
+- The scrobble detector emits now-playing at a play's start (`scrobble/detector.rs:72`), and the
+  service spawns one request per provider for each (`scrobble/mod.rs:322,335`).
+- The heap-trim note predates finding the driver's queue.
+
+**What you'll see after.**
+
+- A skip run, a natural song end and a page load keep one reader open; a second opens only for a
+  read that is still running after a short wait. Memory after a skip run ends near where it began,
+  less the sub-page fragments glibc can't return (0.7 to 0.9 MiB in these runs).
+- Now-playing reaches the providers five seconds into a song you stay on. A burst of skips ends in
+  one request per provider, for the song you land on, and skipped songs read no row.
+- Pausing or stopping for 76 s hands back whatever was freed by then (a manual `malloc_trim` on
+  the running app returned 1.06 MiB on 2026-12-05).
+
+**What keeps working**, unchanged: every list, view and the bar as they load today; scrobbles
+(threshold, timestamp, queue, retries); radio's now-playing; Discord presence and its four-second
+throttle; startup's two trims and every trim after a view or dialog lets go; the writer lane;
+gapless and crossfade; idle memory.
+
+## Decisions settled here
+
+1. **The pool fixes the burst, not its callers.** The four reads live in two crates with nothing
+   to coordinate them, the notes' own list of them was wrong once, and the next task reading on a
+   song change would undo a caller-side fix. Lowering the band instead would make one slow read
+   hold up every other.
+   - **Rule:** a call that finds no idle reader while another call holds one waits up to
+     `CHECK_IN_GRACE` for a check-in before opening a connection.
+   - **Decided on the async side, under the idle lock,** beside a count of checked-out
+     connections. Counted on the blocking thread, two calls woken by one send would both see
+     nothing checked out and both open, which is exactly this burst.
+   - **`CHECK_IN_GRACE` is sized from Phase 0's measured cost of opening a reader**, so a waiting
+     call is never slower than an open would have been unless the read it waits on is slow too.
+   - A capacity-1 lane (the writer, the in-memory test pool) can never wait: the caller holding
+     the only permit always finds nothing checked out.
+   - Prior art: sqlx-core 0.9.0 opens at once whenever it is below its maximum
+     (`pool/inner.rs:275-292`), which is today's behaviour. This is a deliberate departure, argued
+     at `CHECK_IN_GRACE`'s doc comment.
+2. **Now-playing waits for five seconds of played time, counted in the detector.**
+   `DetectorState` already sums real playback from the 500 ms position ticks
+   (`detector.rs:78-101`), so the wait is a threshold on it: no timer in the task, a pause holds
+   it, a seek adds nothing, a restart waits again, and it is tested where the detector is.
+   - Five seconds is a choice, not a measurement: under the shortest scrobble threshold (15 s for a
+     30,001 ms track, `model_tests.rs:88`), so every scrobbled play has sent its now-playing first.
+     A track shorter than five seconds never sends one; tracks of 30 s or less never scrobble
+     anyway.
+   - Prior art: fooyin, rox, nori and Strawberry's Last.fm path send at once. Strawberry's
+     ListenBrainz path keeps only the newest pending now-playing and sends it on a zero-delay
+     timer, held back while the server rate-limits (`listenbrainzscrobbler.cpp:409-423,550,600-616`),
+     the closest precedent. The departure is argued at the constant: the burst above.
+   - Radio stays as it is: `LiveDetector` gets no position ticks and reads no row.
+3. **One trim per pause, edge-triggered, owned by `heap_trim.rs`.** It arms when the status leaves
+   playing or loading for paused or stopped, fires `IDLE_CONNECTIONS_CLOSED_WITHIN` +
+   `AFTER_POOL_CLOSES` (76 s) later, and disarms if playback resumes or the app quits. An edge, not
+   a level: a launch restores the queue as stopped (`PlayerState::default`,
+   `melodia-engine/src/player/engine/state/mod.rs:90`) with startup's second trim already due at
+   that moment. The delay counts from the pause, so reads made while browsing paused can still be
+   open when it fires; those wait for the next pause.
+4. **The view model carries `PlaybackStatus`, not its string.** Five files compare
+   `vm.status` against string literals today (`bridge.rs:297`, `tray_bridge.rs:329`,
+   `live_detector.rs:65`, `detector.rs:52`, `discord/model.rs:155-164`), and Phases 4 and 5 add
+   readers. Collapsed first, so a new status breaks one match per reader at compile time.
+5. **Out:** the driver workaround (precedent if 1.0.3 slips: `prepare_process`'s `set_var`,
+   `crates/melodia/src/main.rs:168`); lowering the band; radio's now-playing; carrying track links
+   on `TrackSummary` (the pool makes it unneeded); the sub-page fragments.
+
+## Structure (who owns what afterwards)
+
+| File | Owns |
+|---|---|
+| `melodia-store/src/database/pool/lane.rs` | the burst rule: the checked-out count beside the idle stack, `CHECK_IN_GRACE`, wait-then-open |
+| `melodia-store/src/database/mod.rs` (`init_database`) | the band, now the ceiling for reads still running past the grace |
+| `melodia-engine/src/player/engine/state/view_model.rs` | `PlayerViewModelLight::status: PlaybackStatus` |
+| `melodia-views/src/ui/shell/bridge.rs` | the one `as_str()` left, for Slint's `status` |
+| `melodia-integrations/.../scrobble/detector.rs` | `NOW_PLAYING_AFTER_MS` and when now-playing fires |
+| `melodia-app/src/tasks/heap_trim.rs` | every scheduled trim: startup's two and the idle one |
+| `melodia/src/boot/tasks.rs` | hands `heap_trim::spawn` the state it watches |
+
+## Every phase
+
+- `cargo fmt --all`, `cargo clippy --all-targets --locked --workspace -- -D warnings`,
+  `cargo test --locked --workspace`; a phase touching only markdown runs none.
+- Comments audited against `code-style.md`'s "Auditing a change"; `/doc-style` loaded first.
+- The docs a phase makes wrong change in that phase (listed per phase).
+- No file nears 800 lines: `lane.rs` 251, `detector.rs` 143, `heap_trim.rs` 44, `view_model.rs`
+  and the five status readers well under.
+- A test the phase breaks is fixed in the phase; new tests wait for Phase 6.
+- Every run launches only on Kenan's ask: fresh release builds of the commits either side in
+  detached worktrees (`cmp` before measuring), `Melodia-dev` with backup and restore, Last.fm,
+  ListenBrainz and Discord off, `__NV_DISABLE_EXPLICIT_SYNC=1`, transport over MPRIS, quit from
+  the tray. With those integrations off a song change makes two reads, so today opens two readers
+  where the notes' settings opened four; the rule shows the same way (two to one).
+
+## Phase 0: before
+
+- [ ] Before column: the notes' skip test (25 Next 6 s apart twice, then 50 at 0.25 s) on a build
+  of `main`: Anonymous and heap census before and after, the 48,016 B and 87,376 B chunk counts,
+  open fds, and the log's timestamps from launch to the first library page.
+- [ ] Size `CHECK_IN_GRACE`: a throwaway build (never committed) logging how long each reader open
+  takes and how long each song-change read holds its connection.
+- [ ] Pin down the 0.57 MiB a gapless preload added and kept in run 1: census size classes before
+  and after a preload. Live memory goes to Follow-ups; freed-but-kept is Phase 5's to return.
+
+## Phase 1: the heap-trim note
+
+- [ ] `heap_trim.rs:5-7` names the source: egl-wayland2 1.0.2 never dispatching the queue it puts
+  the window's buffers on under explicit sync, growing with frames drawn in any view, live memory
+  `malloc_trim` can't return, fixed upstream in 6235dd8. "Must not become periodic" stays.
+
+## Phase 2: the view model carries the status enum
+
+- [ ] `PlayerViewModelLight::status` becomes `PlaybackStatus`; `to_view_model_light` stops calling
+  `as_str()`; the five readers match the enum and `bridge.rs:296` converts for Slint.
+- [ ] Fixtures (`melodia-engine/.../fixtures.rs:92`) and every test building a view model from a
+  string take the enum.
+
+## Phase 3: a burst of reads shares one reader
+
+- [ ] `lane.rs`: the checked-out count beside the idle stack, the wait-then-open decision in
+  `run` before the blocking hop (the popped connection travelling into it), `check_in` waking one
+  waiter, `closing` re-checked after a wait. The reaper and `close` keep their shape.
+- [ ] Docs: `lane.rs`'s `//!` and `Lane::file`'s doc ("opened on first use"),
+  `init_database`'s band comment (`database/mod.rs:70-74`).
+- [ ] After column against Phase 0's build: one reader through the skip run and the 50-skip burst,
+  the chunk counts at their idle values, Anonymous after the run, and launch-to-first-page within
+  noise of the before column.
+
+## Phase 4: now-playing after five seconds of play
+
+- [ ] `detector.rs`: `NOW_PLAYING_AFTER_MS`, a per-play flag, now-playing emitted from
+  `on_position` once the played time reaches it, on a track change and a restart alike.
+- [ ] The detector tests asserting now-playing at a play's start (`detector_tests.rs`, ten of its
+  twelve) assert it at the threshold instead.
+- [ ] Docs: `detector.rs:5` ("once at each play's start"), `Effect::NowPlaying`'s doc (`:24`),
+  `on_view_model`'s doc (`:45-46`).
+- [ ] By hand with a provider connected (Kenan's account, his call): a burst of skips shows one
+  now-playing on the profile, for the song landed on.
+
+## Phase 5: a trim once playback goes idle
+
+- [ ] `heap_trim::spawn` takes the view-model receiver; the idle trim per Decision 3, logged at
+  debug when it fires; `boot/tasks.rs:42` passes it.
+- [ ] Docs: `heap_trim.rs`'s `//!` ("Two heap trims after startup"), ADR 0030's trim bullet
+  (`docs/adr/0030-memory-is-a-product-requirement.md:26-28`, already stale on "one-shot"),
+  `scripts/measure-footprint.py:129-133` ("which no switch triggers": none of the default
+  scenarios pauses).
+- [ ] Check: pause after a skip run, and 76 s later the census shows the freed whole pages
+  returned; resume before 76 s and nothing fires.
+
+## Phase 6: Tests
+
+## Evidence
+
+### Reads and writes on a song change
+
+Traced 2026-12-06. Reader lane unless marked.
+
+| Read | Where | Runs |
+|---|---|---|
+| the queue window's new record (window is current -2 to +3) | `tasks/queue_window.rs:98` | every Next that moves the window onto an unheld id |
+| the bar's album, artist and genre links | `ui/track_links.rs:109` | every change, every view |
+| the scrobble row | `tasks/scrobble.rs:168` | while a provider is ready (`:120`) |
+| the lead artist for Discord's cover | `tasks/discord_presence.rs:184` | armed, artwork on, both tags, not cached, past the 4 s throttle |
+| Now Playing's chips | `now_playing/source_change.rs:175` | only while artwork renders (`:77`): Now Playing open, or the miniplayer's large layouts or backdrop |
+| Up Next | `now_playing/up_next.rs:327` | Now Playing open or the miniplayer showing (`:59`) |
+| play and skip counts (writer) | `tasks/play_count_flusher.rs:121,128` | batched 2 s; a skip counts only before halfway |
+| play stats after a play-count flush | `playlists/grid.rs:156` and the open detail | a natural end, while the playlists section is active |
+
+No database access on a change: MPRIS, the tray, gapless and crossfade (window records only), the
+playing-row highlight (a Slint binding). `last_position` writes every 30 s of playback.
+
+### What the 2026-12-05 notes got right and wrong
+
+| Claim | Verdict |
+|---|---|
+| Four extra connections, +1.85 MiB live, closed 60 s after the last use | Right: band of 4, `IDLE_TIMEOUT` 1 min (`lane.rs:24`), lookaside `1200,40` (`sqlite3.c:24346`), page-cache initial 20 pages (`:15941`), 87,360 B consistent with 20 x (4,096 + overhead) |
+| The four reads include Now Playing's chips | Wrong for the measured runs: gated on artwork rendering. The fourth is the bar's links |
+| Running them one after another, or batching, keeps one reader | No place to do it: four independent subscribers in two crates (Decision 1) |
+| Discord already collapses bursts the same way | Partly: its throttle sends the first change at once (`discord_presence.rs:65`) and merges only what follows within 4 s |
+| Radio can take the same gate | No position ticks reach `LiveDetector`, and it reads no row |
+| Trim only if freed-but-kept memory still grows after step 2 | Can't fire: bounded by construction. The trim is done regardless (Decision 3) |
+| The trim waits `IDLE_CONNECTIONS_CLOSED_WITHIN` + 15 s, as startup's second does | Right; it counts from the pause |
+| A launch restores without playing | Right: status `stopped`, no now-playing sent at launch |
+| The driver workaround needs a new `unsafe` site in melodia-platform | Wrong: `prepare_process` already sets `PIPEWIRE_ALSA` (`main.rs:168`) |
+| melodia-store can't call the trim | Right: it depends on core, artwork and audio only |
+| Melodia already trims in many places | Right: views' leaves, dialogs, Now Playing's cache, the loudness pass, scan reconcile |
+
+## Risks
+
+- A read colliding with a slow one waits up to `CHECK_IN_GRACE` before getting its own
+  connection; the boot's burst serialises its fast reads. Phase 3's launch timing is the check.
+- Now-playing reaches the providers five seconds later on every song.
+- An idle trim walks the arenas under their locks; nothing is playing when it runs.
+
+## Follow-ups (not in this plan)
+
+- The driver workaround, if egl-wayland2 1.0.3 isn't packaged when this lands.
+- The gapless preload's 0.57 MiB, if Phase 0 shows it is live.
