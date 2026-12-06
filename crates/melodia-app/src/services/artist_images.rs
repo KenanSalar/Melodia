@@ -1,10 +1,8 @@
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use melodia_artwork::media::image::artwork;
-use melodia_core::config::Paths;
 use melodia_core::error::describe;
 use melodia_core::error::{AppError, AppResult};
 use melodia_core::utils::now_unix;
@@ -12,7 +10,7 @@ use melodia_net::media::fetch::deezer::{self, DeezerAnswer};
 use melodia_store::database::DbPool;
 use melodia_store::database::queries;
 
-use crate::state::{AppState, Signal};
+use crate::state::{AppState, SharedFlag, Signal};
 
 /// How long a definitive "no match" stands before the artist is searched again.
 ///
@@ -95,20 +93,36 @@ struct PassOutcome {
     halted: bool,
 }
 
+/// What a pass reaches, taken off `AppState` by [`spawn_fetch`] so a test can build one.
+struct Lookup {
+    artists_dir: PathBuf,
+    db: DbPool,
+    client: reqwest::Client,
+    /// Read before every batch rather than once, so switching it off stops a pass already running.
+    online: SharedFlag,
+}
+
+impl Lookup {
+    fn from_state(state: &AppState) -> Self {
+        Self {
+            artists_dir: state.paths.artists_dir.clone(),
+            db: state.db.clone(),
+            client: state.http_client().clone(),
+            online: state.artist_images_online.clone(),
+        }
+    }
+}
+
 /// Fetches a Deezer image for every artist without one, answering how many it stored. A call made
 /// while a pass runs defers to that pass's re-run and answers 0.
-pub async fn fetch_artist_images(
-    paths: &Paths,
-    db: &DbPool,
-    client: &reqwest::Client,
-) -> AppResult<u32> {
+async fn fetch_artist_images(lookup: &Lookup) -> AppResult<u32> {
     if PASS_IN_FLIGHT.compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire).is_err() {
         PASS_REQUESTED_AGAIN.store(true, Ordering::Release);
         log::debug!("artist image fetch: a pass is in flight, deferring to its re-run");
         return Ok(0);
     }
     let _guard = PassGuard;
-    run_passes(&PASS_REQUESTED_AGAIN, || run_pass(paths, db, client)).await
+    run_passes(&PASS_REQUESTED_AGAIN, || run_pass(lookup)).await
 }
 
 /// Runs `pass` until one halts or no request landed while it ran. A failed re-run still answers
@@ -139,7 +153,8 @@ where
 }
 
 /// One walk of the artists still without an image, a batch per [`BATCH_INTERVAL`].
-async fn run_pass(paths: &Paths, db: &DbPool, client: &reqwest::Client) -> AppResult<PassOutcome> {
+async fn run_pass(lookup: &Lookup) -> AppResult<PassOutcome> {
+    let db = &lookup.db;
     let now = now_unix();
     let missed_before = now.saturating_sub_unsigned(NO_MATCH_RETRY_AFTER.as_secs());
     let artists = queries::artist::get_artists_without_images(db, missed_before).await?;
@@ -147,7 +162,6 @@ async fn run_pass(paths: &Paths, db: &DbPool, client: &reqwest::Client) -> AppRe
         return Ok(PassOutcome { fetched: 0, halted: false });
     }
 
-    let artists_dir = paths.artists_dir.clone();
     let mut fetched_count: u32 = 0;
     let mut processed = 0usize;
     let mut halted = false;
@@ -156,13 +170,21 @@ async fn run_pass(paths: &Paths, db: &DbPool, client: &reqwest::Client) -> AppRe
         if batch_idx > 0 {
             tokio::time::sleep(BATCH_INTERVAL).await;
         }
+        // Not a halt: only `spawn_fetch` with the switch on requests a re-run, which asks it again.
+        if !lookup.online.get() {
+            log::info!(
+                "Artist picture lookup switched off; stopping this pass, {} artist(s) unasked",
+                artists.len() - processed
+            );
+            break;
+        }
         let mut set = tokio::task::JoinSet::new();
 
         for artist in batch {
-            let client = client.clone();
+            let client = lookup.client.clone();
             let name = artist.name.clone();
             let id = artist.id;
-            let dir = artists_dir.clone();
+            let dir = lookup.artists_dir.clone();
 
             set.spawn(async move {
                 let answer = deezer::search_artist_image_url(&client, &name).await;
@@ -243,23 +265,41 @@ async fn download_and_store(
         .map_err(AppError::io_source)
 }
 
+/// Starts a pass over the artists still without a picture, unless the switch is off or the welcome
+/// card still holds the lookup.
 pub fn spawn_fetch(state: &AppState) {
-    let paths = Arc::clone(&state.paths);
-    let db = state.db.clone();
-    let client = state.http_client().clone();
-    let library_changed = state.library_changed.clone();
-    tokio::spawn(async move { fetch_and_announce(&paths, &db, &client, &library_changed).await });
+    if state.artist_images_held.get() {
+        log::debug!("artist image fetch: held until the welcome card closes");
+        return;
+    }
+    // Ahead of the `Lookup`, whose HTTP client a switched-off lookup has no reason to build.
+    if !state.artist_images_online.get() {
+        return;
+    }
+    let runtime = state.runtime.clone();
+    let state = state.clone();
+    runtime.spawn(async move {
+        // Inside the task: a first call builds the client, and the switch and the welcome card
+        // call from the UI thread.
+        let lookup = Lookup::from_state(&state);
+        fetch_and_announce(&lookup, &state.library_changed).await;
+    });
+}
+
+/// Starts the lookup the welcome card held back, now that it has closed. A launch that held
+/// nothing starts nothing, its lookups waiting for a scan.
+pub fn release_hold(state: &AppState) {
+    if !state.artist_images_held.get() {
+        return;
+    }
+    state.artist_images_held.set(false);
+    spawn_fetch(state);
 }
 
 /// Bumps `library_changed` if the pass stored an image, the pass outliving the scan whose bump
 /// would otherwise have told a painted Artists grid.
-async fn fetch_and_announce(
-    paths: &Paths,
-    db: &DbPool,
-    client: &reqwest::Client,
-    library_changed: &Signal,
-) {
-    match fetch_artist_images(paths, db, client).await {
+async fn fetch_and_announce(lookup: &Lookup, library_changed: &Signal) {
+    match fetch_artist_images(lookup).await {
         Ok(0) => {}
         Ok(_) => library_changed.bump(),
         Err(e) => log::warn!("Background artist image fetch failed: {}", describe(&e)),

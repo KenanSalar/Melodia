@@ -3,8 +3,8 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Radio ships off, as every online feature does, so an upgrade stays silent for an install that
-/// never asked for the network. Read live through the shadows it seeds on
+/// Radio ships off, as the package description promises, so an upgrade stays silent for an install
+/// that never asked for the network. Read live through the shadows it seeds on
 /// [`crate::state::AppState`] at boot. The `Default` is hand-written for `radio_send_clicks`.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
@@ -42,7 +42,7 @@ impl Default for RadioFlags {
 /// and without it a stored sheet stays readable. Romanization only changes how a line is drawn.
 ///
 /// The first two ship off, a panel nobody asked for not taking the Up Next column on upgrade and
-/// the lookup staying off as the package description promises of every online feature.
+/// the lookup staying off as the package description promises.
 /// Romanization and the automatic lookup ship on: the first draws nothing for a Latin sheet, and
 /// the second keeps an upgrade's lookups running. All of them live in `settings.json` like
 /// `viz_enabled`, the other switch on Now Playing's header, a `views.json` flag never being a bool.

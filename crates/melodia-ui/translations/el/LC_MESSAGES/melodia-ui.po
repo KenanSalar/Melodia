@@ -2110,6 +2110,14 @@ msgstr "Κατάργηση από την ουρά"
 msgid "Unknown album"
 msgstr "Άγνωστο άλμπουμ"
 
+#: ui/globals/artist-images-text.slint
+msgid "Look up artist pictures online"
+msgstr "Αναζήτηση εικόνων καλλιτεχνών στο διαδίκτυο"
+
+#: ui/globals/artist-images-text.slint
+msgid "Let Melodia ask deezer.com for pictures of your artists"
+msgstr "Το Melodia μπορεί να ζητά εικόνες των καλλιτεχνών σου από το deezer.com"
+
 # Greek pluralizes a noun after a numeral, so the two forms differ.
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
@@ -2929,6 +2937,7 @@ msgid "Albums"
 msgstr "Άλμπουμ"
 
 #: ui/views/my-library-view.slint ui/views/search-view.slint
+#: ui/views/settings/artists-section.slint
 msgid "Artists"
 msgstr "Καλλιτέχνες"
 

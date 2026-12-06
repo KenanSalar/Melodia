@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use parking_lot::{Mutex, MutexGuard};
 use tokio::sync::watch;
 
-/// A settings toggle mirrored where a worker can read it without touching the disk.
+/// A settings toggle's mirror, or a hold the UI lifts, that a worker reads without the disk.
 ///
 /// The UI writes the mirror **synchronously before** spawning the persist, so a task that fires in
 /// the gap sees the new value. `Relaxed`, nothing being published alongside it.

@@ -2109,6 +2109,14 @@ msgstr "Verwijderen uit wachtrij"
 msgid "Unknown album"
 msgstr "Onbekend album"
 
+#: ui/globals/artist-images-text.slint
+msgid "Look up artist pictures online"
+msgstr "Artiestafbeeldingen online opzoeken"
+
+#: ui/globals/artist-images-text.slint
+msgid "Let Melodia ask deezer.com for pictures of your artists"
+msgstr "Laat Melodia afbeeldingen van je artiesten opvragen bij deezer.com"
+
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
 msgid_plural "{n} favorites"
@@ -2927,6 +2935,7 @@ msgid "Albums"
 msgstr "Albums"
 
 #: ui/views/my-library-view.slint ui/views/search-view.slint
+#: ui/views/settings/artists-section.slint
 msgid "Artists"
 msgstr "Artiesten"
 

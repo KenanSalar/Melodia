@@ -10,10 +10,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use reqwest::{Proxy, StatusCode};
 
 use super::{
-    FetchOutcome, NO_MATCH_RETRY_AFTER, PASS_IN_FLIGHT, PASS_REQUESTED_AGAIN, PassOutcome,
+    FetchOutcome, Lookup, NO_MATCH_RETRY_AFTER, PASS_IN_FLIGHT, PASS_REQUESTED_AGAIN, PassOutcome,
     Searched, fetch_and_announce, fetch_artist_images, judge, run_passes,
 };
-use crate::state::Signal;
+use crate::state::{SharedFlag, Signal};
 use melodia_core::config::Paths;
 use melodia_core::error::{AppError, AppResult};
 use melodia_core::utils::now_unix;
@@ -62,6 +62,11 @@ fn data_root() -> Result<(TempDir, Paths), AppError> {
     let paths = Paths::rooted_at(tmp.path().to_path_buf());
     paths.create_dirs()?;
     Ok((tmp, paths))
+}
+
+/// A lookup over `db` through `client`, its switch on, storing under `paths`.
+fn switched_on(paths: &Paths, db: DbPool, client: reqwest::Client) -> Lookup {
+    Lookup { artists_dir: paths.artists_dir.clone(), db, client, online: SharedFlag::new(true) }
 }
 
 /// A client whose every request lands on a proxy that records it and answers 502.
@@ -113,7 +118,7 @@ async fn a_library_whose_artists_all_have_images_asks_for_nothing() -> Result<()
     let db = every_image_in_place().await?;
     let (proxy, client) = refusing_client()?;
 
-    fetch_artist_images(&paths, &db, &client).await?;
+    fetch_artist_images(&switched_on(&paths, db, client)).await?;
 
     assert_eq!(proxy.requests().len(), 0, "a library with every image in place reached Deezer");
     Ok(())
@@ -129,7 +134,7 @@ async fn a_request_landing_on_a_running_pass_defers_to_it() -> Result<(), AppErr
     db.close().await;
 
     let _staged = StagedPass::in_flight();
-    let deferred = fetch_artist_images(&paths, &db, &reqwest::Client::new()).await;
+    let deferred = fetch_artist_images(&switched_on(&paths, db, reqwest::Client::new())).await;
 
     assert_eq!(deferred.ok(), Some(0), "a deferred request must not walk the library itself");
     Ok(())
@@ -144,7 +149,7 @@ async fn a_recent_miss_is_not_searched_again() -> Result<(), AppError> {
     let db = missed(window_secs() - DAY_SECS).await?;
     let (proxy, client) = refusing_client()?;
 
-    fetch_artist_images(&paths, &db, &client).await?;
+    fetch_artist_images(&switched_on(&paths, db, client)).await?;
 
     assert_eq!(proxy.requests().len(), 0, "an artist missed inside the window was asked again");
     Ok(())
@@ -157,7 +162,7 @@ async fn a_miss_older_than_the_window_is_searched_again() -> Result<(), AppError
     let db = missed(window_secs() + DAY_SECS).await?;
     let (proxy, client) = refusing_client()?;
 
-    fetch_artist_images(&paths, &db, &client).await?;
+    fetch_artist_images(&switched_on(&paths, db, client)).await?;
 
     assert_eq!(proxy.requests().len(), 1, "an artist missed past the window was not asked again");
     Ok(())
@@ -173,7 +178,7 @@ async fn a_pass_with_nothing_to_fetch_tells_the_lists_nothing() -> Result<(), Ap
     let library_changed = Signal::new();
     let lists = library_changed.subscribe();
 
-    fetch_and_announce(&paths, &db, &client, &library_changed).await;
+    fetch_and_announce(&switched_on(&paths, db, client), &library_changed).await;
 
     assert_eq!(lists.has_changed().ok(), Some(false));
     Ok(())
@@ -190,7 +195,7 @@ async fn a_deferred_request_tells_the_lists_nothing() -> Result<(), AppError> {
     let lists = library_changed.subscribe();
     let _staged = StagedPass::in_flight();
 
-    fetch_and_announce(&paths, &db, &reqwest::Client::new(), &library_changed).await;
+    fetch_and_announce(&switched_on(&paths, db, reqwest::Client::new()), &library_changed).await;
 
     assert_eq!(lists.has_changed().ok(), Some(false));
     Ok(())

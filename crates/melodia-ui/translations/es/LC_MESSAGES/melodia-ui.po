@@ -2109,6 +2109,14 @@ msgstr "Quitar de la cola"
 msgid "Unknown album"
 msgstr "Álbum desconocido"
 
+#: ui/globals/artist-images-text.slint
+msgid "Look up artist pictures online"
+msgstr "Buscar imágenes de artistas en línea"
+
+#: ui/globals/artist-images-text.slint
+msgid "Let Melodia ask deezer.com for pictures of your artists"
+msgstr "Permitir que Melodia pida a deezer.com imágenes de tus artistas"
+
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
 msgid_plural "{n} favorites"
@@ -2927,6 +2935,7 @@ msgid "Albums"
 msgstr "Álbumes"
 
 #: ui/views/my-library-view.slint ui/views/search-view.slint
+#: ui/views/settings/artists-section.slint
 msgid "Artists"
 msgstr "Artistas"
 

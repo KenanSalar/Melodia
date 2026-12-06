@@ -2117,6 +2117,14 @@ msgstr "Sıradan çıkar"
 msgid "Unknown album"
 msgstr "Bilinmeyen albüm"
 
+#: ui/globals/artist-images-text.slint
+msgid "Look up artist pictures online"
+msgstr "Sanatçı görsellerini çevrimiçi ara"
+
+#: ui/globals/artist-images-text.slint
+msgid "Let Melodia ask deezer.com for pictures of your artists"
+msgstr "Melodia'nın deezer.com'dan sanatçı görselleri istemesine izin ver"
+
 # Turkish doesn't pluralize a noun after a numeral, so both forms are the same.
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
@@ -2939,6 +2947,7 @@ msgid "Albums"
 msgstr "Albümler"
 
 #: ui/views/my-library-view.slint ui/views/search-view.slint
+#: ui/views/settings/artists-section.slint
 msgid "Artists"
 msgstr "Sanatçılar"
 

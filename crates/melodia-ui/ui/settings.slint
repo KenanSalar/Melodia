@@ -238,6 +238,11 @@ export global Settings {
     in-out property <bool> write-ratings-to-tags: true;
     callback write-ratings-to-tags-changed(bool);
 
+    // **On by default**: an Artists grid with no pictures is the first thing most people would
+    // notice missing. Like the lyrics lookup, it gates nothing here: a pass reads the Rust shadow.
+    in-out property <bool> artist-images-online: true;
+    callback artist-images-online-changed(bool);
+
     // Mirrored into `Theme.shell-radius`. Rust snaps to the nearest chip on read, so a hand-edited
     // `settings.json` still selects one.
     in-out property <int> corner-radius: 6;

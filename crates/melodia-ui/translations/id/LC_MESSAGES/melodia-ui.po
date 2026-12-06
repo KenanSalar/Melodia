@@ -2089,6 +2089,14 @@ msgstr "Hapus dari Antrean"
 msgid "Unknown album"
 msgstr "Album tidak dikenal"
 
+#: ui/globals/artist-images-text.slint
+msgid "Look up artist pictures online"
+msgstr "Cari gambar artis secara online"
+
+#: ui/globals/artist-images-text.slint
+msgid "Let Melodia ask deezer.com for pictures of your artists"
+msgstr "Izinkan Melodia meminta gambar artis Anda dari deezer.com"
+
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
 msgid_plural "{n} favorites"
@@ -2876,6 +2884,7 @@ msgid "Albums"
 msgstr "Album"
 
 #: ui/views/my-library-view.slint ui/views/search-view.slint
+#: ui/views/settings/artists-section.slint
 msgid "Artists"
 msgstr "Artis"
 

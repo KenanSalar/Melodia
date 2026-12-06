@@ -1,4 +1,5 @@
 import { Settings } from "../../settings.slint";
+import { ArtistImagesText } from "../../globals/artist-images-text.slint";
 import { HeadphoneCorrection } from "../../globals/audio.slint";
 import { Onboarding } from "../../globals/onboarding.slint";
 import { MelodiaUpdater } from "../../globals/updater.slint";
@@ -60,6 +61,16 @@ export component OnboardingFeaturesPanel inherits OnboardingCard {
     }
 
     OnboardingFeatureRow {
+        icon: "artist";
+        label: ArtistImagesText.online-label;
+        description: ArtistImagesText.online-desc;
+        ToggleSwitch {
+            checked <=> Settings.artist-images-online;
+            toggled(v) => { Settings.artist-images-online-changed(v); }
+        }
+    }
+
+    OnboardingFeatureRow {
         icon: "headphones";
         label: CorrectionText.online-label;
         description: CorrectionText.online-desc;
@@ -84,7 +95,7 @@ export component OnboardingFeaturesPanel inherits OnboardingCard {
         }
     }
 
-    // The one row here that ships *on*, which is the whole reason it earns a place: nothing else
-    // announces the daily check. Hidden where no in-app path reaches, the task never running there.
+    // Ships *on*, which is the whole reason it earns a place: nothing else announces the daily
+    // check. Hidden where no in-app path reaches, the task never running there.
     if MelodiaUpdater.updates-supported && !MelodiaUpdater.system-managed: UpdateCheckRow { }
 }

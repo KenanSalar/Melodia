@@ -2111,6 +2111,14 @@ msgstr "Eltávolítás a lejátszási sorból"
 msgid "Unknown album"
 msgstr "Ismeretlen album"
 
+#: ui/globals/artist-images-text.slint
+msgid "Look up artist pictures online"
+msgstr "Előadóképek keresése online"
+
+#: ui/globals/artist-images-text.slint
+msgid "Let Melodia ask deezer.com for pictures of your artists"
+msgstr "A Melodia képeket kérhet az előadóidról innen: deezer.com"
+
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
 msgid_plural "{n} favorites"
@@ -2929,6 +2937,7 @@ msgid "Albums"
 msgstr "Albumok"
 
 #: ui/views/my-library-view.slint ui/views/search-view.slint
+#: ui/views/settings/artists-section.slint
 msgid "Artists"
 msgstr "Előadók"
 
