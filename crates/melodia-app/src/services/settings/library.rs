@@ -2,14 +2,15 @@
 
 use serde::{Deserialize, Serialize};
 
-/// Two switches ship on because off is the surprising state. Unwatched folders go stale in a way a
-/// user can't diagnose, the toggle surviving for a huge library's inotify budget; and a star kept
-/// only in the database is lost to a rebuild and invisible to other players.
+/// Three switches ship on because off is the surprising state. Unwatched folders go stale in a way
+/// a user can't diagnose, the toggle surviving for a huge library's inotify budget; a star kept
+/// only in the database is lost to a rebuild and invisible to other players; and an Artists grid
+/// with no pictures is the first thing most people would notice missing.
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(default)]
 #[expect(
     clippy::struct_excessive_bools,
-    reason = "eight independent settings.json keys, six of them one-shot markers; any grouping would be a container invented for the lint rather than one describing something"
+    reason = "nine independent settings.json keys, six of them one-shot markers; any grouping would be a container invented for the lint rather than one describing something"
 )]
 pub struct LibraryFlags {
     pub folder_watching_enabled: bool,
@@ -21,6 +22,9 @@ pub struct LibraryFlags {
     /// Whether a star set here is written into the file's tag too. A switch, since it makes a
     /// click rewrite the file.
     pub write_ratings_to_tags: bool,
+    /// Whether an artist with no picture is looked up on Deezer. A switch, since the artist's name
+    /// leaves the machine.
+    pub artist_images_online: bool,
     /// Whether the files' own ratings have been read in once, `file_is_current` skipping an
     /// unchanged file. Marked, since an unrated row can't be told from one the user cleared.
     pub ratings_imported_from_tags: bool,
@@ -44,6 +48,7 @@ impl Default for LibraryFlags {
             folder_watching_enabled: true,
             artwork_store_bounded: false,
             write_ratings_to_tags: true,
+            artist_images_online: true,
             ratings_imported_from_tags: false,
             tags_backfilled: false,
             embedded_cues_probed: false,

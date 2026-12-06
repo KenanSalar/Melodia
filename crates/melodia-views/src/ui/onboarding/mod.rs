@@ -19,9 +19,9 @@ use slint::ComponentHandle;
 mod callbacks;
 mod music_folder;
 
-/// What boot holds until the card is gone, or runs at once if it never opens: the update toast and
-/// the crash notice, so a first launch isn't three stacked surfaces. **Deferred, not suppressed**:
-/// the crash notice consumes its marker when it fires.
+/// What boot holds until the card is gone, or runs at once if it never opens: the artist-picture
+/// lookup's release, and the update toast and crash notice, so a first launch isn't three stacked
+/// surfaces. **Deferred, not suppressed**: the crash notice consumes its marker when it fires.
 ///
 /// A type rather than a bare `Option`, the `FnOnce` behind a `take` making a second run
 /// unrepresentable: `dismiss` is an `Fn` a stray second Escape can re-enter, and a second run

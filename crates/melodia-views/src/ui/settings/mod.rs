@@ -9,6 +9,7 @@
 //! Playing overflow opens, and the rest are a player feature and two shared helpers.
 
 pub mod about;
+pub mod artist_images;
 pub mod diagnostics;
 pub mod discord_settings;
 pub mod file_watching;

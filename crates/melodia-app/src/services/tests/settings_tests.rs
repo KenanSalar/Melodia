@@ -1084,6 +1084,28 @@ fn the_artwork_bounds_marker_is_not_satisfied_by_the_previous_sweeps_key() -> Re
     Ok(())
 }
 
+#[test]
+fn the_artist_picture_lookup_takes_its_default_from_a_file_that_predates_it() -> Result<(), AppError>
+{
+    let predating = r#"{"theme_id": "catppuccin"}"#;
+
+    let settings: SettingsData = serde_json::from_str(predating).map_err(json_err)?;
+
+    assert!(settings.library.artist_images_online, "an upgrade keeps its pictures coming");
+    Ok(())
+}
+
+#[test]
+fn the_artist_picture_lookup_ships_on_but_never_overrides_a_saved_answer() -> Result<(), AppError> {
+    // A default filled in over a saved `false` sends every unpictured artist's name to Deezer
+    // after the person said no.
+    let json = r#"{"theme_id": "catppuccin", "artist_images_online": false}"#;
+    let settings: SettingsData = serde_json::from_str(json).map_err(json_err)?;
+
+    assert!(!settings.library.artist_images_online);
+    Ok(())
+}
+
 /// The Output card persists each pick through `set_output_choice`, and the boot hands the engine
 /// what `output_choice` reads back off disk, so every part of a choice has to survive the trip.
 /// A part that doesn't comes back at its default on the next launch, silently.

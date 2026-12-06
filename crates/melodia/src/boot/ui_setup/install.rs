@@ -225,6 +225,8 @@ fn install_updater_and_onboarding(
     let deferred_state = state.clone();
     let deferred_notifications = notifications.clone();
     ui::onboarding::install(app, state, settings, move || {
+        services::artist_images::release_hold(&deferred_state);
+
         if let Some(ui) = weak.upgrade() {
             ui::settings::diagnostics::notify_previous_crash(
                 &ui,

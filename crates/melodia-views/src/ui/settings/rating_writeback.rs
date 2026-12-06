@@ -1,9 +1,6 @@
 //! The Save Ratings to Files toggle, through [`shadow_toggle`]: `tasks::rating_writeback` reads the
 //! shadow on a worker at the end of every quiet period, so a flush between the click and the
 //! disk write has to see the new answer.
-//!
-//! On by default (`LibraryFlags::default()`): a star living only in the database is one a library
-//! rebuild loses and no other player can see.
 
 use slint::ComponentHandle;
 

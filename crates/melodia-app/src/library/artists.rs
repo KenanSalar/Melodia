@@ -1,8 +1,17 @@
-//! Artist reads. The grid's ids and cards are `library::keyset`'s.
+//! Artist reads, and the start of a picture lookup. The grid's ids and cards are
+//! `library::keyset`'s.
 
+use crate::services;
+use crate::state::AppState;
 use melodia_core::entities::{album, artist};
 use melodia_core::error::AppError;
 use melodia_store::database::{DbPool, queries};
+
+/// Looks the missing artist pictures up now, for the switch turned back on, rather than at the
+/// next scan.
+pub fn look_up_missing_images(state: &AppState) {
+    services::artist_images::spawn_fetch(state);
+}
 
 /// Stats for a single artist, or `AppError::NotFound` if the id is gone.
 pub async fn get_artist_detail(db: &DbPool, id: i64) -> Result<artist::ArtistStats, AppError> {

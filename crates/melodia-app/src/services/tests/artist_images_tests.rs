@@ -10,10 +10,10 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use reqwest::{Proxy, StatusCode};
 
 use super::{
-    FetchOutcome, NO_MATCH_RETRY_AFTER, PASS_IN_FLIGHT, PASS_REQUESTED_AGAIN, PassOutcome,
-    Searched, fetch_and_announce, fetch_artist_images, judge, run_passes,
+    BATCH_SIZE, FetchOutcome, Lookup, NO_MATCH_RETRY_AFTER, PASS_IN_FLIGHT, PASS_REQUESTED_AGAIN,
+    PassOutcome, Searched, fetch_and_announce, fetch_artist_images, judge, run_passes,
 };
-use crate::state::Signal;
+use crate::state::{SharedFlag, Signal};
 use melodia_core::config::Paths;
 use melodia_core::error::{AppError, AppResult};
 use melodia_core::utils::now_unix;
@@ -64,14 +64,22 @@ fn data_root() -> Result<(TempDir, Paths), AppError> {
     Ok((tmp, paths))
 }
 
+fn switched_on(paths: &Paths, db: DbPool, client: reqwest::Client) -> Lookup {
+    Lookup { artists_dir: paths.artists_dir.clone(), db, client, online: SharedFlag::new(true) }
+}
+
 /// A client whose every request lands on a proxy that records it and answers 502.
 fn refusing_client() -> Result<(TestServer, reqwest::Client), AppError> {
     let proxy = TestServer::start(|_| TestResponse::status(502))?;
-    let client = reqwest::Client::builder()
+    let client = client_through(&proxy)?;
+    Ok((proxy, client))
+}
+
+fn client_through(proxy: &TestServer) -> Result<reqwest::Client, AppError> {
+    reqwest::Client::builder()
         .proxy(Proxy::all(proxy.base_url()).map_err(|e| AppError::network("proxy", e))?)
         .build()
-        .map_err(|e| AppError::network("client", e))?;
-    Ok((proxy, client))
+        .map_err(|e| AppError::network("client", e))
 }
 
 /// A library of one artist, "Artist A", with no image.
@@ -79,6 +87,18 @@ async fn one_artist() -> Result<DbPool, AppError> {
     let db = DbPool::test_pool().await?;
     queries::folder::insert_folder(&db, "/music", true).await?;
     insert_test_track(&db, "/music/a.mp3", "Alpha Song", "Artist A", "Album", "Rock").await?;
+    Ok(db)
+}
+
+/// A library of `count` artists, none with an image.
+async fn artists(count: usize) -> Result<DbPool, AppError> {
+    let db = DbPool::test_pool().await?;
+    queries::folder::insert_folder(&db, "/music", true).await?;
+    for n in 0..count {
+        let artist = format!("Artist {n}");
+        insert_test_track(&db, &format!("/music/{n}.mp3"), "Song", &artist, &artist, "Rock")
+            .await?;
+    }
     Ok(db)
 }
 
@@ -113,7 +133,7 @@ async fn a_library_whose_artists_all_have_images_asks_for_nothing() -> Result<()
     let db = every_image_in_place().await?;
     let (proxy, client) = refusing_client()?;
 
-    fetch_artist_images(&paths, &db, &client).await?;
+    fetch_artist_images(&switched_on(&paths, db, client)).await?;
 
     assert_eq!(proxy.requests().len(), 0, "a library with every image in place reached Deezer");
     Ok(())
@@ -129,7 +149,7 @@ async fn a_request_landing_on_a_running_pass_defers_to_it() -> Result<(), AppErr
     db.close().await;
 
     let _staged = StagedPass::in_flight();
-    let deferred = fetch_artist_images(&paths, &db, &reqwest::Client::new()).await;
+    let deferred = fetch_artist_images(&switched_on(&paths, db, reqwest::Client::new())).await;
 
     assert_eq!(deferred.ok(), Some(0), "a deferred request must not walk the library itself");
     Ok(())
@@ -144,7 +164,7 @@ async fn a_recent_miss_is_not_searched_again() -> Result<(), AppError> {
     let db = missed(window_secs() - DAY_SECS).await?;
     let (proxy, client) = refusing_client()?;
 
-    fetch_artist_images(&paths, &db, &client).await?;
+    fetch_artist_images(&switched_on(&paths, db, client)).await?;
 
     assert_eq!(proxy.requests().len(), 0, "an artist missed inside the window was asked again");
     Ok(())
@@ -157,9 +177,46 @@ async fn a_miss_older_than_the_window_is_searched_again() -> Result<(), AppError
     let db = missed(window_secs() + DAY_SECS).await?;
     let (proxy, client) = refusing_client()?;
 
-    fetch_artist_images(&paths, &db, &client).await?;
+    fetch_artist_images(&switched_on(&paths, db, client)).await?;
 
     assert_eq!(proxy.requests().len(), 1, "an artist missed past the window was not asked again");
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_switched_off_lookup_asks_deezer_nothing() -> Result<(), AppError> {
+    let _serialized = PASS_LOCK.lock().await;
+    let (_tmp, paths) = data_root()?;
+    let db = one_artist().await?;
+    let (proxy, client) = refusing_client()?;
+    let online = SharedFlag::new(false);
+
+    fetch_artist_images(&Lookup { artists_dir: paths.artists_dir.clone(), db, client, online })
+        .await?;
+
+    assert_eq!(proxy.requests().len(), 0, "an artist's name left the machine with the switch off");
+    Ok(())
+}
+
+/// The proxy turns the switch off at the first request, by which time the whole first batch is on
+/// its way: the next batch is the soonest a pass can stop.
+#[tokio::test]
+async fn switching_the_lookup_off_stops_a_running_pass_at_its_next_batch() -> Result<(), AppError> {
+    let _serialized = PASS_LOCK.lock().await;
+    let (_tmp, paths) = data_root()?;
+    let db = artists(BATCH_SIZE + 1).await?;
+    let online = SharedFlag::new(true);
+    let switch = online.clone();
+    let proxy = TestServer::start(move |_| {
+        switch.set(false);
+        TestResponse::status(502)
+    })?;
+    let client = client_through(&proxy)?;
+
+    fetch_artist_images(&Lookup { artists_dir: paths.artists_dir.clone(), db, client, online })
+        .await?;
+
+    assert_eq!(proxy.requests().len(), BATCH_SIZE, "a pass kept asking after the switch went off");
     Ok(())
 }
 
@@ -173,7 +230,7 @@ async fn a_pass_with_nothing_to_fetch_tells_the_lists_nothing() -> Result<(), Ap
     let library_changed = Signal::new();
     let lists = library_changed.subscribe();
 
-    fetch_and_announce(&paths, &db, &client, &library_changed).await;
+    fetch_and_announce(&switched_on(&paths, db, client), &library_changed).await;
 
     assert_eq!(lists.has_changed().ok(), Some(false));
     Ok(())
@@ -190,7 +247,7 @@ async fn a_deferred_request_tells_the_lists_nothing() -> Result<(), AppError> {
     let lists = library_changed.subscribe();
     let _staged = StagedPass::in_flight();
 
-    fetch_and_announce(&paths, &db, &reqwest::Client::new(), &library_changed).await;
+    fetch_and_announce(&switched_on(&paths, db, reqwest::Client::new()), &library_changed).await;
 
     assert_eq!(lists.has_changed().ok(), Some(false));
     Ok(())

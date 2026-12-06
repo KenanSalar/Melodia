@@ -2129,6 +2129,14 @@ msgstr "Вилучити з черги"
 msgid "Unknown album"
 msgstr "Невідомий альбом"
 
+#: ui/globals/artist-images-text.slint
+msgid "Look up artist pictures online"
+msgstr "Шукати зображення виконавців в інтернеті"
+
+#: ui/globals/artist-images-text.slint
+msgid "Let Melodia ask deezer.com for pictures of your artists"
+msgstr "Дозволити Melodia запитувати зображення виконавців у deezer.com"
+
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
 msgid_plural "{n} favorites"
@@ -2978,6 +2986,7 @@ msgid "Albums"
 msgstr "Альбоми"
 
 #: ui/views/my-library-view.slint ui/views/search-view.slint
+#: ui/views/settings/artists-section.slint
 msgid "Artists"
 msgstr "Виконавці"
 

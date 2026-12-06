@@ -228,15 +228,20 @@ export global Settings {
     in-out property <bool> lyrics-romanization-shown: true;
     callback lyrics-romanization-shown-changed(bool);
 
-    // **On by default**: off, the library falls behind the disk with nothing saying why. Flips the
-    // `FolderWatcher` on the runtime, not the blocking pool, its start awaiting a query first.
+    // On by default, `LibraryFlags` arguing why. Flips the `FolderWatcher` on the runtime, not
+    // the blocking pool, its start awaiting a query first.
     in-out property <bool> watch-for-file-changes: true;
     callback watch-for-file-changes-changed(bool);
 
-    // **On by default**: a rating only in the database is lost to a rebuild and invisible to every
-    // other player. The switch is for the cost, lofty re-serializing the whole tag.
+    // On by default, `LibraryFlags` arguing why. The switch is for the cost, lofty re-serializing
+    // the whole tag.
     in-out property <bool> write-ratings-to-tags: true;
     callback write-ratings-to-tags-changed(bool);
+
+    // On by default, `LibraryFlags` arguing why. Like the lyrics lookup, it gates nothing here: a
+    // pass reads the Rust shadow.
+    in-out property <bool> artist-images-online: true;
+    callback artist-images-online-changed(bool);
 
     // Mirrored into `Theme.shell-radius`. Rust snaps to the nearest chip on read, so a hand-edited
     // `settings.json` still selects one.

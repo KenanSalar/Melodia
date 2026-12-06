@@ -129,6 +129,11 @@ pub struct AppState {
     /// Whether a star rating is also written into the file's own tag, asked by
     /// `tasks::rating_writeback` once per coalesced burst.
     pub write_ratings_to_tags: SharedFlag,
+    /// Whether `services::artist_images` may ask Deezer, read before each batch of a pass.
+    pub artist_images_online: SharedFlag,
+    /// Up while the welcome card is owed, so a scan finished under it can't ask Deezer before the
+    /// card has shown the switch. `services::artist_images::release_hold` lowers it on the close.
+    pub artist_images_held: SharedFlag,
     /// Whether `library::correction` may reach `AutoEq`, read on a worker at each fetch.
     pub correction_online: SharedFlag,
     /// Every device's headphone correction as last set. Each of `library::correction`'s writes
@@ -244,6 +249,8 @@ impl AppState {
             lyrics_romanization_shown: SharedFlag::new(settings.lyrics.lyrics_romanization_shown),
             lyrics_pacer: Arc::new(crate::library::lyrics::pacer()),
             write_ratings_to_tags: SharedFlag::new(settings.library.write_ratings_to_tags),
+            artist_images_online: SharedFlag::new(settings.library.artist_images_online),
+            artist_images_held: SharedFlag::new(settings.onboarding.needs_onboarding()),
             correction_online: SharedFlag::new(settings.correction.correction_online),
             corrections: Arc::new(Shadowed::new(eq.corrections)),
             crossfeed: Arc::new(Shadowed::new(settings.crossfeed)),
