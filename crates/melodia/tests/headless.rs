@@ -24,6 +24,7 @@ use reqwest::Proxy;
 
 use melodia_app::library;
 use melodia_app::library::scan::{OnStop, ScanOutcome};
+use melodia_app::services;
 use melodia_app::state::{AppState, StartupChannels};
 use melodia_core::config::Paths;
 use melodia_core::entities::track_list::{SortDir, TrackListScope, TrackOrder};
@@ -52,6 +53,9 @@ async fn boot(data_root: &Path) -> Result<Booted, AppError> {
     if state.http_client_cell().set(client).is_err() {
         return Err(AppError::validation_msg("the client was built before it could be routed"));
     }
+    // A fresh root owes the welcome card, whose hold would keep every scan's lookup idle. Not
+    // before the client is routed, or the pass this starts could build an unrouted one first.
+    services::artist_images::release_hold(&state);
     Ok(Booted { state, _channels: channels, _refusing_proxy: proxy })
 }
 

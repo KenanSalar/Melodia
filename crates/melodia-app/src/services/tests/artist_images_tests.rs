@@ -64,7 +64,6 @@ fn data_root() -> Result<(TempDir, Paths), AppError> {
     Ok((tmp, paths))
 }
 
-/// A lookup over `db` through `client`, its switch on, storing under `paths`.
 fn switched_on(paths: &Paths, db: DbPool, client: reqwest::Client) -> Lookup {
     Lookup { artists_dir: paths.artists_dir.clone(), db, client, online: SharedFlag::new(true) }
 }

@@ -279,8 +279,7 @@ pub fn spawn_fetch(state: &AppState) {
     let runtime = state.runtime.clone();
     let state = state.clone();
     runtime.spawn(async move {
-        // Inside the task: a first call builds the client, and the switch and the welcome card
-        // call from the UI thread.
+        // Inside the task: the first call builds the client, and two callers are on the UI thread.
         let lookup = Lookup::from_state(&state);
         fetch_and_announce(&lookup, &state.library_changed).await;
     });

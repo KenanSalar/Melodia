@@ -220,8 +220,7 @@ fn install_updater_and_onboarding(
 
     // After `hydrate_ui_from_settings`, so a deep link out of the card doesn't race the boot's own
     // nav and tab writes. The crash notice and the update check wait in this closure until the
-    // card closes rather than stacking on it, and the artist-picture lookup until the card has
-    // shown its switch; a launch with no card runs it at once.
+    // card closes rather than stacking on it; a launch with no card runs it at once.
     let deferred_spawner = spawner.clone();
     let deferred_state = state.clone();
     let deferred_notifications = notifications.clone();
