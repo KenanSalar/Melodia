@@ -200,14 +200,28 @@ gapless and crossfade; idle memory.
 
 ## Phase 4: now-playing after five seconds of play
 
-- [ ] `detector.rs`: `NOW_PLAYING_AFTER_MS`, a per-play flag, now-playing emitted from
-  `on_position` once the played time reaches it, on a track change and a restart alike.
-- [ ] The detector tests asserting now-playing at a play's start (`detector_tests.rs`, ten of its
+- [x] `detector.rs`: `NOW_PLAYING_AFTER_MS`, held under the shortest scrobble threshold by a const
+  assertion, and now-playing emitted from `on_position` on the tick whose played time crosses it,
+  after a track change and a restart alike. The accumulator only grows within a play, so the
+  crossing fires once per play with no flag to reset.
+- [x] A play's played time counts from the view model's position at its start, not from 0. The
+  hand check found it: a launch's restored track resumed at its saved 3.9 s, and the jump there
+  counted as played time under `SEEK_GUARD_MS`, so its now-playing went out 1.6 s after Play.
+- [x] The detector tests asserting now-playing at a play's start (`detector_tests.rs`, ten of its
   twelve) assert it at the threshold instead.
-- [ ] Docs: `detector.rs:5` ("once at each play's start"), `Effect::NowPlaying`'s doc (`:24`),
+- [x] Docs: `detector.rs:5` ("once at each play's start"), `Effect::NowPlaying`'s doc (`:24`),
   `on_view_model`'s doc (`:46-47`).
-- [ ] By hand with a provider connected (Kenan's account, his call): a burst of skips shows one
+- [x] By hand with a provider connected (Kenan's account, his call): a burst of skips shows one
   now-playing on the profile, for the song landed on.
+  - Run on 2026-12-06 on a `cargo mcp` build: play the restored song, 12 `Next`s a second apart,
+    stay 12 s, stop. Audio went to a null sink, Discord was off, and the scrobble queue was emptied
+    for the run, then restored.
+  - ListenBrainz's public playing-now, polled every 0.5 s, showed the played song about 5.5 s after
+    Play and kept it through all 12 skips. The landed song appeared about 5.6 s after its `Next`.
+    None of the 11 skipped songs appeared, and no listen was recorded.
+  - Last.fm is checked from the app's side only: its `user.getrecenttracks` needs a Pro key, and
+    the profile page sits behind a bot challenge. Its request goes out from the same
+    `update_now_playing` call, and no `Last.fm now-playing failed` line was logged.
 
 ## Phase 5: a trim once playback goes idle
 
