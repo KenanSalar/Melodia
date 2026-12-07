@@ -144,10 +144,10 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 9. **The duplicate merge carries a spare's nudge onto a keeper with none**
    (`library-data.md`'s merge rule; `duplicate_merge.rs:71-78`). The print decides at read whether
    it fits the keeper's sheet.
-10. **The playing track's lyrics being written is a `Signal`** on `AppState`, beside
-    `library_changed` (`state/mod.rs:63-83`). It is bumped where lyrics reach the playing track's
-    files: `library::tags::apply_tag_edit` when the edit sets or clears lyrics and the playing track
-    is among the updated ids (the check `summary_sync.rs:19-22` makes), and the sidecar rewrite. The
+10. **The playing track's lyrics being written is a `Signal`** on `AppState`,
+    `playing_lyrics_changed`, beside `library_changed`. It is bumped where lyrics reach the playing
+    track's files: `library::tags::apply_tag_edit` when the edit sets or clears lyrics and the playing
+    track is among the updated ids (`is_playing_one_of`), and the sidecar rewrite. The
     panel reloads the track it holds on the tick, so **Edit lyrics…** and both kinds of save share
     one reload.
 
@@ -175,12 +175,11 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 
 **Duplication collapsed first:**
 
-- Three spellings of "give the sheet back and look again": `finder.rs:216-223` (`release` then
-  `kick`), `sheet.rs:115-117` (`holding.take()` then `kick`) and `with_panel_reask`
-  (`lyrics/mod.rs:299-302`), with a fourth due from Phase 1's subscriber. They become
-  `LyricsUi::reload` before the `Signal` subscribes to it.
-- The "is the playing track one of these ids" check (`summary_sync.rs:19-22`) becomes
-  `is_playing_one_of` before `apply_tag_edit` needs it.
+- ✅ Three spellings of "give the sheet back and look again" (`finder.rs`'s `reload_panel`, the
+  save handler's tail and `with_panel_reask`) became `LyricsUi::reload` in Phase 1, which the
+  `Signal`'s subscriber calls too.
+- ✅ The "is the playing track one of these ids" check in `sync_current_track_if_in` became
+  `is_playing_one_of` in Phase 1, which `apply_tag_edit` calls too.
 - `lyricsfile::push_stamp` (`lyricsfile.rs:79-84`) is the tree's one LRC stamp writer. Phase 3 needs a
   second, so it moves to core beside `sheet_lines` first, taking the fraction width.
 - The panel's save pair (`sheet.rs:98-111`, `resident_text` then `write_to_tag`) moves behind one
@@ -196,7 +195,8 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
   and `is_playing_one_of(updated_ids)`.
 - The panel subscribes through `ui::signal::on_signal` (`sheet::wire_reload`) and reloads when it
   holds a track. The save handler's own reload goes, its tag write reaching the same bump.
-- Docs: `sheet.rs`'s `//!` names the new edge into the reload; `apply_tag_edit`'s doc names the bump.
+- Docs: `wire_reload`'s doc says why a lyrics write takes the reload; `apply_tag_edit`'s doc names
+  the bump.
 - Gates. Hand test: on the playing track, add `[offset:+2000]` in **Edit lyrics…**, and the panel
   moves on Save. **Save to file**, a **Find lyrics…** pick and the lookup switch's re-ask still
   reload; an edit to a track not playing leaves the panel. The mini-player's column has no lyrics

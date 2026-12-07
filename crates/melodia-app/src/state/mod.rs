@@ -62,7 +62,7 @@ pub struct AppState {
     /// what it shows, so a write that changes nothing on screen doesn't bump it.
     pub library_changed: Signal,
     /// Bumped after a write into the playing track's lyrics, for the lyrics panel, which otherwise
-    /// looks again only when the track changes.
+    /// keeps the sheet it read before the write.
     pub playing_lyrics_changed: Signal,
     /// Bumped after every play-count flush, apart from `library_changed` so a played song wakes
     /// only the views that read play stats.

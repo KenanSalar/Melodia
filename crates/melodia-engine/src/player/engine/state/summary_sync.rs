@@ -30,7 +30,7 @@ pub fn sync_current_track_if_in(
     });
 }
 
-/// Stale once it returns, the lock going with it: a write acting on it re-checks under its own.
+/// Whether `ids` holds the playing track, an answer a write re-checks under its own lock.
 pub fn is_playing_one_of(state: &PlayerStateHandle, ids: &[i64]) -> bool {
     lock_state(state).current_track().is_some_and(|track| ids.contains(&track.id))
 }

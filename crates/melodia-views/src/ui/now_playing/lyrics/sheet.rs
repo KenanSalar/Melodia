@@ -2,9 +2,7 @@
 //!
 //! **Three edges reach [`reseed`], and dropping any one shows an empty panel**: a track change, the
 //! view re-opening (the sheet goes back on every close) and the header's switch. It is idempotent
-//! by [`super::LyricsUi::holds`], so they may overlap: whichever gets there first pays. A write into
-//! the playing track's lyrics leaves the held track the same, so it takes
-//! [`super::LyricsUi::reload`], as a pick and a lookup switch do.
+//! by [`super::LyricsUi::holds`], so they may overlap: whichever gets there first pays.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -143,6 +141,7 @@ pub(crate) fn wire_reseed(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPla
     }));
 }
 
+/// A write into the playing track's lyrics keeps the held track, which [`reseed`] skips.
 pub(crate) fn wire_reload(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPlayingState>) {
     let np_state = Rc::clone(np_state);
     let followed =
@@ -195,7 +194,7 @@ fn apply(
         }
         // **The claim above is still recorded, deliberately.** Nothing retries on its own, so
         // without it every tick that reaches `reseed` would start another lookup against a service
-        // that has just told us to stop. A new track, a re-open and a pick are the retries.
+        // that has just told us to stop. A new track, a re-open and every `reload` retry.
         LyricsOutcome::Unavailable => {
             clear(ui, ly);
             global.set_state(LyricsState::Unavailable);
