@@ -12,36 +12,45 @@
 //! [`finder`] is the directory's other door: every candidate for a query a person edits, behind
 //! the feature's and the lookup's switches, the one they pick written to the store a lookup writes.
 //!
-//! Reachable with lyrics off: `forget_all`, so a retag leaves no stale answer waiting for the
-//! feature to come back, and the tag editor's `resident_text`, `best_tag_entry` and `write_to_tag`.
+//! A timed sheet's nudge is kept per track in the database, by `nudge`, until `save` writes it into
+//! the sheet's times.
+//!
+//! Reachable with lyrics off: `forget_all`, so a retag leaves no stale answer for the feature's
+//! return, and the tag editor's `resident_text`, `best_tag_entry` and `reload_if_playing`.
 
 mod embedded;
 pub mod finder;
+mod nudge;
 mod online;
 mod romanize;
+mod save;
 mod sheet;
 mod sidecar;
 mod store;
 
 pub use embedded::best_tag_entry;
+pub use nudge::{KeptNudge, SheetPrint, keep_nudge};
+pub use save::{SaveOffer, save_to_file};
 pub use store::LyricsKey;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::state::AppState;
 use melodia_core::config::Paths;
 use melodia_core::entities::lyrics::{Lyrics, LyricsOutcome, LyricsSource};
-use melodia_core::entities::tags::{FieldEdit, TagEdit};
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::AppError;
+use melodia_engine::player::engine::state::is_playing_one_of;
 use melodia_net::services::net::pacer::RequestPacer;
 
 /// What this track has, from whichever source has it, ready to draw, in at most four blocking
-/// hops: the local reads together, a lookup's credit read and its record, then the romanization.
+/// hops: the local reads beside the kept nudge, a lookup's credit read and its record, then the
+/// romanization.
 pub async fn for_track(state: &AppState, track: &TrackSummary) -> Result<LyricsOutcome, AppError> {
     ensure_enabled(state)?;
-    romanized(state, resolve(state, track).await?).await
+    let (outcome, kept) = tokio::join!(resolve(state, track), nudge::kept(state, track.id));
+    romanized(state, nudge::attach(outcome?, kept)).await
 }
 
 /// Whether lyrics run at all. Now Playing's reseed and close ask this too, so the view asking and
@@ -106,6 +115,33 @@ async fn resolve(state: &AppState, track: &TrackSummary) -> Result<LyricsOutcome
 /// **Local only**, so a dialog over a selection spends no request per track; raw, since
 /// re-serializing a parsed sheet would drop its `[offset:]` tag and gloss separator.
 pub async fn resident_text(state: &AppState, track: LyricsKey) -> Result<Option<String>, AppError> {
+    Ok(local_text(state, track).await?.map(|local| local.text))
+}
+
+struct LocalText {
+    text: String,
+    home: TextHome,
+}
+
+enum TextHome {
+    Sidecar(PathBuf),
+    Tag,
+    /// What the directory answered, kept under the data folder.
+    Store,
+}
+
+impl TextHome {
+    fn source(&self) -> LyricsSource {
+        match self {
+            Self::Sidecar(_) => LyricsSource::Sidecar,
+            Self::Tag => LyricsSource::Tag,
+            Self::Store => LyricsSource::Online,
+        }
+    }
+}
+
+/// [`read_local_text`] on the blocking pool.
+async fn local_text(state: &AppState, track: LyricsKey) -> Result<Option<LocalText>, AppError> {
     let paths = Arc::clone(&state.paths);
 
     state
@@ -117,23 +153,26 @@ pub async fn resident_text(state: &AppState, track: LyricsKey) -> Result<Option<
 
 /// [`read_local`]'s three homes as text, **in [`resolve`]'s order**, so the editor is offered the
 /// sheet the panel shows. Blocking.
-fn read_local_text(lyrics_dir: &Path, track: &LyricsKey) -> Result<Option<String>, AppError> {
+fn read_local_text(lyrics_dir: &Path, track: &LyricsKey) -> Result<Option<LocalText>, AppError> {
+    let in_tag = |text| LocalText { text, home: TextHome::Tag };
+    let in_store = |text| LocalText { text, home: TextHome::Store };
+
     if track.is_sheet_track() {
-        return Ok(store::read_text(lyrics_dir, track));
+        return Ok(store::read_text(lyrics_dir, track).map(in_store));
     }
-    if let Some(text) = sidecar::read_text(track.path()) {
-        return Ok(Some(text));
+    if let Some(sidecar) = sidecar::read_text(track.path()) {
+        return Ok(Some(LocalText { text: sidecar.text, home: TextHome::Sidecar(sidecar.file) }));
     }
     let own = embedded::read_text(track.path())?;
 
     if own.as_deref().is_some_and(|text| sheet::is_timed(text, LyricsSource::Tag)) {
-        return Ok(own);
+        return Ok(own.map(in_tag));
     }
     let stored = store::read_text(lyrics_dir, track);
     if stored.as_deref().is_some_and(|text| sheet::is_timed(text, LyricsSource::Online)) {
-        return Ok(stored);
+        return Ok(stored.map(in_store));
     }
-    Ok(own.or(stored))
+    Ok(own.map(in_tag).or(stored.map(in_store)))
 }
 
 /// What the local sources had: all three answers rather than the first, since a sidecar ends the
@@ -221,20 +260,11 @@ pub async fn forget_all(state: &AppState, tracks: Vec<LyricsKey>) -> Result<(), 
         .map_err(AppError::io_source)?
 }
 
-/// Write `text` into the track's own lyrics tag, as an ordinary tag edit so the scan pipeline
-/// re-reads the file. One spelling for the Edit Tags dialog and the Now Playing menu.
-pub async fn write_to_tag(state: &AppState, track_id: i64, text: &str) -> Result<(), AppError> {
-    let edit = TagEdit { lyrics: FieldEdit::Set(text.to_owned()), ..TagEdit::default() };
-    let report = crate::library::tags::apply_tag_edit(state, vec![track_id], edit, None).await?;
-
-    // A per-file refusal comes back inside the `Ok`, and would otherwise read as a save.
-    if let Some((_, reason)) = report.failures.first() {
-        return Err(AppError::io_other(reason.clone()));
+/// Bumps [`AppState::playing_lyrics_changed`] for a change to these tracks' lyrics, if one plays.
+pub(crate) fn reload_if_playing(state: &AppState, track_ids: &[i64]) {
+    if is_playing_one_of(&state.player_state, track_ids) {
+        state.playing_lyrics_changed.bump();
     }
-    if report.updated == 0 {
-        return Err(AppError::io_other("The lyrics could not be written to the file"));
-    }
-    Ok(())
 }
 
 /// A fresh directory pacer for `AppState` to hold, built here so the directory client is named

@@ -1431,6 +1431,21 @@ msgstr "Đối xứng"
 msgid "Waveform"
 msgstr "Dạng sóng"
 
+#. Translators: lyrics timing; {} is seconds, each line lit that much sooner.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s earlier"
+msgstr "Sớm {} giây"
+
+#. Translators: lyrics timing; {} is seconds, each line lit that much later.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s later"
+msgstr "Trễ {} giây"
+
+#. Translators: lyrics timing; no shift, the sheet's times, file or online.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "As written"
+msgstr "Như bản gốc"
+
 #: ui/components/now-playing/lyrics-menu.slint
 #: ui/views/settings/lyrics-section.slint
 msgid "Show romanization"

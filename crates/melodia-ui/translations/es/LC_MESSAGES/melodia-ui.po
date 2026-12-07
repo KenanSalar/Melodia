@@ -1444,6 +1444,21 @@ msgstr "Reflejado"
 msgid "Waveform"
 msgstr "Forma de onda"
 
+#. Translators: lyrics timing; {} is seconds, each line lit that much sooner.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s earlier"
+msgstr "{} s antes"
+
+#. Translators: lyrics timing; {} is seconds, each line lit that much later.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s later"
+msgstr "{} s después"
+
+#. Translators: lyrics timing; no shift, the sheet's times, file or online.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "As written"
+msgstr "Como está escrita"
+
 #: ui/components/now-playing/lyrics-menu.slint
 #: ui/views/settings/lyrics-section.slint
 msgid "Show romanization"

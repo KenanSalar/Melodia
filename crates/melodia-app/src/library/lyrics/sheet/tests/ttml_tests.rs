@@ -1,5 +1,5 @@
-//! Apple's TTML as the panel gets it. A time read in the wrong unit runs a line's highlight late,
-//! and every misread here is silent.
+//! Apple's TTML as the panel gets it and as a save writes it back. A time read or written in the
+//! wrong unit runs a line's highlight late, and every misread here is silent.
 
 use super::*;
 use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
@@ -529,6 +529,102 @@ fn untimed_background_vocals_are_kept() -> Result<(), Error> {
     let lines = r#"<p begin="1s"><span begin="1s">main</span><span ttm:role="x-bg">ooh</span></p>"#;
 
     assert_eq!(sung(lines)?, vec![("main (ooh)".to_owned(), vec![(0, 1_000)])]);
+    Ok(())
+}
+
+// --- Times moved for a save ---
+
+/// The nudge fails as an `AppError` and the shift as an [`Error`].
+type ShiftResult<T> = Result<T, Box<dyn std::error::Error>>;
+
+/// `text` as Save to file writes it under a nudge of `millis`, positive lighting lines sooner.
+fn shift(text: &str, millis: i64) -> ShiftResult<String> {
+    Ok(shifted(text, Nudge::try_from(millis)?)?)
+}
+
+fn begins_at(begin: &str) -> String {
+    document(&format!(r#"<p begin="{begin}">a</p>"#))
+}
+
+#[test]
+fn every_begin_and_end_moves_and_a_dur_stays() -> ShiftResult<()> {
+    let sheet = r#"<tt xmlns="http://www.w3.org/ns/ttml"><body dur="0:30.000"><div begin="0:10.000" end="0:20.000"><p begin="0:10.000" end="0:12.000"><span begin="0:10.000" end="0:11.000">a</span></p></div></body></tt>"#;
+
+    assert_eq!(
+        shift(sheet, 500)?,
+        r#"<tt xmlns="http://www.w3.org/ns/ttml"><body dur="0:30.000"><div begin="0:09.500" end="0:19.500"><p begin="0:09.500" end="0:11.500"><span begin="0:09.500" end="0:10.500">a</span></p></div></body></tt>"#
+    );
+    Ok(())
+}
+
+#[test]
+fn a_clock_keeps_its_fields_and_pads_only_a_field_written_padded() -> ShiftResult<()> {
+    assert_eq!(shift(&begins_at("10.5"), 1_000)?, begins_at("9.5"), "seconds alone");
+    assert_eq!(shift(&begins_at("00:15.716"), 500)?, begins_at("00:15.216"), "padded minutes");
+    assert_eq!(shift(&begins_at("1:02:03.456"), 500)?, begins_at("1:02:02.956"), "hours");
+    assert_eq!(shift(&begins_at("0:59.800"), -500)?, begins_at("1:00.300"), "a minute carried");
+    Ok(())
+}
+
+#[test]
+fn a_time_s_fraction_widens_only_where_the_new_time_needs_one() -> ShiftResult<()> {
+    assert_eq!(shift(&begins_at("0:10"), 1_000)?, begins_at("0:09"), "whole seconds");
+    assert_eq!(shift(&begins_at("0:10"), 500)?, begins_at("0:09.50"), "to hundredths");
+    Ok(())
+}
+
+#[test]
+fn an_offset_keeps_its_metric_where_a_count_in_it_holds_the_new_time() -> ShiftResult<()> {
+    assert_eq!(shift(&begins_at("15.7s"), 500)?, begins_at("15.2s"), "seconds");
+    assert_eq!(shift(&begins_at("450ms"), -200)?, begins_at("650ms"), "milliseconds");
+    assert_eq!(shift(&begins_at("1.5m"), -6_000)?, begins_at("1.6m"), "minutes");
+    Ok(())
+}
+
+#[test]
+fn an_offset_in_minutes_falls_to_seconds_where_minutes_cannot_hold_the_new_time() -> ShiftResult<()>
+{
+    assert_eq!(shift(&begins_at("1.5m"), 100)?, begins_at("89.9s"));
+    Ok(())
+}
+
+#[test]
+fn a_time_in_frames_or_ticks_is_left_as_written() -> ShiftResult<()> {
+    let line = |begin| {
+        document(&format!(
+            r#"<p begin="{begin}"><span begin="12f">a</span> <span begin="100t">b</span></p>"#
+        ))
+    };
+
+    assert_eq!(shift(&line("0:10.000"), 500)?, line("0:09.500"));
+    Ok(())
+}
+
+#[test]
+fn a_time_moved_before_the_track_s_start_is_held_there() -> ShiftResult<()> {
+    assert_eq!(shift(&begins_at("0:00.300"), 500)?, begins_at("0:00.000"));
+    Ok(())
+}
+
+/// A save rewrites the user's own file, so only a time's own bytes may change.
+#[test]
+fn every_byte_but_a_time_is_written_back_as_it_was() -> ShiftResult<()> {
+    let sheet = |begin| {
+        format!(
+            "\u{feff}<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<tt xmlns=\"http://www.w3.org/ns/ttml\">\n  <!-- begin=\"0:10.000\" -->\n  <body><div><p begin=' {begin} '>a &amp; b</p></div></body>\n</tt>\n"
+        )
+    };
+
+    assert_eq!(shift(&sheet("0:10.000"), 500)?, sheet("0:09.500"));
+    Ok(())
+}
+
+/// Its bytes aren't its value, so the span a new time would replace isn't the old one's.
+#[test]
+fn a_time_spelled_through_an_entity_refuses_the_shift() -> ShiftResult<()> {
+    let shifting = shifted(&begins_at("0:10&#46;000"), Nudge::try_from(500)?);
+
+    assert!(matches!(shifting, Err(Error::TimeNotInPlace)));
     Ok(())
 }
 

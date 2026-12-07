@@ -18,13 +18,16 @@ use tokio::task::AbortHandle;
 
 use super::NowPlayingState;
 use crate::ui::settings::lyrics_settings;
+use melodia_app::library;
+use melodia_app::library::lyrics::{KeptNudge, SaveOffer, SheetPrint};
 use melodia_app::state::AppState;
 use melodia_app::tasks;
-use melodia_core::entities::lyrics::LyricLine;
+use melodia_core::entities::lyrics::{LyricLine, Nudge, NudgeStep};
+use melodia_core::error::describe;
 use melodia_ui::{AppWindow, LyricRow, Lyrics};
 
 pub(super) use finder::wire_finder;
-pub(super) use sheet::{release, wire_reseed, wire_save_to_tag};
+pub(super) use sheet::{release, wire_reload, wire_reseed, wire_save_to_file};
 
 /// Until the panel reports its own, within a second of mounting. Mid `up-next-width`'s clamp, so
 /// the first draw is close.
@@ -167,6 +170,13 @@ pub(crate) struct LyricsUi {
     /// can tell a flip from a width that moved and publish only for the former.
     published_romanization: Cell<bool>,
     clock: clock::SongClock,
+    nudge: Cell<Nudge>,
+    /// What a nudge is kept against, `None` without a timed sheet to nudge.
+    print: Cell<Option<SheetPrint>>,
+    save_offer: Cell<Option<SaveOffer>>,
+    /// Latched at the press, so a hold outlasting its sheet moves no other and its release still
+    /// keeps what it reached.
+    gesture: Cell<Option<NudgeGesture>>,
     /// A clicked row, kept lit over a later row under the same stamp.
     pinned: Cell<Option<usize>>,
     pinned_at_ms: Cell<i32>,
@@ -195,9 +205,54 @@ impl LyricsUi {
         }
     }
 
+    /// [`Self::kick`] past its dedupe, for a held answer that went stale under the panel.
+    fn reload(&self, ui: &AppWindow) {
+        release(ui, self);
+        self.kick();
+    }
+
     fn holds(&self, track_id: i64) -> bool {
         *self.holding.borrow() == Some(track_id)
     }
+
+    /// The track and timed sheet a step would move.
+    fn nudge_target(&self) -> Option<(i64, SheetPrint)> {
+        let track_id = (*self.holding.borrow())?;
+        Some((track_id, self.print.get()?))
+    }
+
+    fn latch_gesture(&self) {
+        self.gesture.set(self.nudge_target().map(|(track_id, print)| NudgeGesture {
+            track_id,
+            kept: KeptNudge { print, nudge: self.nudge.get() },
+        }));
+    }
+
+    fn can_save(&self) -> bool {
+        self.save_offer.get().is_some_and(|offer| offer.offered(self.nudge.get()))
+    }
+
+    fn publish_nudge(&self, ui: &AppWindow) {
+        let global = ui.global::<Lyrics>();
+        global.set_nudge_ms(self.nudge.get().millis());
+        global.set_can_save_to_file(self.can_save());
+    }
+
+    /// The held sheet's nudge for a save to write in, `None` as written.
+    fn kept_nudge(&self) -> Option<KeptNudge> {
+        let nudge = self.nudge.get();
+        if nudge == Nudge::AS_WRITTEN {
+            return None;
+        }
+        Some(KeptNudge { print: self.print.get()?, nudge })
+    }
+}
+
+/// One press of the timing stepper and the hold after it.
+#[derive(Clone, Copy)]
+struct NudgeGesture {
+    track_id: i64,
+    kept: KeptNudge,
 }
 
 pub(super) fn install(ui: &AppWindow, state: &AppState) -> Rc<LyricsUi> {
@@ -212,6 +267,10 @@ pub(super) fn install(ui: &AppWindow, state: &AppState) -> Rc<LyricsUi> {
         width: Cell::new(ASSUMED_WIDTH),
         published_romanization: Cell::new(state.lyrics_romanization_shown.get()),
         clock: clock::SongClock::new(),
+        nudge: Cell::new(Nudge::AS_WRITTEN),
+        print: Cell::new(None),
+        save_offer: Cell::new(None),
+        gesture: Cell::new(None),
         pinned: Cell::new(None),
         pinned_at_ms: Cell::new(0),
         published_cut: Cell::new(None),
@@ -224,6 +283,7 @@ pub(super) fn install(ui: &AppWindow, state: &AppState) -> Rc<LyricsUi> {
 
     wire_toggles(ui, state, &ly);
     wire_panel_input(ui, &ly);
+    wire_nudge(ui, state, &ly);
 
     ly
 }
@@ -297,8 +357,7 @@ fn with_panel_reask(
         persist(on);
         let Some(ui) = weak.upgrade() else { return };
         if on || ly.rows.borrow().is_empty() {
-            release(&ui, &ly);
-            ly.kick();
+            ly.reload(&ui);
         }
     }
 }
@@ -352,6 +411,55 @@ fn wire_panel_input(ui: &AppWindow, ly: &Rc<LyricsUi>) {
             follow::seek_at(&ui, &ly, y);
         });
     }
+}
+
+/// The menu's timing stepper.
+fn wire_nudge(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
+    let global = ui.global::<Lyrics>();
+    global.set_nudge_limit_ms(Nudge::LIMIT_MS);
+
+    {
+        let weak = ui.as_weak();
+        let ly = ly.clone();
+        global.on_step_nudge(move |direction, held_ticks| {
+            let Some(ui) = weak.upgrade() else { return };
+            if held_ticks == 0 {
+                ly.latch_gesture();
+            }
+            let step = if direction < 0 { NudgeStep::Earlier } else { NudgeStep::Later };
+            step_nudge(&ui, &ly, step);
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ly = ly.clone();
+        global.on_commit_nudge(move || {
+            let Some(NudgeGesture { track_id, kept }) = ly.gesture.take() else { return };
+            let task_state = state.clone();
+            state.runtime.spawn(async move {
+                if let Err(e) = library::lyrics::keep_nudge(&task_state, track_id, kept).await {
+                    log::warn!("ui::now_playing lyrics nudge for {track_id}: {}", describe(&e));
+                }
+            });
+        });
+    }
+}
+
+/// One step of a press or its hold, moving only the sheet the press found.
+fn step_nudge(ui: &AppWindow, ly: &LyricsUi, step: NudgeStep) {
+    let Some(mut gesture) = ly.gesture.get() else { return };
+    let on_its_sheet = ly.nudge_target() == Some((gesture.track_id, gesture.kept.print));
+    if !on_its_sheet {
+        return;
+    }
+
+    gesture.kept.nudge = gesture.kept.nudge.stepped(step);
+    ly.gesture.set(Some(gesture));
+    ly.nudge.set(gesture.kept.nudge);
+    ly.publish_nudge(ui);
+    // Now rather than at the next tick, which a paused panel takes only now and then.
+    follow::follow(ui, ly);
 }
 
 #[cfg(test)]

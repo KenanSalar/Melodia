@@ -90,8 +90,8 @@ pub fn write_stars(tag: &mut Tag, stars: i32) -> bool {
     }
 
     // lofty encodes `ID3v2` and `Ilst`, parsing this triple and mapping the stars through the
-    // email's scale, and drops anything else. `tag_writer` writes Vorbis items verbatim, never
-    // through lofty's merge, so `RATING` is handed the number already scaled.
+    // email's scale, and drops anything else. A Vorbis save writes items verbatim, so `RATING` is
+    // handed the number already scaled.
     let value = match tag.tag_type() {
         TagType::Id3v2 => format!("{POPM_EMAIL}|{stars}|0"),
         TagType::Mp4Ilst => format!("{RATE_EMAIL}|{stars}|0"),

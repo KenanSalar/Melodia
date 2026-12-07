@@ -11,7 +11,7 @@ use rusqlite::Transaction;
 use crate::database::queries::excluded_files::{self, NewExclusion};
 use crate::database::queries::ingest::is_bulk;
 use crate::database::queries::playlist_carry::move_playlist_places;
-use crate::database::queries::{scan, stats};
+use crate::database::queries::{lyrics_nudge, scan, stats};
 use crate::database::rows::by_name;
 use crate::database::sql::Sql;
 use crate::database::{DbPool, MAX_BINDS_PER_STATEMENT, chunked_in_query, values_placeholders};
@@ -100,6 +100,7 @@ fn merge(tx: &Transaction<'_>, removals: &[GroupRemoval]) -> Result<RemovedDupli
     }
     write_keepers(tx, &plan.keepers)?;
     move_playlist_places(tx, &plan.keeper_of)?;
+    lyrics_nudge::carry_to_keepers(tx, &plan.keeper_of)?;
     let exclusions: Vec<NewExclusion<'_>> =
         plan.spares.iter().map(|spare| spare.exclusion()).collect();
     excluded_files::exclude_on(tx, &exclusions)?;

@@ -137,6 +137,37 @@ async fn a_keepers_own_rating_outranks_its_spares() -> Result<(), AppError> {
     Ok(())
 }
 
+async fn keep_nudge(db: &DbPool, id: i64, nudge_ms: i64) -> Result<(), AppError> {
+    lyrics_nudge::keep(db, id, lyrics_nudge::StoredNudge { sheet: [1; 16], nudge_ms }).await
+}
+
+async fn kept_nudge_ms(db: &DbPool, id: i64) -> Result<Option<i64>, AppError> {
+    Ok(lyrics_nudge::read(db, id).await?.map(|kept| kept.nudge_ms))
+}
+
+#[tokio::test]
+async fn a_keeper_without_a_nudge_takes_its_spares() -> Result<(), AppError> {
+    let (db, keeper, [first, second]) = keeper_and_two_spares().await?;
+    keep_nudge(&db, second, 300).await?;
+
+    remove(&db, keeper, &[first, second]).await?;
+
+    assert_eq!(kept_nudge_ms(&db, keeper).await?, Some(300));
+    Ok(())
+}
+
+#[tokio::test]
+async fn a_keepers_own_nudge_outranks_its_spares() -> Result<(), AppError> {
+    let (db, keeper, [first, second]) = keeper_and_two_spares().await?;
+    keep_nudge(&db, keeper, -200).await?;
+    keep_nudge(&db, first, 300).await?;
+
+    remove(&db, keeper, &[first, second]).await?;
+
+    assert_eq!(kept_nudge_ms(&db, keeper).await?, Some(-200));
+    Ok(())
+}
+
 #[tokio::test]
 async fn a_spares_playlist_place_passes_to_the_keeper_at_its_position() -> Result<(), AppError> {
     let (db, ids) = numbered_library(4).await?;

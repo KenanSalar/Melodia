@@ -183,6 +183,9 @@ fn the_lyrics_switch_reads_the_same_on_both_cards() {
 const LYRICS_MENU: &str =
     include_str!("../../melodia-ui/ui/components/now-playing/lyrics-menu.slint");
 
+/// What the menu draws as a row, each a menu row's height.
+const LYRICS_MENU_ROWS: [&str; 2] = ["OverflowRow {", "FlyoutStepper {"];
+
 /// **The popup reserves its height by hand, so the rows it draws have to be counted right.**
 /// `menu-h` multiplies `FlyoutMetrics.menu-row-h` by a literal that nothing derives, and another
 /// row added without touching it is clipped off the bottom of a popup that still looks deliberate.
@@ -193,12 +196,12 @@ const LYRICS_MENU: &str =
 #[test]
 fn the_lyrics_menu_reserves_a_row_for_every_row_it_draws() {
     let source = strip_line_comments(LYRICS_MENU);
-    let rows = source.matches("OverflowRow {").count();
+    let rows: usize = LYRICS_MENU_ROWS.iter().map(|row| source.matches(row).count()).sum();
     let reserved = format!("FlyoutMetrics.menu-row-h * {rows}");
 
     assert!(
         rows > 0,
-        "no `OverflowRow` left in the lyrics menu — the count below would pass against nothing"
+        "no row left in the lyrics menu, so the count below would pass against nothing"
     );
     assert!(
         source.contains(&reserved),
@@ -209,17 +212,20 @@ fn the_lyrics_menu_reserves_a_row_for_every_row_it_draws() {
 /// **Every row is drawn whether or not it can act.** That is what lets the reserve above be a
 /// constant, and it keeps a row from moving under the pointer between one open and the next.
 ///
-/// A row mounted behind an `if` leaves the count above correct and breaks both, so what is checked
-/// is the spelling of a conditional mount: `button-enabled` gates the action, never the mount.
+/// A row mounted behind an `if` leaves the count above correct and breaks both, so the check is
+/// its spelling: `button-enabled` or `enabled` gates the action, never the mount.
 #[test]
 fn no_lyrics_menu_row_is_mounted_behind_a_condition() {
     let source = strip_line_comments(LYRICS_MENU);
+    let conditional: Vec<&str> =
+        LYRICS_MENU_ROWS.into_iter().filter(|row| source.contains(&format!(": {row}"))).collect();
 
-    assert!(
-        !source.contains(": OverflowRow {"),
+    assert_eq!(
+        conditional,
+        [] as [&str; 0],
         "a lyrics menu row is mounted conditionally, so the popup's fixed reserve is now wrong \
-         for one of its two states. Gate the action with `button-enabled` and draw the row either \
-         way"
+         for one of its two states. Gate the action with `button-enabled` or `enabled` and draw \
+         the row either way"
     );
 }
 

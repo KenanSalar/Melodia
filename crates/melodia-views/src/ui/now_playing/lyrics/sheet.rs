@@ -13,10 +13,11 @@ use slint::{ComponentHandle, SharedString, Weak};
 use super::rows::rows_for;
 use super::{LyricsUi, NowPlayingState, follow};
 use crate::ui::landing::spawn_landing;
+use crate::ui::signal::on_signal;
 use melodia_app::library;
-use melodia_app::library::lyrics::LyricsKey;
+use melodia_app::library::lyrics::{SaveOffer, SheetPrint};
 use melodia_app::state::AppState;
-use melodia_core::entities::lyrics::{Lyrics as Sheet, LyricsOutcome, LyricsSource};
+use melodia_core::entities::lyrics::{Lyrics as Sheet, LyricsOutcome, Nudge};
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::{AppError, describe};
 use melodia_core::utils::toast::{self, ToastKind};
@@ -83,38 +84,26 @@ fn reseed(weak: &Weak<AppWindow>, state: &AppState, np_state: &Rc<NowPlayingStat
 
 /// **Reads what is playing at click time**: the menu outlives any one track, so a handle taken at
 /// wire time would name the wrong song by the second verse.
-pub(crate) fn wire_save_to_tag(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPlayingState>) {
-    let weak = ui.as_weak();
+pub(crate) fn wire_save_to_file(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPlayingState>) {
     let state = state.clone();
     let np_state = np_state.clone();
-    ui.global::<Lyrics>().on_save_to_tag(move || {
+    ui.global::<Lyrics>().on_save_to_file(move || {
         let Some(track) = playing_track(&np_state) else {
             return;
         };
+        // The nudge is the held sheet's, which a track just changed to hasn't replaced yet.
+        let ly = &np_state.lyrics;
+        if !ly.holds(track.id) {
+            return;
+        }
+        let kept = ly.kept_nudge();
         let state = state.clone();
-        let weak = weak.clone();
-        let np_state = np_state.clone();
         let res = slint::spawn_local(Compat::new(async move {
-            let found = library::lyrics::resident_text(&state, LyricsKey::from(&*track)).await;
-            let text = match found {
-                Ok(Some(text)) => text,
-                // The row is only offered against a sheet on screen, so nothing here is the store
-                // having lost the copy it was resolved from.
-                Ok(None) => {
-                    log::debug!("lyrics save: nothing resident for {}", track.id);
-                    return;
-                }
-                Err(e) => return report_save_failure(&e),
-            };
-            if let Err(e) = library::lyrics::write_to_tag(&state, track.id, &text).await {
+            if let Err(e) = library::lyrics::save_to_file(&state, &track, kept).await {
                 return report_save_failure(&e);
             }
+            // No reload here: the write bumps `playing_lyrics_changed` while the track plays.
             toast::notify(ToastKind::LyricsSaved, track.title.clone());
-            // The tag now holds the sheet, which is the file's own from here.
-            let Some(ui) = weak.upgrade() else { return };
-            ui.global::<Lyrics>().set_can_save_to_tag(false);
-            np_state.lyrics.holding.borrow_mut().take();
-            np_state.lyrics.kick();
         }));
         if let Err(e) = res {
             log::warn!("ui::now_playing lyrics save spawn_local: {}", describe(&e));
@@ -147,6 +136,21 @@ pub(crate) fn wire_reseed(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPla
     }));
 }
 
+/// A write into the playing track's lyrics keeps the held track, which [`reseed`] skips.
+pub(crate) fn wire_reload(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPlayingState>) {
+    let np_state = Rc::clone(np_state);
+    let followed =
+        on_signal(&state.playing_lyrics_changed, ui.as_weak(), "lyrics reload", move |ui| {
+            let ly = &np_state.lyrics;
+            if ly.holding.borrow().is_some() {
+                ly.reload(ui);
+            }
+        });
+    if let Err(e) = followed {
+        log::warn!("The lyrics panel won't follow lyrics edits: {}", describe(&e));
+    }
+}
+
 /// `online_enabled` decides only which sentence an empty panel shows.
 fn apply(
     ui: &AppWindow,
@@ -164,14 +168,10 @@ fn apply(
 
     match outcome {
         LyricsOutcome::Sheet(sheet) => {
-            take_sheet(ly, sheet);
+            take_sheet(ly, track, sheet);
+            ly.publish_nudge(ui);
             follow::republish(ui, ly);
             global.set_synced(sheet.is_synced());
-            // Every source but the file's own tag is worth offering to write into it. A sidecar
-            // counts: it is the user's file, but it is not the one that travels with the track.
-            // Nor for a cue sheet's track, which has no tag of its own.
-            let to_tag = sheet.source != LyricsSource::Tag && !track.is_sheet_track();
-            global.set_can_save_to_tag(to_tag);
             global.set_state(LyricsState::Ready);
         }
         LyricsOutcome::Instrumental => {
@@ -185,7 +185,7 @@ fn apply(
         }
         // **The claim above is still recorded, deliberately.** Nothing retries on its own, so
         // without it every tick that reaches `reseed` would start another lookup against a service
-        // that has just told us to stop. A new track, a re-open and a pick are the retries.
+        // that has just told us to stop. A new track, a re-open and every `reload` retry.
         LyricsOutcome::Unavailable => {
             clear(ui, ly);
             global.set_state(LyricsState::Unavailable);
@@ -223,14 +223,17 @@ fn end_lookup(ly: &LyricsUi) {
 fn clear(ui: &AppWindow, ly: &LyricsUi) {
     ly.rows.borrow_mut().clear();
     ly.offsets.borrow_mut().clear();
+    ly.nudge.set(Nudge::AS_WRITTEN);
+    ly.print.set(None);
+    ly.save_offer.set(None);
     ly.pinned.set(None);
     // The next sheet can sing the same row to the same cut, which must still write its own words.
     ly.published_cut.set(None);
     ly.model.set_vec(Vec::new());
 
+    ly.publish_nudge(ui);
     let global = ui.global::<Lyrics>();
     global.set_synced(false);
-    global.set_can_save_to_tag(false);
     global.set_active_index(-1);
     global.set_active_offset(0.0);
     global.set_active_height(0.0);
@@ -239,7 +242,10 @@ fn clear(ui: &AppWindow, ly: &LyricsUi) {
     global.set_unlit_words(SharedString::new());
 }
 
-/// Keep the sheet's text and stamps. Heights are not kept, following the width instead.
-fn take_sheet(ly: &LyricsUi, sheet: &Sheet) {
+/// Keep the sheet's text, stamps and nudge. Heights are not kept, following the width instead.
+fn take_sheet(ly: &LyricsUi, track: &TrackSummary, sheet: &Sheet) {
     *ly.rows.borrow_mut() = rows_for(sheet);
+    ly.nudge.set(sheet.nudge);
+    ly.print.set(sheet.is_synced().then(|| SheetPrint::of(sheet)));
+    ly.save_offer.set(Some(SaveOffer::of(track, sheet)));
 }

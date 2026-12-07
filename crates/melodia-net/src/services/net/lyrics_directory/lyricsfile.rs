@@ -2,10 +2,9 @@
 //! enhanced LRC the sheet parser takes. Converting here keeps the format inside the client: the
 //! caller still gets LRC, whichever field the timings came from.
 
-use std::fmt::Write as _;
-
 use serde::Deserialize;
 
+use melodia_core::entities::lyrics::{self, StampSpelling};
 use melodia_core::error::describe;
 
 #[derive(Deserialize)]
@@ -76,11 +75,11 @@ fn write_line(sheet: &mut String, line: &Line) {
     sheet.push('\n');
 }
 
-/// `mm:ss.mmm`: the parser reads three fraction digits, so a word keeps its millisecond.
+/// To the millisecond, which the parser reads in full, so a word keeps its timing.
 fn push_stamp(sheet: &mut String, open: char, ms: u64, close: char) {
-    let (minutes, within) = (ms / 60_000, ms % 60_000);
-    // Writing into a String cannot fail.
-    let _ = write!(sheet, "{open}{minutes:02}:{:02}.{:03}{close}", within / 1000, within % 1000);
+    sheet.push(open);
+    lyrics::push_stamp(sheet, ms, StampSpelling::MILLIS);
+    sheet.push(close);
 }
 
 #[cfg(test)]

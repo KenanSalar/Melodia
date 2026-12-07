@@ -16,11 +16,7 @@ pub fn sync_current_track_if_in(
     ids: &[i64],
     apply: impl FnOnce(&mut TrackSummary),
 ) {
-    let affects_current = {
-        let g = lock_state(state);
-        g.current_track().is_some_and(|t| ids.contains(&t.id))
-    };
-    if !affects_current {
+    if !is_playing_one_of(state, ids) {
         return;
     }
     with_state_emit(state, sinks, |s| {
@@ -32,6 +28,11 @@ pub fn sync_current_track_if_in(
         }
         Vec::<PlayerAction>::new()
     });
+}
+
+/// Whether `ids` holds the playing track, an answer a write re-checks under its own lock.
+pub fn is_playing_one_of(state: &PlayerStateHandle, ids: &[i64]) -> bool {
+    lock_state(state).current_track().is_some_and(|track| ids.contains(&track.id))
 }
 
 /// Which records [`window_wanted`] asks for.

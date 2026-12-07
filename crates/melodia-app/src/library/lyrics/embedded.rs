@@ -17,7 +17,7 @@ pub(super) fn read(path: &Path) -> Result<Option<Lyrics>, AppError> {
 /// [`read`]'s entry as the tag held it.
 pub(super) fn read_text(path: &Path) -> Result<Option<String>, AppError> {
     let entries = tags::read_lyrics(path)?;
-    Ok(best(&entries).and_then(sheet::Entry::text_if_drawn))
+    Ok(best(&entries).and_then(sheet::Entry::text_if_drawn).map(|(text, ())| text))
 }
 
 /// Which of a lyrics tag's entries shows, as the tag held it.
@@ -27,11 +27,11 @@ pub fn best_tag_entry(entries: &[String]) -> Option<&str> {
 }
 
 fn best(entries: &[String]) -> Option<sheet::Entry<'_>> {
-    sheet::best(
-        entries
-            .iter()
-            .map(|text| sheet::Entry { text, sheet: sheet::parse(text, LyricsSource::Tag) }),
-    )
+    sheet::best(entries.iter().map(|text| sheet::Entry {
+        text,
+        sheet: sheet::parse(text, LyricsSource::Tag),
+        origin: (),
+    }))
 }
 
 #[cfg(test)]

@@ -50,6 +50,10 @@ export component FlyoutStepper inherits Rectangle {
     in property <string> text;
     in property <bool> at-min;
     in property <bool> at-max;
+    // Off, a press does nothing; a release still ends a hold that began while it was on.
+    in property <bool> enabled: true;
+    in property <string> decrease-icon: "remove";
+    in property <string> increase-icon: "add";
 
     // `held-ticks` is 0 for the press itself, then the 90 ms ticks since it.
     callback stepped(int /*direction*/, int /*held-ticks*/);
@@ -59,6 +63,9 @@ export component FlyoutStepper inherits Rectangle {
     property <int> held-ticks: 0;
 
     function press(dir: int) {
+        if (!root.enabled) {
+            return;
+        }
         root.held-ticks = 0;
         root.stepped(dir, 0);
         root.repeat-dir = dir;   // starts the repeat timer
@@ -91,8 +98,8 @@ export component FlyoutStepper inherits Rectangle {
         cross-axis-alignment: center;
 
         StepperButton {
-            icon: "remove";
-            at-bound: root.at-min;
+            icon: root.decrease-icon;
+            at-bound: root.at-min || !root.enabled;
             pressed-changed(down) => {
                 if (down) { root.press(-1); } else { root.release(); }
             }
@@ -100,13 +107,13 @@ export component FlyoutStepper inherits Rectangle {
         Text {
             horizontal-stretch: 1;
             text: root.text;
-            color: Theme.text;
+            color: root.enabled ? Theme.text : Theme.text.transparentize(0.6);
             font-size: Theme.font-size-md;
             horizontal-alignment: center;
         }
         StepperButton {
-            icon: "add";
-            at-bound: root.at-max;
+            icon: root.increase-icon;
+            at-bound: root.at-max || !root.enabled;
             pressed-changed(down) => {
                 if (down) { root.press(1); } else { root.release(); }
             }

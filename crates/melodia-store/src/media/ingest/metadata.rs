@@ -73,27 +73,6 @@ fn sniff_file_type(path: &Path) -> Option<FileType> {
     FileType::from_buffer(&head)
 }
 
-/// The channel count `path`'s Opus identification packet states, or `None` where the file is not
-/// laid out the way an encoder writes one.
-///
-/// Located rather than read at a fixed offset, since an Ogg page header runs 27 bytes plus one per
-/// segment. Anything this can't parse goes to lofty with every other malformed header.
-fn opus_channel_count(path: &Path) -> Option<u8> {
-    const PAGE_HEADER: usize = 27;
-    const SEGMENT_COUNT_AT: usize = 26;
-    const MAGIC: &[u8] = b"OpusHead";
-    /// The longest segment table, then the magic, the version byte and the count.
-    const HEAD_BYTES: usize = PAGE_HEADER + 255 + 10;
-
-    let mut head = Vec::with_capacity(HEAD_BYTES);
-    std::fs::File::open(path).ok()?.take(HEAD_BYTES as u64).read_to_end(&mut head).ok()?;
-
-    let packet = head.get(PAGE_HEADER + usize::from(*head.get(SEGMENT_COUNT_AT)?)..)?;
-    let rest = packet.strip_prefix(MAGIC)?;
-    // Version, then the count.
-    rest.get(1).copied()
-}
-
 /// How much of a file [`read_tags`] parses.
 ///
 /// Pictures are most of a parse, and properties cost a full frame scan on a headerless VBR MP3.
@@ -164,14 +143,6 @@ fn probe(
         && let Some(sniffed) = sniff_file_type(path)
     {
         probe = probe.set_file_type(sniffed);
-    }
-
-    // lofty's Opus reader guards a count too large for its mapping family but not a zero, which
-    // reaches `ChannelMask::from_opus_channels`' `expect`. Under `panic = "abort"` one crafted file
-    // in a watched folder ends the process mid-scan. Not in `sniff_file_type`, which never sees a
-    // file named `.opus`.
-    if matches!(probe.file_type(), Some(FileType::Opus)) && opus_channel_count(path) == Some(0) {
-        return Err(AppError::metadata_msg(format!("{} states no audio channels", path.display())));
     }
     Ok((probe, parse_opts))
 }

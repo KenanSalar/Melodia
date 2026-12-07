@@ -51,3 +51,10 @@ the words. Both schemes produce the same sixteen hex characters, so the module s
 
 This ADR was written in September 2026 from the lyrics working doc, deleted when that feature
 shipped.
+
+**Amendment, 2026-12-07:** "nothing goes near the database" no longer holds whole. A listener's
+nudge to a sheet's timing lives in a side table keyed by track, `lyrics_nudges`, one small row per
+nudged track beside a print of the sheet it was set on. It is the listener's work, which the
+lyrics folder, a cache keyed on the path and pruned to a budget, would lose to a move or a prune.
+What ADR 21 objected to was lyrics text in the rows a scan holds at once, and this table carries no
+text and stays outside `tracks` and the scan. The sheets themselves are still read from the file.

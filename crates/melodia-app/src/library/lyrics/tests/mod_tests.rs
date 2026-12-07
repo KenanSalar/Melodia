@@ -16,6 +16,7 @@ use tempfile::TempDir;
 
 use super::*;
 use melodia_core::entities::lyrics::LyricsSource;
+use melodia_core::entities::tags::{FieldEdit, TagEdit};
 use melodia_store::media::ingest::tag_writer;
 use melodia_testkit::ASSETS_DIR;
 
@@ -84,7 +85,7 @@ impl Staged {
     }
 
     fn text(&self) -> Result<Option<String>, AppError> {
-        read_local_text(&self.lyrics_dir, &self.key())
+        Ok(read_local_text(&self.lyrics_dir, &self.key())?.map(|local| local.text))
     }
 }
 

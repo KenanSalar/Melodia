@@ -21,7 +21,8 @@ pub use action::{AwaitedStart, PlayerAction};
 pub use persistence::{restore_queue, restore_station};
 pub use replaced::ReplacedQueue;
 pub use summary_sync::{
-    WindowFill, seat_window_records, sync_current_track_if_in, window_ungained, window_wanted,
+    WindowFill, is_playing_one_of, seat_window_records, sync_current_track_if_in, window_ungained,
+    window_wanted,
 };
 pub use transport::{
     ReleaseDecision, StagedTrack, play_track_inner, resume_from_stopped, stop_end_of_queue,

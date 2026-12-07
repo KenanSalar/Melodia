@@ -17,21 +17,23 @@ pub(super) fn read(path: &Path) -> Option<Lyrics> {
 }
 
 /// [`read`]'s sidecar as its author wrote it.
-pub(super) fn read_text(path: &Path) -> Option<String> {
+pub(super) fn read_text(path: &Path) -> Option<Sidecar> {
     let sidecars = read_sidecars(path);
-    best(&sidecars).and_then(sheet::Entry::text_if_drawn)
+    let (text, file) = best(&sidecars).and_then(sheet::Entry::text_if_drawn)?;
+    Some(Sidecar { file: file.to_path_buf(), text })
 }
 
-/// A sidecar's text, kept with its file so a parse that fails can name it.
-struct Sidecar {
-    file: PathBuf,
-    text: String,
+/// A sidecar's text, kept with its file, which a parse that fails names and a save rewrites.
+pub(super) struct Sidecar {
+    pub(super) file: PathBuf,
+    pub(super) text: String,
 }
 
-fn best(sidecars: &[Sidecar]) -> Option<sheet::Entry<'_>> {
+fn best(sidecars: &[Sidecar]) -> Option<sheet::Entry<'_, &Path>> {
     sheet::best(sidecars.iter().map(|sidecar| sheet::Entry {
         text: &sidecar.text,
         sheet: sheet::parse_file(&sidecar.text, LyricsSource::Sidecar, &sidecar.file),
+        origin: sidecar.file.as_path(),
     }))
 }
 
