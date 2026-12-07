@@ -12,8 +12,8 @@ use std::borrow::Cow;
 use std::ops::Range;
 
 use melodia_core::entities::lyrics::{
-    LyricLine, Lyrics, LyricsSource, Nudge, StampSpelling, WordStamp, gloss_caret, push_stamp,
-    sheet_lines, split_gloss,
+    DecimalMark, LyricLine, Lyrics, LyricsSource, Nudge, StampSpelling, WordStamp, gloss_caret,
+    push_stamp, sheet_lines, split_gloss,
 };
 
 /// The identification tags the format defines, dropped as metadata. Matched only against a whole
@@ -292,7 +292,11 @@ impl Iterator for WordStamps<'_> {
 fn read_stamp(inside: &str) -> Option<Stamp> {
     let (minutes, rest) = inside.split_once(':')?;
     let (seconds, fraction) = rest.split_once(['.', ',']).unwrap_or((rest, ""));
-    let decimal_mark = if rest[seconds.len()..].starts_with(',') { ',' } else { '.' };
+    let decimal_mark = if rest[seconds.len()..].starts_with(',') {
+        DecimalMark::Comma
+    } else {
+        DecimalMark::Point
+    };
     let whole_seconds = digits(minutes)?.checked_mul(60)?.checked_add(digits(seconds)?)?;
     let at_ms = whole_seconds.checked_mul(1000)?.checked_add(thousandths(fraction)?)?;
     let spelling = StampSpelling {
@@ -375,21 +379,27 @@ fn place(
     (stamps, end_ms)
 }
 
-/// `text` with every stamp [`parse`] reads moved by `nudge`, held at the track's start as the parser
-/// holds it. A stamp keeps its spelling, gaining fraction digits only where the shift needs them.
+/// `text` with every stamp [`parse`] reads moved by `nudge` to where the panel showed it. Two
+/// can't land there: a stamp a negative `[offset:]` would need below zero, held at zero, and a
+/// word in a repeated line's later copy, timed from a first stamp moved up to a positive offset.
+/// A stamp keeps its spelling, gaining fraction digits only where its new time needs them.
 pub(super) fn shifted(text: &str, nudge: Nudge) -> String {
-    let by = i64::from(nudge.millis());
     let body = text.trim_prefix('\u{feff}');
+    let by = i64::from(nudge.millis());
+    let offset = offset_ms(body);
+    // A stamp inside a positive `[offset:]` reads as the start, so it moves from there.
+    let moved = |at_ms: i64| on_track(at_ms.max(offset), by).unsigned_abs();
+
     let mut out = String::with_capacity(text.len());
     out.push_str(&text[..text.len() - body.len()]);
     // Each line with its own break, so a `\r\n`, `\n` or lone `\r` is copied as it came.
     for line in body.split_inclusive(['\n', '\r']) {
-        shift_line(&mut out, line, by);
+        shift_line(&mut out, line, moved);
     }
     out
 }
 
-fn shift_line(out: &mut String, line: &str, by: i64) {
+fn shift_line(out: &mut String, line: &str, moved: impl Fn(i64) -> u64) {
     let mut leading = LeadingStamps::new(line);
     let mut stamps: Vec<Found> = leading.by_ref().collect();
     // A line opening with no stamp is text to the parser, a `<…>` in it included.
@@ -399,22 +409,22 @@ fn shift_line(out: &mut String, line: &str, by: i64) {
     let mut copied = 0;
     for Found { inside, stamp } in stamps {
         out.push_str(&line[copied..inside.start]);
-        let at = on_track(stamp.at_ms, by).unsigned_abs();
-        push_stamp(out, at, fitted(stamp.spelling, by));
+        let at = moved(stamp.at_ms);
+        push_stamp(out, at, fitted(stamp.spelling, at));
         copied = inside.end;
     }
     out.push_str(&line[copied..]);
 }
 
-/// The width a fraction is widened to: the format's usual.
+/// A widened fraction's least width, LRC's usual, even where one digit would hold the time.
 const HUNDREDTHS: usize = 2;
 
-/// `spelling`, its fraction widened where a shift by `by` lands between the digits it has.
-fn fitted(spelling: StampSpelling, by: i64) -> StampSpelling {
-    let needed = match by.rem_euclid(1000) {
+/// `spelling`, its fraction widened where `ms` needs digits it doesn't have.
+fn fitted(spelling: StampSpelling, ms: u64) -> StampSpelling {
+    let needed = match ms % 1000 {
         0 => 0,
-        ms if ms % 100 == 0 => 1,
-        ms if ms % 10 == 0 => 2,
+        millis if millis % 100 == 0 => 1,
+        millis if millis % 10 == 0 => 2,
         _ => 3,
     };
     if needed <= spelling.fraction_digits {

@@ -40,8 +40,7 @@ pub(super) fn is_timed(text: &str, source: LyricsSource) -> bool {
     parse(text, source).is_some_and(|sheet| sheet.is_synced())
 }
 
-/// `text` with its times moved by `nudge`, or `None` for a TTML sheet, whose times aren't rewritten
-/// yet.
+/// `text` with its times moved by `nudge`, or `None` for a TTML sheet, which isn't rewritten.
 #[must_use]
 pub(super) fn shifted(text: &str, nudge: Nudge) -> Option<String> {
     if ttml::is_ttml(text) {

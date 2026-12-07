@@ -253,14 +253,30 @@ pub fn sheet_lines(text: &str) -> impl Iterator<Item = &str> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StampSpelling {
     pub minute_digits: usize,
-    /// `.` or `,`.
-    pub decimal_mark: char,
-    /// Written as three past three, a stamp reading no finer than a millisecond.
+    pub decimal_mark: DecimalMark,
+    /// Capped at three: a stamp is never written finer than a millisecond.
     pub fraction_digits: usize,
 }
 
 impl StampSpelling {
-    pub const MILLIS: Self = Self { minute_digits: 2, decimal_mark: '.', fraction_digits: 3 };
+    pub const MILLIS: Self =
+        Self { minute_digits: 2, decimal_mark: DecimalMark::Point, fraction_digits: 3 };
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DecimalMark {
+    Point,
+    Comma,
+}
+
+impl DecimalMark {
+    #[must_use]
+    pub fn as_char(self) -> char {
+        match self {
+            Self::Point => '.',
+            Self::Comma => ',',
+        }
+    }
 }
 
 /// Writes `ms` as the inside of an LRC stamp, `mm:ss.xx`, its fraction cut to the spelling's width.
@@ -278,7 +294,7 @@ pub fn push_stamp(out: &mut String, ms: u64, spelling: StampSpelling) {
         2 => millis / 10,
         _ => millis,
     };
-    let _ = write!(out, "{}{fraction:0fraction_digits$}", spelling.decimal_mark);
+    let _ = write!(out, "{}{fraction:0fraction_digits$}", spelling.decimal_mark.as_char());
 }
 
 #[cfg(test)]

@@ -298,3 +298,9 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 - A sidecar that isn't UTF-8 never shows (`sidecar.rs:46-51`), so nothing rewrites one lossily.
 - A line inside the nudge's first fraction of a second clamps to zero on save, as the parser clamps
   it on read.
+- Under a negative `[offset:]`, a stamp the nudge would carry below zero is written at zero and
+  lights later than the panel showed it: only an edit to `[offset:]` could place it, which Decision 8
+  rules out. Under a positive one every line lands where it showed, a stamp inside the offset
+  moving from the offset (`lrc::shifted`), but a word-timed line repeated under several stamps, its
+  first inside the offset, has its later copies' words light up to the offset early: one set of
+  word stamps can't time both a copy the offset holds at the start and one it doesn't.

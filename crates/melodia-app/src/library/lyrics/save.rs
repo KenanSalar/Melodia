@@ -90,8 +90,8 @@ async fn write_to_tag(state: &AppState, track_id: i64, text: String) -> Result<(
     Ok(())
 }
 
-/// A copy renamed over the file, which keeps its permissions, follows a symlink and refuses a
-/// read-only file.
+/// Through `rewrite_with_sync`, so the user's file keeps its permissions, a symlink to it stays
+/// a link, and a read-only file is refused.
 async fn rewrite_sidecar(state: &AppState, file: PathBuf, text: String) -> Result<(), AppError> {
     state
         .runtime
