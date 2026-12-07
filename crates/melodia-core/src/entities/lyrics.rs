@@ -286,15 +286,20 @@ pub fn push_stamp(out: &mut String, ms: u64, spelling: StampSpelling) {
     let minute_digits = spelling.minute_digits;
     // Writing into a String cannot fail.
     let _ = write!(out, "{minutes:0minute_digits$}:{seconds:02}");
+    push_fraction(out, millis, spelling.decimal_mark, spelling.fraction_digits);
+}
 
-    let fraction_digits = spelling.fraction_digits.min(3);
-    let fraction = match fraction_digits {
+/// Writes `thousandths` of a unit as its fraction, mark first, cut to `digits` places, at most
+/// three; nothing for none.
+pub fn push_fraction(out: &mut String, thousandths: u64, mark: DecimalMark, digits: usize) {
+    let digits = digits.min(3);
+    let fraction = match digits {
         0 => return,
-        1 => millis / 100,
-        2 => millis / 10,
-        _ => millis,
+        1 => thousandths / 100,
+        2 => thousandths / 10,
+        _ => thousandths,
     };
-    let _ = write!(out, "{}{fraction:0fraction_digits$}", spelling.decimal_mark.as_char());
+    let _ = write!(out, "{}{fraction:0digits$}", mark.as_char());
 }
 
 #[cfg(test)]

@@ -60,9 +60,7 @@ pub async fn save_to_file(
         reload_if_playing(state, track.id);
         return Err(AppError::io_other("The lyrics changed on disk, so nothing was saved"));
     }
-    let Some(text) = sheet::shifted(&local.text, kept.nudge) else {
-        return Err(AppError::io_other("A TTML sheet's timing can't be saved yet"));
-    };
+    let text = sheet::shifted(&local.text, kept.nudge)?;
     match local.home {
         TextHome::Sidecar(file) => {
             rewrite_sidecar(state, file, text).await?;

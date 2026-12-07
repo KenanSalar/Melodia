@@ -140,7 +140,7 @@ impl Pace {
 }
 
 /// A stamp moved by an `[offset:]`, or a nudge of the same sign, held at the track's start.
-fn on_track(stamp: i64, offset: i64) -> i64 {
+pub(super) fn on_track(stamp: i64, offset: i64) -> i64 {
     stamp.saturating_sub(offset).max(0)
 }
 
@@ -416,21 +416,26 @@ fn shift_line(out: &mut String, line: &str, moved: impl Fn(i64) -> u64) {
     out.push_str(&line[copied..]);
 }
 
+/// `spelling`, its fraction widened where `ms` needs digits it doesn't have.
+fn fitted(spelling: StampSpelling, ms: u64) -> StampSpelling {
+    StampSpelling {
+        fraction_digits: fraction_width(spelling.fraction_digits, ms % 1000),
+        ..spelling
+    }
+}
+
 /// A widened fraction's least width, LRC's usual, even where one digit would hold the time.
 const HUNDREDTHS: usize = 2;
 
-/// `spelling`, its fraction widened where `ms` needs digits it doesn't have.
-fn fitted(spelling: StampSpelling, ms: u64) -> StampSpelling {
-    let needed = match ms % 1000 {
+/// A fraction `written` places wide, widened where it can't hold `thousandths` of its unit.
+pub(super) fn fraction_width(written: usize, thousandths: u64) -> usize {
+    let needed = match thousandths {
         0 => 0,
-        millis if millis % 100 == 0 => 1,
-        millis if millis % 10 == 0 => 2,
+        part if part % 100 == 0 => 1,
+        part if part % 10 == 0 => 2,
         _ => 3,
     };
-    if needed <= spelling.fraction_digits {
-        return spelling;
-    }
-    StampSpelling { fraction_digits: needed.max(HUNDREDTHS), ..spelling }
+    if needed <= written { written } else { needed.max(HUNDREDTHS) }
 }
 
 #[cfg(test)]

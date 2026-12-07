@@ -9,7 +9,7 @@ use std::fmt;
 use std::path::Path;
 
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource, Nudge, Timing};
-use melodia_core::error::describe;
+use melodia_core::error::{AppError, describe};
 
 /// Parses a sheet, or `None` where there is nothing to show; no input is an error. A TTML that
 /// doesn't read shows nothing rather than its markup, so another source can answer, and is logged.
@@ -40,13 +40,12 @@ pub(super) fn is_timed(text: &str, source: LyricsSource) -> bool {
     parse(text, source).is_some_and(|sheet| sheet.is_synced())
 }
 
-/// `text` with its times moved by `nudge`, or `None` for a TTML sheet, which isn't rewritten.
-#[must_use]
-pub(super) fn shifted(text: &str, nudge: Nudge) -> Option<String> {
-    if ttml::is_ttml(text) {
-        return None;
+/// `text` with its times moved by `nudge`, refused where a TTML time can't be moved in place.
+pub(super) fn shifted(text: &str, nudge: Nudge) -> Result<String, AppError> {
+    if !ttml::is_ttml(text) {
+        return Ok(lrc::shifted(text, nudge));
     }
-    Some(lrc::shifted(text, nudge))
+    ttml::shifted(text, nudge).map_err(|e| AppError::io("The sheet's times couldn't be moved", e))
 }
 
 /// One of a track's texts. `origin` says where it was read, for a source with more than one place.

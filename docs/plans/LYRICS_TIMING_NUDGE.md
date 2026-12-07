@@ -1,6 +1,6 @@
 # Plan: Nudge a timed lyrics sheet earlier or later, kept for the track
 
-Status: **Phase 3 done, hand-checked; Phase 4 next** · Owner: Kenan · Created: 2026-12-07 · Issue #191, branch `feat/lyrics-timing-nudge`
+Status: **Phase 4 done, hand-checked; Phase 5 next** · Owner: Kenan · Created: 2026-12-07 · Issue #191, branch `feat/lyrics-timing-nudge`
 
 > **Validated 2026-12-07** against `efc5336c` (`main`), three read-only traces (the lyrics backend, the
 > panel and its menu, per-track persistence) and the prior-art checkouts.
@@ -140,8 +140,12 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
    glosses and repeated stamps (`mod.rs:105-107`). Each stamp keeps its own spelling (fraction
    digits, `.` or `,`), gaining hundredths only where the shift needs them, and clamps at zero as
    the parser does (`lrc.rs:137-140`). The sheet's own `[offset:]` line stays as written. A TTML
-   sheet has each `begin` and `end` rewritten in its own spelling, found through roxmltree's
-   attribute ranges (the `positions` feature, on by default in 0.21.2); `dur` is a length and stays.
+   sheet has every `begin` and `end` in the document rewritten, a `div`'s and the head's included,
+   all counting from the track's start; `dur` is a length and stays. Each is found through
+   roxmltree's attribute ranges (the `positions` feature, on by default in 0.21.2) and keeps its
+   spelling: a clock its field count, its leading field padded only where written with a leading
+   zero; an offset its metric, falling to seconds where minutes or hours can't hold the new time;
+   frames and ticks stay. An attribute whose bytes aren't its value (an entity) refuses the save.
 9. **The duplicate merge carries a spare's nudge onto a keeper with none**
    (`library-data.md`'s merge rule; `duplicate_merge.rs:71-78`). The print decides at read whether
    it fits the keeper's sheet.
@@ -156,7 +160,7 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 
 | File | Owns afterwards |
 |---|---|
-| `crates/melodia-core/src/entities/lyrics.rs` | `Nudge` (milliseconds, sign, step, bound, `stepped`, `to_sheet` / `to_song`) and `NudgeStep`; `Lyrics.nudge`, as written from `new`; `push_stamp` and its `StampSpelling`, moved from the net crate (Phase 3) |
+| `crates/melodia-core/src/entities/lyrics.rs` | `Nudge` (milliseconds, sign, step, bound, `stepped`, `to_sheet` / `to_song`) and `NudgeStep`; `Lyrics.nudge`, as written from `new`; `push_stamp` and its `StampSpelling`, moved from the net crate (Phase 3); `push_fraction`, which TTML shares (Phase 4) |
 | `migrations/<date>_lyrics_nudges.sql` (new, Phase 2) | the table |
 | `crates/melodia-store/src/database/queries/lyrics_nudge.rs` (new, Phase 2) | `read`, `keep`, `forget` over `StoredNudge` (print bytes, milliseconds), and `carry_to_keepers` |
 | `crates/melodia-store/src/database/queries/track/duplicate_merge.rs` | calls the carry-over (Phase 2) |
@@ -248,7 +252,7 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 - Core takes `push_stamp`, with the whole spelling; `lyricsfile.rs` calls it.
 - `sheet::lrc::shifted`, Decision 8, walking the same stamp recognisers as `split_stamps` and
   `split_word_stamps` over `read_stamp`, so a stamp the parser doesn't read is text it leaves alone.
-  `sheet::shifted` dispatches, TTML answering `None` until Phase 4.
+  `sheet::shifted` dispatches.
 - `sidecar` hands back the winning file's path; `read_local_text` answers its text with where it
   lives; `resident_text` keeps the tag editor's text-only answer.
 - `save_to_file(state, track, Option<KeptNudge>)` in the new `save.rs`: Decision 7's table, then the
@@ -257,8 +261,6 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
   was set on, refusing and reloading the panel where a sidecar was edited outside the app.
 - Views: `can-save-to-file` follows the table, republished on each step; the handler calls
   `save_to_file`; the global's two members are renamed.
-- Until Phase 4, a nudged TTML sheet's save reports that its timing can't be written yet, through
-  `OperationFailed` with the reason.
 - `offset_ms`'s doc (`lrc.rs:186-187`) reads both ways ("the sheet runs early"); it names the effect
   instead, matching `Nudge`'s.
 - Docs: `library/lyrics/mod.rs`'s `//!` and `lrc.rs`'s `//!` (it writes as well as reads); the
@@ -267,12 +269,15 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
   sheet saved; a `.lrc` with title and artist lines and an `[offset:]` saved, only its stamps moving;
   a stamp near zero clamped; the stepper back at **As written** with no line moving.
 
-### Phase 4: Save to file for TTML
+### Phase 4: Save to file for TTML ✅ done
 
-- `ttml::shifted`: every `begin` and `end` value rewritten in its own spelling (clock or offset
-  metric, `ttml.rs:327-348`), located through the attribute's value range, under the parser's
-  byte and node caps (`ttml.rs:15-21`).
-- Docs: `ttml.rs`'s `//!`.
+- `ttml::shifted`, Decision 8: every `begin` and `end` value rewritten in its own spelling, read by
+  the parser's own `read_time`, located through the attribute's value range, under the parser's
+  caps through the `open` both share. `sheet::shifted` answers a typed error where TTML refuses,
+  and `save.rs` passes it on.
+- Core's `push_fraction` and `lrc::fraction_width` each get one home before TTML becomes their
+  second caller.
+- Docs: `ttml.rs`'s `//!`; the README's stepper line names the `.ttml`.
 - Gates. Hand test: a `.ttml` beside a track with background vocals and a translation, saved and
   diffed, only its times moving; the same TTML in a tag.
 
@@ -304,3 +309,6 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
   moving from the offset (`lrc::shifted`), but a word-timed line repeated under several stamps, its
   first inside the offset, has its later copies' words light up to the offset early: one set of
   word stamps can't time both a copy the offset holds at the start and one it doesn't.
+- A TTML time spelled through an entity refuses the whole save, rather than respelling it.
+- A TTML `body`'s `dur` stays while a **Later** save moves lines toward it, so a reader honouring
+  `dur` could cut a last line sung within the nudge of the end.

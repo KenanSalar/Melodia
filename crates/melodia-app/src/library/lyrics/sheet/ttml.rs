@@ -5,12 +5,18 @@
 //! Whitespace folds by TTML's default rule, each run one space and each line trimmed, so a line
 //! break between two words reads as their space; one between two syllables of a word splits it,
 //! that being all the file says.
+//!
+//! [`shifted`] rewrites each time in its own bytes and spelling, leaving the rest as written.
 
+use std::fmt::Write as _;
 use std::mem;
+use std::ops::Range;
 
-use super::lrc::{digits, thousandths};
-use melodia_core::entities::lyrics::{LyricLine, Lyrics, LyricsSource, WordStamp};
-use roxmltree::{Document, Node, ParsingOptions};
+use super::lrc::{digits, fraction_width, on_track, thousandths};
+use melodia_core::entities::lyrics::{
+    DecimalMark, LyricLine, Lyrics, LyricsSource, Nudge, WordStamp, push_fraction,
+};
+use roxmltree::{Attribute, Document, Node, ParsingOptions};
 
 /// Longest text read as TTML, refused before it is parsed: a document's whole tree is held while
 /// it is read, and nothing else bounds the attributes in it.
@@ -23,8 +29,9 @@ const MAX_TTML_NODES: u32 = 32_768;
 /// How far a line's elements may nest below its `p`, the walk inside a line being recursive.
 const MAX_LINE_DEPTH: usize = 8;
 
-/// `h:mm:ss`. A fourth field is TTML's frames, which need a frame rate Apple's files don't carry.
-const MAX_CLOCK_FIELDS: usize = 3;
+/// A clock field's length in seconds by how many fields follow it, up to `h:mm:ss`. A fourth field
+/// is TTML's frames, which need a frame rate Apple's files don't carry.
+const CLOCK_UNITS: [u64; 3] = [1, 60, 3_600];
 
 const TTML: &str = "http://www.w3.org/ns/ttml";
 const TTML_METADATA: &str = "http://www.w3.org/ns/ttml#metadata";
@@ -43,6 +50,9 @@ pub(super) enum Error {
 
     #[error("a line nested too deep to read as lyrics")]
     TooDeep,
+
+    #[error("a time not written as it reads, which can't be moved where it is written")]
+    TimeNotInPlace,
 }
 
 /// Whether `text` is TTML rather than LRC, by how it opens. Text that opens so and then doesn't
@@ -62,9 +72,9 @@ fn markup(text: &str) -> &str {
     text.trim_prefix('\u{feff}').trim_start_matches(is_xml_space)
 }
 
-fn read(text: &str) -> Result<Vec<LyricLine>, Error> {
-    let text = markup(text);
-    if text.len() > MAX_TTML_BYTES {
+/// The document `markup` holds, under the caps every read of a sheet keeps to.
+fn open(markup: &str) -> Result<Document<'_>, Error> {
+    if markup.len() > MAX_TTML_BYTES {
         return Err(Error::TooLong);
     }
     let options = ParsingOptions {
@@ -74,15 +84,19 @@ fn read(text: &str) -> Result<Vec<LyricLine>, Error> {
         nodes_limit: MAX_TTML_NODES,
         ..ParsingOptions::default()
     };
-    let document = Document::parse_with_options(text, options).map_err(|e| match e {
+    let document = Document::parse_with_options(markup, options).map_err(|e| match e {
         roxmltree::Error::NodesLimitReached => Error::TooLong,
         e => Error::Xml(e),
     })?;
-    let root = document.root_element();
-    if !root.has_tag_name((TTML, "tt")) {
+    if !document.root_element().has_tag_name((TTML, "tt")) {
         return Err(Error::NotTtml);
     }
+    Ok(document)
+}
 
+fn read(text: &str) -> Result<Vec<LyricLine>, Error> {
+    let document = open(markup(text))?;
+    let root = document.root_element();
     let bodies = root.children().filter(|node| node.has_tag_name((TTML, "body")));
     let paragraphs =
         bodies.flat_map(|body| body.descendants()).filter(|node| node.has_tag_name((TTML, "p")));
@@ -317,45 +331,176 @@ fn is_xml_space(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\r' | '\n')
 }
 
-fn time_attribute(node: Node, name: &str) -> Option<i64> {
-    node.attribute(name).and_then(time_ms)
+/// `text` with every `begin` and `end` in it moved by `nudge`, held at the track's start. A
+/// `div`'s and the head's count from the track's start as a line's do, so all of them move; a
+/// `dur` is a length and stays, and a time in frames or ticks has no rate to move by.
+pub(super) fn shifted(text: &str, nudge: Nudge) -> Result<String, Error> {
+    let markup = markup(text);
+    let document = open(markup)?;
+    let by = i64::from(nudge.millis());
+
+    let mut out = String::with_capacity(text.len());
+    out.push_str(&text[..text.len() - markup.len()]);
+    let mut copied = 0;
+    let times = document.descendants().flat_map(|node| node.attributes()).filter(is_time);
+    for attribute in times {
+        let Some(time) = read_time(attribute.value()) else {
+            continue;
+        };
+        let written = written_at(markup, attribute)?;
+        out.push_str(markup.get(copied..written.start).ok_or(Error::TimeNotInPlace)?);
+        push_time(&mut out, on_track(time.at_ms, by).unsigned_abs(), time.spelling);
+        copied = written.end;
+    }
+    out.push_str(&markup[copied..]);
+    Ok(out)
 }
 
-/// A time in milliseconds, or `None` for a spelling not read rather than a wrong time: a clock of
-/// one to three fields (`15.7`, `0:15.716`, `1:02:03.456`) or a count with its metric (`15.7s`,
-/// `450ms`, `1.5m`). Frames and ticks need rates Apple's files don't carry.
-fn time_ms(value: &str) -> Option<i64> {
-    let value = value.trim();
-    match split_metric(value) {
-        Some((count, metric_ms)) => offset_ms(count, metric_ms),
-        None => clock_ms(value),
+/// `begin` or `end` in no namespace, as [`time_attribute`] finds them.
+fn is_time(attribute: &Attribute) -> bool {
+    attribute.namespace().is_none() && matches!(attribute.name(), "begin" | "end")
+}
+
+/// Where `attribute`'s value is written in `markup`, its outer whitespace left out. Refused unless
+/// those bytes are the value: an entity spells a time in other bytes, and roxmltree misplaces a
+/// value behind a name or spacing past its length limits.
+fn written_at(markup: &str, attribute: Attribute) -> Result<Range<usize>, Error> {
+    let range = attribute.range_value();
+    let raw = markup.get(range.clone()).ok_or(Error::TimeNotInPlace)?;
+    let value = raw.trim();
+    if value != attribute.value().trim() {
+        return Err(Error::TimeNotInPlace);
+    }
+    let start = range.start + (raw.len() - raw.trim_start().len());
+    Ok(start..start + value.len())
+}
+
+fn time_attribute(node: Node, name: &str) -> Option<i64> {
+    node.attribute(name).and_then(read_time).map(|time| time.at_ms)
+}
+
+struct Time {
+    at_ms: i64,
+    spelling: TimeSpelling,
+}
+
+/// How a time is written, so a rewrite keeps the spelling it found.
+#[derive(Clone, Copy)]
+struct TimeSpelling {
+    form: TimeForm,
+    /// The leading field's zero-padded width.
+    lead_digits: usize,
+    fraction_digits: usize,
+}
+
+impl TimeSpelling {
+    fn new(form: TimeForm, lead: &str, fraction: &str) -> Self {
+        let lead = lead.trim();
+        // Only a leading zero shows padding, so `10.5` moved earlier reads `9.5`.
+        let lead_digits = if lead.starts_with('0') { lead.len() } else { 1 };
+        Self { form, lead_digits, fraction_digits: fraction.trim().len() }
     }
 }
 
-/// An offset's count and its metric's length. `ms` is tried before `s`, whose strip leaves `450m`.
-fn split_metric(value: &str) -> Option<(&str, i64)> {
-    const METRICS: [(&str, i64); 4] = [("ms", 1), ("s", 1_000), ("m", 60_000), ("h", 3_600_000)];
-    METRICS.iter().find_map(|&(metric, metric_ms)| Some((value.strip_suffix(metric)?, metric_ms)))
+#[derive(Clone, Copy)]
+enum TimeForm {
+    /// A clock, by its leading field's length in seconds.
+    Clock {
+        lead_unit: u64,
+    },
+    Offset(Metric),
+}
+
+/// An offset's unit, by the suffix naming it.
+#[derive(Clone, Copy)]
+struct Metric {
+    suffix: &'static str,
+    ms: u32,
+}
+
+impl Metric {
+    /// `self` where its count holds `ms` exactly, else seconds: a count reads to the thousandth of
+    /// its metric, so one in minutes moves in 60 ms steps.
+    fn holding(self, ms: u64) -> Self {
+        let unit = u64::from(self.ms);
+        let held = (ms % unit * 1_000).is_multiple_of(unit);
+        if held { self } else { SECONDS }
+    }
+}
+
+const SECONDS: Metric = Metric { suffix: "s", ms: 1_000 };
+
+/// `ms` is tried before `s`, whose strip leaves `450m`.
+const METRICS: [Metric; 4] = [
+    Metric { suffix: "ms", ms: 1 },
+    SECONDS,
+    Metric { suffix: "m", ms: 60_000 },
+    Metric { suffix: "h", ms: 3_600_000 },
+];
+
+/// A time, or `None` for a spelling not read rather than a wrong time: a clock of one to three
+/// fields (`15.7`, `0:15.716`, `1:02:03.456`) or a count with its metric (`15.7s`, `450ms`,
+/// `1.5m`). Frames and ticks need rates Apple's files don't carry.
+fn read_time(value: &str) -> Option<Time> {
+    let value = value.trim();
+    match split_metric(value) {
+        Some((count, metric)) => read_offset(count, metric),
+        None => read_clock(value),
+    }
+}
+
+fn split_metric(value: &str) -> Option<(&str, Metric)> {
+    METRICS.iter().find_map(|&metric| Some((value.strip_suffix(metric.suffix)?, metric)))
 }
 
 /// A count's fraction counts in its metric, so `1.5m` is 90 s.
-fn offset_ms(count: &str, metric_ms: i64) -> Option<i64> {
+fn read_offset(count: &str, metric: Metric) -> Option<Time> {
     let (whole, fraction) = count.split_once('.').unwrap_or((count, ""));
+    let metric_ms = i64::from(metric.ms);
     let part_ms = thousandths(fraction)?.checked_mul(metric_ms)? / 1_000;
-    digits(whole)?.checked_mul(metric_ms)?.checked_add(part_ms)
+    let at_ms = digits(whole)?.checked_mul(metric_ms)?.checked_add(part_ms)?;
+    Some(Time { at_ms, spelling: TimeSpelling::new(TimeForm::Offset(metric), whole, fraction) })
 }
 
-fn clock_ms(value: &str) -> Option<i64> {
+fn read_clock(value: &str) -> Option<Time> {
     let (whole, fraction) = value.split_once('.').unwrap_or((value, ""));
-    let mut fields = whole.split(':');
-    let seconds = fields
-        .by_ref()
-        .take(MAX_CLOCK_FIELDS)
+    let &lead_unit = CLOCK_UNITS.get(whole.matches(':').count())?;
+    let seconds = whole
+        .split(':')
         .try_fold(0_i64, |sum, field| sum.checked_mul(60)?.checked_add(digits(field)?))?;
-    if fields.next().is_some() {
-        return None;
+    let at_ms = seconds.checked_mul(1_000)?.checked_add(thousandths(fraction)?)?;
+    let lead = whole.split_once(':').map_or(whole, |(lead, _)| lead);
+    Some(Time { at_ms, spelling: TimeSpelling::new(TimeForm::Clock { lead_unit }, lead, fraction) })
+}
+
+/// Writes `ms` in `spelling`, the leading field taking whatever the others can't hold.
+fn push_time(out: &mut String, ms: u64, spelling: TimeSpelling) {
+    let lead_digits = spelling.lead_digits;
+    // Writing into a String cannot fail.
+    match spelling.form {
+        TimeForm::Clock { lead_unit } => {
+            let seconds = ms / 1_000;
+            let _ = write!(out, "{:0lead_digits$}", seconds / lead_unit);
+            let mut unit = lead_unit;
+            while unit > 1 {
+                unit /= 60;
+                let _ = write!(out, ":{:02}", seconds / unit % 60);
+            }
+            push_fitted_fraction(out, ms % 1_000, spelling.fraction_digits);
+        }
+        TimeForm::Offset(metric) => {
+            let metric = metric.holding(ms);
+            let unit = u64::from(metric.ms);
+            let _ = write!(out, "{:0lead_digits$}", ms / unit);
+            push_fitted_fraction(out, ms % unit * 1_000 / unit, spelling.fraction_digits);
+            out.push_str(metric.suffix);
+        }
     }
-    seconds.checked_mul(1_000)?.checked_add(thousandths(fraction)?)
+}
+
+/// A fraction `written` places wide, widened where it can't hold `part` thousandths.
+fn push_fitted_fraction(out: &mut String, part: u64, written: usize) {
+    push_fraction(out, part, DecimalMark::Point, fraction_width(written, part));
 }
 
 #[cfg(test)]
