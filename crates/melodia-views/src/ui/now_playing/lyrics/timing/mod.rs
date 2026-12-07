@@ -123,13 +123,32 @@ impl TimingUi {
 
     fn begin(&self, ui: &AppWindow, ly: &LyricsUi, track: Arc<TrackSummary>, draft: Draft) {
         sheet::end_lookup(ly);
-        // The first line with no time, ready for Set to now on a sheet being timed from scratch.
-        let selected = draft.rows().position(|row| row.at_ms.is_none() && row.settable);
+        let selected = first_pick(&draft, follow::song_position(ui, ly));
         let shown = Shown::of(ui, ly);
         *self.session.borrow_mut() = Some(Session { track, draft, selected, shown, saving: false });
         self.stop_at_track_end(true);
         ui.global::<LyricsTiming>().set_open(true);
         self.refresh(ui, ly);
+    }
+
+    /// The kept draft where it still matches the file, else one opened afresh. One whose check
+    /// failed is kept again, so a read that failed once loses nothing.
+    async fn loaded(
+        &self,
+        track: &Arc<TrackSummary>,
+        kept: Option<Draft>,
+    ) -> Result<Draft, AppError> {
+        if let Some(kept) = kept {
+            match kept.matches_disk(&self.state, track).await {
+                Ok(true) => return Ok(kept),
+                Ok(false) => toast::notify(ToastKind::LyricsTimingStale, track.title.clone()),
+                Err(e) => {
+                    self.kept.keep(Arc::clone(track), kept);
+                    return Err(e);
+                }
+            }
+        }
+        Draft::open(&self.state, track).await
     }
 
     /// Writes the session's rows and flags, then shows its draft in the panel.
@@ -180,14 +199,16 @@ impl TimingUi {
         }
     }
 
-    /// Stamps the line where the song is and picks the next, so a sheet is timed by pressing
-    /// along with it.
+    /// Stamps the line where the song is and picks the one listed after it, so a sheet is timed by
+    /// pressing along with it. The pick follows lines rather than rows: the stamp can carry its
+    /// line past others still timed out of place.
     fn set_now(&self, ui: &AppWindow, ly: &LyricsUi, row: usize) {
         let at_ms = pressed_ms(follow::song_position(ui, ly));
         self.edit(ui, ly, |session| {
-            session.draft.set_time(row, at_ms)?;
-            let next = row + 1;
-            session.selected = Some(if next < session.draft.rows().len() { next } else { row });
+            let draft = &mut session.draft;
+            let (stamped, next) = (draft.line_at(row), draft.line_at(row + 1));
+            draft.stamp(row, at_ms)?;
+            session.selected = next.or(stamped).and_then(|line| draft.listed_at(line));
             Ok(())
         });
     }
@@ -211,7 +232,12 @@ impl TimingUi {
         spawn_logged_sync!(s, "lyrics timing play from", library::playback::player_play_from(&ctx));
     }
 
+    /// Cancel, refused while a save is in flight, which owns the draft.
     fn close(&self, ui: &AppWindow, ly: &LyricsUi, undo: &UndoWindow, np: RcWeak<NowPlayingState>) {
+        let saving = self.session.borrow().as_ref().is_some_and(|session| session.saving);
+        if saving {
+            return;
+        }
         let Some(Ended { track, draft, .. }) = self.end(ui, ly, PanelAfter::Restored) else {
             return;
         };
@@ -251,7 +277,7 @@ impl TimingUi {
     ) {
         let open_on_it =
             self.session.borrow().as_ref().is_some_and(|s| s.saving && s.track.id == track.id);
-        let gone = self.landing.borrow_mut().take();
+        let gone = self.landing.borrow_mut().take_if(|(kept_for, _)| kept_for.id == track.id);
         match outcome {
             Ok(()) => {
                 toast::notify(ToastKind::LyricsSaved, track.title.clone());
@@ -309,19 +335,19 @@ pub struct TimingUndo {
 }
 
 impl TimingUndo {
-    pub fn restore(self, state: &AppState, ui: &Weak<AppWindow>) {
+    pub fn restore(self, ui: &Weak<AppWindow>) {
         let Some(np) = self.np.upgrade() else { return };
         let track_id = self.track.id;
         np.lyrics.timing.kept.keep(self.track, self.draft);
         if np.open.get() && np.lyrics.holds(track_id) {
-            open_editor(ui, state, &np);
+            open_editor(ui, &np);
         }
     }
 }
 
 /// Opens the editor on the playing track's sheet, picking up the changes kept for it where the
 /// file and its nudge haven't moved since.
-fn open_editor(weak: &Weak<AppWindow>, state: &AppState, np: &Rc<NowPlayingState>) {
+fn open_editor(weak: &Weak<AppWindow>, np: &Rc<NowPlayingState>) {
     let Some(track) = playing_track(np) else { return };
     let ly = &np.lyrics;
     if ly.timing.is_open() || !ly.holds(track.id) {
@@ -329,9 +355,9 @@ fn open_editor(weak: &Weak<AppWindow>, state: &AppState, np: &Rc<NowPlayingState
     }
     let kept = ly.timing.kept.take(track.id);
 
-    let (weak, state, np) = (weak.clone(), state.clone(), np.clone());
+    let (weak, np) = (weak.clone(), np.clone());
     on_ui_thread("lyrics timing open", async move {
-        let draft = match loaded(&state, &track, kept).await {
+        let draft = match np.lyrics.timing.loaded(&track, kept).await {
             Ok(draft) => draft,
             Err(e) => return refused(&e),
         };
@@ -349,33 +375,13 @@ fn open_editor(weak: &Weak<AppWindow>, state: &AppState, np: &Rc<NowPlayingState
     });
 }
 
-/// The kept draft where it still matches the file, else one opened afresh.
-async fn loaded(
-    state: &AppState,
-    track: &TrackSummary,
-    kept: Option<Draft>,
-) -> Result<Draft, AppError> {
-    if let Some(kept) = kept {
-        if let Some(draft) = kept.resume(state, track).await? {
-            return Ok(draft);
-        }
-        toast::notify(ToastKind::LyricsTimingStale, track.title.clone());
-    }
-    Draft::open(state, track).await
-}
-
-pub(crate) fn wire_timing(
-    ui: &AppWindow,
-    state: &AppState,
-    np_state: &Rc<NowPlayingState>,
-    undo: &Rc<UndoWindow>,
-) {
+pub(crate) fn wire_timing(ui: &AppWindow, np_state: &Rc<NowPlayingState>, undo: &Rc<UndoWindow>) {
     let global = ui.global::<LyricsTiming>();
     let weak = ui.as_weak();
 
     {
-        let (weak, state, np) = (weak.clone(), state.clone(), np_state.clone());
-        global.on_open_editor(move || open_editor(&weak, &state, &np));
+        let (weak, np) = (weak.clone(), np_state.clone());
+        global.on_open_editor(move || open_editor(&weak, &np));
     }
     {
         let (weak, np) = (weak.clone(), np_state.clone());
@@ -438,12 +444,8 @@ pub(crate) fn wire_timing(
     }
 }
 
-/// A toast rather than a log line, Save to file's rule: an edit or a write that didn't happen
-/// has to say why.
 fn refused(e: &AppError) {
-    let reason = describe(e);
-    log::warn!("lyrics timing: {reason}");
-    toast::notify(ToastKind::OperationFailed, reason);
+    sheet::report_failure("lyrics timing", e);
 }
 
 fn on_ui_thread(label: &'static str, task: impl Future<Output = ()> + 'static) {
@@ -458,6 +460,19 @@ fn row_of(row: i32) -> Option<usize> {
 
 fn row_index(row: Option<usize>) -> i32 {
     row.and_then(|row| i32::try_from(row).ok()).unwrap_or(-1)
+}
+
+/// The row Set to now is ready on as the editor opens: the first with no time on a sheet being
+/// timed from scratch, else the next to be sung, or the last once the song is past them all.
+fn first_pick(draft: &Draft, position_ms: f64) -> Option<usize> {
+    let settable = || draft.rows().enumerate().filter(|(_, row)| row.settable);
+    let untimed = settable().find(|(_, row)| row.at_ms.is_none());
+    let ahead = || {
+        settable().find(|(_, row)| {
+            row.at_ms.is_some_and(|at_ms| f64::from(clamp_ms(at_ms)) > position_ms)
+        })
+    };
+    untimed.or_else(ahead).or_else(|| settable().last()).map(|(row, _)| row)
 }
 
 /// A time as the panel's clock and the `Player` global carry it, saturating at an `i32`'s reach.

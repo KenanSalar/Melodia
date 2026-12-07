@@ -49,6 +49,11 @@ pub struct DraftRow<'a> {
     pub settable: bool,
 }
 
+/// A line by its place in the order the sheet is written, which no edit moves: none adds or
+/// removes a line.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub struct LineId(usize);
+
 impl Draft {
     /// Opens on the track's lyrics as written, a kept nudge set on this sheet baked into its times.
     /// Refused with lyrics off, for a cue sheet's track, which owns no file, and for a sheet with
@@ -83,18 +88,18 @@ impl Draft {
         Ok(Self { source, text, layout, on_disk, opened, edited: false, kept, baked })
     }
 
-    /// The draft again, for the track it was kept for, `None` where the lyrics on disk or the
-    /// kept nudge moved since it opened.
-    pub async fn resume(
-        self,
+    /// Whether the draft can pick up again for the track it was kept for: neither the lyrics on
+    /// disk nor the kept nudge moved since it opened.
+    pub async fn matches_disk(
+        &self,
         state: &AppState,
         track: &TrackSummary,
-    ) -> Result<Option<Self>, AppError> {
+    ) -> Result<bool, AppError> {
         ensure_enabled(state)?;
         let (local, kept) =
             tokio::join!(local_text(state, LyricsKey::from(track)), nudge::kept(state, track.id));
         let file_unchanged = local?.is_some_and(|local| TextPrint::of(&local.text) == self.on_disk);
-        Ok((file_unchanged && kept == self.kept).then_some(self))
+        Ok(file_unchanged && kept == self.kept)
     }
 
     pub fn rows(&self) -> impl ExactSizeIterator<Item = DraftRow<'_>> {
@@ -134,9 +139,30 @@ impl Draft {
     }
 
     /// Moves a line to `at_ms`, held between the timed lines either side, and everything timed
-    /// with it by as much. A line with no stamp takes one.
+    /// with it by as much. A line with no stamp takes one. Held, so the row stays under the button
+    /// or field that moved it, which acts on whatever row it sits on.
     pub fn set_time(&mut self, row: usize, at_ms: i64) -> Result<(), AppError> {
         let at_ms = self.held(row, at_ms)?;
+        self.move_line(row, at_ms)
+    }
+
+    /// Moves a line to `at_ms` as [`Self::set_time`] does, but past any line timed in its way: a
+    /// press along with the song says when the line starts, whatever the lines around it still say.
+    pub fn stamp(&mut self, row: usize, at_ms: i64) -> Result<(), AppError> {
+        self.move_line(row, at_ms)
+    }
+
+    /// The line at `row`, to find again after an edit that can move it to another row.
+    pub fn line_at(&self, row: usize) -> Option<LineId> {
+        self.layout.lines.get(row).map(|line| LineId(line.order))
+    }
+
+    /// The row `line` is listed at now.
+    pub fn listed_at(&self, line: LineId) -> Option<usize> {
+        self.layout.lines.iter().position(|listed| listed.order == line.0)
+    }
+
+    fn move_line(&mut self, row: usize, at_ms: i64) -> Result<(), AppError> {
         // The `[offset:]` comes off a stamp as it is read, so it goes on as it is written.
         let written = at_ms.saturating_add(self.layout.offset_ms).max(0);
         let text = match &self.line(row)?.time {

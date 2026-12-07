@@ -71,7 +71,6 @@ pub(super) fn stamped(text: &str, at: usize, ms: u64, spelling: StampSpelling) -
     lrc::stamped(text, at, ms, spelling)
 }
 
-/// The timing editor's view of `text`.
 pub(super) fn layout(text: &str) -> Result<Layout, AppError> {
     if !ttml::is_ttml(text) {
         return Ok(lrc::layout(text));

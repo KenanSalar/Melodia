@@ -24,10 +24,9 @@ const PIN_HOLDS_FOR_MS: f64 = 2_000.0;
 
 /// Re-measures the sheet on screen against the width and the romanization toggle.
 ///
-/// **Most calls publish nothing**: the panel reports its width every tick, and [`wrapped_lines`]
-/// buckets to one, two or three, so almost every width lays the sheet out as the last did. Ends by
-/// restating the sung line, an offset into the table just moved and unanswered on a fresh paused
-/// sheet.
+/// Most calls publish nothing: the panel reports its width every tick, and [`wrapped_lines`]
+/// buckets it, so a width rarely moves a count. Ends by following the sung line again: a publish
+/// moves the offset it sits at, and a paused sheet sends no tick that would.
 pub(super) fn remeasure(ui: &AppWindow, ly: &LyricsUi) {
     if measure(ui, ly) {
         publish(ly);

@@ -1618,6 +1618,10 @@ msgid "Drop changes"
 msgstr "Değişiklikleri at"
 
 #: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Keep editing"
+msgstr "Düzenlemeye devam et"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
 #: ui/globals/dialog-forms.slint ui/globals/dialog.slint
 msgid "Save"
 msgstr "Kaydet"

@@ -145,7 +145,7 @@ kept in its database. Neither has a timing editor.
   - Each copy's line time is its own.
   - Moving the copy its words are timed from (`lrc.rs:127-131`) moves the written word stamps too, and
     the other copies' words then follow their own stamps when the file is read.
-- **Nothing moves past a neighbour.**
+- **Nothing moves past a neighbour**, Set to now aside (below).
   - A line is held between the rows either side.
   - A word is held between the words either side within its part, and a TTML background part is a
     part of its own.
@@ -160,6 +160,13 @@ kept in its database. Neither has a timing editor.
   `begin`/`end` inside it. A separate blank end line stays put.
 - **Set to now** stamps the selected line, or picked word, at the playing position, then selects the
   next one.
+  - The stamp is the playing position as it is, even past lines still timed out of place, which
+    the list then re-sorts around. Held at a neighbour, a press on a sheet running early would
+    stamp each line at the next one's old time.
+  - The next one is the line listed after it before the press, wherever it sits after, so pressing
+    along with the song walks the sheet in sung order however far off its old times are.
+  - The editor opens on the first line with no time, else the next line to be sung, or the last
+    once the song is past them all.
   - `[offset:]` is honoured both ways.
   - In LRC, a line or word with no stamp gets a new one spelled like the sheet's first stamp, or
     `[mm:ss.xx]` where there is none.

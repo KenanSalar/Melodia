@@ -6,8 +6,7 @@ import { AccentDiscButton } from "../accent-disc-button.slint";
 import { AccentGlyphButton } from "../accent-glyph-button.slint";
 import { TimeField } from "time-field.slint";
 
-// One line of the timing editor. Fixed height, so the list it sits in can place rows without
-// measuring them.
+// One line of the timing editor, as tall as its list makes every row.
 export component TimingRowView inherits Rectangle {
     in property <int> index;
     in property <TimingRow> data;
@@ -22,7 +21,6 @@ export component TimingRowView inherits Rectangle {
     // as it does the theme's.
     property <brush> off-fg: Player.np-on-backdrop-muted;
 
-    height: 40px;
     border-radius: Theme.radius-md;
     background: root.selected ? Player.np-accent-pill
         : touch.has-hover ? Player.np-accent-pill.transparentize(0.5)

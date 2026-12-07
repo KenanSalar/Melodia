@@ -183,10 +183,9 @@ impl Removal {
         }
     }
 
-    /// Answers a failed write, for the one failure notice. The equalizer's, the correction's, the
-    /// queue's and the timing editor's can't fail here: the first two's writes log their own, the
-    /// queue's arms write nothing, a replace's resume reporting an unplayable track as any start
-    /// does, and the editor's changes go back into memory.
+    /// Answers a failed write, for the one failure notice. The equalizer's and the correction's
+    /// writes log their own, and the queue's and the timing editor's write nothing, so none of
+    /// them fails here; a replace's resume reports an unplayable track as any start does.
     pub(super) async fn restore(
         self,
         state: &AppState,
@@ -220,7 +219,7 @@ impl Removal {
                 Ok(())
             }
             Removal::LyricsTiming(dropped) => {
-                dropped.restore(state, ui);
+                dropped.restore(ui);
                 Ok(())
             }
         }

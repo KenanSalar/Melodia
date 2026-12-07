@@ -1614,6 +1614,10 @@ msgid "Drop changes"
 msgstr "Wijzigingen verwerpen"
 
 #: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Keep editing"
+msgstr "Verder bewerken"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
 #: ui/globals/dialog-forms.slint ui/globals/dialog.slint
 msgid "Save"
 msgstr "Opslaan"

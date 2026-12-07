@@ -407,9 +407,8 @@ pub fn player_set_timing_editor_stop(ctx: &PlaybackContext, armed: bool) -> Resu
     Ok(())
 }
 
-/// **Refused while a station plays**: a live source has no track end, so the sleep row would read
-/// "Track end" over a timer that never fires. Guarded here rather than at the callers so no later
-/// caller can arm it.
+/// Refused while a station plays: a live source has no track end, so the sleep row would read
+/// "Track end" over a timer that never fires. Guarded here so every setter shares it.
 fn set_track_end_stop(
     ctx: &PlaybackContext,
     armed: bool,

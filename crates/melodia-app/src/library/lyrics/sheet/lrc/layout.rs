@@ -4,7 +4,7 @@
 use super::super::layout::{Layout, LineLayout, LineTime, Site, Written, drawn_order};
 use super::super::times::on_track;
 use super::stamps::{Found, LeadingStamps, WordStamps};
-use super::{is_id_tag, offset_ms, split_translation, split_word_stamps};
+use super::{REPEAT_BUDGET, Written as Parsed, is_id_tag, offset_ms, split_translation};
 use melodia_core::entities::lyrics::{DecimalMark, StampSpelling, sheet_lines};
 
 /// `mm:ss.xx`, for a sheet with no stamp of its own to copy.
@@ -16,6 +16,7 @@ pub(in super::super) fn layout(text: &str) -> Layout {
     let mut reader = Reader {
         offset: offset_ms(body),
         spelling: first_spelling(body).unwrap_or(PLAIN_STAMP),
+        repeat_budget: REPEAT_BUDGET,
         written: Vec::new(),
     };
     let mut line_start = text.len() - body.len();
@@ -35,6 +36,8 @@ fn first_spelling(body: &str) -> Option<StampSpelling> {
 struct Reader {
     offset: i64,
     spelling: StampSpelling,
+    /// Spent as the parser spends its own, so a crafted line lists only the copies it draws.
+    repeat_budget: usize,
     written: Vec<Written>,
 }
 
@@ -57,21 +60,31 @@ impl Reader {
             return;
         }
 
-        let (spoken, _) = split_word_stamps(&line[leading.rest_at..]);
-        let (text, _) = split_translation(&spoken);
+        let stamped_at: Vec<i64> = stamps.iter().map(|found| found.stamp.at_ms).collect();
+        let parsed = Parsed::read(&line[leading.rest_at..], &stamped_at);
+        let kept = self.copies_kept(stamps.len(), parsed.footprint());
         // A stamp with no words is the end of the line above, which moves with nothing.
-        if text.trim().is_empty() {
+        if parsed.text.trim().is_empty() {
             return;
         }
         let words: Vec<Site> =
             WordStamps::new(line, leading.rest_at).map(|found| site(start, &found)).collect();
+        // Over every stamp, as the parser times the words: one past the kept copies is on no row,
+        // and the words then stay put whichever copy moves.
         let carrier = carrier(&stamps, &words);
-        for (index, found) in stamps.iter().enumerate() {
+        for (index, found) in stamps[..kept].iter().enumerate() {
             let carried = if index == carrier { words.clone() } else { Vec::new() };
             let at_ms = on_track(found.stamp.at_ms, self.offset);
             let time = LineTime::Written { own: site(start, found), carried };
-            self.push(source, Some(at_ms), text.clone(), time);
+            self.push(source, Some(at_ms), parsed.text.clone(), time);
         }
+    }
+
+    /// How many of a line's `copies` the parser draws: the first, and each repeat the budget fits.
+    fn copies_kept(&mut self, copies: usize, cost: usize) -> usize {
+        let repeats = (copies - 1).min(self.repeat_budget / cost);
+        self.repeat_budget -= repeats * cost;
+        1 + repeats
     }
 
     fn push(&mut self, source: usize, at_ms: Option<i64>, text: String, time: LineTime) {

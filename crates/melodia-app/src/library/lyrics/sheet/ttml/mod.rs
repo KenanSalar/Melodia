@@ -101,7 +101,6 @@ fn read(text: &str) -> Result<Vec<LyricLine>, Error> {
     Ok(if says_untimed(root) { plain(lines) } else { settle(lines) })
 }
 
-/// Every line's `p`, in the order written.
 fn paragraphs<'a, 'input>(root: Node<'a, 'input>) -> impl Iterator<Item = Node<'a, 'input>> {
     let bodies = root.children().filter(|node| node.has_tag_name((TTML, "body")));
     bodies.flat_map(|body| body.descendants()).filter(|node| node.has_tag_name((TTML, "p")))

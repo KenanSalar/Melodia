@@ -74,6 +74,12 @@ impl Expected {
             Self::Text(print) => TextPrint::of(&on_disk.text) == *print,
         }
     }
+
+    /// Whether a refusal reloads the panel to show the file as it now is. A draft's text is the
+    /// sheet on screen, so a reload would close the timing editor.
+    fn reloads_on_mismatch(&self) -> bool {
+        matches!(self, Self::Sheet(_))
+    }
 }
 
 /// What a sheet's text hashes to, held in place of a second copy of the text.
@@ -98,8 +104,9 @@ pub(super) async fn write_home(
 ) -> Result<(), AppError> {
     let local = read_home(state, track).await?;
     if !expected.holds(&local) {
-        // So the panel shows the file as it now is.
-        reload_if_playing(state, &[track.id]);
+        if expected.reloads_on_mismatch() {
+            reload_if_playing(state, &[track.id]);
+        }
         return Err(AppError::io_other("The lyrics changed on disk, so nothing was saved"));
     }
     let text = rewrite(&local.text)?;

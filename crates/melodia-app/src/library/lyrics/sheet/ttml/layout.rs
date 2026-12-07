@@ -27,9 +27,9 @@ pub(in super::super) fn layout(text: &str) -> Result<Layout, Error> {
     Ok(Layout { lines: drawn_order(written), offset_ms: 0 })
 }
 
-/// Every time inside `p`, its own the one the reader starts the line at: the `p`'s `begin`, or
-/// the first word's where it has none. Fixed where any of them can't be rewritten in place, so a
-/// move never leaves part of a line behind.
+/// Every time inside `p`, the line's own being the one the reader starts it at: the `p`'s `begin`,
+/// or the first word's where it has none. Fixed where any of them can't be rewritten in place, so
+/// a move never leaves part of a line behind.
 fn line_time(p: Node, markup: &str, lead: usize, at_ms: i64) -> LineTime {
     let begins_itself = time_attribute(p, "begin").is_some();
     let mut own = None;

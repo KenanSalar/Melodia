@@ -257,7 +257,7 @@ pub fn install(
     lyrics::wire_reload(ui, state, &np_state);
     lyrics::wire_save_to_file(ui, state, &np_state);
     lyrics::wire_finder(ui, state, &np_state);
-    lyrics::wire_timing(ui, state, &np_state, undo);
+    lyrics::wire_timing(ui, &np_state, undo);
 
     // No artwork seed: it decodes on the first open, or on `kick_artwork`.
     Ok(np_state)

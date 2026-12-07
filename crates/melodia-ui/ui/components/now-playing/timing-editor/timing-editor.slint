@@ -30,7 +30,7 @@ component FooterButton inherits Rectangle {
     background: root.enabled && touch.has-hover ? Player.np-accent-disc-hover
         : root.enabled && root.primary ? Player.np-accent-pill
         : Player.np-accent-disc-hover.transparentize(1.0);
-    animate background { duration: Theme.dur-fast; easing: ease-in-out; }
+    animate background { duration: Theme.dur-fast; easing: ease-in-out; enabled: !Theme.recoloring; }
 
     HorizontalLayout {
         padding-left: Theme.pad-md;
@@ -80,6 +80,14 @@ export component TimingEditor inherits Rectangle {
     property <int> watched-selected: LyricsTiming.selected;
     changed watched-selected => {
         root.reveal(self.watched-selected);
+    }
+    // `changed` skips the pick the editor mounts on, which Rust writes in the turn it opens it.
+    Timer {
+        interval: 1ms;
+        triggered => {
+            root.reveal(LyricsTiming.selected);
+            self.running = false;
+        }
     }
 
     // The global outlives the editor, so a close Rust makes mid-typing would open the next one on a
@@ -207,6 +215,7 @@ export component TimingEditor inherits Rectangle {
             FooterButton {
                 icon: "close";
                 label: @tr("Cancel");
+                enabled: !LyricsTiming.saving;
                 clicked => {
                     LyricsTiming.end-typing();
                     if (!LyricsTiming.unsaved || !LyricsTiming.close-confirms) {
@@ -216,7 +225,7 @@ export component TimingEditor inherits Rectangle {
                     Dialog.title = @tr("Drop your timing changes?");
                     Dialog.message = @tr("Close the editor without saving? This can't be undone.");
                     Dialog.confirm-label = @tr("Drop changes");
-                    Dialog.cancel-label = @tr("Cancel");
+                    Dialog.cancel-label = @tr("Keep editing");
                     Dialog.destructive = true;
                     Dialog.kind = DialogKind.drop-lyrics-timing;
                     Dialog.target-id = -1;

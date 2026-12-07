@@ -102,7 +102,7 @@ pub(crate) fn wire_save_to_file(ui: &AppWindow, state: &AppState, np_state: &Rc<
         let state = state.clone();
         let res = slint::spawn_local(Compat::new(async move {
             if let Err(e) = library::lyrics::save_to_file(&state, &track, kept).await {
-                return report_save_failure(&e);
+                return report_failure("lyrics save", &e);
             }
             // No reload here: the write bumps `playing_lyrics_changed` while the track plays.
             toast::notify(ToastKind::LyricsSaved, track.title.clone());
@@ -113,11 +113,10 @@ pub(crate) fn wire_save_to_file(ui: &AppWindow, state: &AppState, np_state: &Rc<
     });
 }
 
-/// A toast rather than a log line, the radio vote's rule: a control that says it writes to the
-/// user's file has to say why it didn't.
-fn report_save_failure(e: &AppError) {
+/// A toast as well as the log line: a write or an edit that didn't happen has to say why.
+pub(super) fn report_failure(label: &str, e: &AppError) {
     let reason = describe(e);
-    log::warn!("lyrics save: {reason}");
+    log::warn!("{label}: {reason}");
     toast::notify(ToastKind::OperationFailed, reason);
 }
 
