@@ -1487,6 +1487,11 @@ msgstr "Guardar no ficheiro"
 msgid "Edit lyrics…"
 msgstr "Editar letra…"
 
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Edit timing"
+msgstr "Editar sincronização"
+
 #: ui/components/now-playing/lyrics-panel.slint
 msgid "Looking for lyrics…"
 msgstr "A procurar a letra…"
@@ -1571,6 +1576,63 @@ msgstr "Pausar"
 #: ui/components/now-playing/sleep-timer-flyout.slint
 msgid "Start"
 msgstr "Iniciar"
+
+#. Translators: lines of a lyrics sheet that have no time yet.
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "{n} line with no time"
+msgid_plural "{n} lines with no time"
+msgstr[0] "{n} linha sem tempo"
+msgstr[1] "{n} linhas sem tempo"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Set to now"
+msgstr "Definir para agora"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
+#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
+#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
+#: ui/views/settings/duplicates-section.slint
+#: ui/views/settings/headphones-section.slint
+#: ui/views/settings/library-section.slint
+#: ui/views/settings/output-section.slint
+#: ui/views/settings/scrobbling-section.slint
+#: ui/views/settings/window-chrome-section.slint
+msgid "Cancel"
+msgstr "Cancelar"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop your timing changes?"
+msgstr "Descartar as alterações de sincronização?"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Close the editor without saving? This can't be undone."
+msgstr "Fechar o editor sem guardar? Esta ação não pode ser anulada."
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop changes"
+msgstr "Descartar alterações"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
+msgid "Save"
+msgstr "Guardar"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Saving…"
+msgstr "A guardar…"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Earlier"
+msgstr "Mais cedo"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Later"
+msgstr "Mais tarde"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Play from here"
+msgstr "Reproduzir a partir daqui"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"
@@ -1980,18 +2042,6 @@ msgstr "{} / {} ficheiros · {}"
 msgid "{} / {} files"
 msgstr "{} / {} ficheiros"
 
-#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
-#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
-#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
-#: ui/views/settings/duplicates-section.slint
-#: ui/views/settings/headphones-section.slint
-#: ui/views/settings/library-section.slint
-#: ui/views/settings/output-section.slint
-#: ui/views/settings/scrobbling-section.slint
-#: ui/views/settings/window-chrome-section.slint
-msgid "Cancel"
-msgstr "Cancelar"
-
 #: ui/components/sort-menu-popup.slint
 msgid "Sort"
 msgstr "Ordenar"
@@ -2161,10 +2211,6 @@ msgstr "Editar estação"
 #: ui/globals/dialog-forms.slint
 msgid "Station Details"
 msgstr "Detalhes da estação"
-
-#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
-msgid "Save"
-msgstr "Guardar"
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't reach that address. Check the URL and your connection."
@@ -2535,6 +2581,10 @@ msgid "Queue replaced"
 msgstr "Fila substituída"
 
 #: ui/globals/undo-text.slint
+msgid "Timing changes dropped"
+msgstr "Alterações de sincronização descartadas"
+
+#: ui/globals/undo-text.slint
 msgid "Too many to undo"
 msgstr "Demasiados para anular"
 
@@ -2749,6 +2799,18 @@ msgstr "Faixas favoritas"
 #: ui/settings.slint
 msgid "Lyrics saved"
 msgstr "Letra guardada"
+
+#: ui/settings.slint
+msgid "Timing changes kept"
+msgstr "Alterações de sincronização mantidas"
+
+#: ui/settings.slint
+msgid "Kept timing changes no longer match the lyrics"
+msgstr "As alterações de sincronização mantidas já não correspondem à letra"
+
+#: ui/settings.slint
+msgid "Older kept timing changes dropped"
+msgstr "Alterações de sincronização mantidas mais antigas descartadas"
 
 #: ui/settings.slint
 msgid "Copied to clipboard"
@@ -4209,6 +4271,14 @@ msgstr "Pesquisas recentes"
 #: ui/views/settings/undo-section.slint
 msgid "Clearing recent searches."
 msgstr "Limpar as pesquisas recentes."
+
+#: ui/views/settings/undo-section.slint
+msgid "Lyrics timing"
+msgstr "Sincronização da letra"
+
+#: ui/views/settings/undo-section.slint
+msgid "Closing the timing editor with changes not saved. Without undo, it asks first."
+msgstr "Fechar o editor de sincronização com alterações por guardar. Sem anular, pergunta primeiro."
 
 #: ui/views/settings/undo-section.slint
 msgid "Keep the notice up"

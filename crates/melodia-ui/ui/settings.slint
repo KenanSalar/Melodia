@@ -539,6 +539,19 @@ export global Settings {
     toast-lyrics-saved-title => {
         return @tr("Lyrics saved");
     }
+    // The timing editor's three, each with the track's title as its detail.
+    pure callback toast-lyrics-timing-kept-title() -> string;
+    toast-lyrics-timing-kept-title => {
+        return @tr("Timing changes kept");
+    }
+    pure callback toast-lyrics-timing-stale-title() -> string;
+    toast-lyrics-timing-stale-title => {
+        return @tr("Kept timing changes no longer match the lyrics");
+    }
+    pure callback toast-lyrics-timing-evicted-title() -> string;
+    toast-lyrics-timing-evicted-title => {
+        return @tr("Older kept timing changes dropped");
+    }
     pure callback toast-copied-title() -> string;
     toast-copied-title => {
         return @tr("Copied to clipboard");

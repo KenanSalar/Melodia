@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use melodia_core::entities::radio::recompose_format;
 
-use super::{PlayerAction, PlayerState};
+use super::{PlayerAction, PlayerState, TrackEndStop};
 use crate::player::engine::types::{PlaybackSource, PlaybackStatus, RadioNowPlaying};
 
 impl PlayerState {
@@ -24,7 +24,7 @@ impl PlayerState {
         self.source = Some(PlaybackSource::Station(station));
         self.duration_ms = 0;
         self.position_ms = 0;
-        self.pause_after_current_track = false;
+        self.track_end_stop = TrackEndStop::default();
 
         let mut actions = vec![PlayerAction::Stop { fade_ms: 0 }];
         actions.extend(self.pin_speed_for_station());

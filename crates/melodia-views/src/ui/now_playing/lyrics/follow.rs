@@ -22,13 +22,31 @@ use melodia_ui::{AppWindow, LyricRow, Lyrics, Player};
 /// How long a click keeps its line lit over a later one under the same stamp.
 const PIN_HOLDS_FOR_MS: f64 = 2_000.0;
 
-/// Re-measures every row against the width, rebuilding the model and the offset table.
+/// Re-measures the sheet on screen against the width and the romanization toggle.
 ///
 /// **Most calls publish nothing**: the panel reports its width every tick, and [`wrapped_lines`]
-/// buckets to one, two or three, so almost every width lays the sheet out as the last did. Past the
-/// guard rows are written through, `set_vec` rebuilding every row's item tree. Ends by restating
-/// the sung line, an offset into the table just moved and unanswered on a fresh paused sheet.
-pub(super) fn republish(ui: &AppWindow, ly: &LyricsUi) {
+/// buckets to one, two or three, so almost every width lays the sheet out as the last did. Ends by
+/// restating the sung line, an offset into the table just moved and unanswered on a fresh paused
+/// sheet.
+pub(super) fn remeasure(ui: &AppWindow, ly: &LyricsUi) {
+    if measure(ui, ly) {
+        publish(ly);
+    }
+    follow(ui, ly);
+}
+
+/// Publishes a sheet that replaced the one on screen. A sheet retimed under the same rows rewrites
+/// only the rows that changed, so the panel keeps its place and every other row's item tree.
+pub(super) fn publish_sheet(ui: &AppWindow, ly: &LyricsUi) {
+    measure(ui, ly);
+    // The sung row can keep its index and cut and still hold other words.
+    ly.published_cut.set(None);
+    publish(ly);
+    follow(ui, ly);
+}
+
+/// Fills each row's line counts against the width, answering whether any count or the toggle moved.
+fn measure(ui: &AppWindow, ly: &LyricsUi) -> bool {
     let width = ly.width.get();
     let metrics = ly.metrics;
     // Read here, not filtered at the source, so a suppressed romanization is shorter by exactly
@@ -36,13 +54,9 @@ pub(super) fn republish(ui: &AppWindow, ly: &LyricsUi) {
     let romanization_shown = ui.global::<Lyrics>().get_romanization_shown();
     // A flip changes what every row draws, so the text goes out again too.
     let toggle_moved = ly.published_romanization.replace(romanization_shown) != romanization_shown;
-
-    let mut rows = ly.rows.borrow_mut();
-    // A different sheet: every fetch empties the model first, so a fresh one always takes this arm.
-    let replace = ly.model.row_count() != rows.len();
     let mut heights_moved = false;
 
-    for row in rows.iter_mut() {
+    for row in ly.rows.borrow_mut().iter_mut() {
         let lines = wrapped_lines(&row.text, width, metrics.font_size);
         // Neither of these goes through `wrapped_lines`' floor of one, which is for a blank line a
         // plain sheet spaces its verses with. A row without one has no slot for it at all.
@@ -62,14 +76,17 @@ pub(super) fn republish(ui: &AppWindow, ly: &LyricsUi) {
         row.romanization_lines = romanization_lines;
         row.translation_lines = translation_lines;
     }
+    toggle_moved || heights_moved
+}
 
-    if !replace && !toggle_moved && !heights_moved {
-        drop(rows);
-        follow(ui, ly);
-        return;
-    }
+/// Writes the offset table and the model off the counts [`measure`] left, so the table and the
+/// drawn rows cannot disagree. `set_vec` rebuilds every row's item tree, so it is kept for a
+/// change of row count.
+fn publish(ly: &LyricsUi) {
+    let metrics = ly.metrics;
+    let romanization_shown = ly.published_romanization.get();
+    let rows = ly.rows.borrow();
 
-    // Off the counts the pass above wrote, so the table and the drawn rows cannot disagree.
     let mut offsets = Vec::with_capacity(rows.len());
     let mut top = 0.0_f32;
     for row in rows.iter() {
@@ -77,20 +94,20 @@ pub(super) fn republish(ui: &AppWindow, ly: &LyricsUi) {
         // The layout's own `spacing`, which sits between rows rather than inside one.
         top += metrics.row_height(row) + metrics.row_gap;
     }
-
     let published: Vec<LyricRow> =
         rows.iter().map(|row| published_row(row, romanization_shown)).collect();
     drop(rows);
 
     *ly.offsets.borrow_mut() = offsets;
-    if replace {
+    if ly.model.row_count() != published.len() {
         ly.model.set_vec(published);
-    } else {
-        for (index, row) in published.into_iter().enumerate() {
+        return;
+    }
+    for (index, row) in published.into_iter().enumerate() {
+        if ly.model.row_data(index).as_ref() != Some(&row) {
             ly.model.set_row_data(index, row);
         }
     }
-    follow(ui, ly);
 }
 
 /// A row as the panel draws it, with the romanization suppressed where the toggle says so.
@@ -115,9 +132,8 @@ pub(super) fn published_row(row: &Row, romanization_shown: bool) -> LyricRow {
 /// Move the sung line on to where the clock puts the song. Everything past this reads the sheet's
 /// time, the nudge applied.
 pub(super) fn follow(ui: &AppWindow, ly: &LyricsUi) {
-    let now = Instant::now();
-    ly.clock.observe(report(&ui.global::<Player>()), now);
-    let position = ly.nudge.get().to_sheet(ly.clock.position(now));
+    let position = ly.nudge.get().to_sheet(song_position(ui, ly));
+    ly.timing.follow(ui, position);
 
     let sung = sung_at(&ly.rows.borrow(), position);
 
@@ -134,6 +150,13 @@ pub(super) fn follow(ui: &AppWindow, ly: &LyricsUi) {
     }
 
     write_active(ui, ly, sung, position);
+}
+
+/// Where the song is now, between the position ticks as the clock carries it.
+pub(super) fn song_position(ui: &AppWindow, ly: &LyricsUi) -> f64 {
+    let now = Instant::now();
+    ly.clock.observe(report(&ui.global::<Player>()), now);
+    ly.clock.position(now)
 }
 
 /// Reads projections rather than `get_vm()`, which clones the whole view model, strings and

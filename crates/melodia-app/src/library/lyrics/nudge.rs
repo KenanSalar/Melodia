@@ -81,9 +81,16 @@ pub(super) async fn kept(state: &AppState, track_id: i64) -> Option<KeptNudge> {
     Some(KeptNudge { print: SheetPrint(stored.sheet), nudge })
 }
 
+impl KeptNudge {
+    /// Whether it was set on `sheet` rather than on one the track has had since.
+    pub(super) fn set_on(&self, sheet: &Lyrics) -> bool {
+        SheetPrint::of(sheet) == self.print
+    }
+}
+
 pub(super) fn attach(mut outcome: LyricsOutcome, kept: Option<KeptNudge>) -> LyricsOutcome {
     if let (LyricsOutcome::Sheet(sheet), Some(kept)) = (&mut outcome, kept)
-        && SheetPrint::of(sheet) == kept.print
+        && kept.set_on(sheet)
     {
         sheet.nudge = kept.nudge;
     }

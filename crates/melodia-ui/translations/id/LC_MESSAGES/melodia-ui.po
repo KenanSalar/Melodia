@@ -1474,6 +1474,11 @@ msgstr "Simpan ke berkas"
 msgid "Edit lyrics…"
 msgstr "Edit lirik…"
 
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Edit timing"
+msgstr "Edit Waktu"
+
 #: ui/components/now-playing/lyrics-panel.slint
 msgid "Looking for lyrics…"
 msgstr "Mencari lirik…"
@@ -1558,6 +1563,62 @@ msgstr "Jeda"
 #: ui/components/now-playing/sleep-timer-flyout.slint
 msgid "Start"
 msgstr "Mulai"
+
+#. Translators: lines of a lyrics sheet that have no time yet.
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "{n} line with no time"
+msgid_plural "{n} lines with no time"
+msgstr[0] "{n} baris tanpa waktu"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Set to now"
+msgstr "Atur ke sekarang"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
+#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
+#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
+#: ui/views/settings/duplicates-section.slint
+#: ui/views/settings/headphones-section.slint
+#: ui/views/settings/library-section.slint
+#: ui/views/settings/output-section.slint
+#: ui/views/settings/scrobbling-section.slint
+#: ui/views/settings/window-chrome-section.slint
+msgid "Cancel"
+msgstr "Batal"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop your timing changes?"
+msgstr "Buang perubahan waktu?"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Close the editor without saving? This can't be undone."
+msgstr "Tutup editor tanpa menyimpan? Tindakan ini tidak dapat diurungkan."
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop changes"
+msgstr "Buang perubahan"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
+msgid "Save"
+msgstr "Simpan"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Saving…"
+msgstr "Menyimpan…"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Earlier"
+msgstr "Lebih awal"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Later"
+msgstr "Lebih lambat"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Play from here"
+msgstr "Putar dari sini"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"
@@ -1962,18 +2023,6 @@ msgstr "{} / {} berkas · {}"
 msgid "{} / {} files"
 msgstr "{} / {} berkas"
 
-#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
-#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
-#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
-#: ui/views/settings/duplicates-section.slint
-#: ui/views/settings/headphones-section.slint
-#: ui/views/settings/library-section.slint
-#: ui/views/settings/output-section.slint
-#: ui/views/settings/scrobbling-section.slint
-#: ui/views/settings/window-chrome-section.slint
-msgid "Cancel"
-msgstr "Batal"
-
 #: ui/components/sort-menu-popup.slint
 msgid "Sort"
 msgstr "Urutkan"
@@ -2140,10 +2189,6 @@ msgstr "Edit Stasiun"
 #: ui/globals/dialog-forms.slint
 msgid "Station Details"
 msgstr "Detail Stasiun"
-
-#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
-msgid "Save"
-msgstr "Simpan"
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't reach that address. Check the URL and your connection."
@@ -2498,6 +2543,10 @@ msgid "Queue replaced"
 msgstr "Antrean diganti"
 
 #: ui/globals/undo-text.slint
+msgid "Timing changes dropped"
+msgstr "Perubahan waktu dibuang"
+
+#: ui/globals/undo-text.slint
 msgid "Too many to undo"
 msgstr "Terlalu banyak untuk diurungkan"
 
@@ -2705,6 +2754,18 @@ msgstr "Lagu yang disukai"
 #: ui/settings.slint
 msgid "Lyrics saved"
 msgstr "Lirik disimpan"
+
+#: ui/settings.slint
+msgid "Timing changes kept"
+msgstr "Perubahan waktu dipertahankan"
+
+#: ui/settings.slint
+msgid "Kept timing changes no longer match the lyrics"
+msgstr "Perubahan waktu yang dipertahankan tidak lagi cocok dengan lirik"
+
+#: ui/settings.slint
+msgid "Older kept timing changes dropped"
+msgstr "Perubahan waktu lama yang dipertahankan dibuang"
 
 #: ui/settings.slint
 msgid "Copied to clipboard"
@@ -4150,6 +4211,14 @@ msgstr "Pencarian terbaru"
 #: ui/views/settings/undo-section.slint
 msgid "Clearing recent searches."
 msgstr "Menghapus pencarian terbaru."
+
+#: ui/views/settings/undo-section.slint
+msgid "Lyrics timing"
+msgstr "Waktu lirik"
+
+#: ui/views/settings/undo-section.slint
+msgid "Closing the timing editor with changes not saved. Without undo, it asks first."
+msgstr "Menutup editor waktu dengan perubahan yang belum disimpan. Tanpa urungkan, akan bertanya dulu."
 
 #: ui/views/settings/undo-section.slint
 msgid "Keep the notice up"

@@ -1,0 +1,59 @@
+import { TimingRow } from "../models.slint";
+
+// The lyrics timing editor. Rust owns the draft, so everything here is written from there and the
+// editor only reports what was pressed, by row. A time being typed is held here until it commits.
+export global LyricsTiming {
+    // Whether Edit timing can open on the sheet showing: not on a cue sheet's track.
+    in property <bool> offered;
+    in property <bool> open;
+    in property <[TimingRow]> rows;
+    in property <int> selected: -1;
+    // The row the song is in, by the editor's own rows, which a narrow window draws without the
+    // panel.
+    in property <int> sung-index: -1;
+    in property <bool> unsaved;
+    in property <bool> saving;
+    in property <int> untimed-count;
+    // Where Undo doesn't cover Cancel, Cancel asks first.
+    in property <bool> close-confirms;
+
+    callback open-editor();
+    callback select(int /*row*/);
+    // `direction` is negative for Earlier. A held button calls it again at every repeat.
+    callback step(int /*row*/, int /*direction*/);
+    callback set-time(int /*row*/, string);
+    // The row picked when pressed, which the typed time committing first would move.
+    callback set-now(int /*row*/);
+    callback play-from(int /*row*/);
+    callback close();
+    callback save();
+
+    // The row whose time is being typed, and its text so far. Every other press in the editor ends
+    // the typing before it acts: a press on something that takes no focus leaves the field focused,
+    // and a commit left to the focus change would land after it, Save writing without the time.
+    in-out property <int> typing-row: -1;
+    in-out property <string> typed;
+
+    public function start-typing(row: int) {
+        root.end-typing();
+        root.typed = root.rows[row].time;
+        root.typing-row = row;
+    }
+
+    // A time left as shown commits nothing, so an untimed line's field clicked into and away from
+    // isn't refused as no time.
+    public function end-typing() {
+        let row = root.typing-row;
+        if (row < 0) {
+            return;
+        }
+        root.typing-row = -1;
+        if (row < root.rows.length && root.typed != root.rows[row].time) {
+            root.set-time(row, root.typed);
+        }
+    }
+
+    public function drop-typing() {
+        root.typing-row = -1;
+    }
+}

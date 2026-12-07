@@ -2,6 +2,7 @@
 //! wrong unit runs a line's highlight late, and every misread here is silent.
 
 use super::*;
+use melodia_core::entities::lyrics::Nudge;
 use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
 
 /// A sheet holding `lines`, its namespaces bound as Apple binds them.

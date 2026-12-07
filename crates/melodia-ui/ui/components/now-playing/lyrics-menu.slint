@@ -1,5 +1,6 @@
 import { Theme } from "../../theme.slint";
 import { Lyrics, LyricsState } from "../../globals/lyrics.slint";
+import { LyricsTiming } from "../../globals/lyrics-timing.slint";
 import { Player } from "../../globals/player.slint";
 import { Dialog } from "../../globals/dialog.slint";
 import { TagEditor } from "../../globals/dialog-forms.slint";
@@ -17,6 +18,9 @@ import { FlyoutStepper } from "./flyout-stepper.slint";
 // **A switch or the timing stepper leaves the menu open**, its effect showing on the rows beside it
 // and the panel behind. A row opening a dialog closes it, and so does Save to file, which would
 // otherwise stay clickable until its write lands.
+//
+// **While the timing editor is open, every row that would reload the sheet is greyed**: a reload
+// closes the editor, keeping its changes for the track, which reads as the click losing them.
 export component LyricsMenu inherits Rectangle {
     width: btn.width;
     height: btn.height;
@@ -29,7 +33,7 @@ export component LyricsMenu inherits Rectangle {
 
     // Every row drawn whether it can act or not, so the reserve is a constant and no row moves
     // under the pointer between opens.
-    property <length> menu-h: FlyoutMetrics.menu-row-h * 7 + FlyoutMetrics.chrome-h;
+    property <length> menu-h: FlyoutMetrics.menu-row-h * 8 + FlyoutMetrics.chrome-h;
 
     // In the reader's decimal separator, which a label may carry where a parsed string may not.
     pure function timing-label(ms: int) -> string {
@@ -106,7 +110,7 @@ export component LyricsMenu inherits Rectangle {
                     text: root.timing-label(Lyrics.nudge-ms);
                     decrease-icon: "chevron_left";
                     increase-icon: "chevron_right";
-                    enabled: Lyrics.synced;
+                    enabled: Lyrics.synced && !LyricsTiming.open;
                     at-min: Lyrics.nudge-ms >= Lyrics.nudge-limit-ms;
                     at-max: Lyrics.nudge-ms <= -Lyrics.nudge-limit-ms;
                     stepped(direction, held-ticks) => {
@@ -124,6 +128,7 @@ export component LyricsMenu inherits Rectangle {
                     label: @tr("Look up lyrics online");
                     active: Lyrics.online-enabled;
                     filled: Lyrics.online-enabled;
+                    button-enabled: !LyricsTiming.open;
                     clicked => {
                         Lyrics.online-enabled = !Lyrics.online-enabled;
                         Lyrics.set-online-enabled(Lyrics.online-enabled);
@@ -137,7 +142,7 @@ export component LyricsMenu inherits Rectangle {
                     label: @tr("Look up automatically");
                     active: Lyrics.auto-lookup;
                     filled: Lyrics.auto-lookup;
-                    button-enabled: Lyrics.online-enabled;
+                    button-enabled: Lyrics.online-enabled && !LyricsTiming.open;
                     clicked => {
                         Lyrics.auto-lookup = !Lyrics.auto-lookup;
                         Lyrics.set-auto-lookup(Lyrics.auto-lookup);
@@ -148,7 +153,7 @@ export component LyricsMenu inherits Rectangle {
                 OverflowRow {
                     icon: "search";
                     label: @tr("Find lyrics…");
-                    button-enabled: Player.vm.has_track;
+                    button-enabled: Player.vm.has_track && !LyricsTiming.open;
                     clicked => {
                         Dialog.open-lyrics-finder();
                         pop.close();
@@ -158,7 +163,7 @@ export component LyricsMenu inherits Rectangle {
                 OverflowRow {
                     icon: "save";
                     label: @tr("Save to file");
-                    button-enabled: Lyrics.can-save-to-file;
+                    button-enabled: Lyrics.can-save-to-file && !LyricsTiming.open;
                     clicked => {
                         Lyrics.save-to-file();
                         pop.close();
@@ -170,12 +175,24 @@ export component LyricsMenu inherits Rectangle {
                 OverflowRow {
                     icon: "edit";
                     label: @tr("Edit lyrics…");
-                    button-enabled: Player.vm.has_track;
+                    button-enabled: Player.vm.has_track && !LyricsTiming.open;
                     clicked => {
                         Dialog.open-tag-editor(
                             @tr("Edit Track Information"),
                             [Player.vm.track.id],
                             TagEditor.tab-lyrics);
+                        pop.close();
+                    }
+                }
+
+                // Each line's time, set against the song in Now Playing's left column.
+                OverflowRow {
+                    icon: "tune";
+                    label: @tr("Edit timing");
+                    button-enabled: LyricsTiming.offered && Lyrics.state == LyricsState.ready
+                        && !LyricsTiming.open;
+                    clicked => {
+                        LyricsTiming.open-editor();
                         pop.close();
                     }
                 }

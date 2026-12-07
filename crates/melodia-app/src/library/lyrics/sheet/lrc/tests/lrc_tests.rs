@@ -2,7 +2,7 @@
 //! place out runs a whole song's highlight late, and every mis-read here is silent.
 
 use super::*;
-use melodia_core::entities::lyrics::{LyricsSource, carries_gloss};
+use melodia_core::entities::lyrics::{LyricsSource, Nudge, carries_gloss};
 use melodia_core::error::AppError;
 use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
 

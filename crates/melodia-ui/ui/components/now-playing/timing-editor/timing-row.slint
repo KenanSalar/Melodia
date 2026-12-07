@@ -1,0 +1,140 @@
+import { Theme } from "../../../theme.slint";
+import { Player } from "../../../globals/player.slint";
+import { LyricsTiming } from "../../../globals/lyrics-timing.slint";
+import { TimingRow } from "../../../models.slint";
+import { AccentDiscButton } from "../accent-disc-button.slint";
+import { AccentGlyphButton } from "../accent-glyph-button.slint";
+import { TimeField } from "time-field.slint";
+
+// One line of the timing editor. Fixed height, so the list it sits in can place rows without
+// measuring them.
+export component TimingRowView inherits Rectangle {
+    in property <int> index;
+    in property <TimingRow> data;
+    in property <bool> selected;
+    in property <bool> sung;
+
+    // The timing stepper's feel: a press steps once, a hold repeats after a beat.
+    property <duration> hold-delay: 450ms;
+    property <duration> repeat-interval: 90ms;
+    property <bool> movable: root.data.settable && root.data.time != "";
+    // A greyed control's glyph off the backdrop's tier, which the picked row's fill can't swallow
+    // as it does the theme's.
+    property <brush> off-fg: Player.np-on-backdrop-muted;
+
+    height: 40px;
+    border-radius: Theme.radius-md;
+    background: root.selected ? Player.np-accent-pill
+        : touch.has-hover ? Player.np-accent-pill.transparentize(0.5)
+        : transparent;
+
+    // Every control is this tall, the padding centring them in the row.
+    property <length> control-h: 28px;
+
+    function step(direction: int) {
+        LyricsTiming.end-typing();
+        LyricsTiming.step(root.index, direction);
+    }
+
+    // Wraps the controls, which take their own presses, so its `has-hover` holds over them: hover
+    // propagates to a touch area's ancestors but not its cousins.
+    touch := TouchArea {
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                LyricsTiming.end-typing();
+            }
+        }
+        clicked => {
+            LyricsTiming.select(root.index);
+        }
+
+        HorizontalLayout {
+            padding-left: Theme.pad-xs;
+            padding-right: Theme.pad-sm;
+            padding-top: (root.height - root.control-h) / 2;
+            padding-bottom: (root.height - root.control-h) / 2;
+            spacing: 2px;
+
+            // On discs, so the two steps read as controls against the row's fill rather than as
+            // glyphs beside the time.
+            AccentDiscButton {
+                diameter: root.control-h;
+                icon-size: 20px;
+                icon: "chevron_left";
+                tooltip-text: @tr("Earlier");
+                button-enabled: root.movable;
+                disabled-fg: root.off-fg;
+                hold-delay: root.hold-delay;
+                repeat-interval: root.repeat-interval;
+                clicked => {
+                    root.step(-1);
+                }
+                held => {
+                    root.step(-1);
+                }
+            }
+
+            TimeField {
+                height: root.control-h;
+                text: root.data.time;
+                enabled: root.data.settable;
+                editing: LyricsTiming.typing-row == root.index;
+                opened => {
+                    LyricsTiming.start-typing(root.index);
+                }
+                edited(typed) => {
+                    LyricsTiming.typed = typed;
+                }
+                accepted => {
+                    LyricsTiming.end-typing();
+                }
+                escaped => {
+                    LyricsTiming.drop-typing();
+                }
+                left => {
+                    LyricsTiming.end-typing();
+                }
+            }
+
+            AccentDiscButton {
+                diameter: root.control-h;
+                icon-size: 20px;
+                icon: "chevron_right";
+                tooltip-text: @tr("Later");
+                button-enabled: root.movable;
+                disabled-fg: root.off-fg;
+                hold-delay: root.hold-delay;
+                repeat-interval: root.repeat-interval;
+                clicked => {
+                    root.step(1);
+                }
+                held => {
+                    root.step(1);
+                }
+            }
+
+            AccentGlyphButton {
+                diameter: root.control-h;
+                icon-size: 20px;
+                icon: "play_arrow";
+                tooltip-text: @tr("Play from here");
+                button-enabled: root.data.time != "";
+                disabled-fg: root.off-fg;
+                clicked => {
+                    LyricsTiming.end-typing();
+                    LyricsTiming.play-from(root.index);
+                }
+            }
+
+            Text {
+                horizontal-stretch: 1;
+                text: root.data.text;
+                color: root.sung ? Player.np-on-backdrop : Player.np-on-backdrop-muted;
+                font-size: Theme.font-size-md;
+                font-weight: root.sung ? 700 : 400;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+    }
+}

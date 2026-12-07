@@ -413,13 +413,13 @@ async fn the_bit_perfect_reset_takes_a_software_volume_and_the_speed_to_unity()
 async fn the_sleep_timer_arms_over_a_track_and_is_refused_over_a_station() -> Result<(), AppError> {
     let (fx, _ids) = playing(1).await?;
     player_set_pause_at_track_end(&fx.ctx, true)?;
-    assert!(lock_state(&fx.ctx.player_state).pause_after_current_track);
+    assert!(lock_state(&fx.ctx.player_state).track_end_stop.sleep_timer);
 
     let station = TestPlayback::empty().await?;
     tune_in(&station, "Example FM");
     player_set_pause_at_track_end(&station.ctx, true)?;
     assert!(
-        !lock_state(&station.ctx.player_state).pause_after_current_track,
+        !lock_state(&station.ctx.player_state).track_end_stop.sleep_timer,
         "a station has no track end for the monitor to disarm on"
     );
     Ok(())

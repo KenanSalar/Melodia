@@ -1474,6 +1474,11 @@ msgstr "Lưu vào tệp"
 msgid "Edit lyrics…"
 msgstr "Sửa lời bài hát…"
 
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Edit timing"
+msgstr "Sửa thời gian"
+
 #: ui/components/now-playing/lyrics-panel.slint
 msgid "Looking for lyrics…"
 msgstr "Đang tìm lời bài hát…"
@@ -1558,6 +1563,62 @@ msgstr "Tạm dừng"
 #: ui/components/now-playing/sleep-timer-flyout.slint
 msgid "Start"
 msgstr "Bắt đầu"
+
+#. Translators: lines of a lyrics sheet that have no time yet.
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "{n} line with no time"
+msgid_plural "{n} lines with no time"
+msgstr[0] "{n} dòng chưa có thời gian"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Set to now"
+msgstr "Đặt về bây giờ"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
+#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
+#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
+#: ui/views/settings/duplicates-section.slint
+#: ui/views/settings/headphones-section.slint
+#: ui/views/settings/library-section.slint
+#: ui/views/settings/output-section.slint
+#: ui/views/settings/scrobbling-section.slint
+#: ui/views/settings/window-chrome-section.slint
+msgid "Cancel"
+msgstr "Hủy"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop your timing changes?"
+msgstr "Bỏ các thay đổi thời gian?"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Close the editor without saving? This can't be undone."
+msgstr "Đóng trình chỉnh sửa mà không lưu? Không thể hoàn tác thao tác này."
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop changes"
+msgstr "Bỏ thay đổi"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
+msgid "Save"
+msgstr "Lưu"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Saving…"
+msgstr "Đang lưu…"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Earlier"
+msgstr "Sớm hơn"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Later"
+msgstr "Muộn hơn"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Play from here"
+msgstr "Phát từ đây"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"
@@ -1962,18 +2023,6 @@ msgstr "{} / {} tệp · {}"
 msgid "{} / {} files"
 msgstr "{} / {} tệp"
 
-#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
-#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
-#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
-#: ui/views/settings/duplicates-section.slint
-#: ui/views/settings/headphones-section.slint
-#: ui/views/settings/library-section.slint
-#: ui/views/settings/output-section.slint
-#: ui/views/settings/scrobbling-section.slint
-#: ui/views/settings/window-chrome-section.slint
-msgid "Cancel"
-msgstr "Hủy"
-
 #: ui/components/sort-menu-popup.slint
 msgid "Sort"
 msgstr "Sắp xếp"
@@ -2140,10 +2189,6 @@ msgstr "Sửa đài"
 #: ui/globals/dialog-forms.slint
 msgid "Station Details"
 msgstr "Chi tiết đài"
-
-#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
-msgid "Save"
-msgstr "Lưu"
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't reach that address. Check the URL and your connection."
@@ -2498,6 +2543,10 @@ msgid "Queue replaced"
 msgstr "Đã thay thế hàng đợi"
 
 #: ui/globals/undo-text.slint
+msgid "Timing changes dropped"
+msgstr "Đã bỏ các thay đổi thời gian"
+
+#: ui/globals/undo-text.slint
 msgid "Too many to undo"
 msgstr "Quá nhiều để hoàn tác"
 
@@ -2705,6 +2754,18 @@ msgstr "Bản nhạc đã thích"
 #: ui/settings.slint
 msgid "Lyrics saved"
 msgstr "Đã lưu lời bài hát"
+
+#: ui/settings.slint
+msgid "Timing changes kept"
+msgstr "Đã giữ các thay đổi thời gian"
+
+#: ui/settings.slint
+msgid "Kept timing changes no longer match the lyrics"
+msgstr "Các thay đổi thời gian đã giữ không còn khớp với lời bài hát"
+
+#: ui/settings.slint
+msgid "Older kept timing changes dropped"
+msgstr "Đã bỏ các thay đổi thời gian cũ hơn"
 
 #: ui/settings.slint
 msgid "Copied to clipboard"
@@ -4150,6 +4211,14 @@ msgstr "Tìm kiếm gần đây"
 #: ui/views/settings/undo-section.slint
 msgid "Clearing recent searches."
 msgstr "Xóa các tìm kiếm gần đây."
+
+#: ui/views/settings/undo-section.slint
+msgid "Lyrics timing"
+msgstr "Thời gian lời bài hát"
+
+#: ui/views/settings/undo-section.slint
+msgid "Closing the timing editor with changes not saved. Without undo, it asks first."
+msgstr "Đóng trình chỉnh thời gian khi còn thay đổi chưa lưu. Khi tắt hoàn tác, sẽ hỏi trước."
 
 #: ui/views/settings/undo-section.slint
 msgid "Keep the notice up"

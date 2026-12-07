@@ -4,18 +4,21 @@
 //! [`parse`] is total and tolerant: text with no stamp reads as plain lyrics. Enhanced LRC's word
 //! stamps are read with their lines, and a line whose word times don't add up lights whole rather
 //! than failing its sheet.
-//!
-//! [`shifted`] walks the parser's own stamp recognisers, so it moves exactly what [`parse`] reads
-//! as a stamp and leaves every other byte as written.
+
+mod layout;
+mod rewrite;
+mod stamps;
 
 use std::borrow::Cow;
-use std::ops::Range;
 
-use super::times::{digits, fraction_width, on_track, thousandths};
+use super::times::on_track;
 use melodia_core::entities::lyrics::{
-    DecimalMark, LyricLine, Lyrics, LyricsSource, Nudge, StampSpelling, WordStamp, gloss_caret,
-    push_stamp, sheet_lines, split_gloss,
+    LyricLine, Lyrics, LyricsSource, WordStamp, gloss_caret, sheet_lines, split_gloss,
 };
+use stamps::{Found, WordStamps, split_stamps};
+
+pub(super) use layout::layout;
+pub(super) use rewrite::{retimed, shifted, stamped};
 
 /// The identification tags the format defines, dropped as metadata. Matched only against a whole
 /// bracketed line with a known key, so a plain sheet keeps its `[Chorus]` markers.
@@ -210,99 +213,6 @@ fn is_id_tag(line: &str) -> bool {
     ID_TAG_KEYS.iter().any(|known| known.eq_ignore_ascii_case(key.trim()))
 }
 
-/// Peels the leading `[mm:ss.xx]` stamps off a line, returning them and whatever follows. Several
-/// is how the format spells a repeated chorus.
-fn split_stamps(line: &str) -> (Vec<i64>, &str) {
-    let mut leading = LeadingStamps::new(line);
-    let stamps = leading.by_ref().map(|found| found.stamp.at_ms).collect();
-    (stamps, &line[leading.rest_at..])
-}
-
-/// A stamp read from a line: where its inside sits, brackets excluded, and what it says.
-struct Found {
-    inside: Range<usize>,
-    stamp: Stamp,
-}
-
-struct Stamp {
-    at_ms: i64,
-    spelling: StampSpelling,
-}
-
-/// The `[mm:ss.xx]` stamps a line opens with; once spent, `rest_at` is where its text starts.
-struct LeadingStamps<'a> {
-    line: &'a str,
-    rest_at: usize,
-}
-
-impl<'a> LeadingStamps<'a> {
-    fn new(line: &'a str) -> Self {
-        Self { line, rest_at: line.len() - line.trim_start().len() }
-    }
-}
-
-impl Iterator for LeadingStamps<'_> {
-    type Item = Found;
-
-    fn next(&mut self) -> Option<Found> {
-        let body = self.line[self.rest_at..].strip_prefix('[')?;
-        let (inside, tail) = body.split_once(']')?;
-        let stamp = read_stamp(inside)?;
-        let start = self.rest_at + 1;
-        self.rest_at = self.line.len() - tail.trim_start().len();
-        Some(Found { inside: start..start + inside.len(), stamp })
-    }
-}
-
-/// The enhanced-LRC `<mm:ss.xx>` stamps in `text` past byte `from`. A `<` that opens no stamp is
-/// passed over, so `<3` stays text.
-struct WordStamps<'a> {
-    text: &'a str,
-    from: usize,
-}
-
-impl<'a> WordStamps<'a> {
-    fn new(text: &'a str, from: usize) -> Self {
-        Self { text, from }
-    }
-}
-
-impl Iterator for WordStamps<'_> {
-    type Item = Found;
-
-    fn next(&mut self) -> Option<Found> {
-        loop {
-            let start = self.from + self.text[self.from..].find('<')? + 1;
-            let end = start + self.text[start..].find('>')?;
-            self.from = start;
-            if let Some(stamp) = read_stamp(&self.text[start..end]) {
-                self.from = end + 1;
-                return Some(Found { inside: start..end, stamp });
-            }
-        }
-    }
-}
-
-/// `mm:ss`, with a fraction after `.` or `,` read to the millisecond. `None` for anything else,
-/// which is what keeps an identification tag from reading as a stamp.
-fn read_stamp(inside: &str) -> Option<Stamp> {
-    let (minutes, rest) = inside.split_once(':')?;
-    let (seconds, fraction) = rest.split_once(['.', ',']).unwrap_or((rest, ""));
-    let decimal_mark = if rest[seconds.len()..].starts_with(',') {
-        DecimalMark::Comma
-    } else {
-        DecimalMark::Point
-    };
-    let whole_seconds = digits(minutes)?.checked_mul(60)?.checked_add(digits(seconds)?)?;
-    let at_ms = whole_seconds.checked_mul(1000)?.checked_add(thousandths(fraction)?)?;
-    let spelling = StampSpelling {
-        minute_digits: minutes.trim().len(),
-        decimal_mark,
-        fraction_digits: fraction.trim().len(),
-    };
-    Some(Stamp { at_ms, spelling })
-}
-
 /// Takes the enhanced-LRC word stamps (`<mm:ss.xx>`) out of a line, each kept with the byte its
 /// word starts at in the trimmed text left. A seam keeps one of its own whitespace characters, a
 /// full-width space included, and none where it had none, so a syllable stamp joins its word.
@@ -347,51 +257,6 @@ fn place(
     let end_ms = stamps[words..sung_half].last().map(|stamp| stamp.at_ms);
     stamps.truncate(words);
     (stamps, end_ms)
-}
-
-/// `text` with every stamp [`parse`] reads moved by `nudge` to where the panel showed it. Two
-/// can't land there: a stamp a negative `[offset:]` would need below zero, held at zero, and a
-/// word in a repeated line's later copy, timed from a first stamp moved up to a positive offset.
-/// A stamp keeps its spelling, gaining fraction digits only where its new time needs them.
-pub(super) fn shifted(text: &str, nudge: Nudge) -> String {
-    let body = text.trim_prefix('\u{feff}');
-    let by = i64::from(nudge.millis());
-    let offset = offset_ms(body);
-    // A stamp inside a positive `[offset:]` reads as the start, so it moves from there.
-    let moved = |at_ms: i64| on_track(at_ms.max(offset), by).unsigned_abs();
-
-    let mut out = String::with_capacity(text.len());
-    out.push_str(&text[..text.len() - body.len()]);
-    // Each line with its own break, so a `\r\n`, `\n` or lone `\r` is copied as it came.
-    for line in body.split_inclusive(['\n', '\r']) {
-        shift_line(&mut out, line, moved);
-    }
-    out
-}
-
-fn shift_line(out: &mut String, line: &str, moved: impl Fn(i64) -> u64) {
-    let mut leading = LeadingStamps::new(line);
-    let mut stamps: Vec<Found> = leading.by_ref().collect();
-    // A line opening with no stamp is text to the parser, a `<…>` in it included.
-    if !stamps.is_empty() {
-        stamps.extend(WordStamps::new(line, leading.rest_at));
-    }
-    let mut copied = 0;
-    for Found { inside, stamp } in stamps {
-        out.push_str(&line[copied..inside.start]);
-        let at = moved(stamp.at_ms);
-        push_stamp(out, at, fitted(stamp.spelling, at));
-        copied = inside.end;
-    }
-    out.push_str(&line[copied..]);
-}
-
-/// `spelling`, its fraction widened where `ms` needs digits it doesn't have.
-fn fitted(spelling: StampSpelling, ms: u64) -> StampSpelling {
-    StampSpelling {
-        fraction_digits: fraction_width(spelling.fraction_digits, ms % 1000),
-        ..spelling
-    }
 }
 
 #[cfg(test)]

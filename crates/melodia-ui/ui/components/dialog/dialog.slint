@@ -70,6 +70,7 @@ export component DialogOverlay inherits Rectangle {
         DialogGlobal.kind == DialogKind.remove-from-favorites
             || DialogGlobal.kind == DialogKind.remove-from-recent ? "delete" :
         DialogGlobal.kind == DialogKind.clear-queue ? "clear_all" :
+        DialogGlobal.kind == DialogKind.drop-lyrics-timing ? "delete" :
         DialogGlobal.kind == DialogKind.bit-perfect-exclusive ? "graphic_eq" :
         DialogGlobal.kind == DialogKind.restart-titlebar
             || DialogGlobal.kind == DialogKind.restart-tray

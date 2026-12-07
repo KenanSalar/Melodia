@@ -14,7 +14,7 @@ use melodia_core::utils::event_bridge::EventBridge;
 use melodia_engine::player::engine::backend::{OutputChoice, PlaybackEngine};
 use melodia_engine::player::engine::queue::window_slots;
 use melodia_engine::player::engine::state::{
-    MAX_VOLUME, PlayerAction, PlayerState, ReplacedQueue, lock_state, with_state_emit,
+    MAX_VOLUME, PlayerAction, PlayerState, ReplacedQueue, TrackEndStop, lock_state, with_state_emit,
 };
 use melodia_engine::player::engine::types::{PlaybackSource, PlaybackStatus, RadioNowPlaying};
 use melodia_playback::player::playback::output::convert::Resampler;
@@ -278,6 +278,18 @@ pub fn player_seek(ctx: &PlaybackContext) -> Result<(), AppError> {
     Ok(())
 }
 
+/// [`player_seek`], then play from there, in one emit. A seek alone leaves a paused or stopped
+/// track where it was, and a toggle would pause a playing one.
+pub fn player_play_from(ctx: &PlaybackContext) -> Result<(), AppError> {
+    ctx.emit_and_execute(|s| {
+        let mut actions =
+            ctx.player_state.take_seek().map_or_else(Vec::new, |ms| s.build_seek_actions(ms));
+        actions.extend(play_actions(s, &ctx.engine));
+        actions
+    });
+    Ok(())
+}
+
 pub fn player_next(ctx: &PlaybackContext) -> Result<(), AppError> {
     ctx.emit_and_execute(melodia_engine::player::engine::state::PlayerState::build_next_actions);
     Ok(())
@@ -383,15 +395,30 @@ pub fn player_set_gapless(ctx: &PlaybackContext, enabled: bool) -> Result<(), Ap
 
 /// Arm the sleep timer's "end of current track": the playback monitor pauses at the next end of
 /// stream instead of advancing, and disarms it as it fires. Session-only.
-///
-/// **Refused while a station plays**: a live source has no track end, so the row would read "Track
-/// end" over a timer that never fires. Guarded here rather than at the caller so no later caller
-/// can arm it.
 pub fn player_set_pause_at_track_end(ctx: &PlaybackContext, armed: bool) -> Result<(), AppError> {
-    with_state_emit(&ctx.player_state, &ctx.sinks, |s| {
-        s.pause_after_current_track = armed && s.source_allows(PlaybackSource::has_known_duration);
-    });
+    set_track_end_stop(ctx, armed, |stop| &mut stop.sleep_timer);
     Ok(())
+}
+
+/// Holds the stop at the track's end while the lyrics timing editor is open, so a song being timed
+/// stops where it ends rather than running on into the next one the editor would then close over.
+pub fn player_set_timing_editor_stop(ctx: &PlaybackContext, armed: bool) -> Result<(), AppError> {
+    set_track_end_stop(ctx, armed, |stop| &mut stop.timing_editor);
+    Ok(())
+}
+
+/// **Refused while a station plays**: a live source has no track end, so the sleep row would read
+/// "Track end" over a timer that never fires. Guarded here rather than at the callers so no later
+/// caller can arm it.
+fn set_track_end_stop(
+    ctx: &PlaybackContext,
+    armed: bool,
+    owner: fn(&mut TrackEndStop) -> &mut bool,
+) {
+    with_state_emit(&ctx.player_state, &ctx.sinks, |s| {
+        let armed = armed && s.source_allows(PlaybackSource::has_known_duration);
+        *owner(&mut s.track_end_stop) = armed;
+    });
 }
 
 // The EQ, ReplayGain and crossfade setters write the engine's lock-free cells rather than

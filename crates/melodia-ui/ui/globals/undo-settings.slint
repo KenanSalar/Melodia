@@ -7,6 +7,7 @@ export enum UndoKind {
     equalizer,
     correction,
     recent-searches,
+    lyrics-timing,
 }
 
 // What Settings ▸ Accessibility asks of undo. Rust seeds every value and the slider's bounds, and
@@ -21,6 +22,7 @@ export global UndoSettings {
     in-out property <bool> equalizer: true;
     in-out property <bool> correction: true;
     in-out property <bool> recent-searches: true;
+    in-out property <bool> lyrics-timing: true;
     in-out property <int> notice-secs: 6;
     in property <int> min-secs: 4;
     in property <int> max-secs: 10;

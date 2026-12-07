@@ -1489,6 +1489,11 @@ msgstr "Mentés fájlba"
 msgid "Edit lyrics…"
 msgstr "Dalszöveg szerkesztése…"
 
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Edit timing"
+msgstr "Időzítés szerkesztése"
+
 #: ui/components/now-playing/lyrics-panel.slint
 msgid "Looking for lyrics…"
 msgstr "Dalszöveg keresése…"
@@ -1573,6 +1578,63 @@ msgstr "Szünet"
 #: ui/components/now-playing/sleep-timer-flyout.slint
 msgid "Start"
 msgstr "Indítás"
+
+#. Translators: lines of a lyrics sheet that have no time yet.
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "{n} line with no time"
+msgid_plural "{n} lines with no time"
+msgstr[0] "{n} sor idő nélkül"
+msgstr[1] "{n} sor idő nélkül"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Set to now"
+msgstr "Beállítás a mostani időre"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
+#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
+#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
+#: ui/views/settings/duplicates-section.slint
+#: ui/views/settings/headphones-section.slint
+#: ui/views/settings/library-section.slint
+#: ui/views/settings/output-section.slint
+#: ui/views/settings/scrobbling-section.slint
+#: ui/views/settings/window-chrome-section.slint
+msgid "Cancel"
+msgstr "Mégse"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop your timing changes?"
+msgstr "Elveted az időzítési módosításokat?"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Close the editor without saving? This can't be undone."
+msgstr "Bezárod a szerkesztőt mentés nélkül? Ez nem vonható vissza."
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop changes"
+msgstr "Módosítások elvetése"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
+msgid "Save"
+msgstr "Mentés"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Saving…"
+msgstr "Mentés…"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Earlier"
+msgstr "Korábban"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Later"
+msgstr "Később"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Play from here"
+msgstr "Lejátszás innen"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"
@@ -1982,18 +2044,6 @@ msgstr "{}/{} fájl · {}"
 msgid "{} / {} files"
 msgstr "{}/{} fájl"
 
-#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
-#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
-#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
-#: ui/views/settings/duplicates-section.slint
-#: ui/views/settings/headphones-section.slint
-#: ui/views/settings/library-section.slint
-#: ui/views/settings/output-section.slint
-#: ui/views/settings/scrobbling-section.slint
-#: ui/views/settings/window-chrome-section.slint
-msgid "Cancel"
-msgstr "Mégse"
-
 #: ui/components/sort-menu-popup.slint
 msgid "Sort"
 msgstr "Rendezés"
@@ -2163,10 +2213,6 @@ msgstr "Állomás szerkesztése"
 #: ui/globals/dialog-forms.slint
 msgid "Station Details"
 msgstr "Állomás adatai"
-
-#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
-msgid "Save"
-msgstr "Mentés"
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't reach that address. Check the URL and your connection."
@@ -2537,6 +2583,10 @@ msgid "Queue replaced"
 msgstr "Lejátszási sor lecserélve"
 
 #: ui/globals/undo-text.slint
+msgid "Timing changes dropped"
+msgstr "Időzítési módosítások elvetve"
+
+#: ui/globals/undo-text.slint
 msgid "Too many to undo"
 msgstr "Túl sok a visszavonáshoz"
 
@@ -2751,6 +2801,18 @@ msgstr "Kedvelt számok"
 #: ui/settings.slint
 msgid "Lyrics saved"
 msgstr "Dalszöveg mentve"
+
+#: ui/settings.slint
+msgid "Timing changes kept"
+msgstr "Időzítési módosítások megtartva"
+
+#: ui/settings.slint
+msgid "Kept timing changes no longer match the lyrics"
+msgstr "A megtartott időzítési módosítások már nem illenek a dalszöveghez"
+
+#: ui/settings.slint
+msgid "Older kept timing changes dropped"
+msgstr "A régebbi megtartott időzítési módosítások elvetve"
 
 #: ui/settings.slint
 msgid "Copied to clipboard"
@@ -4211,6 +4273,14 @@ msgstr "Legutóbbi keresések"
 #: ui/views/settings/undo-section.slint
 msgid "Clearing recent searches."
 msgstr "A legutóbbi keresések törlése."
+
+#: ui/views/settings/undo-section.slint
+msgid "Lyrics timing"
+msgstr "Dalszöveg-időzítés"
+
+#: ui/views/settings/undo-section.slint
+msgid "Closing the timing editor with changes not saved. Without undo, it asks first."
+msgstr "Az időzítésszerkesztő bezárása mentetlen módosításokkal. Visszavonás nélkül előbb rákérdez."
 
 #: ui/views/settings/undo-section.slint
 msgid "Keep the notice up"

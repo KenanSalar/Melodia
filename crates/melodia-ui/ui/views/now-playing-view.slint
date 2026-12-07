@@ -13,6 +13,8 @@ import { NowPlayingCover } from "../components/now-playing/now-playing-cover.sli
 import { UpNextList } from "../components/now-playing/up-next-list.slint";
 import { LyricsPanel } from "../components/now-playing/lyrics-panel.slint";
 import { Lyrics } from "../globals/lyrics.slint";
+import { LyricsTiming } from "../globals/lyrics-timing.slint";
+import { TimingEditor } from "../components/now-playing/timing-editor/timing-editor.slint";
 import { StationFacts, StationHistory } from "../components/station-facts.slint";
 import { NpOverlayScrollbar } from "../components/now-playing/np-overlay-scrollbar.slint";
 import { TooltipSide } from "../components/tooltip.slint";
@@ -39,6 +41,10 @@ export component NowPlayingView inherits Rectangle {
 
     property <length> up-next-width: clamp(root.width * 0.35, 280px, 420px);
     property <length> content-width: root.width - Theme.pad-lg - Theme.pad-md - root.up-next-width;
+
+    // Under about the right column's own floor, the timing editor's rows stop fitting beside the
+    // lyrics, so it takes the whole view and lights the sung line itself.
+    property <bool> editor-fills: LyricsTiming.open && root.content-width < 280px;
 
     // Bound by the column's width too: on a narrow panel the square tile is width-bound, and
     // reserving the full height leaves empty backdrop under it.
@@ -134,8 +140,14 @@ export component NowPlayingView inherits Rectangle {
             padding-left: Theme.pad-lg;
             spacing: Theme.pad-md;
 
+            // The editor stays mounted across the breakpoint, only its tick changing hands.
+            if LyricsTiming.open: TimingEditor {
+                horizontal-stretch: 1;
+                drives-tick: root.editor-fills;
+            }
+
             // Spends the cover's slack first and scrolls only once the group's floors don't fit.
-            Rectangle {
+            if !LyricsTiming.open: Rectangle {
                 horizontal-stretch: 1;
 
                 group-sv := ScrollView {
@@ -259,7 +271,7 @@ export component NowPlayingView inherits Rectangle {
 
             // One column with three arms: a fourth column would reflow the artwork whenever one
             // became available, `content-width` driving the chip wrap, strip and cover.
-            VerticalLayout {
+            if !root.editor-fills: VerticalLayout {
                 width: root.up-next-width;
                 spacing: Theme.pad-sm;
 

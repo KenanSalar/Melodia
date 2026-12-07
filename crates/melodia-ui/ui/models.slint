@@ -321,7 +321,7 @@ export struct PlayerVm {
     is_muted: bool,
     playback_speed: float,
     gapless: bool,
-    // `PlayerState::pause_after_current_track`, read straight so the sleep row clears at the end.
+    // `TrackEndStop::sleep_timer`, read straight so the sleep row clears at the end.
     sleep_at_track_end: bool,
     has_next: bool,
     has_previous: bool,
@@ -543,4 +543,13 @@ export struct LyricRow {
     line_count: int,
     romanization_line_count: int,
     translation_line_count: int,
+}
+
+// A line in the lyrics timing editor. `time` is Rust's spelling, which a typed time reads back in;
+// empty on a line with no time yet.
+export struct TimingRow {
+    time: string,
+    text: string,
+    // Whether its time can be set at all: Earlier and Later also want a time to move.
+    settable: bool,
 }

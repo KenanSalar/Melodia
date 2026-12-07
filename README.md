@@ -170,6 +170,7 @@ Shrink the window and the full UI collapses into a mini-player that grows with i
 - A bilingual sheet's translation is drawn under the words it glosses
 - **Find lyrics…** to pick one of lrclib.net's matches by hand, for a wrong match or none at all, **Save to file** to write the sheet into the track's tag, and **Edit lyrics…** to fix a stamp by hand
 - A timing stepper in the lyrics menu for a sheet that runs early or late, remembered for that track until it gets another sheet. **Save to file** then writes the new times into the track's tag, or back into the `.lrc` or `.ttml` beside it when the sheet came from one
+- **Edit timing** to fix one line at a time while the song plays: type a line's time, nudge it 50 ms earlier or later, play from it, or press **Set to now** along with the song to time a plain sheet from scratch. The lyrics follow each change as it is made, and **Save** writes only the times you changed back where the sheet came from. Leaving the editor any other way than **Cancel** keeps your changes for that track until you return
 
 </details>
 

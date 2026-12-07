@@ -152,7 +152,7 @@ fn install_player_surfaces(
     let np_artwork = Arc::new(ui::now_playing_artwork::NowPlayingArtwork::new(
         ui::now_playing_artwork::blur_spec(app),
     ));
-    match ui::now_playing::install(app, state, &views.cover_thumbs, &np_artwork) {
+    match ui::now_playing::install(app, state, &views.cover_thumbs, &np_artwork, undo) {
         // The miniplayer takes `np_state` for its up-next gate.
         Ok(np_state) => {
             if let Err(e) = ui::shell::mini_player::install(app, state, &np_state) {

@@ -1,0 +1,248 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../../../theme.slint";
+import { Player } from "../../../globals/player.slint";
+import { Lyrics } from "../../../globals/lyrics.slint";
+import { LyricsTiming } from "../../../globals/lyrics-timing.slint";
+import { Dialog, DialogKind } from "../../../globals/dialog.slint";
+import { MaterialIcon } from "../../material-icon.slint";
+import { NpOverlayScrollbar } from "../np-overlay-scrollbar.slint";
+import { TimingRowView } from "timing-row.slint";
+
+// A labelled action on the backdrop, the footer's three being more than a glyph can say.
+component FooterButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <bool> enabled: true;
+    // Filled at rest, for the one action the footer leads with.
+    in property <bool> primary;
+
+    callback clicked();
+
+    property <length> icon-size: 18px;
+    property <brush> ink: root.enabled
+        ? Player.np-accent-bright
+        : Player.np-accent-bright.transparentize(0.6);
+
+    height: 32px;
+    border-radius: self.height / 2;
+    // Hidden as the hover fill at no alpha rather than `transparent`: the ease weighs each colour
+    // by its alpha, so one out of transparent black would pass through a darker shade.
+    background: root.enabled && touch.has-hover ? Player.np-accent-disc-hover
+        : root.enabled && root.primary ? Player.np-accent-pill
+        : Player.np-accent-disc-hover.transparentize(1.0);
+    animate background { duration: Theme.dur-fast; easing: ease-in-out; }
+
+    HorizontalLayout {
+        padding-left: Theme.pad-md;
+        padding-right: Theme.pad-md;
+        padding-top: (root.height - root.icon-size) / 2;
+        padding-bottom: (root.height - root.icon-size) / 2;
+        spacing: Theme.pad-xs;
+
+        MaterialIcon {
+            name: root.icon;
+            icon-size: root.icon-size;
+            icon-color: root.ink;
+        }
+        // Elided rather than holding its width, so a narrow column squeezes the footer instead of
+        // pushing the lyrics off the view.
+        Text {
+            text: root.label;
+            color: root.ink;
+            font-size: Theme.font-size-md;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// The lyrics timing editor, in Now Playing's left column or across the view. Rows are fixed
+// height, which is what lets the list keep the picked one in view by arithmetic.
+export component TimingEditor inherits Rectangle {
+    // Set where the lyrics panel isn't mounted: its timer is what moves the sung line, so the
+    // editor runs one of its own.
+    in property <bool> drives-tick;
+
+    property <length> row-h: 40px;
+    property <bool> can-stamp: LyricsTiming.selected >= 0
+        && LyricsTiming.selected < LyricsTiming.rows.length
+        && LyricsTiming.rows[LyricsTiming.selected].settable;
+
+    // A global's property can't be watched directly.
+    property <int> watched-selected: LyricsTiming.selected;
+    changed watched-selected => {
+        root.reveal(self.watched-selected);
+    }
+
+    // The global outlives the editor, so a close Rust makes mid-typing would open the next one on a
+    // typed field.
+    init => {
+        LyricsTiming.drop-typing();
+    }
+
+    // Scrolls just far enough that the row shows, so Set to now's walk down the sheet stays on
+    // screen and a click on a row in view moves nothing.
+    function reveal(row: int) {
+        if (row < 0) {
+            return;
+        }
+        let top = row * root.row-h;
+        if (top < -list.content-y) {
+            list.content-y = -top;
+        } else if (top + root.row-h > -list.content-y + list.visible-height) {
+            list.content-y = -(top + root.row-h - list.visible-height);
+        }
+    }
+
+    // Under everything, for a press on the heading, between the buttons or below the rows, none of
+    // which takes one of its own. `x`/`y` keep it out of the root's size.
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                LyricsTiming.end-typing();
+            }
+        }
+    }
+
+    VerticalLayout {
+        spacing: Theme.pad-sm;
+
+        // The right column's heading, so the two read as one row.
+        HorizontalLayout {
+            spacing: Theme.pad-sm;
+
+            Text {
+                text: @tr("Edit timing");
+                color: Player.np-accent-bright;
+                font-size: Theme.font-size-lg;
+                font-weight: 600;
+            }
+
+            // Kept in the file and drawn once timed, so the reader knows they are there.
+            if LyricsTiming.untimed-count > 0: Text {
+                horizontal-stretch: 1;
+                // Translators: lines of a lyrics sheet that have no time yet.
+                text: @tr("{n} line with no time" | "{n} lines with no time" % LyricsTiming.untimed-count);
+                color: Player.np-on-backdrop-muted;
+                font-size: Theme.font-size-sm;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Player.np-accent-bright.transparentize(0.55);
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+
+            list := ListView {
+                vertical-scrollbar-policy: always-off;
+                horizontal-scrollbar-policy: always-off;
+                mouse-drag-pan-enabled: false;
+                x: 0;
+                y: 0;
+                width: parent.width - Theme.scrollbar-slot;
+                // Only as tall as its rows, so a press below them reaches the touch area under
+                // the editor rather than the scroller.
+                height: min(parent.height, LyricsTiming.rows.length * root.row-h);
+
+                for row[i] in LyricsTiming.rows: TimingRowView {
+                    height: root.row-h;
+                    index: i;
+                    data: row;
+                    selected: i == LyricsTiming.selected;
+                    sung: i == LyricsTiming.sung-index;
+                }
+            }
+
+            NpOverlayScrollbar {
+                x: parent.width - self.width;
+                y: 0;
+                width: Theme.scrollbar-slot;
+                height: parent.height;
+                visible-size: list.visible-height;
+                content-size: list.content-height;
+                offset: -list.content-y;
+                scroll-to(o) => {
+                    list.content-y = -o;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: Theme.pad-sm;
+            padding-bottom: Theme.pad-md;
+
+            FooterButton {
+                icon: "timer";
+                label: @tr("Set to now");
+                primary: true;
+                enabled: root.can-stamp;
+                clicked => {
+                    let row = LyricsTiming.selected;
+                    LyricsTiming.end-typing();
+                    LyricsTiming.set-now(row);
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+
+            FooterButton {
+                icon: "close";
+                label: @tr("Cancel");
+                clicked => {
+                    LyricsTiming.end-typing();
+                    if (!LyricsTiming.unsaved || !LyricsTiming.close-confirms) {
+                        LyricsTiming.close();
+                        return;
+                    }
+                    Dialog.title = @tr("Drop your timing changes?");
+                    Dialog.message = @tr("Close the editor without saving? This can't be undone.");
+                    Dialog.confirm-label = @tr("Drop changes");
+                    Dialog.cancel-label = @tr("Cancel");
+                    Dialog.destructive = true;
+                    Dialog.kind = DialogKind.drop-lyrics-timing;
+                    Dialog.target-id = -1;
+                    Dialog.open = true;
+                }
+            }
+
+            FooterButton {
+                icon: "save";
+                label: LyricsTiming.saving ? @tr("Saving…") : @tr("Save");
+                primary: true;
+                enabled: LyricsTiming.unsaved && !LyricsTiming.saving;
+                clicked => {
+                    LyricsTiming.end-typing();
+                    LyricsTiming.save();
+                }
+            }
+        }
+    }
+
+    // The panel's cadence, fast only while there is a song to follow.
+    Timer {
+        interval: Player.vm.is_playing ? 33ms : 250ms;
+        running: root.drives-tick;
+        triggered => {
+            Lyrics.tick();
+        }
+    }
+}

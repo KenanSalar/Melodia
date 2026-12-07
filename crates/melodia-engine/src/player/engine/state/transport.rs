@@ -245,9 +245,9 @@ impl PlayerState {
         vec![PlayerAction::SetVolume(self.effective_volume())]
     }
 
-    /// Counts the play and advances, or stops where the queue ends or the sleep timer's
-    /// end-of-track mode is armed, disarming it. It stops in place because `player_pause` would
-    /// take the state lock this already runs under.
+    /// Counts the play and advances, or stops where the queue ends or a [`super::TrackEndStop`] is
+    /// armed, disarming the sleep timer's. It stops in place because `player_pause` would take the
+    /// state lock this already runs under.
     pub fn build_end_of_stream_actions(&mut self) -> Vec<PlayerAction> {
         // A station drains only once its reconnect budget is spent, and wandering into the
         // library's queue then would be a silent change of source.
@@ -261,8 +261,8 @@ impl PlayerState {
             actions.push(PlayerAction::UpdatePlayCount(track.id));
         }
 
-        if self.pause_after_current_track {
-            self.pause_after_current_track = false;
+        if self.track_end_stop.armed() {
+            self.track_end_stop.sleep_timer = false;
             actions.extend(stop_end_of_queue(self));
             return actions;
         }

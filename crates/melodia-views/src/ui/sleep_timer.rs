@@ -2,8 +2,8 @@
 //! `Player.set-sleep-timer(minutes)` (the presets) and `set-sleep-timer-seconds` (the stepper):
 //! - **Duration**, a cancellable countdown that pauses playback when it runs out. It burns down
 //!   only while `Playing`, read off the lock-free status mirror, so a paused player holds it.
-//! - **End of current track** (`minutes < 0`), arming `PlayerState::pause_after_current_track`
-//!   for the playback monitor; `Player.vm.sleep_at_track_end` clears the UI when it fires.
+//! - **End of current track** (`minutes < 0`), arming `TrackEndStop::sleep_timer` for the
+//!   playback monitor; `Player.vm.sleep_at_track_end` clears the UI when it fires.
 //! - **Off**, cancelling the countdown and disarming the flag.
 //!
 //! `Player.sleep-timer-total-seconds` mirrors the armed duration for the flyout's preset

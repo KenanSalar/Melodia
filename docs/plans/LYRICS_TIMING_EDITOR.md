@@ -1,6 +1,6 @@
 # Lyrics timing editor (#203)
 
-**Status:** Phase 1 not started.
+**Status:** Phase 1 done. Phase 2 not started.
 
 ## What you see today, and after
 
@@ -30,7 +30,7 @@ The lyrics on the right follow every change as it is made. **Save** writes the c
 sheet came from, and touches only the bytes that changed.
 
 In a narrow window the editor fills Now Playing and lights the line being sung itself. A song that
-ends while the editor is open stops there. **Close** drops the changes and offers **Undo**. Leaving
+ends while the editor is open stops there. **Cancel** drops the changes and offers **Undo**. Leaving
 any other way keeps the changes for that track until it is edited again.
 
 **What keeps working:** **Edit lyrics…**, **Find lyrics…**, **Save to file**, the #191 nudge,
@@ -89,7 +89,7 @@ Mostly. These are the corrections and the gaps it leaves.
    - a cue sheet's track, which owns no file (`save.rs:22-23`)
    - an untimed TTML (`ttml.rs:110-114`)
    - a line emptied of text: a blank stamped line is an end marker (`lrc.rs:163-180`)
-   - an editor that goes away without Save or Close
+   - an editor that goes away without Save or Cancel
 9. **The prior-art claims hold**, with two refinements below.
 
 ## Prior art
@@ -151,6 +151,10 @@ kept in its database. Neither has a timing editor.
     part of its own.
   - Equal times are allowed. Rows never reorder under a focused field, and a typed time out of range
     is held at the neighbour.
+- **A typed time commits on Enter or on any other press in the editor**, before that press acts:
+  the row's own **Earlier** / **Later** step from it, and **Set to now** still stamps the line
+  that was selected. Escape puts the time back. A field opens with its time selected, so typing
+  replaces it.
 - **Moving a line moves everything on it.** In LRC that is its stamp, plus the word and end stamps
   where it is the copy they are timed from. In TTML it is the `p`'s `begin`/`end` and every
   `begin`/`end` inside it. A separate blank end line stays put.
@@ -180,15 +184,21 @@ kept in its database. Neither has a timing editor.
   the one the draft opened from, the save is refused with a toast and the editor stays open with its
   changes.
 - **Edit timing is not offered** with lyrics off, on a station, or on a cue sheet's track.
-- **Leaving without Save or Close keeps the changes.** This covers a track change (Next, Previous, a
+- **Leaving without Save or Cancel keeps the changes.** This covers a track change (Next, Previous, a
   pick), leaving Now Playing, the miniplayer, lyrics switched off, and any reload of the panel's
   sheet.
   - The editor closes, and its unsaved changes are kept for the track. A toast says so.
   - **Edit timing** on that track picks them back up.
-  - Only **Close** drops changes, and its toast offers **Undo**, which puts them back.
+  - Only **Cancel** drops changes, and its toast offers **Undo**, which puts them back. Undo is a
+    kind of its own in Settings ▸ Undo; with it off, Cancel asks first, as the queue's Clear does.
+    It is named Cancel rather than Close, which could read as the changes kept.
+  - Cancel, and every way out that leaves the sheet on screen, puts back the rows the panel held at
+    open, in place, so the panel shows no "Looking for lyrics…" in between.
   - Kept changes last for the session only, at most eight tracks. The oldest is dropped past that,
     with a toast naming its track.
   - Changes are dropped on resume, with a toast, if the file or the kept nudge changed since.
+  - A save in flight owns its draft. Its own write reloads the panel, which is not a way out: a
+    failed save with the editor gone keeps the changes for the track, with the toast.
 - **While the editor is open,** five controls are greyed out, because each would reload the sheet
   under the draft:
   - **Find lyrics…**
@@ -245,7 +255,7 @@ kept in its database. Neither has a timing editor.
 | `melodia-views/src/ui/now_playing/lyrics/timing/{mod,rows,kept}.rs` (new) | `TimingUi`: the open draft, the selection and wiring; projecting rows into the Slint models in place; the changes kept per track (at most eight) |
 | `now_playing/lyrics/sheet.rs` | The preview swap; `release` suspending an open editor first |
 | `now_playing/lyrics/follow.rs` | The two publish entry points; the editor's sung row |
-| `ui/undo/removal.rs`, `melodia-core/src/entities/undo.rs`, `melodia-core/src/utils/toast.rs` | Close's Undo arm and kind; the new toasts |
+| `ui/undo/removal.rs`, `melodia-core/src/entities/undo.rs`, `melodia-core/src/utils/toast.rs` | Cancel's Undo arm and kind; the new toasts |
 | `melodia-ui/ui/globals/lyrics-timing.slint` (new) | The editor's global: rows, selection, sung row, unsaved flag, untimed count, callbacks |
 | `ui/models.slint` | `TimingRow`, `TimingWord` |
 | `ui/components/now-playing/timing-editor/` (new) | The editor, a row, a word chip, a compact time field |
@@ -276,6 +286,9 @@ they are done through MCP.
 - **The line projection.**
   - LRC: line stamps, untimed lines and repeated copies, with the clamp neighbours.
   - TTML: `p` begin/end.
+  - Each line's carried times: the word and end stamps it moves, or every time inside its `p`. Here
+    rather than with the words, since a line moved without them stops lighting word by word in
+    both parsers (`lrc.rs:127-131`, `ttml.rs:271-277`).
 - **`Draft` with the line operations:** step a line, type its time, set it to now (inserting a stamp
   on an untimed LRC line), and play from it. Then `preview()`, with each line's romanization carried
   over by its text.
@@ -283,7 +296,7 @@ they are done through MCP.
 - **The editor in the left column.**
   - Rows show the time field, **Earlier** / **Later** with hold-to-repeat, **Play from here** and the
     text as a label.
-  - The footer has **Set to now**, the untimed count, **Close** and **Save**.
+  - The footer has **Set to now**, the untimed count, **Cancel** and **Save**.
   - It paints with the `np-*` tiers, as the lyrics menu does.
 - **The live preview** through the in-place swap, with the editor's sung row lit.
 - **The narrow layout.**
@@ -292,9 +305,12 @@ they are done through MCP.
     `Timer`.
   - Mounting goes through `if`, never `visible`.
 - **Menu changes:** **Edit timing**, and the controls greyed out while editing.
-- **Leaving the editor:** Close with Undo, changes kept for the track on any other way out, and Save.
+- **Leaving the editor:** Cancel with Undo (or asking first, with that undo kind off), changes kept
+  for the track on any other way out, and Save.
 - **Measure:** time one edit (splice, parse, republish) on the largest real TTML sidecar at hand. Move
-  it off the UI thread only if it takes longer than a frame.
+  it off the UI thread only if it takes longer than a frame. Done: no library holds a TTML sidecar,
+  so it was timed on a real sheet and on one built from its lines up to the TTML byte cap; both
+  fit in a frame, and the edit stays on the UI thread.
 - **Docs:**
   - the README's lyrics features
   - `ui-patterns.md`'s catalogue, if the time field is reusable
@@ -307,7 +323,7 @@ Hand checks:
 - a plain sheet timed from scratch with **Set to now**
 - a `.lrc` with title and artist lines saved, then diffed against the original
 - a sheet with a kept nudge opened and saved
-- **Close** with changes, then **Undo**
+- **Cancel** with changes, then **Undo**; and with that undo kind off, the question
 - **Next** with changes, then **Edit timing** on that track again
 - the window narrowed with the editor open
 - a song reaching its end with the editor open
@@ -318,7 +334,7 @@ Hand checks:
   - LRC: word stamps, untimed chips, and text runs between stamps.
   - TTML: timed spans, background parts, and text nodes with their entities decoded per character.
 - **Word operations:** pick, step, type, and set to now, which stamps word by word, then moves on to
-  the next line's words. Line moves carry their words, as decided above.
+  the next line's words. Line moves already carry their words, from Phase 1.
 - **The text field per row** (`ControlledInput`'s one-way shape, so Rust re-sending a value never
   moves the cursor), with `timing/text.rs`'s rules.
   - TTML edits stay inside one text node.

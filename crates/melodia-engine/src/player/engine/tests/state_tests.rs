@@ -674,7 +674,7 @@ fn end_of_stream_pauses_when_sleep_at_track_end_armed() {
     queue_up(&mut state, vec![track1, track2]);
     state.queue.current_index = Some(0);
     state.status = PlaybackStatus::Playing;
-    state.pause_after_current_track = true;
+    state.track_end_stop.sleep_timer = true;
 
     let actions = state.build_end_of_stream_actions();
 
@@ -684,7 +684,7 @@ fn end_of_stream_pauses_when_sleep_at_track_end_armed() {
     assert_eq!(state.position_ms, 0);
     assert_eq!(state.queue.current_index, Some(0));
     // Flag disarmed so a subsequent boundary advances normally.
-    assert!(!state.pause_after_current_track);
+    assert!(!state.track_end_stop.sleep_timer);
     // Emitted a Stop, still counted the finished track, started no new media.
     assert!(actions.iter().any(|a| matches!(a, PlayerAction::Stop { .. })));
     assert!(actions.iter().any(|a| matches!(a, PlayerAction::UpdatePlayCount(1))));
@@ -695,7 +695,7 @@ fn end_of_stream_pauses_when_sleep_at_track_end_armed() {
 fn view_model_carries_sleep_at_track_end() {
     let mut state = PlayerState::default();
     assert!(!state.to_view_model().sleep_at_track_end);
-    state.pause_after_current_track = true;
+    state.track_end_stop.sleep_timer = true;
     assert!(state.to_view_model().sleep_at_track_end);
 }
 
