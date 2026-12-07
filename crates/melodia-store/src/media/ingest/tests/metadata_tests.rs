@@ -688,9 +688,8 @@ fn replaygain_wins_over_r128_on_a_file_carrying_both() -> Result<(), AppError> {
     Ok(())
 }
 
-/// lofty's Opus property read looks a channel mask up with arms for one through eight channels and
-/// an `expect` for the rest, so a header stating none has to come back an error ahead of it: under
-/// `panic = "abort"` that `expect` ends the process mid-scan.
+/// The first reason lofty's floor in the workspace `Cargo.toml` gives: a header stating no
+/// channels comes back an error before lofty's property read reaches its `expect`.
 #[test]
 fn an_opus_header_stating_no_channels_is_refused_rather_than_panicking() {
     let refused = read_tags(&assets_dir().join("silence-zero-channels.opus"), TagScope::Full);
