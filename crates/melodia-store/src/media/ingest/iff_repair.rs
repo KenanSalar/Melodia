@@ -142,7 +142,7 @@ impl Damage {
         let merged = metadata::read_tags(copy_path, TagScope::Full)?;
         copy.set_len(first_end)?;
         restate(copy, self.order, first_end)?;
-        tag_writer::save_tags(merged, copy)
+        tag_writer::save_tags(&merged, copy)
             .map_err(|e| AppError::metadata("Failed to fold a chain of ID3 chunks", e))
     }
 }

@@ -688,10 +688,9 @@ fn replaygain_wins_over_r128_on_a_file_carrying_both() -> Result<(), AppError> {
     Ok(())
 }
 
-/// An Opus header stating no channels reaches lofty's property parser, whose channel-mask lookup
-/// has arms for one through eight and an `expect` for the rest. Take the guard away and this goes
-/// red on that `expect`; in a release build, where `panic = "abort"` applies, the same line ends
-/// the process mid-scan instead, which is what the guard is really standing in front of.
+/// lofty's Opus property read looks a channel mask up with arms for one through eight channels and
+/// an `expect` for the rest, so a header stating none has to come back an error ahead of it: under
+/// `panic = "abort"` that `expect` ends the process mid-scan.
 #[test]
 fn an_opus_header_stating_no_channels_is_refused_rather_than_panicking() {
     let refused = read_tags(&assets_dir().join("silence-zero-channels.opus"), TagScope::Full);

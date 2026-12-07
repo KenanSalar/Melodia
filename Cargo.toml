@@ -134,11 +134,11 @@ realfft = "3.5.1"
 ebur128 = "0.1.11"
 
 # Library scan and indexing
-# 0.25 is a floor: `ItemKey::R128{Track,Album}Gain` is what lets an Opus file's loudness tag reach
-# `media::ingest::metadata` through the same `ItemKey` path as every other format's. Below it the
-# key is unmapped, and `VorbisComments::split_tag` leaves an unmapped key in the remainder, where no
-# `ItemKey` lookup on the `TaggedFile` a scan reads can reach it.
-lofty = "0.25.5"
+# 0.26 is a floor: below it an Opus header stating no channels reaches an `expect` in lofty's
+# property read, ending the process mid-scan under `panic = "abort"`, and the generic save of a
+# Vorbis comment block drops every field with no `ItemKey`. Below 0.25 an Opus file's
+# `R128_*_GAIN` has no `ItemKey` either, so `media::ingest::metadata` can't read its loudness.
+lofty = "0.26.0"
 walkdir = "2.5.1"
 notify = "9.0.0"
 notify-debouncer-full = "0.8.0"
