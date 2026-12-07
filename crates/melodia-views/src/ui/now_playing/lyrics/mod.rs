@@ -18,9 +18,12 @@ use tokio::task::AbortHandle;
 
 use super::NowPlayingState;
 use crate::ui::settings::lyrics_settings;
+use melodia_app::library;
+use melodia_app::library::lyrics::{KeptNudge, SheetPrint};
 use melodia_app::state::AppState;
 use melodia_app::tasks;
-use melodia_core::entities::lyrics::LyricLine;
+use melodia_core::entities::lyrics::{LyricLine, Nudge, NudgeStep};
+use melodia_core::error::describe;
 use melodia_ui::{AppWindow, LyricRow, Lyrics};
 
 pub(super) use finder::wire_finder;
@@ -167,6 +170,9 @@ pub(crate) struct LyricsUi {
     /// can tell a flip from a width that moved and publish only for the former.
     published_romanization: Cell<bool>,
     clock: clock::SongClock,
+    nudge: Cell<Nudge>,
+    /// What a nudge is kept against, `None` without a timed sheet to nudge.
+    print: Cell<Option<SheetPrint>>,
     /// A clicked row, kept lit over a later row under the same stamp.
     pinned: Cell<Option<usize>>,
     pinned_at_ms: Cell<i32>,
@@ -218,6 +224,8 @@ pub(super) fn install(ui: &AppWindow, state: &AppState) -> Rc<LyricsUi> {
         width: Cell::new(ASSUMED_WIDTH),
         published_romanization: Cell::new(state.lyrics_romanization_shown.get()),
         clock: clock::SongClock::new(),
+        nudge: Cell::new(Nudge::AS_WRITTEN),
+        print: Cell::new(None),
         pinned: Cell::new(None),
         pinned_at_ms: Cell::new(0),
         published_cut: Cell::new(None),
@@ -230,6 +238,7 @@ pub(super) fn install(ui: &AppWindow, state: &AppState) -> Rc<LyricsUi> {
 
     wire_toggles(ui, state, &ly);
     wire_panel_input(ui, &ly);
+    wire_nudge(ui, state, &ly);
 
     ly
 }
@@ -355,6 +364,47 @@ fn wire_panel_input(ui: &AppWindow, ly: &Rc<LyricsUi>) {
         global.on_seek_at(move |y| {
             let Some(ui) = weak.upgrade() else { return };
             follow::seek_at(&ui, &ly, y);
+        });
+    }
+}
+
+/// The menu's Timing stepper.
+fn wire_nudge(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
+    let global = ui.global::<Lyrics>();
+    global.set_nudge_limit_ms(Nudge::LIMIT_MS);
+
+    {
+        let weak = ui.as_weak();
+        let ly = ly.clone();
+        global.on_step_nudge(move |direction| {
+            let Some(ui) = weak.upgrade() else { return };
+            // A hold can outlast the timed sheet it started on.
+            if ly.print.get().is_none() {
+                return;
+            }
+            let step = if direction < 0 { NudgeStep::Earlier } else { NudgeStep::Later };
+            let nudge = ly.nudge.get().stepped(step);
+            ly.nudge.set(nudge);
+            ui.global::<Lyrics>().set_nudge_ms(nudge.millis());
+            // Now rather than at the next tick, which a paused panel takes only now and then.
+            follow::follow(&ui, &ly);
+        });
+    }
+
+    {
+        let state = state.clone();
+        let ly = ly.clone();
+        global.on_commit_nudge(move || {
+            let (Some(track_id), Some(print)) = (*ly.holding.borrow(), ly.print.get()) else {
+                return;
+            };
+            let kept = KeptNudge { print, nudge: ly.nudge.get() };
+            let task_state = state.clone();
+            state.runtime.spawn(async move {
+                if let Err(e) = library::lyrics::keep_nudge(&task_state, track_id, kept).await {
+                    log::warn!("ui::now_playing lyrics nudge for {track_id}: {}", describe(&e));
+                }
+            });
         });
     }
 }

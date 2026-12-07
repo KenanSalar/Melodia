@@ -84,6 +84,15 @@ export global Lyrics {
     // Rust's, off the sheet it resolved: nothing the menu reads says where a sheet came from.
     in property <bool> can-save-to-tag;
 
+    // The sheet's nudge against the song, positive lighting lines sooner. The limit is written
+    // once from Rust, which holds the bound.
+    in property <int> nudge-ms;
+    in property <int> nudge-limit-ms;
+    // A step shows at once and the release keeps it, one write per gesture. `direction` is the
+    // stepper's, its left chevron being Earlier.
+    callback step-nudge(int /*direction*/);
+    callback commit-nudge();
+
     // Off the offset table the click resolves against, so the row lit is the row a click seeks.
     in property <int> hover-index: -1;
     callback hover-at(length);

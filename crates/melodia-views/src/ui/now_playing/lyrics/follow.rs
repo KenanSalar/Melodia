@@ -112,11 +112,12 @@ pub(super) fn published_row(row: &Row, romanization_shown: bool) -> LyricRow {
     }
 }
 
-/// Move the sung line on to where the clock puts the song.
+/// Move the sung line on to where the clock puts the song. Everything past this reads the sheet's
+/// time, the nudge applied.
 pub(super) fn follow(ui: &AppWindow, ly: &LyricsUi) {
     let now = Instant::now();
     ly.clock.observe(report(&ui.global::<Player>()), now);
-    let position = ly.clock.position(now);
+    let position = ly.nudge.get().to_sheet(ly.clock.position(now));
 
     let sung = sung_at(&ly.rows.borrow(), position);
 
@@ -160,11 +161,12 @@ pub(super) fn seek_at(ui: &AppWindow, ly: &LyricsUi, y: f32) {
 
     ly.pinned.set(Some(index));
     ly.pinned_at_ms.set(at_ms);
-    ly.clock.jump_to(at_ms, Instant::now());
+    let song_ms = ly.nudge.get().to_song(at_ms);
+    ly.clock.jump_to(song_ms, Instant::now());
     // The seek's own instant, so a click landing on a gap starts its notes empty rather than
     // wherever the song happened to be when the pointer went down.
     write_active(ui, ly, Some(index), f64::from(at_ms));
-    ui.global::<Player>().invoke_seek(at_ms);
+    ui.global::<Player>().invoke_seek(song_ms);
 }
 
 /// The row drawn at a point down the sheet, over the same offsets the follow uses, so a click and

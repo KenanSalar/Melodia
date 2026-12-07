@@ -8,12 +8,14 @@ import { AccentGlyphButton } from "./accent-glyph-button.slint";
 import { MenuSurface } from "./menu-surface.slint";
 import { OverflowRow } from "./overflow-row.slint";
 import { FlyoutMetrics } from "./flyout-presets.slint";
+import { FlyoutStepper } from "./flyout-stepper.slint";
 
 // The lyrics panel's menu, beside the switch that mounts the panel. `VisualizerPicker`'s shape with
 // a menu column for a flyout. The switch owns the swap, so everything here acts on a panel that is
 // on screen, and the trigger is inert while lyrics are off.
 //
-// **A switch leaves the menu open**, its effect showing on the rows beside it and the panel behind.
+// **A switch or the timing stepper leaves the menu open**, its effect showing on the rows beside it
+// and the panel behind.
 // A row opening a dialog closes it, and so does Save to file, which would otherwise stay clickable
 // until its write lands.
 export component LyricsMenu inherits Rectangle {
@@ -28,7 +30,20 @@ export component LyricsMenu inherits Rectangle {
 
     // Every row drawn whether it can act or not, so the reserve is a constant and no row moves
     // under the pointer between opens.
-    property <length> menu-h: FlyoutMetrics.menu-row-h * 6 + FlyoutMetrics.chrome-h;
+    property <length> menu-h: FlyoutMetrics.menu-row-h * 7 + FlyoutMetrics.chrome-h;
+
+    // In the reader's decimal separator, which a label may carry where a parsed string may not.
+    pure function timing-label(ms: int) -> string {
+        if (ms > 0) {
+            // Translators: lyrics timing; {} is seconds, each line lit that much sooner.
+            return @tr("{} s earlier", ms / 1000);
+        }
+        if (ms < 0) {
+            // Translators: lyrics timing; {} is seconds, each line lit that much later.
+            return @tr("{} s later", -ms / 1000);
+        }
+        return @tr("As written");
+    }
 
     btn := AccentGlyphButton {
         icon: "lyrics";
@@ -81,6 +96,24 @@ export component LyricsMenu inherits Rectangle {
                     clicked => {
                         Lyrics.romanization-shown = !Lyrics.romanization-shown;
                         Lyrics.set-romanization-shown(Lyrics.romanization-shown);
+                    }
+                }
+
+                // For a timed sheet that runs early or late. A menu row's height, so the reserve
+                // counts it as one.
+                FlyoutStepper {
+                    height: FlyoutMetrics.menu-row-h;
+                    text: root.timing-label(Lyrics.nudge-ms);
+                    decrease-icon: "chevron_left";
+                    increase-icon: "chevron_right";
+                    enabled: Lyrics.synced;
+                    at-min: Lyrics.nudge-ms >= Lyrics.nudge-limit-ms;
+                    at-max: Lyrics.nudge-ms <= -Lyrics.nudge-limit-ms;
+                    stepped(direction) => {
+                        Lyrics.step-nudge(direction);
+                    }
+                    released => {
+                        Lyrics.commit-nudge();
                     }
                 }
 

@@ -12,11 +12,14 @@
 //! [`finder`] is the directory's other door: every candidate for a query a person edits, behind
 //! the feature's and the lookup's switches, the one they pick written to the store a lookup writes.
 //!
+//! A timed sheet's nudge is the one thing kept in the database, per track, by `nudge`.
+//!
 //! Reachable with lyrics off: `forget_all`, so a retag leaves no stale answer waiting for the
 //! feature to come back, and the tag editor's `resident_text`, `best_tag_entry` and `write_to_tag`.
 
 mod embedded;
 pub mod finder;
+mod nudge;
 mod online;
 mod romanize;
 mod sheet;
@@ -24,6 +27,7 @@ mod sidecar;
 mod store;
 
 pub use embedded::best_tag_entry;
+pub use nudge::{KeptNudge, SheetPrint, keep_nudge};
 pub use store::LyricsKey;
 
 use std::path::Path;
@@ -38,10 +42,12 @@ use melodia_core::error::AppError;
 use melodia_net::services::net::pacer::RequestPacer;
 
 /// What this track has, from whichever source has it, ready to draw, in at most four blocking
-/// hops: the local reads together, a lookup's credit read and its record, then the romanization.
+/// hops: the local reads beside the kept nudge, a lookup's credit read and its record, then the
+/// romanization.
 pub async fn for_track(state: &AppState, track: &TrackSummary) -> Result<LyricsOutcome, AppError> {
     ensure_enabled(state)?;
-    romanized(state, resolve(state, track).await?).await
+    let (outcome, kept) = tokio::join!(resolve(state, track), nudge::kept(state, track.id));
+    romanized(state, nudge::attach(outcome?, kept)).await
 }
 
 /// Whether lyrics run at all. Now Playing's reseed and close ask this too, so the view asking and

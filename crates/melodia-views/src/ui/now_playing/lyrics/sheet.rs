@@ -15,9 +15,9 @@ use super::{LyricsUi, NowPlayingState, follow};
 use crate::ui::landing::spawn_landing;
 use crate::ui::signal::on_signal;
 use melodia_app::library;
-use melodia_app::library::lyrics::LyricsKey;
+use melodia_app::library::lyrics::{LyricsKey, SheetPrint};
 use melodia_app::state::AppState;
-use melodia_core::entities::lyrics::{Lyrics as Sheet, LyricsOutcome, LyricsSource};
+use melodia_core::entities::lyrics::{Lyrics as Sheet, LyricsOutcome, LyricsSource, Nudge};
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::{AppError, describe};
 use melodia_core::utils::toast::{self, ToastKind};
@@ -174,6 +174,7 @@ fn apply(
     match outcome {
         LyricsOutcome::Sheet(sheet) => {
             take_sheet(ly, sheet);
+            global.set_nudge_ms(sheet.nudge.millis());
             follow::republish(ui, ly);
             global.set_synced(sheet.is_synced());
             // Every source but the file's own tag is worth offering to write into it. A sidecar
@@ -232,6 +233,8 @@ fn end_lookup(ly: &LyricsUi) {
 fn clear(ui: &AppWindow, ly: &LyricsUi) {
     ly.rows.borrow_mut().clear();
     ly.offsets.borrow_mut().clear();
+    ly.nudge.set(Nudge::AS_WRITTEN);
+    ly.print.set(None);
     ly.pinned.set(None);
     // The next sheet can sing the same row to the same cut, which must still write its own words.
     ly.published_cut.set(None);
@@ -239,6 +242,7 @@ fn clear(ui: &AppWindow, ly: &LyricsUi) {
 
     let global = ui.global::<Lyrics>();
     global.set_synced(false);
+    global.set_nudge_ms(Nudge::AS_WRITTEN.millis());
     global.set_can_save_to_tag(false);
     global.set_active_index(-1);
     global.set_active_offset(0.0);
@@ -248,7 +252,9 @@ fn clear(ui: &AppWindow, ly: &LyricsUi) {
     global.set_unlit_words(SharedString::new());
 }
 
-/// Keep the sheet's text and stamps. Heights are not kept, following the width instead.
+/// Keep the sheet's text, stamps and nudge. Heights are not kept, following the width instead.
 fn take_sheet(ly: &LyricsUi, sheet: &Sheet) {
     *ly.rows.borrow_mut() = rows_for(sheet);
+    ly.nudge.set(sheet.nudge);
+    ly.print.set(sheet.is_synced().then(|| SheetPrint::of(sheet)));
 }

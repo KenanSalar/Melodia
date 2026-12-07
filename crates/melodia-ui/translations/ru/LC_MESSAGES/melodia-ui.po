@@ -1457,6 +1457,20 @@ msgstr "Зеркальный"
 msgid "Waveform"
 msgstr "Волна"
 
+#. Translators: lyrics timing; {} is seconds, each line lit that much sooner.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s earlier"
+msgstr "На {} с раньше"
+
+#. Translators: lyrics timing; {} is seconds, each line lit that much later.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s later"
+msgstr "На {} с позже"
+
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "As written"
+msgstr "Как в файле"
+
 #: ui/components/now-playing/lyrics-menu.slint
 #: ui/views/settings/lyrics-section.slint
 msgid "Show romanization"

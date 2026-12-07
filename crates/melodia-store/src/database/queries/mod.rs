@@ -11,6 +11,7 @@ pub mod folder;
 pub mod genre;
 pub mod ingest;
 pub mod loudness;
+pub mod lyrics_nudge;
 pub mod outside;
 pub mod playlist;
 pub(crate) mod playlist_carry;

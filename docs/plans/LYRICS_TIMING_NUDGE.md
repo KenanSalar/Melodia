@@ -1,6 +1,6 @@
 # Plan: Nudge a timed lyrics sheet earlier or later, kept for the track
 
-Status: **Phase 1 done, hand-checked; Phase 2 next** · Owner: Kenan · Created: 2026-12-07 · Issue #191, branch `feat/lyrics-timing-nudge`
+Status: **Phase 2 done, hand-checked; Phase 3 next** · Owner: Kenan · Created: 2026-12-07 · Issue #191, branch `feat/lyrics-timing-nudge`
 
 > **Validated 2026-12-07** against `efc5336c` (`main`), three read-only traces (the lyrics backend, the
 > panel and its menu, per-track persistence) and the prior-art checkouts.
@@ -93,10 +93,11 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
    and the model are untouched, so a step costs one `follow`.
 2. **The sign is `[offset:]`'s**: positive brings lines sooner, and **Earlier** adds a step. A kept
    value reads as the `[offset:]` someone would type.
-3. **A 100 ms step, bounded, both owned once by `Nudge` in core.** 100 ms is fooyin's line step;
-   nori's 50 ms suits one word, which is #203's editor. `FlyoutStepper` already repeats a held press
-   every 90 ms after five ticks (`flyout-stepper.slint:73-84`), so a two-second fix is one hold. Step
-   and bound are settled by ear in the hand test.
+3. **A 100 ms step, bounded at ±10 s, both owned once by `Nudge` in core.** 100 ms is fooyin's line
+   step; nori's 50 ms suits one word, which is #203's editor. `FlyoutStepper` already repeats a held
+   press every 90 ms after five ticks (`flyout-stepper.slint:73-84`), so a two-second fix is one
+   hold. Step and bound are settled by ear in the hand test. The bound reaches Slint once, written
+   by Rust into `nudge-limit-ms`.
 4. **Kept in a side table keyed by track id**: `lyrics_nudges (track_id PRIMARY KEY REFERENCES tracks
    ON DELETE CASCADE, sheet BLOB NOT NULL, nudge_ms INTEGER NOT NULL)`.
    - `duplicate_dismissals` argues the key: a row keeps its id through a rename and a move, and a
@@ -155,11 +156,11 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 
 | File | Owns afterwards |
 |---|---|
-| `crates/melodia-core/src/entities/lyrics.rs` | `Nudge` (milliseconds, sign, step, bound, `stepped`); `Lyrics.nudge`, zero from `new`; `push_stamp`, moved from the net crate (Phase 3) |
+| `crates/melodia-core/src/entities/lyrics.rs` | `Nudge` (milliseconds, sign, step, bound, `stepped`, `to_sheet` / `to_song`) and `NudgeStep`; `Lyrics.nudge`, as written from `new`; `push_stamp`, moved from the net crate (Phase 3) |
 | `migrations/<date>_lyrics_nudges.sql` (new, Phase 2) | the table |
-| `crates/melodia-store/src/database/queries/lyrics_nudge.rs` (new, Phase 2) | read one row, set, delete, over plain data (track id, print bytes, milliseconds) |
-| `crates/melodia-store/src/database/queries/track/duplicate_merge.rs` | the carry-over (Phase 2) |
-| `crates/melodia-app/src/library/lyrics/nudge.rs` (new, Phase 2) | `SheetPrint::of(&Lyrics)`; attaching the kept nudge in `for_track`; `keep_nudge` |
+| `crates/melodia-store/src/database/queries/lyrics_nudge.rs` (new, Phase 2) | `read`, `keep`, `forget` over `StoredNudge` (print bytes, milliseconds), and `carry_to_keepers` |
+| `crates/melodia-store/src/database/queries/track/duplicate_merge.rs` | calls the carry-over (Phase 2) |
+| `crates/melodia-app/src/library/lyrics/nudge.rs` (new, Phase 2) | `SheetPrint::of(&Lyrics)`; `KeptNudge`; attaching the kept nudge in `for_track`; `keep_nudge(state, track_id, KeptNudge)` |
 | `crates/melodia-app/src/library/lyrics/mod.rs` | `for_track` reading the kept row beside the local read; `save_to_file` (Phase 3), which owns Decision 7's table; `read_local_text` answering where its text lives |
 | `crates/melodia-app/src/library/lyrics/sidecar.rs` | the winning sidecar's path beside its text (Phase 3) |
 | `crates/melodia-app/src/library/lyrics/sheet/{mod,lrc,ttml}.rs` | `shifted(text, nudge)`, walking the parsers' own recognisers (Phases 3, 4) |
@@ -168,7 +169,7 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 | `.../now_playing/lyrics/follow.rs` | the shift in `follow` and `seek_at` |
 | `.../now_playing/lyrics/sheet.rs` | `apply` and `clear` publishing the nudge and what Save offers; the save handler over `save_to_file` |
 | `.../now_playing/lyrics/finder.rs` | `reload_panel` calls `LyricsUi::reload` |
-| `crates/melodia-ui/ui/globals/lyrics.slint` | `nudge-ms`, `can-nudge`, `step-nudge(int)`, `commit-nudge()`; `save-to-tag` / `can-save-to-tag` renamed `-to-file` (Phase 3), the name going wrong once it can write a sidecar |
+| `crates/melodia-ui/ui/globals/lyrics.slint` | `nudge-ms`, `nudge-limit-ms`, `step-nudge(int)`, `commit-nudge()`, the stepper gated on `synced`; `save-to-tag` / `can-save-to-tag` renamed `-to-file` (Phase 3), the name going wrong once it can write a sidecar |
 | `.../components/now-playing/lyrics-menu.slint` | the Timing row and its reserve |
 | `.../components/now-playing/flyout-stepper.slint` | an `enabled` input, and its two icons taken from the host |
 | `crates/melodia-net/src/services/net/lyrics_directory/lyricsfile.rs` | gives up `push_stamp` (Phase 3) |
@@ -202,36 +203,33 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
   reload; an edit to a track not playing leaves the panel. The mini-player's column has no lyrics
   menu and unmounts every dialog, so no write starts under it.
 
-### Phase 2: The nudge, live and kept per track
+### Phase 2: The nudge, live and kept per track ✅ done
 
-- Core: `Nudge` and `Lyrics.nudge`.
+- Core: `Nudge`, `NudgeStep` and `Lyrics.nudge`.
 - Store: the migration (idempotent DDL, `track_loudness`'s form), `queries::lyrics_nudge`, and the
   carry-over in `duplicate_merge`.
 - App, `library::lyrics::nudge`:
   - `SheetPrint::of` (Decision 5);
-  - `for_track` reads the kept row beside `local` with `tokio::join!`, so a lookup gains no serial
-    hop, and sets `sheet.nudge` where the print matches. The "at most four blocking hops" doc is
-    corrected;
-  - `keep_nudge(state, track_id, print, nudge)`, zero deleting the row, refused with lyrics off as
-    `for_track` is.
+  - `for_track` joins the kept row's read with `resolve` through `tokio::join!`, so a lookup gains
+    no serial hop, and sets `sheet.nudge` where the print matches. The hop count doc names it;
+  - `keep_nudge(state, track_id, KeptNudge)`, as written deleting the row, refused with lyrics off
+    as `for_track` is.
 - Views:
-  - `LyricsUi` keeps the nudge and the print, set in `apply` and reset in `clear`;
+  - `LyricsUi` keeps the nudge and the print (a timed sheet's only), set in `apply` and reset in
+    `clear`;
   - `follow` adds the nudge, and `seek_at` subtracts it before the clock and the seek;
   - `step-nudge` steps, publishes and calls `follow` at once, a paused panel ticking only once a
     second (`lyrics-panel.slint:241`);
   - `commit-nudge` spawns `keep_nudge` with the held track id and print.
 - Slint:
-  - the global's four members;
-  - the Timing row in the menu, after Show romanization, drawn always and gated on `can-nudge`; its
-    label built with `@tr` from `nudge-ms` so it translates, `SpeedPresets.label`'s way
-    (`flyout-presets.slint:21`);
-  - `menu-h` adds `option-row-h`, and the header comment's "a switch leaves the menu open" takes the
-    stepper in;
+  - the global's four members, `Lyrics.synced` standing in for a `can-nudge`;
+  - the Timing row in the menu, after Show romanization, drawn always and enabled on `synced`, at a
+    menu row's height; its label built with `@tr` from `nudge-ms` so it translates;
+  - `menu-h` reserves seven rows, and the header comment's "a switch leaves the menu open" takes
+    the stepper in;
   - `FlyoutStepper` gains `enabled` and host icons, Speed and Sleep passing nothing new.
-- `crates/melodia/tests/lyrics_switch.rs:193-207`: the reserve pin counts the stepper's row too, a
-  test this change leaves incomplete.
-- `scripts/update-translations.py`, every catalog filled. A new icon ligature owes
-  `scripts/icons.txt`, the re-subset and a clean `scripts/check-icons.py`.
+- `crates/melodia/tests/lyrics_switch.rs`: both menu pins count the stepper as a row.
+- `scripts/update-translations.py`, every catalog filled. The chevrons were already subset.
 - Docs: a dated amendment to ADR 38 for the table; `library/lyrics/mod.rs`'s `//!`; README's Lyrics
   section gains the nudge.
 - Gates. Hand test: a sheet known to be early, nudged while it plays and while paused; the kept

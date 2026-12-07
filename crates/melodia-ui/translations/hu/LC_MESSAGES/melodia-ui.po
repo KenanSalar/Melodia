@@ -1446,6 +1446,20 @@ msgstr "Tükrözött"
 msgid "Waveform"
 msgstr "Hullámforma"
 
+#. Translators: lyrics timing; {} is seconds, each line lit that much sooner.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s earlier"
+msgstr "{} mp-cel korábban"
+
+#. Translators: lyrics timing; {} is seconds, each line lit that much later.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s later"
+msgstr "{} mp-cel később"
+
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "As written"
+msgstr "Eredeti időzítés"
+
 #: ui/components/now-playing/lyrics-menu.slint
 #: ui/views/settings/lyrics-section.slint
 msgid "Show romanization"

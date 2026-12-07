@@ -1445,6 +1445,20 @@ msgstr "Κατοπτρικό"
 msgid "Waveform"
 msgstr "Κυματομορφή"
 
+#. Translators: lyrics timing; {} is seconds, each line lit that much sooner.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s earlier"
+msgstr "{} δ νωρίτερα"
+
+#. Translators: lyrics timing; {} is seconds, each line lit that much later.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s later"
+msgstr "{} δ αργότερα"
+
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "As written"
+msgstr "Όπως γράφτηκαν"
+
 #: ui/components/now-playing/lyrics-menu.slint
 #: ui/views/settings/lyrics-section.slint
 msgid "Show romanization"

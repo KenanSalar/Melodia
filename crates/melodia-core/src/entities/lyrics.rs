@@ -1,6 +1,7 @@
 //! What a lyric sheet is, independent of where it came from: `library::lyrics` resolves one and
 //! the Now Playing panel draws it, and the panel's crate can name neither.
 
+use crate::error::AppError;
 use crate::utils::text::filled;
 
 /// One line, timed or not. `at_ms` is `None` only for a sheet with no timing at all, and clamped
@@ -52,6 +53,8 @@ pub enum LyricsSource {
 pub struct Lyrics {
     pub lines: Vec<LyricLine>,
     pub source: LyricsSource,
+    /// Applied as the panel follows, the lines keeping the times the sheet wrote.
+    pub nudge: Nudge,
 }
 
 impl Lyrics {
@@ -63,7 +66,7 @@ impl Lyrics {
         if lines.iter().all(|line| line.text.trim().is_empty()) {
             return None;
         }
-        Some(Self { lines, source })
+        Some(Self { lines, source, nudge: Nudge::AS_WRITTEN })
     }
 
     /// Derived rather than stored, so it can't drift from the lines.
@@ -82,6 +85,66 @@ impl Lyrics {
     #[must_use]
     pub fn is_synced(&self) -> bool {
         self.timing() != Timing::Plain
+    }
+}
+
+/// How far a listener moved a timed sheet against the song. Positive lights every line sooner,
+/// the sign of an `[offset:]` tag, so a kept value reads as the tag someone would have typed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Nudge(i32);
+
+/// Which way one press moves the lines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NudgeStep {
+    Earlier,
+    Later,
+}
+
+impl Nudge {
+    pub const AS_WRITTEN: Self = Self(0);
+    /// A line's grain rather than a word's, so a held press crosses a whole line's error quickly.
+    pub const STEP_MS: i32 = 100;
+    /// Either way. A sheet further out than this is timed for another cut of the song.
+    pub const LIMIT_MS: i32 = 10_000;
+
+    #[must_use]
+    pub fn millis(self) -> i32 {
+        self.0
+    }
+
+    /// One press on, held at the limit.
+    #[must_use]
+    pub fn stepped(self, step: NudgeStep) -> Self {
+        let by = match step {
+            NudgeStep::Earlier => Self::STEP_MS,
+            NudgeStep::Later => -Self::STEP_MS,
+        };
+        Self((self.0 + by).clamp(-Self::LIMIT_MS, Self::LIMIT_MS))
+    }
+
+    /// The point on the sheet that is sung at `song_ms` into the track.
+    #[must_use]
+    pub fn to_sheet(self, song_ms: f64) -> f64 {
+        song_ms + f64::from(self.0)
+    }
+
+    /// Where the song reaches `sheet_ms` on the sheet, held at the track's start.
+    #[must_use]
+    pub fn to_song(self, sheet_ms: i32) -> i32 {
+        sheet_ms.saturating_sub(self.0).max(0)
+    }
+}
+
+/// A kept value read back, refused past the limit it was stepped under.
+impl TryFrom<i64> for Nudge {
+    type Error = AppError;
+
+    fn try_from(millis: i64) -> Result<Self, Self::Error> {
+        i32::try_from(millis)
+            .ok()
+            .filter(|ms| (-Self::LIMIT_MS..=Self::LIMIT_MS).contains(ms))
+            .map(Self)
+            .ok_or_else(|| AppError::validation_msg("A lyrics nudge is out of range"))
     }
 }
 
