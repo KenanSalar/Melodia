@@ -79,3 +79,7 @@ pub(crate) fn carry_to_keepers(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "tests/lyrics_nudge_tests.rs"]
+mod tests;

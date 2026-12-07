@@ -147,3 +147,61 @@ fn a_filled_timed_field_does() {
     };
     assert!(answer.is_synced());
 }
+
+/// Every position here is a whole millisecond, which an `f64` holds exactly.
+const TOLERANCE_MS: f64 = 1e-9;
+
+#[test]
+fn an_earlier_press_adds_a_step_and_a_later_one_takes_one_away() {
+    let pressed =
+        [NudgeStep::Earlier, NudgeStep::Later].map(|step| Nudge::AS_WRITTEN.stepped(step));
+
+    assert_eq!(pressed.map(Nudge::millis), [100, -100]);
+}
+
+#[test]
+fn a_press_past_the_limit_holds_at_it() -> Result<(), AppError> {
+    let (sooner, at_soonest) = (Nudge::try_from(9_900)?, Nudge::try_from(10_000)?);
+    let (later, at_latest) = (Nudge::try_from(-9_900)?, Nudge::try_from(-10_000)?);
+
+    assert_eq!(
+        [sooner, at_soonest].map(|nudge| nudge.stepped(NudgeStep::Earlier).millis()),
+        [10_000, 10_000],
+        "earlier"
+    );
+    assert_eq!(
+        [later, at_latest].map(|nudge| nudge.stepped(NudgeStep::Later).millis()),
+        [-10_000, -10_000],
+        "later"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_positive_nudge_reads_the_sheet_ahead_of_the_song() -> Result<(), AppError> {
+    let sooner = Nudge::try_from(500)?;
+
+    let sheet_ms = sooner.to_sheet(10_000.0);
+
+    assert!((sheet_ms - 10_500.0).abs() < TOLERANCE_MS, "10 s into the song reads {sheet_ms} ms");
+    Ok(())
+}
+
+#[test]
+fn a_clicked_line_seeks_back_by_the_nudge_and_no_further_than_the_start() -> Result<(), AppError> {
+    let sooner = Nudge::try_from(500)?;
+
+    assert_eq!([10_500, 300].map(|sheet_ms| sooner.to_song(sheet_ms)), [10_000, 0]);
+    Ok(())
+}
+
+/// The last row is past an `i32`, where a cast would wrap it to 500 and keep it.
+#[test]
+fn a_kept_nudge_reads_back_within_the_limit_and_is_refused_past_it() {
+    let within = [-10_000, 10_000].map(|ms| Nudge::try_from(ms).map(Nudge::millis).ok());
+    let refused = [-10_001, 10_001, 4_294_967_796]
+        .map(|ms| matches!(Nudge::try_from(ms), Err(AppError::Validation { .. })));
+
+    assert_eq!(within, [Some(-10_000), Some(10_000)]);
+    assert_eq!(refused, [true; 3]);
+}

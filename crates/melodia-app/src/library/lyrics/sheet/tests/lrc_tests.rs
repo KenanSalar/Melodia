@@ -1,8 +1,9 @@
-//! The format's boundaries, which is where a lyric sheet goes wrong: a stamp read one place out
-//! runs a whole song's highlight late, and every mis-read here is silent.
+//! The format's boundaries, which is where a lyric sheet goes wrong: a stamp read or written one
+//! place out runs a whole song's highlight late, and every mis-read here is silent.
 
 use super::*;
 use melodia_core::entities::lyrics::{LyricsSource, carries_gloss};
+use melodia_core::error::AppError;
 use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
 
 /// The sheet's stamps and text, in the order the panel would draw them.
@@ -479,6 +480,95 @@ fn a_gloss_is_repeated_with_the_line_a_second_stamp_repeats() {
 #[test]
 fn an_untimed_sheet_carries_its_glosses_too() {
     assert_eq!(glossed("words^gloss"), vec![("words".to_owned(), Some("gloss".to_owned()))]);
+}
+
+/// `text` as Save to file writes it under a nudge of `millis`, positive lighting lines sooner.
+fn shift(text: &str, millis: i64) -> Result<String, AppError> {
+    Ok(shifted(text, Nudge::try_from(millis)?))
+}
+
+#[test]
+fn a_positive_nudge_writes_every_stamp_sooner_and_a_negative_one_later() -> Result<(), AppError> {
+    let sheet = "[00:10.00]a\n[00:12.50]b";
+
+    assert_eq!(shift(sheet, 500)?, "[00:09.50]a\n[00:12.00]b", "sooner");
+    assert_eq!(shift(sheet, -500)?, "[00:10.50]a\n[00:13.00]b", "later");
+    Ok(())
+}
+
+#[test]
+fn a_line_s_repeat_stamps_and_word_stamps_move_with_it() -> Result<(), AppError> {
+    assert_eq!(
+        shift("[00:10.00][00:30.00]<00:10.00>la <00:10.50>la <00:11.00>", 500)?,
+        "[00:09.50][00:29.50]<00:09.50>la <00:10.00>la <00:10.50>"
+    );
+    Ok(())
+}
+
+/// A save rewrites the user's own file, and other readers honour what this parser drops.
+#[test]
+fn every_byte_but_a_stamp_is_written_back_as_it_was() -> Result<(), AppError> {
+    let sheet = "\u{feff}[ti:Song]\r\n[offset:-200]\r\n[00:10.00]i <3 you^gloss\r[00:12.00]b\n";
+
+    assert_eq!(
+        shift(sheet, 500)?,
+        "\u{feff}[ti:Song]\r\n[offset:-200]\r\n[00:09.50]i <3 you^gloss\r[00:11.50]b\n"
+    );
+    Ok(())
+}
+
+/// The parser reads such a line as text, its angle brackets included.
+#[test]
+fn a_line_opening_with_no_stamp_keeps_its_bracketed_times() -> Result<(), AppError> {
+    assert_eq!(
+        shift("[00:10.00]a\nspoken <00:05.00> aside", 500)?,
+        "[00:09.50]a\nspoken <00:05.00> aside"
+    );
+    Ok(())
+}
+
+#[test]
+fn a_stamp_keeps_its_minute_width_and_its_decimal_comma() -> Result<(), AppError> {
+    assert_eq!(shift("[1:05,20]a\n[100:00.00]b", -100)?, "[1:05,30]a\n[100:00.10]b");
+    Ok(())
+}
+
+#[test]
+fn a_stamp_s_fraction_keeps_its_width_where_the_new_time_fits_it() -> Result<(), AppError> {
+    assert_eq!(shift("[00:10]a", 1_000)?, "[00:09]a", "whole seconds");
+    assert_eq!(shift("[00:10.5]a", 200)?, "[00:10.3]a", "tenths");
+    assert_eq!(shift("[00:10.500]a", 200)?, "[00:10.300]a", "thousandths, never trimmed");
+    Ok(())
+}
+
+#[test]
+fn a_stamp_s_fraction_widens_to_hundredths_where_the_new_time_needs_one() -> Result<(), AppError> {
+    assert_eq!(shift("[00:10]a", 500)?, "[00:09.50]a");
+    Ok(())
+}
+
+/// The parser drops a fourth digit, so one written back would read as another time.
+#[test]
+fn a_fourth_fraction_digit_is_written_back_as_three() -> Result<(), AppError> {
+    assert_eq!(shift("[00:10.4567]a", 100)?, "[00:10.356]a");
+    Ok(())
+}
+
+#[test]
+fn a_stamp_moved_before_the_track_s_start_is_held_there() -> Result<(), AppError> {
+    assert_eq!(shift("[00:00.30]a\n[00:05.00]b", 500)?, "[00:00.00]a\n[00:04.50]b");
+    Ok(())
+}
+
+/// The parser holds a stamp inside a positive `[offset:]` at the track's start, so a save moves it
+/// from there, or a sheet nudged later saves sooner than it showed.
+#[test]
+fn a_stamp_inside_a_positive_offset_is_saved_where_the_panel_showed_it() -> Result<(), AppError> {
+    let saved = shift("[offset:+250]\n[00:00]a\n[00:05]b", -100)?;
+
+    assert_eq!(saved, "[offset:+250]\n[00:00.35]a\n[00:05.10]b", "as written");
+    assert_eq!(stamps(&saved), vec![Some(100), Some(4_850)], "as read back");
+    Ok(())
 }
 
 /// Most documents carry word stamps, which set the offsets `place` slices by.

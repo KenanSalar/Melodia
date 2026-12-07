@@ -108,3 +108,7 @@ pub(super) async fn forget(state: &AppState, track_id: i64) {
         log::warn!("lyrics: nudge for {track_id} kept past its save: {}", describe(&e));
     }
 }
+
+#[cfg(test)]
+#[path = "tests/nudge_tests.rs"]
+mod tests;
