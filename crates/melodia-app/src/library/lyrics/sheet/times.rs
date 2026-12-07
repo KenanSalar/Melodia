@@ -26,7 +26,7 @@ pub(super) fn thousandths(fraction: &str) -> Option<i64> {
     Some(total)
 }
 
-/// A stamp moved by an `[offset:]`, or a nudge of the same sign, held at the track's start.
+/// A stamp moved by an `[offset:]`, or a nudge signed as one, held at the track's start.
 pub(super) fn on_track(stamp: i64, offset: i64) -> i64 {
     stamp.saturating_sub(offset).max(0)
 }

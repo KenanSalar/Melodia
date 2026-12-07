@@ -170,9 +170,9 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 | `crates/melodia-app/src/library/lyrics/sidecar.rs` | the winning sidecar's path beside its text (Phase 3) |
 | `crates/melodia-app/src/library/lyrics/sheet/{mod,lrc,ttml}.rs` | `shifted(text, nudge)`, walking the parsers' own recognisers (Phases 3, 4); `Entry` carrying where its text was read; `times.rs` the time arithmetic both formats share |
 | `crates/melodia-app/src/state/mod.rs`, `library/tags.rs` | the `Signal`, and a lyrics edit's call to its bump (Phase 1) |
-| `crates/melodia-views/src/ui/now_playing/lyrics/mod.rs` | `LyricsUi::reload`, `nudge` and `print`; wiring the stepper and the `Signal` |
+| `crates/melodia-views/src/ui/now_playing/lyrics/mod.rs` | `LyricsUi::reload`, `nudge` and `print`; `publish_nudge`, the one writer of `nudge-ms` and `can-save-to-file`; wiring the stepper (`step_nudge`) and the `Signal` |
 | `.../now_playing/lyrics/follow.rs` | the shift in `follow` and `seek_at` |
-| `.../now_playing/lyrics/sheet.rs` | `apply` and `clear` publishing the nudge and what Save offers (`SaveOffer`, asked again on each step); the save handler over `save_to_file` |
+| `.../now_playing/lyrics/sheet.rs` | `apply` and `clear` setting the nudge and what Save offers (`SaveOffer`, asked again on each step) for `publish_nudge` to send; the save handler over `save_to_file` |
 | `.../now_playing/lyrics/finder.rs` | `reload_panel` calls `LyricsUi::reload` |
 | `crates/melodia-ui/ui/globals/lyrics.slint` | `nudge-ms`, `nudge-limit-ms`, `step-nudge(int, int)`, `commit-nudge()`, the stepper gated on `synced`; `save-to-tag` / `can-save-to-tag` renamed `-to-file` (Phase 3), the name going wrong once it can write a sidecar |
 | `.../components/now-playing/lyrics-menu.slint` | the Timing row and its reserve |

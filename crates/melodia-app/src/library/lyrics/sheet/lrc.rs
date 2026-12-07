@@ -283,7 +283,7 @@ impl Iterator for WordStamps<'_> {
     }
 }
 
-/// `mm:ss`, `mm:ss.xx` or `mm:ss.xxx`, taking `,` as a decimal point too. `None` for anything else,
+/// `mm:ss`, with a fraction after `.` or `,` read to the millisecond. `None` for anything else,
 /// which is what keeps an identification tag from reading as a stamp.
 fn read_stamp(inside: &str) -> Option<Stamp> {
     let (minutes, rest) = inside.split_once(':')?;

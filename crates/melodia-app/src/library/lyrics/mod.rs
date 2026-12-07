@@ -260,7 +260,7 @@ pub async fn forget_all(state: &AppState, tracks: Vec<LyricsKey>) -> Result<(), 
         .map_err(AppError::io_source)?
 }
 
-/// What a write into these tracks' lyrics owes the panel, wherever it wrote.
+/// Bumps [`AppState::playing_lyrics_changed`] for a change to these tracks' lyrics, if one plays.
 pub(crate) fn reload_if_playing(state: &AppState, track_ids: &[i64]) {
     if is_playing_one_of(&state.player_state, track_ids) {
         state.playing_lyrics_changed.bump();

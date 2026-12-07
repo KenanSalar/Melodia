@@ -221,6 +221,13 @@ impl LyricsUi {
         Some((track_id, self.print.get()?))
     }
 
+    fn latch_gesture(&self) {
+        self.gesture.set(self.nudge_target().map(|(track_id, print)| NudgeGesture {
+            track_id,
+            kept: KeptNudge { print, nudge: self.nudge.get() },
+        }));
+    }
+
     fn can_save(&self) -> bool {
         self.save_offer.get().is_some_and(|offer| offer.offered(self.nudge.get()))
     }
@@ -416,8 +423,11 @@ fn wire_nudge(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
         let ly = ly.clone();
         global.on_step_nudge(move |direction, held_ticks| {
             let Some(ui) = weak.upgrade() else { return };
+            if held_ticks == 0 {
+                ly.latch_gesture();
+            }
             let step = if direction < 0 { NudgeStep::Earlier } else { NudgeStep::Later };
-            step_nudge(&ui, &ly, step, held_ticks);
+            step_nudge(&ui, &ly, step);
         });
     }
 
@@ -437,13 +447,7 @@ fn wire_nudge(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
 }
 
 /// One step of a press or its hold, moving only the sheet the press found.
-fn step_nudge(ui: &AppWindow, ly: &LyricsUi, step: NudgeStep, held_ticks: i32) {
-    if held_ticks == 0 {
-        ly.gesture.set(ly.nudge_target().map(|(track_id, print)| NudgeGesture {
-            track_id,
-            kept: KeptNudge { print, nudge: ly.nudge.get() },
-        }));
-    }
+fn step_nudge(ui: &AppWindow, ly: &LyricsUi, step: NudgeStep) {
     let Some(mut gesture) = ly.gesture.get() else { return };
     let on_its_sheet = ly.nudge_target() == Some((gesture.track_id, gesture.kept.print));
     if !on_its_sheet {
