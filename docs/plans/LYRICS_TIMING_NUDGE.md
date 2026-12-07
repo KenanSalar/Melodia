@@ -169,7 +169,7 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 | `.../now_playing/lyrics/follow.rs` | the shift in `follow` and `seek_at` |
 | `.../now_playing/lyrics/sheet.rs` | `apply` and `clear` publishing the nudge and what Save offers; the save handler over `save_to_file` |
 | `.../now_playing/lyrics/finder.rs` | `reload_panel` calls `LyricsUi::reload` |
-| `crates/melodia-ui/ui/globals/lyrics.slint` | `nudge-ms`, `nudge-limit-ms`, `step-nudge(int)`, `commit-nudge()`, the stepper gated on `synced`; `save-to-tag` / `can-save-to-tag` renamed `-to-file` (Phase 3), the name going wrong once it can write a sidecar |
+| `crates/melodia-ui/ui/globals/lyrics.slint` | `nudge-ms`, `nudge-limit-ms`, `step-nudge(int, int)`, `commit-nudge()`, the stepper gated on `synced`; `save-to-tag` / `can-save-to-tag` renamed `-to-file` (Phase 3), the name going wrong once it can write a sidecar |
 | `.../components/now-playing/lyrics-menu.slint` | the Timing row and its reserve |
 | `.../components/now-playing/flyout-stepper.slint` | an `enabled` input, and its two icons taken from the host |
 | `crates/melodia-net/src/services/net/lyrics_directory/lyricsfile.rs` | gives up `push_stamp` (Phase 3) |
@@ -219,8 +219,10 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
     `clear`;
   - `follow` adds the nudge, and `seek_at` subtracts it before the clock and the seek;
   - `step-nudge` steps, publishes and calls `follow` at once, a paused panel ticking only once a
-    second (`lyrics-panel.slint:241`);
-  - `commit-nudge` spawns `keep_nudge` with the held track id and print.
+    second (`lyrics-panel.slint:241`). A press (`held-ticks` 0) latches the track and print, and
+    a step on any other sheet is dropped, so a hold outlasting its song moves no other;
+  - `commit-nudge` spawns `keep_nudge` with the latched track, print and nudge, and a release
+    with no latch writes nothing.
 - Slint:
   - the global's four members, `Lyrics.synced` standing in for a `can-nudge`;
   - the Timing row in the menu, after Show romanization, drawn always and enabled on `synced`, at a

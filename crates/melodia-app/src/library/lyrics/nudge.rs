@@ -14,7 +14,6 @@ use crate::state::AppState;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SheetPrint([u8; 16]);
 
-/// A nudge, and the sheet it was set on.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct KeptNudge {
     pub print: SheetPrint,
@@ -82,7 +81,6 @@ pub(super) async fn kept(state: &AppState, track_id: i64) -> Option<KeptNudge> {
     Some(KeptNudge { print: SheetPrint(stored.sheet), nudge })
 }
 
-/// The kept nudge on the sheet it was set on.
 pub(super) fn attach(mut outcome: LyricsOutcome, kept: Option<KeptNudge>) -> LyricsOutcome {
     if let (LyricsOutcome::Sheet(sheet), Some(kept)) = (&mut outcome, kept)
         && SheetPrint::of(sheet) == kept.print
@@ -92,8 +90,8 @@ pub(super) fn attach(mut outcome: LyricsOutcome, kept: Option<KeptNudge>) -> Lyr
     outcome
 }
 
-/// Keeps `kept` for the track, As written clearing it. Refused with lyrics off, as
-/// [`for_track`](super::for_track) is.
+/// A nudge at [`Nudge::AS_WRITTEN`] deletes the row rather than keeping a zero. Refused with
+/// lyrics off, as [`for_track`](super::for_track) is.
 pub async fn keep_nudge(state: &AppState, track_id: i64, kept: KeptNudge) -> Result<(), AppError> {
     ensure_enabled(state)?;
     if kept.nudge == Nudge::AS_WRITTEN {

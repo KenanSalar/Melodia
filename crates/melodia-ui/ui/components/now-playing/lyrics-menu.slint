@@ -15,9 +15,8 @@ import { FlyoutStepper } from "./flyout-stepper.slint";
 // on screen, and the trigger is inert while lyrics are off.
 //
 // **A switch or the timing stepper leaves the menu open**, its effect showing on the rows beside it
-// and the panel behind.
-// A row opening a dialog closes it, and so does Save to file, which would otherwise stay clickable
-// until its write lands.
+// and the panel behind. A row opening a dialog closes it, and so does Save to file, which would
+// otherwise stay clickable until its write lands.
 export component LyricsMenu inherits Rectangle {
     width: btn.width;
     height: btn.height;
@@ -36,13 +35,14 @@ export component LyricsMenu inherits Rectangle {
     pure function timing-label(ms: int) -> string {
         if (ms > 0) {
             // Translators: lyrics timing; {} is seconds, each line lit that much sooner.
-            return @tr("{} s earlier", ms / 1000);
-        }
-        if (ms < 0) {
+            @tr("{} s earlier", ms / 1000)
+        } else if (ms < 0) {
             // Translators: lyrics timing; {} is seconds, each line lit that much later.
-            return @tr("{} s later", -ms / 1000);
+            @tr("{} s later", -ms / 1000)
+        } else {
+            // Translators: lyrics timing; no shift, the sheet's times, file or online.
+            @tr("As written")
         }
-        return @tr("As written");
     }
 
     btn := AccentGlyphButton {
@@ -109,8 +109,8 @@ export component LyricsMenu inherits Rectangle {
                     enabled: Lyrics.synced;
                     at-min: Lyrics.nudge-ms >= Lyrics.nudge-limit-ms;
                     at-max: Lyrics.nudge-ms <= -Lyrics.nudge-limit-ms;
-                    stepped(direction) => {
-                        Lyrics.step-nudge(direction);
+                    stepped(direction, held-ticks) => {
+                        Lyrics.step-nudge(direction, held-ticks);
                     }
                     released => {
                         Lyrics.commit-nudge();

@@ -1441,6 +1441,7 @@ msgstr "{} dtk lebih awal"
 msgid "{} s later"
 msgstr "{} dtk lebih lambat"
 
+#. Translators: lyrics timing; no shift, the sheet's times, file or online.
 #: ui/components/now-playing/lyrics-menu.slint
 msgid "As written"
 msgstr "Sesuai aslinya"

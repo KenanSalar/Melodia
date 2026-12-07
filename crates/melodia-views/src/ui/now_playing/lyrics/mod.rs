@@ -173,6 +173,9 @@ pub(crate) struct LyricsUi {
     nudge: Cell<Nudge>,
     /// What a nudge is kept against, `None` without a timed sheet to nudge.
     print: Cell<Option<SheetPrint>>,
+    /// Latched at the press, so a hold outlasting its sheet moves no other and its release still
+    /// keeps what it reached.
+    gesture: Cell<Option<NudgeGesture>>,
     /// A clicked row, kept lit over a later row under the same stamp.
     pinned: Cell<Option<usize>>,
     pinned_at_ms: Cell<i32>,
@@ -210,6 +213,19 @@ impl LyricsUi {
     fn holds(&self, track_id: i64) -> bool {
         *self.holding.borrow() == Some(track_id)
     }
+
+    /// The track and timed sheet a step would move.
+    fn nudge_target(&self) -> Option<(i64, SheetPrint)> {
+        let track_id = (*self.holding.borrow())?;
+        Some((track_id, self.print.get()?))
+    }
+}
+
+/// One press of the timing stepper and the hold after it.
+#[derive(Clone, Copy)]
+struct NudgeGesture {
+    track_id: i64,
+    kept: KeptNudge,
 }
 
 pub(super) fn install(ui: &AppWindow, state: &AppState) -> Rc<LyricsUi> {
@@ -226,6 +242,7 @@ pub(super) fn install(ui: &AppWindow, state: &AppState) -> Rc<LyricsUi> {
         clock: clock::SongClock::new(),
         nudge: Cell::new(Nudge::AS_WRITTEN),
         print: Cell::new(None),
+        gesture: Cell::new(None),
         pinned: Cell::new(None),
         pinned_at_ms: Cell::new(0),
         published_cut: Cell::new(None),
@@ -368,7 +385,7 @@ fn wire_panel_input(ui: &AppWindow, ly: &Rc<LyricsUi>) {
     }
 }
 
-/// The menu's Timing stepper.
+/// The menu's timing stepper.
 fn wire_nudge(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
     let global = ui.global::<Lyrics>();
     global.set_nudge_limit_ms(Nudge::LIMIT_MS);
@@ -376,16 +393,25 @@ fn wire_nudge(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
     {
         let weak = ui.as_weak();
         let ly = ly.clone();
-        global.on_step_nudge(move |direction| {
+        global.on_step_nudge(move |direction, held_ticks| {
             let Some(ui) = weak.upgrade() else { return };
-            // A hold can outlast the timed sheet it started on.
-            if ly.print.get().is_none() {
+            if held_ticks == 0 {
+                ly.gesture.set(ly.nudge_target().map(|(track_id, print)| NudgeGesture {
+                    track_id,
+                    kept: KeptNudge { print, nudge: ly.nudge.get() },
+                }));
+            }
+            let Some(mut gesture) = ly.gesture.get() else { return };
+            let on_its_sheet = ly.nudge_target() == Some((gesture.track_id, gesture.kept.print));
+            if !on_its_sheet {
                 return;
             }
+
             let step = if direction < 0 { NudgeStep::Earlier } else { NudgeStep::Later };
-            let nudge = ly.nudge.get().stepped(step);
-            ly.nudge.set(nudge);
-            ui.global::<Lyrics>().set_nudge_ms(nudge.millis());
+            gesture.kept.nudge = gesture.kept.nudge.stepped(step);
+            ly.gesture.set(Some(gesture));
+            ly.nudge.set(gesture.kept.nudge);
+            ui.global::<Lyrics>().set_nudge_ms(gesture.kept.nudge.millis());
             // Now rather than at the next tick, which a paused panel takes only now and then.
             follow::follow(&ui, &ly);
         });
@@ -395,10 +421,7 @@ fn wire_nudge(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
         let state = state.clone();
         let ly = ly.clone();
         global.on_commit_nudge(move || {
-            let (Some(track_id), Some(print)) = (*ly.holding.borrow(), ly.print.get()) else {
-                return;
-            };
-            let kept = KeptNudge { print, nudge: ly.nudge.get() };
+            let Some(NudgeGesture { track_id, kept }) = ly.gesture.take() else { return };
             let task_state = state.clone();
             state.runtime.spawn(async move {
                 if let Err(e) = library::lyrics::keep_nudge(&task_state, track_id, kept).await {

@@ -1467,9 +1467,10 @@ msgstr "На {} с раньше"
 msgid "{} s later"
 msgstr "На {} с позже"
 
+#. Translators: lyrics timing; no shift, the sheet's times, file or online.
 #: ui/components/now-playing/lyrics-menu.slint
 msgid "As written"
-msgstr "Как в файле"
+msgstr "Без сдвига"
 
 #: ui/components/now-playing/lyrics-menu.slint
 #: ui/views/settings/lyrics-section.slint

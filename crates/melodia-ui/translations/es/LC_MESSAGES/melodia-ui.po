@@ -1454,6 +1454,7 @@ msgstr "{} s antes"
 msgid "{} s later"
 msgstr "{} s después"
 
+#. Translators: lyrics timing; no shift, the sheet's times, file or online.
 #: ui/components/now-playing/lyrics-menu.slint
 msgid "As written"
 msgstr "Como está escrita"

@@ -1456,6 +1456,7 @@ msgstr "{} mp-cel korábban"
 msgid "{} s later"
 msgstr "{} mp-cel később"
 
+#. Translators: lyrics timing; no shift, the sheet's times, file or online.
 #: ui/components/now-playing/lyrics-menu.slint
 msgid "As written"
 msgstr "Eredeti időzítés"

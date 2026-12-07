@@ -1455,6 +1455,7 @@ msgstr "{} δ νωρίτερα"
 msgid "{} s later"
 msgstr "{} δ αργότερα"
 
+#. Translators: lyrics timing; no shift, the sheet's times, file or online.
 #: ui/components/now-playing/lyrics-menu.slint
 msgid "As written"
 msgstr "Όπως γράφτηκαν"

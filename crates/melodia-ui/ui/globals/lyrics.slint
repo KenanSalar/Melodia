@@ -88,9 +88,9 @@ export global Lyrics {
     // once from Rust, which holds the bound.
     in property <int> nudge-ms;
     in property <int> nudge-limit-ms;
-    // A step shows at once and the release keeps it, one write per gesture. `direction` is the
-    // stepper's, its left chevron being Earlier.
-    callback step-nudge(int /*direction*/);
+    // A step shows at once and the release keeps it, one write per gesture, for the sheet held
+    // when `held-ticks` is 0. `direction` is the stepper's, its left chevron being Earlier.
+    callback step-nudge(int /*direction*/, int /*held-ticks*/);
     callback commit-nudge();
 
     // Off the offset table the click resolves against, so the row lit is the row a click seeks.

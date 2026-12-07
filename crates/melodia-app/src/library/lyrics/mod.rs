@@ -12,7 +12,7 @@
 //! [`finder`] is the directory's other door: every candidate for a query a person edits, behind
 //! the feature's and the lookup's switches, the one they pick written to the store a lookup writes.
 //!
-//! A timed sheet's nudge is the one thing kept in the database, per track, by `nudge`.
+//! A timed sheet's nudge is kept per track in the database, by `nudge`.
 //!
 //! Reachable with lyrics off: `forget_all`, so a retag leaves no stale answer waiting for the
 //! feature to come back, and the tag editor's `resident_text`, `best_tag_entry` and `write_to_tag`.
