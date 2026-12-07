@@ -23,11 +23,14 @@ use melodia_core::entities::credits::RoleCredits;
 use melodia_core::entities::cue::{CueTrack, SheetTrack};
 use melodia_core::entities::genre::GenreList;
 use melodia_core::entities::scan::ExtractedMetadata;
-use melodia_core::entities::tags::{ArtworkEdit, EmbeddedSheetTags, FileTags, TagEdit, TagField};
+use melodia_core::entities::tags::{
+    ArtworkEdit, EmbeddedSheetTags, FieldEdit, FileTags, TagEdit, TagField,
+};
 use melodia_core::entities::track::TagEditRow;
 use melodia_core::error::AppError;
 use melodia_core::error::describe;
 use melodia_core::utils::self_writes::SelfWrites;
+use melodia_engine::player::engine::state::is_playing_one_of;
 use melodia_store::database::{DbPool, queries};
 use melodia_store::media::cue::{self, SheetEdit};
 use melodia_store::media::ingest::metadata::extract_metadata;
@@ -197,7 +200,8 @@ pub async fn get_tag_edit_release_tags(
 }
 
 /// `artwork_source` is the picked image iff `edit.artwork == ArtworkEdit::Replace`, the writer's
-/// `Replace` being a unit variant.
+/// `Replace` being a unit variant. An edit to the playing track's lyrics bumps
+/// [`AppState::playing_lyrics_changed`].
 pub async fn apply_tag_edit(
     state: &AppState,
     ids: Vec<i64>,
@@ -218,6 +222,9 @@ pub async fn apply_tag_edit(
     if !updated_ids.is_empty() {
         if edit.renames_recording() {
             forget_stored_lyrics(state, &updated_ids).await;
+        }
+        if edit.lyrics != FieldEdit::Keep && is_playing_one_of(&state.player_state, &updated_ids) {
+            state.playing_lyrics_changed.bump();
         }
 
         // A bump rather than a row patch, a retag being able to change what a list holds; the

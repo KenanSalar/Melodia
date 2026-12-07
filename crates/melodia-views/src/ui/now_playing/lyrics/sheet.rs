@@ -2,7 +2,9 @@
 //!
 //! **Three edges reach [`reseed`], and dropping any one shows an empty panel**: a track change, the
 //! view re-opening (the sheet goes back on every close) and the header's switch. It is idempotent
-//! by [`super::LyricsUi::holds`], so they may overlap: whichever gets there first pays.
+//! by [`super::LyricsUi::holds`], so they may overlap: whichever gets there first pays. A write into
+//! the playing track's lyrics leaves the held track the same, so it takes
+//! [`super::LyricsUi::reload`], as a pick and a lookup switch do.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -13,6 +15,7 @@ use slint::{ComponentHandle, SharedString, Weak};
 use super::rows::rows_for;
 use super::{LyricsUi, NowPlayingState, follow};
 use crate::ui::landing::spawn_landing;
+use crate::ui::signal::on_signal;
 use melodia_app::library;
 use melodia_app::library::lyrics::LyricsKey;
 use melodia_app::state::AppState;
@@ -84,7 +87,6 @@ fn reseed(weak: &Weak<AppWindow>, state: &AppState, np_state: &Rc<NowPlayingStat
 /// **Reads what is playing at click time**: the menu outlives any one track, so a handle taken at
 /// wire time would name the wrong song by the second verse.
 pub(crate) fn wire_save_to_tag(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPlayingState>) {
-    let weak = ui.as_weak();
     let state = state.clone();
     let np_state = np_state.clone();
     ui.global::<Lyrics>().on_save_to_tag(move || {
@@ -92,8 +94,6 @@ pub(crate) fn wire_save_to_tag(ui: &AppWindow, state: &AppState, np_state: &Rc<N
             return;
         };
         let state = state.clone();
-        let weak = weak.clone();
-        let np_state = np_state.clone();
         let res = slint::spawn_local(Compat::new(async move {
             let found = library::lyrics::resident_text(&state, LyricsKey::from(&*track)).await;
             let text = match found {
@@ -109,12 +109,8 @@ pub(crate) fn wire_save_to_tag(ui: &AppWindow, state: &AppState, np_state: &Rc<N
             if let Err(e) = library::lyrics::write_to_tag(&state, track.id, &text).await {
                 return report_save_failure(&e);
             }
+            // No reload here: the tag write bumps `playing_lyrics_changed` while the track plays.
             toast::notify(ToastKind::LyricsSaved, track.title.clone());
-            // The tag now holds the sheet, which is the file's own from here.
-            let Some(ui) = weak.upgrade() else { return };
-            ui.global::<Lyrics>().set_can_save_to_tag(false);
-            np_state.lyrics.holding.borrow_mut().take();
-            np_state.lyrics.kick();
         }));
         if let Err(e) = res {
             log::warn!("ui::now_playing lyrics save spawn_local: {}", describe(&e));
@@ -145,6 +141,20 @@ pub(crate) fn wire_reseed(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPla
         };
         reseed(&weak_ui, &state, &np_state);
     }));
+}
+
+pub(crate) fn wire_reload(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPlayingState>) {
+    let np_state = Rc::clone(np_state);
+    let followed =
+        on_signal(&state.playing_lyrics_changed, ui.as_weak(), "lyrics reload", move |ui| {
+            let ly = &np_state.lyrics;
+            if ly.holding.borrow().is_some() {
+                ly.reload(ui);
+            }
+        });
+    if let Err(e) = followed {
+        log::warn!("The lyrics panel won't follow lyrics edits: {}", describe(&e));
+    }
 }
 
 /// `online_enabled` decides only which sentence an empty panel shows.

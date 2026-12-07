@@ -1,6 +1,6 @@
 # Plan: Nudge a timed lyrics sheet earlier or later, kept for the track
 
-Status: **approved, no phase started** · Owner: Kenan · Created: 2026-12-07 · Issue #191, branch `feat/lyrics-timing-nudge`
+Status: **Phase 1 done, hand-checked; Phase 2 next** · Owner: Kenan · Created: 2026-12-07 · Issue #191, branch `feat/lyrics-timing-nudge`
 
 > **Validated 2026-12-07** against `efc5336c` (`main`), three read-only traces (the lyrics backend, the
 > panel and its menu, per-track persistence) and the prior-art checkouts.
@@ -44,8 +44,10 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 **What you see after.**
 
 - A **Timing** stepper in the lyrics menu, `‹ 0.3 s earlier ›`, reading **As written** at zero and
-  enabled on a timed sheet. Each press moves the lit line at once, playing or paused, in Now Playing
-  and the mini-player alike; a held press repeats. The menu stays open so the panel shows the effect.
+  enabled on a timed sheet. Each press moves the lit line at once, playing or paused; a held press
+  repeats. The menu stays open so the panel shows the effect. The stepper is Now Playing's alone:
+  the mini-player is too small to edit lyrics in, so its column shows a kept nudge and nothing sets
+  one there.
 - The nudge comes back for that track after a restart, a rename or a move. A different sheet for it,
   from **Find lyrics…**, **Edit lyrics…** or a new sidecar, starts at **As written**.
 - Clicking a line seeks to where it is sung with the nudge applied.
@@ -165,7 +167,7 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 | `crates/melodia-views/src/ui/now_playing/lyrics/mod.rs` | `LyricsUi::reload`, `nudge` and `print`; wiring the stepper and the `Signal` |
 | `.../now_playing/lyrics/follow.rs` | the shift in `follow` and `seek_at` |
 | `.../now_playing/lyrics/sheet.rs` | `apply` and `clear` publishing the nudge and what Save offers; the save handler over `save_to_file` |
-| `.../now_playing/lyrics/finder.rs` | `reload_panel` becomes `LyricsUi::reload` |
+| `.../now_playing/lyrics/finder.rs` | `reload_panel` calls `LyricsUi::reload` |
 | `crates/melodia-ui/ui/globals/lyrics.slint` | `nudge-ms`, `can-nudge`, `step-nudge(int)`, `commit-nudge()`; `save-to-tag` / `can-save-to-tag` renamed `-to-file` (Phase 3), the name going wrong once it can write a sidecar |
 | `.../components/now-playing/lyrics-menu.slint` | the Timing row and its reserve |
 | `.../components/now-playing/flyout-stepper.slint` | an `enabled` input, and its two icons taken from the host |
@@ -173,9 +175,12 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 
 **Duplication collapsed first:**
 
-- Two spellings of "give the sheet back and look again", `finder.rs:216-223` (`release` then `kick`)
-  and `sheet.rs:115-117` (`holding.take()` then `kick`), with a third due from Phase 1's subscriber.
-  They become `LyricsUi::reload` before the `Signal` subscribes to it.
+- Three spellings of "give the sheet back and look again": `finder.rs:216-223` (`release` then
+  `kick`), `sheet.rs:115-117` (`holding.take()` then `kick`) and `with_panel_reask`
+  (`lyrics/mod.rs:299-302`), with a fourth due from Phase 1's subscriber. They become
+  `LyricsUi::reload` before the `Signal` subscribes to it.
+- The "is the playing track one of these ids" check (`summary_sync.rs:19-22`) becomes
+  `is_playing_one_of` before `apply_tag_edit` needs it.
 - `lyricsfile::push_stamp` (`lyricsfile.rs:79-84`) is the tree's one LRC stamp writer. Phase 3 needs a
   second, so it moves to core beside `sheet_lines` first, taking the fraction width.
 - The panel's save pair (`sheet.rs:98-111`, `resident_text` then `write_to_tag`) moves behind one
@@ -183,18 +188,19 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 
 ## Phases
 
-### Phase 1: Edit lyrics shows on the playing track at once
+### Phase 1: Edit lyrics shows on the playing track at once ✅ done
 
 - `LyricsUi::reload(ui)`: release what the panel holds, then kick. `finder.rs`'s `reload_panel` and
-  the save handler's tail call it.
-- `AppState` gains a `Signal` for "the playing track's lyrics were written", bumped in
-  `apply_tag_edit` (`tags.rs:217-227`) when `edit.lyrics` is not `Keep` and the playing track is
-  among `updated_ids`.
-- The panel subscribes through `ui::signal::on_signal` and reloads when it holds a track. The save
-  handler's own reload goes, its tag write reaching the same bump.
+  `with_panel_reask` call it.
+- `AppState::playing_lyrics_changed`, bumped in `apply_tag_edit` when `edit.lyrics` is not `Keep`
+  and `is_playing_one_of(updated_ids)`.
+- The panel subscribes through `ui::signal::on_signal` (`sheet::wire_reload`) and reloads when it
+  holds a track. The save handler's own reload goes, its tag write reaching the same bump.
 - Docs: `sheet.rs`'s `//!` names the new edge into the reload; `apply_tag_edit`'s doc names the bump.
 - Gates. Hand test: on the playing track, add `[offset:+2000]` in **Edit lyrics…**, and the panel
-  moves on Save. **Save to file** and a **Find lyrics…** pick still reload.
+  moves on Save. **Save to file**, a **Find lyrics…** pick and the lookup switch's re-ask still
+  reload; an edit to a track not playing leaves the panel. The mini-player's column has no lyrics
+  menu and unmounts every dialog, so no write starts under it.
 
 ### Phase 2: The nudge, live and kept per track
 
@@ -228,10 +234,10 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
   `scripts/icons.txt`, the re-subset and a clean `scripts/check-icons.py`.
 - Docs: a dated amendment to ADR 38 for the table; `library/lyrics/mod.rs`'s `//!`; README's Lyrics
   section gains the nudge.
-- Gates. Hand test: a sheet known to be early, nudged while it plays and while paused; the same in
-  the mini-player's column; a line clicked while nudged; a restart; the file renamed while the app
-  watches; a **Find lyrics…** pick and an **Edit lyrics…** save each starting at **As written**; a
-  plain sheet leaving the stepper greyed.
+- Gates. Hand test: a sheet known to be early, nudged while it plays and while paused; the kept
+  nudge showing in the mini-player's column; a line clicked while nudged; a restart; the file
+  renamed while the app watches; a **Find lyrics…** pick and an **Edit lyrics…** save each starting
+  at **As written**; a plain sheet leaving the stepper greyed.
 
 ### Phase 3: Save to file writes the nudged times
 

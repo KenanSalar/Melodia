@@ -24,7 +24,7 @@ use melodia_core::entities::lyrics::LyricLine;
 use melodia_ui::{AppWindow, LyricRow, Lyrics};
 
 pub(super) use finder::wire_finder;
-pub(super) use sheet::{release, wire_reseed, wire_save_to_tag};
+pub(super) use sheet::{release, wire_reload, wire_reseed, wire_save_to_tag};
 
 /// Until the panel reports its own, within a second of mounting. Mid `up-next-width`'s clamp, so
 /// the first draw is close.
@@ -195,6 +195,12 @@ impl LyricsUi {
         }
     }
 
+    /// [`Self::kick`] past its dedupe, for a held answer that went stale under the panel.
+    fn reload(&self, ui: &AppWindow) {
+        release(ui, self);
+        self.kick();
+    }
+
     fn holds(&self, track_id: i64) -> bool {
         *self.holding.borrow() == Some(track_id)
     }
@@ -297,8 +303,7 @@ fn with_panel_reask(
         persist(on);
         let Some(ui) = weak.upgrade() else { return };
         if on || ly.rows.borrow().is_empty() {
-            release(&ui, &ly);
-            ly.kick();
+            ly.reload(&ui);
         }
     }
 }

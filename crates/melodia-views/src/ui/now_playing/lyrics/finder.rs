@@ -12,7 +12,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel};
 use tokio::runtime::Handle;
 
 use super::NowPlayingState;
-use super::sheet::{self, playing_track};
+use super::sheet::playing_track;
 use crate::ui::dialog_landing::{DialogTicket, TicketedDialog};
 use crate::ui::settings::lyrics_settings;
 use crate::ui::tracks::format_duration_ms;
@@ -217,8 +217,7 @@ impl Finder {
         self.panel_lookup_owed.set(false);
         let lyrics = &self.np_state.lyrics;
         if lyrics.holds(track_id) {
-            sheet::release(ui, lyrics);
-            lyrics.kick();
+            lyrics.reload(ui);
         }
     }
 
