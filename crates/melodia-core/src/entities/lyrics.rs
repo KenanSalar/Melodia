@@ -254,7 +254,7 @@ pub fn sheet_lines(text: &str) -> impl Iterator<Item = &str> {
 pub struct StampSpelling {
     pub minute_digits: usize,
     pub decimal_mark: DecimalMark,
-    /// Capped at three: a stamp is never written finer than a millisecond.
+    /// Written at most three wide, whatever was read: a stamp holds no finer than a millisecond.
     pub fraction_digits: usize,
 }
 

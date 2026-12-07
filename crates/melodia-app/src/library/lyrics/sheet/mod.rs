@@ -3,6 +3,7 @@
 //! is [`Lyrics::is_synced`]'s question.
 
 mod lrc;
+mod times;
 mod ttml;
 
 use std::fmt;

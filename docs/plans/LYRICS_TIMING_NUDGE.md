@@ -152,7 +152,7 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 10. **The playing track's lyrics being written is a `Signal`** on `AppState`,
     `playing_lyrics_changed`, beside `library_changed`. It is bumped where lyrics reach the playing
     track's files: `library::tags::apply_tag_edit` when the edit sets or clears lyrics and the playing
-    track is among the updated ids (`is_playing_one_of`), and the sidecar rewrite. The
+    track is among the updated ids, and the sidecar rewrite, both through `reload_if_playing`. The
     panel reloads the track it holds on the tick, so **Edit lyrics…** and both kinds of save share
     one reload.
 
@@ -165,11 +165,11 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 | `crates/melodia-store/src/database/queries/lyrics_nudge.rs` (new, Phase 2) | `read`, `keep`, `forget` over `StoredNudge` (print bytes, milliseconds), and `carry_to_keepers` |
 | `crates/melodia-store/src/database/queries/track/duplicate_merge.rs` | calls the carry-over (Phase 2) |
 | `crates/melodia-app/src/library/lyrics/nudge.rs` (new, Phase 2) | `SheetPrint::of(&Lyrics)`; `KeptNudge`; attaching the kept nudge in `for_track`; `keep_nudge(state, track_id, KeptNudge)` |
-| `crates/melodia-app/src/library/lyrics/mod.rs` | `for_track` reading the kept row beside the local read; `read_local_text` answering where its text lives (`LocalText`, `TextHome`) |
+| `crates/melodia-app/src/library/lyrics/mod.rs` | `for_track` reading the kept row beside the local read; `read_local_text` answering where its text lives (`LocalText`, `TextHome`); `reload_if_playing`, the `Signal`'s one bump |
 | `crates/melodia-app/src/library/lyrics/save.rs` (new, Phase 3) | Decision 7's table, both halves: `SaveOffer` (what the menu offers) and `save_to_file` (where it writes); `write_to_tag`, private now that it has no other caller |
 | `crates/melodia-app/src/library/lyrics/sidecar.rs` | the winning sidecar's path beside its text (Phase 3) |
-| `crates/melodia-app/src/library/lyrics/sheet/{mod,lrc,ttml}.rs` | `shifted(text, nudge)`, walking the parsers' own recognisers (Phases 3, 4); `Entry` carrying where its text was read |
-| `crates/melodia-app/src/state/mod.rs`, `library/tags.rs` | the `Signal` and its bump (Phase 1) |
+| `crates/melodia-app/src/library/lyrics/sheet/{mod,lrc,ttml}.rs` | `shifted(text, nudge)`, walking the parsers' own recognisers (Phases 3, 4); `Entry` carrying where its text was read; `times.rs` the time arithmetic both formats share |
+| `crates/melodia-app/src/state/mod.rs`, `library/tags.rs` | the `Signal`, and a lyrics edit's call to its bump (Phase 1) |
 | `crates/melodia-views/src/ui/now_playing/lyrics/mod.rs` | `LyricsUi::reload`, `nudge` and `print`; wiring the stepper and the `Signal` |
 | `.../now_playing/lyrics/follow.rs` | the shift in `follow` and `seek_at` |
 | `.../now_playing/lyrics/sheet.rs` | `apply` and `clear` publishing the nudge and what Save offers (`SaveOffer`, asked again on each step); the save handler over `save_to_file` |
@@ -185,7 +185,7 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
   save handler's tail and `with_panel_reask`) became `LyricsUi::reload` in Phase 1, which the
   `Signal`'s subscriber calls too.
 - ✅ The "is the playing track one of these ids" check in `sync_current_track_if_in` became
-  `is_playing_one_of` in Phase 1, which `apply_tag_edit` calls too.
+  `is_playing_one_of` in Phase 1, which `library::lyrics::reload_if_playing` calls too.
 - ✅ `lyricsfile::push_stamp` was the tree's one LRC stamp writer. Phase 3 needed a second, so it
   moved to core beside `sheet_lines`, taking the whole spelling (minute width, mark, fraction width).
 - ✅ The panel's save pair (`resident_text` then `write_to_tag`) moved behind one facade call,
@@ -275,8 +275,8 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
   the parser's own `read_time`, located through the attribute's value range, under the parser's
   caps through the `open` both share. `sheet::shifted` answers a typed error where TTML refuses,
   and `save.rs` passes it on.
-- Core's `push_fraction` and `lrc::fraction_width` each get one home before TTML becomes their
-  second caller.
+- Core's `push_fraction` and `sheet/times.rs`'s `fraction_width` each get one home before TTML
+  becomes their second caller.
 - Docs: `ttml.rs`'s `//!`; the README's stepper line names the `.ttml`.
 - Gates. Hand test: a `.ttml` beside a track with background vocals and a translation, saved and
   diffed, only its times moving; the same TTML in a tag.

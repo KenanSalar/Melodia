@@ -7,14 +7,13 @@ use std::io::Write as _;
 use std::path::PathBuf;
 
 use super::nudge::{self, KeptNudge, SheetPrint};
-use super::{LyricsKey, TextHome, ensure_enabled, local_text, sheet};
+use super::{LyricsKey, TextHome, ensure_enabled, local_text, reload_if_playing, sheet};
 use crate::state::AppState;
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource, Nudge};
 use melodia_core::entities::tags::{FieldEdit, TagEdit};
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::AppError;
 use melodia_core::utils::atomic_file;
-use melodia_engine::player::engine::state::is_playing_one_of;
 
 /// Whether the menu offers Save to file for a sheet, asked again as its nudge moves.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,14 +56,14 @@ pub async fn save_to_file(
     let on_disk = sheet::parse(&local.text, local.home.source());
     if on_disk.is_none_or(|sheet| SheetPrint::of(&sheet) != kept.print) {
         // Edited outside the app since the panel read it, so it shows the file as it now is.
-        reload_if_playing(state, track.id);
+        reload_if_playing(state, &[track.id]);
         return Err(AppError::io_other("The lyrics changed on disk, so nothing was saved"));
     }
     let text = sheet::shifted(&local.text, kept.nudge)?;
     match local.home {
         TextHome::Sidecar(file) => {
             rewrite_sidecar(state, file, text).await?;
-            reload_if_playing(state, track.id);
+            reload_if_playing(state, &[track.id]);
         }
         TextHome::Tag | TextHome::Store => write_to_tag(state, track.id, text).await?,
     }
@@ -102,11 +101,4 @@ async fn rewrite_sidecar(state: &AppState, file: PathBuf, text: String) -> Resul
         })
         .await
         .map_err(AppError::io_source)?
-}
-
-/// What `apply_tag_edit` bumps for a tag write, for a change to the sheet that made none.
-fn reload_if_playing(state: &AppState, track_id: i64) {
-    if is_playing_one_of(&state.player_state, &[track_id]) {
-        state.playing_lyrics_changed.bump();
-    }
 }

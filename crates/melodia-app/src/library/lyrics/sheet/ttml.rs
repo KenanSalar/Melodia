@@ -12,7 +12,7 @@ use std::fmt::Write as _;
 use std::mem;
 use std::ops::Range;
 
-use super::lrc::{digits, fraction_width, on_track, thousandths};
+use super::times::{digits, fraction_width, on_track, thousandths};
 use melodia_core::entities::lyrics::{
     DecimalMark, LyricLine, Lyrics, LyricsSource, Nudge, WordStamp, push_fraction,
 };

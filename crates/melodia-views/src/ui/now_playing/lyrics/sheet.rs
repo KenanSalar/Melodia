@@ -169,10 +169,9 @@ fn apply(
     match outcome {
         LyricsOutcome::Sheet(sheet) => {
             take_sheet(ly, track, sheet);
-            global.set_nudge_ms(sheet.nudge.millis());
+            ly.publish_nudge(ui);
             follow::republish(ui, ly);
             global.set_synced(sheet.is_synced());
-            global.set_can_save_to_file(ly.can_save());
             global.set_state(LyricsState::Ready);
         }
         LyricsOutcome::Instrumental => {
@@ -232,10 +231,9 @@ fn clear(ui: &AppWindow, ly: &LyricsUi) {
     ly.published_cut.set(None);
     ly.model.set_vec(Vec::new());
 
+    ly.publish_nudge(ui);
     let global = ui.global::<Lyrics>();
     global.set_synced(false);
-    global.set_nudge_ms(Nudge::AS_WRITTEN.millis());
-    global.set_can_save_to_file(false);
     global.set_active_index(-1);
     global.set_active_offset(0.0);
     global.set_active_height(0.0);

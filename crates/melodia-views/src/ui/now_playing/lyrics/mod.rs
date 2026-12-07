@@ -225,6 +225,12 @@ impl LyricsUi {
         self.save_offer.get().is_some_and(|offer| offer.offered(self.nudge.get()))
     }
 
+    fn publish_nudge(&self, ui: &AppWindow) {
+        let global = ui.global::<Lyrics>();
+        global.set_nudge_ms(self.nudge.get().millis());
+        global.set_can_save_to_file(self.can_save());
+    }
+
     /// The held sheet's nudge for a save to write in, `None` as written.
     fn kept_nudge(&self) -> Option<KeptNudge> {
         let nudge = self.nudge.get();
@@ -410,27 +416,8 @@ fn wire_nudge(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
         let ly = ly.clone();
         global.on_step_nudge(move |direction, held_ticks| {
             let Some(ui) = weak.upgrade() else { return };
-            if held_ticks == 0 {
-                ly.gesture.set(ly.nudge_target().map(|(track_id, print)| NudgeGesture {
-                    track_id,
-                    kept: KeptNudge { print, nudge: ly.nudge.get() },
-                }));
-            }
-            let Some(mut gesture) = ly.gesture.get() else { return };
-            let on_its_sheet = ly.nudge_target() == Some((gesture.track_id, gesture.kept.print));
-            if !on_its_sheet {
-                return;
-            }
-
             let step = if direction < 0 { NudgeStep::Earlier } else { NudgeStep::Later };
-            gesture.kept.nudge = gesture.kept.nudge.stepped(step);
-            ly.gesture.set(Some(gesture));
-            ly.nudge.set(gesture.kept.nudge);
-            let global = ui.global::<Lyrics>();
-            global.set_nudge_ms(gesture.kept.nudge.millis());
-            global.set_can_save_to_file(ly.can_save());
-            // Now rather than at the next tick, which a paused panel takes only now and then.
-            follow::follow(&ui, &ly);
+            step_nudge(&ui, &ly, step, held_ticks);
         });
     }
 
@@ -447,6 +434,28 @@ fn wire_nudge(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
             });
         });
     }
+}
+
+/// One step of a press or its hold, moving only the sheet the press found.
+fn step_nudge(ui: &AppWindow, ly: &LyricsUi, step: NudgeStep, held_ticks: i32) {
+    if held_ticks == 0 {
+        ly.gesture.set(ly.nudge_target().map(|(track_id, print)| NudgeGesture {
+            track_id,
+            kept: KeptNudge { print, nudge: ly.nudge.get() },
+        }));
+    }
+    let Some(mut gesture) = ly.gesture.get() else { return };
+    let on_its_sheet = ly.nudge_target() == Some((gesture.track_id, gesture.kept.print));
+    if !on_its_sheet {
+        return;
+    }
+
+    gesture.kept.nudge = gesture.kept.nudge.stepped(step);
+    ly.gesture.set(Some(gesture));
+    ly.nudge.set(gesture.kept.nudge);
+    ly.publish_nudge(ui);
+    // Now rather than at the next tick, which a paused panel takes only now and then.
+    follow::follow(ui, ly);
 }
 
 #[cfg(test)]

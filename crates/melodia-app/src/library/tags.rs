@@ -30,7 +30,6 @@ use melodia_core::entities::track::TagEditRow;
 use melodia_core::error::AppError;
 use melodia_core::error::describe;
 use melodia_core::utils::self_writes::SelfWrites;
-use melodia_engine::player::engine::state::is_playing_one_of;
 use melodia_store::database::{DbPool, queries};
 use melodia_store::media::cue::{self, SheetEdit};
 use melodia_store::media::ingest::metadata::extract_metadata;
@@ -223,8 +222,8 @@ pub async fn apply_tag_edit(
         if edit.renames_recording() {
             forget_stored_lyrics(state, &updated_ids).await;
         }
-        if edit.lyrics != FieldEdit::Keep && is_playing_one_of(&state.player_state, &updated_ids) {
-            state.playing_lyrics_changed.bump();
+        if edit.lyrics != FieldEdit::Keep {
+            lyrics::reload_if_playing(state, &updated_ids);
         }
 
         // A bump rather than a row patch, a retag being able to change what a list holds; the

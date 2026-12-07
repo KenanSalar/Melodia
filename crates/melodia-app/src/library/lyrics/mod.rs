@@ -15,8 +15,8 @@
 //! A timed sheet's nudge is kept per track in the database, by `nudge`, until `save` writes it into
 //! the sheet's times.
 //!
-//! Reachable with lyrics off: `forget_all`, so a retag leaves no stale answer waiting for the
-//! feature to come back, and the tag editor's `resident_text` and `best_tag_entry`.
+//! Reachable with lyrics off: `forget_all`, so a retag leaves no stale answer for the feature's
+//! return, and the tag editor's `resident_text`, `best_tag_entry` and `reload_if_playing`.
 
 mod embedded;
 pub mod finder;
@@ -41,6 +41,7 @@ use melodia_core::config::Paths;
 use melodia_core::entities::lyrics::{Lyrics, LyricsOutcome, LyricsSource};
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::AppError;
+use melodia_engine::player::engine::state::is_playing_one_of;
 use melodia_net::services::net::pacer::RequestPacer;
 
 /// What this track has, from whichever source has it, ready to draw, in at most four blocking
@@ -257,6 +258,13 @@ pub async fn forget_all(state: &AppState, tracks: Vec<LyricsKey>) -> Result<(), 
         })
         .await
         .map_err(AppError::io_source)?
+}
+
+/// What a write into these tracks' lyrics owes the panel, wherever it wrote.
+pub(crate) fn reload_if_playing(state: &AppState, track_ids: &[i64]) {
+    if is_playing_one_of(&state.player_state, track_ids) {
+        state.playing_lyrics_changed.bump();
+    }
 }
 
 /// A fresh directory pacer for `AppState` to hold, built here so the directory client is named
