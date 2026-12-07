@@ -1,0 +1,288 @@
+# Plan: Nudge a timed lyrics sheet earlier or later, kept for the track
+
+Status: **approved, no phase started** · Owner: Kenan · Created: 2026-12-07 · Issue #191, branch `feat/lyrics-timing-nudge`
+
+> **Validated 2026-12-07** against `efc5336c` (`main`), three read-only traces (the lyrics backend, the
+> panel and its menu, per-track persistence) and the prior-art checkouts.
+
+Working doc. Each phase is ticked in its own change; the doc is deleted when Phase 5 lands.
+
+## Context
+
+**What you see today.**
+
+- A timed sheet that runs early or late lights every line early or late, in Now Playing and in the
+  mini-player's column, which mounts the same panel over the same `LyricsUi`
+  (`mini-player.slint:304-314`, `now_playing/mod.rs:192-194`). Nothing in the lyrics menu's six rows
+  moves it (`lyrics-menu.slint:75-148`).
+- The one fix is typing `[offset:±ms]` into **Edit lyrics…**. The parser honours it, a positive value
+  bringing lines sooner (`sheet/lrc.rs:186-195`, pinned at `lrc_tests.rs:125-133`). But:
+  - on a track with a `.lrc` or `.ttml` beside it, nothing changes: the sidecar outranks the tag
+    (`library/lyrics/mod.rs:89`);
+  - on the playing track, nothing changes *yet* either. The tag editor's save reaches no lyrics
+    state (`callbacks/tags/commit.rs:69-76`), the source-change subscriber skips a push for the same
+    track id (`source_change.rs:61`), and `reseed` returns for a track it holds (`sheet.rs:54-56`).
+    The edit shows at the next track change or re-open.
+- **Save to file** copies the shown sheet's raw text into the file's tag. It is offered for any sheet
+  not already from the tag, never for a cue sheet's track (`sheet.rs:173`).
+
+**Why.** lrclib.net answers are taken within 2 s of the track's length (`lrclib.rs:43`), which a
+sheet timed for another edit still passes, and a sidecar or a tag is never checked at all.
+
+**Is the issue right?** Its Why holds line for line (above). Three corrections:
+
+- It misses that Edit lyrics doesn't show on the playing track until the panel reloads. That makes
+  the `[offset:]` workaround worse than it says, and would hide its own "a different sheet from
+  **Edit lyrics…** starts with no nudge". Phase 1 fixes it.
+- Its Note says saving a nudged sheet "from either" the tags or a `.lrc` into the tags changes
+  nothing you see. True for a `.lrc`, which outranks the tag; a tag sheet's home *is* the tag.
+  Decision 7 settles each case.
+- It doesn't name what #203 and #192 need from it. #203 reuses the Earlier / Later control, needs the
+  panel "to follow a sheet whose times change while it plays", and saves an lrclib sheet by whatever
+  rule this settles. #192's automatic slide is taken back by this nudge.
+
+**What you see after.**
+
+- A **Timing** stepper in the lyrics menu, `‹ 0.3 s earlier ›`, reading **As written** at zero and
+  enabled on a timed sheet. Each press moves the lit line at once, playing or paused, in Now Playing
+  and the mini-player alike; a held press repeats. The menu stays open so the panel shows the effect.
+- The nudge comes back for that track after a restart, a rename or a move. A different sheet for it,
+  from **Find lyrics…**, **Edit lyrics…** or a new sidecar, starts at **As written**.
+- Clicking a line seeks to where it is sung with the nudge applied.
+- **Save to file** is offered whenever a nudge is set (a cue sheet's track aside), writes the nudged
+  times into the file the sheet came from, and the stepper returns to **As written** with every line
+  staying where it was.
+- **Edit lyrics…** on the playing track shows the new sheet as soon as it saves.
+- **Unchanged:** lyrics from `.lrc`, `.ttml` and tags and their order, the `[offset:]` a sheet
+  carries, **Find lyrics…**, **Save to file** on an un-nudged sheet (into the tag, as today),
+  **Edit lyrics…**, romanization, click-to-seek, and lyrics switched off reading nothing.
+
+## Prior art
+
+- **nori** (AGPL-3.0-or-later, `/home/kenan/Development/nori`), the closest:
+  - The clock adds the nudge to the playhead at display (`crates/look/src/lyrics.rs:436-448`), in
+    50 ms steps (`:54-55`). Taken as Decision 1.
+  - Kept per song *and per set of words*: the key hashes the source and every line's time and text
+    (`crates/lyrics/src/timing.rs:37-51`), so another sheet reads as no nudge. Taken as the print,
+    Decision 5.
+  - Zero deletes the kept value (`crates/core/src/race.rs:414-420`). Taken.
+  - **Not taken:** a string key per (song, hash) in a key-value table, which leaves a stale row for
+    every sheet ever nudged (Melodia keeps one row per track and compares the print, as
+    `track_loudness` does), and its hand-rolled FNV, blake3 being in the tree.
+- **termusic** (MIT): `lyric_adjust_delay` saves the tag on every key press
+  (`tui/src/ui/components/lyric.rs:407-430`), re-serializing the whole sheet
+  (`lib/src/songtag/lrc.rs:141-155`), and past the first 10 s moves only the current line
+  (`:119-139`). **All three are what not to copy:** a file write per press, a serializer that drops
+  what it didn't parse, and one key with two meanings.
+- **fooyin** (GPL-3.0-or-later): the same `[offset:]` sign as Melodia
+  (`src/plugins/lyrics/lyricsparser.cpp:231-232`). Its saver writes `[offset:]` only when positive
+  (`lyricssaver.cpp:98`), silently dropping a negative one: **not to copy**. Its editor steps a line
+  100 ms at a time (#203's notes).
+- **Strawberry**: no listener nudge. It adds a CUE start to the playhead at display
+  (`src/context/contextview.cpp:520`, `:1054`), the same display-time shape.
+
+## Decisions settled here
+
+1. **A display-time shift, not rewritten rows.** `follow()` turns the clock into the one sheet
+   position everything downstream reads (`follow.rs:119`: `sung_at`, the pin, `interlude_progress`,
+   `lit_until`), and the nudge is added there. A click maps back by subtracting it before `jump_to`
+   and `invoke_seek` (`follow.rs:163`, `:167`). `SongClock`'s no-step-back rule (`clock.rs:3-5`)
+   stays about the song, so a **Later** press may unlight a line, which is the point. Rows, offsets
+   and the model are untouched, so a step costs one `follow`.
+2. **The sign is `[offset:]`'s**: positive brings lines sooner, and **Earlier** adds a step. A kept
+   value reads as the `[offset:]` someone would type.
+3. **A 100 ms step, bounded, both owned once by `Nudge` in core.** 100 ms is fooyin's line step;
+   nori's 50 ms suits one word, which is #203's editor. `FlyoutStepper` already repeats a held press
+   every 90 ms after five ticks (`flyout-stepper.slint:73-84`), so a two-second fix is one hold. Step
+   and bound are settled by ear in the hand test.
+4. **Kept in a side table keyed by track id**: `lyrics_nudges (track_id PRIMARY KEY REFERENCES tracks
+   ON DELETE CASCADE, sheet BLOB NOT NULL, nudge_ms INTEGER NOT NULL)`.
+   - `duplicate_dismissals` argues the key: a row keeps its id through a rename and a move, and a
+     removed copy's entry cascades away with it
+     (`migrations/20261102000000_duplicate_dismissals.sql:4-5`; moves at
+     `queries/scan/watch_batch.rs:77-93`).
+   - `track_loudness` is the shape: a row applies only while its fingerprint still matches the track
+     (`queries/loudness/mod.rs:1-6`).
+   - **Not the lyrics folder**: that is a cache of the directory's answers keyed on the path
+     (`store.rs:6-9`), orphaned by a move and pruned to a budget (`store.rs:171-232`). A nudge is the
+     listener's work.
+   - **Not ADR 21/38's objection**, which refuses lyrics *text* in the database because a scan holds
+     every file's columns at once (`docs/adr/0021-lyrics-live-in-the-file.md:16-24`). This is about
+     twenty bytes per nudged track, outside `tracks` and the scan. ADR 38's "nothing goes near the
+     database" is amended in the phase that adds the table.
+5. **A different sheet starts with no nudge by construction.** The row holds a print of the sheet it
+   was set on: blake3 over each line's start, end, text, gloss and word stamps, cut to 16 bytes as
+   the store's stem is (`store.rs:58-60`). Romanization is derived and the source is no part of the
+   timing, so both are left out. **Find lyrics…**, **Edit lyrics…**, a new sidecar or an edited
+   `[offset:]` all move the print, so the row reads as zero and the next nudge overwrites it.
+   Nothing has to remember to clear it.
+6. **Live on each step, kept on release**, Speed's shape: a step plays at once and the release
+   persists (`speed-flyout.slint:15-17`, `:38-42`; `overflow-menu.slint:133-134`). One write per
+   gesture.
+7. **Save to file writes the nudged times where the sheet lives.**
+
+   | Sheet from | No nudge | Nudge set |
+   |---|---|---|
+   | lrclib.net (the store) | into the tag, as today | into the tag, nudged |
+   | the tag | not offered, as today | the tag, rewritten nudged |
+   | a `.lrc` or `.ttml` beside the track | into the tag, as today | that sidecar, rewritten nudged |
+   | a cue sheet's track | not offered | not offered: it owns no file (`library-data.md`) |
+
+   A nudged sidecar sheet never goes into the tag, which it outranks, so that save would show
+   nothing. A sidecar is rewritten through `atomic_file::rewrite_with_sync`
+   (`atomic_file.rs:120-157`), which keeps the file's permissions, follows a symlink and refuses a
+   read-only file. A save deletes the kept row and the panel reloads.
+8. **Stamps rewritten in place**: not an `[offset:]` edit, and not the sheet re-serialized. Every
+   reader honours a stamp, not every one honours `[offset:]`, and a serializer would drop ID tags,
+   glosses and repeated stamps (`mod.rs:105-107`). Each stamp keeps its own spelling (fraction
+   digits, `.` or `,`), gaining hundredths only where the shift needs them, and clamps at zero as
+   the parser does (`lrc.rs:137-140`). The sheet's own `[offset:]` line stays as written. A TTML
+   sheet has each `begin` and `end` rewritten in its own spelling, found through roxmltree's
+   attribute ranges (the `positions` feature, on by default in 0.21.2); `dur` is a length and stays.
+9. **The duplicate merge carries a spare's nudge onto a keeper with none**
+   (`library-data.md`'s merge rule; `duplicate_merge.rs:71-78`). The print decides at read whether
+   it fits the keeper's sheet.
+10. **The playing track's lyrics being written is a `Signal`** on `AppState`, beside
+    `library_changed` (`state/mod.rs:63-83`). It is bumped where lyrics reach the playing track's
+    files: `library::tags::apply_tag_edit` when the edit sets or clears lyrics and the playing track
+    is among the updated ids (the check `summary_sync.rs:19-22` makes), and the sidecar rewrite. The
+    panel reloads the track it holds on the tick, so **Edit lyrics…** and both kinds of save share
+    one reload.
+
+## Structure
+
+| File | Owns afterwards |
+|---|---|
+| `crates/melodia-core/src/entities/lyrics.rs` | `Nudge` (milliseconds, sign, step, bound, `stepped`); `Lyrics.nudge`, zero from `new`; `push_stamp`, moved from the net crate (Phase 3) |
+| `migrations/<date>_lyrics_nudges.sql` (new, Phase 2) | the table |
+| `crates/melodia-store/src/database/queries/lyrics_nudge.rs` (new, Phase 2) | read one row, set, delete, over plain data (track id, print bytes, milliseconds) |
+| `crates/melodia-store/src/database/queries/track/duplicate_merge.rs` | the carry-over (Phase 2) |
+| `crates/melodia-app/src/library/lyrics/nudge.rs` (new, Phase 2) | `SheetPrint::of(&Lyrics)`; attaching the kept nudge in `for_track`; `keep_nudge` |
+| `crates/melodia-app/src/library/lyrics/mod.rs` | `for_track` reading the kept row beside the local read; `save_to_file` (Phase 3), which owns Decision 7's table; `read_local_text` answering where its text lives |
+| `crates/melodia-app/src/library/lyrics/sidecar.rs` | the winning sidecar's path beside its text (Phase 3) |
+| `crates/melodia-app/src/library/lyrics/sheet/{mod,lrc,ttml}.rs` | `shifted(text, nudge)`, walking the parsers' own recognisers (Phases 3, 4) |
+| `crates/melodia-app/src/state/mod.rs`, `library/tags.rs` | the `Signal` and its bump (Phase 1) |
+| `crates/melodia-views/src/ui/now_playing/lyrics/mod.rs` | `LyricsUi::reload`, `nudge` and `print`; wiring the stepper and the `Signal` |
+| `.../now_playing/lyrics/follow.rs` | the shift in `follow` and `seek_at` |
+| `.../now_playing/lyrics/sheet.rs` | `apply` and `clear` publishing the nudge and what Save offers; the save handler over `save_to_file` |
+| `.../now_playing/lyrics/finder.rs` | `reload_panel` becomes `LyricsUi::reload` |
+| `crates/melodia-ui/ui/globals/lyrics.slint` | `nudge-ms`, `can-nudge`, `step-nudge(int)`, `commit-nudge()`; `save-to-tag` / `can-save-to-tag` renamed `-to-file` (Phase 3), the name going wrong once it can write a sidecar |
+| `.../components/now-playing/lyrics-menu.slint` | the Timing row and its reserve |
+| `.../components/now-playing/flyout-stepper.slint` | an `enabled` input, and its two icons taken from the host |
+| `crates/melodia-net/src/services/net/lyrics_directory/lyricsfile.rs` | gives up `push_stamp` (Phase 3) |
+
+**Duplication collapsed first:**
+
+- Two spellings of "give the sheet back and look again", `finder.rs:216-223` (`release` then `kick`)
+  and `sheet.rs:115-117` (`holding.take()` then `kick`), with a third due from Phase 1's subscriber.
+  They become `LyricsUi::reload` before the `Signal` subscribes to it.
+- `lyricsfile::push_stamp` (`lyricsfile.rs:79-84`) is the tree's one LRC stamp writer. Phase 3 needs a
+  second, so it moves to core beside `sheet_lines` first, taking the fraction width.
+- The panel's save pair (`sheet.rs:98-111`, `resident_text` then `write_to_tag`) moves behind one
+  facade call, `save_to_file`, which owns the destination.
+
+## Phases
+
+### Phase 1: Edit lyrics shows on the playing track at once
+
+- `LyricsUi::reload(ui)`: release what the panel holds, then kick. `finder.rs`'s `reload_panel` and
+  the save handler's tail call it.
+- `AppState` gains a `Signal` for "the playing track's lyrics were written", bumped in
+  `apply_tag_edit` (`tags.rs:217-227`) when `edit.lyrics` is not `Keep` and the playing track is
+  among `updated_ids`.
+- The panel subscribes through `ui::signal::on_signal` and reloads when it holds a track. The save
+  handler's own reload goes, its tag write reaching the same bump.
+- Docs: `sheet.rs`'s `//!` names the new edge into the reload; `apply_tag_edit`'s doc names the bump.
+- Gates. Hand test: on the playing track, add `[offset:+2000]` in **Edit lyrics…**, and the panel
+  moves on Save. **Save to file** and a **Find lyrics…** pick still reload.
+
+### Phase 2: The nudge, live and kept per track
+
+- Core: `Nudge` and `Lyrics.nudge`.
+- Store: the migration (idempotent DDL, `track_loudness`'s form), `queries::lyrics_nudge`, and the
+  carry-over in `duplicate_merge`.
+- App, `library::lyrics::nudge`:
+  - `SheetPrint::of` (Decision 5);
+  - `for_track` reads the kept row beside `local` with `tokio::join!`, so a lookup gains no serial
+    hop, and sets `sheet.nudge` where the print matches. The "at most four blocking hops" doc is
+    corrected;
+  - `keep_nudge(state, track_id, print, nudge)`, zero deleting the row, refused with lyrics off as
+    `for_track` is.
+- Views:
+  - `LyricsUi` keeps the nudge and the print, set in `apply` and reset in `clear`;
+  - `follow` adds the nudge, and `seek_at` subtracts it before the clock and the seek;
+  - `step-nudge` steps, publishes and calls `follow` at once, a paused panel ticking only once a
+    second (`lyrics-panel.slint:241`);
+  - `commit-nudge` spawns `keep_nudge` with the held track id and print.
+- Slint:
+  - the global's four members;
+  - the Timing row in the menu, after Show romanization, drawn always and gated on `can-nudge`; its
+    label built with `@tr` from `nudge-ms` so it translates, `SpeedPresets.label`'s way
+    (`flyout-presets.slint:21`);
+  - `menu-h` adds `option-row-h`, and the header comment's "a switch leaves the menu open" takes the
+    stepper in;
+  - `FlyoutStepper` gains `enabled` and host icons, Speed and Sleep passing nothing new.
+- `crates/melodia/tests/lyrics_switch.rs:193-207`: the reserve pin counts the stepper's row too, a
+  test this change leaves incomplete.
+- `scripts/update-translations.py`, every catalog filled. A new icon ligature owes
+  `scripts/icons.txt`, the re-subset and a clean `scripts/check-icons.py`.
+- Docs: a dated amendment to ADR 38 for the table; `library/lyrics/mod.rs`'s `//!`; README's Lyrics
+  section gains the nudge.
+- Gates. Hand test: a sheet known to be early, nudged while it plays and while paused; the same in
+  the mini-player's column; a line clicked while nudged; a restart; the file renamed while the app
+  watches; a **Find lyrics…** pick and an **Edit lyrics…** save each starting at **As written**; a
+  plain sheet leaving the stepper greyed.
+
+### Phase 3: Save to file writes the nudged times
+
+- Core takes `push_stamp`, with the fraction width; `lyricsfile.rs` calls it.
+- `sheet::lrc::shifted`, Decision 8, walking the same stamp recognisers as `split_stamps` and
+  `split_word_stamps` over `stamp_ms`, so a stamp the parser doesn't read is text it leaves alone.
+  `sheet::shifted` dispatches, TTML answering `None` until Phase 4.
+- `sidecar` hands back the winning file's path; `read_local_text` answers its text with where it
+  lives; `resident_text` keeps the tag editor's text-only answer.
+- `save_to_file(state, track, nudge)`: Decision 7's table, then the kept row deleted. A sidecar
+  rewrite bumps the `Signal`, a tag write reaching it through `apply_tag_edit`.
+- Views: `can-save-to-file` follows the table, republished on each step; the handler calls
+  `save_to_file`; the global's two members are renamed.
+- Until Phase 4, a nudged TTML sheet's save reports that its timing can't be written yet, through
+  `OperationFailed` with the reason.
+- `offset_ms`'s doc (`lrc.rs:186-187`) reads both ways ("the sheet runs early"); it names the effect
+  instead, matching `Nudge`'s.
+- Docs: `library/lyrics/mod.rs`'s `//!` and `lrc.rs`'s `//!` (it writes as well as reads); the
+  README's Save to file line.
+- Gates. Hand test, each file diffed before and after: an lrclib sheet saved into the tag; a tag
+  sheet saved; a `.lrc` with title and artist lines and an `[offset:]` saved, only its stamps moving;
+  a stamp near zero clamped; the stepper back at **As written** with no line moving.
+
+### Phase 4: Save to file for TTML
+
+- `ttml::shifted`: every `begin` and `end` value rewritten in its own spelling (clock or offset
+  metric, `ttml.rs:327-348`), located through the attribute's value range, under the parser's
+  byte and node caps (`ttml.rs:15-21`).
+- Docs: `ttml.rs`'s `//!`.
+- Gates. Hand test: a `.ttml` beside a track with background vocals and a translation, saved and
+  diffed, only its times moving; the same TTML in a tag.
+
+### Phase 5: Tests
+
+## Verification
+
+- **Every phase:** `cargo fmt --all`, `cargo clippy --all-targets --locked --workspace -- -D warnings`,
+  `cargo test --locked --workspace`, and `code-style.md`'s comment audit over the diff. Phase 2 adds
+  `scripts/update-translations.py` with every catalog finished, and `check-icons.py` if a glyph is
+  new.
+- **By hand**, with the app you start through `cargo mcp` (the `melodia-ui` MCP server is not
+  connected in this session): each phase's list above, in the dev data folder.
+- **Memory:** a held sheet gains a nudge and a 16-byte print, and nothing else stays resident, so no
+  RSS run is owed.
+
+## Risks
+
+- A tag write replaces every lyrics entry in the tag (`tag_writer.rs:229-251`), as **Edit lyrics…**
+  already does. Saving a nudged tag sheet is a new way to reach that with several languages tagged.
+- The migration costs the first boot after it one `VACUUM` (`DbPool::compact`), noticeable on a large
+  library.
+- A sidecar that isn't UTF-8 never shows (`sidecar.rs:46-51`), so nothing rewrites one lossily.
+- A line inside the nudge's first fraction of a second clamps to zero on save, as the parser clamps
+  it on read.
