@@ -424,7 +424,7 @@ fn fitted(spelling: StampSpelling, ms: u64) -> StampSpelling {
     }
 }
 
-/// A widened fraction's least width, LRC's usual, even where one digit would hold the time.
+/// A widened fraction's least width, LRC's usual, even where one digit would do; TTML shares it.
 const HUNDREDTHS: usize = 2;
 
 /// A fraction `written` places wide, widened where it can't hold `thousandths` of its unit.

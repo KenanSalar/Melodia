@@ -36,7 +36,7 @@ const CLOCK_UNITS: [u64; 3] = [1, 60, 3_600];
 const TTML: &str = "http://www.w3.org/ns/ttml";
 const TTML_METADATA: &str = "http://www.w3.org/ns/ttml#metadata";
 
-/// Why a text that opens as TTML yields no sheet.
+/// Why a text that opens as TTML yields no sheet, or no copy with its times moved.
 #[derive(Debug, thiserror::Error)]
 pub(super) enum Error {
     #[error("not XML")]
@@ -331,9 +331,8 @@ fn is_xml_space(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\r' | '\n')
 }
 
-/// `text` with every `begin` and `end` in it moved by `nudge`, held at the track's start. A
-/// `div`'s and the head's count from the track's start as a line's do, so all of them move; a
-/// `dur` is a length and stays, and a time in frames or ticks has no rate to move by.
+/// `text` with every `begin` and `end` [`read_time`] reads moved by `nudge`, held at the track's
+/// start. A `div`'s and the head's count from it too; a `dur` is a length and stays.
 pub(super) fn shifted(text: &str, nudge: Nudge) -> Result<String, Error> {
     let markup = markup(text);
     let document = open(markup)?;
@@ -411,7 +410,6 @@ enum TimeForm {
     Offset(Metric),
 }
 
-/// An offset's unit, by the suffix naming it.
 #[derive(Clone, Copy)]
 struct Metric {
     suffix: &'static str,
@@ -498,9 +496,8 @@ fn push_time(out: &mut String, ms: u64, spelling: TimeSpelling) {
     }
 }
 
-/// A fraction `written` places wide, widened where it can't hold `part` thousandths.
-fn push_fitted_fraction(out: &mut String, part: u64, written: usize) {
-    push_fraction(out, part, DecimalMark::Point, fraction_width(written, part));
+fn push_fitted_fraction(out: &mut String, thousandths: u64, written: usize) {
+    push_fraction(out, thousandths, DecimalMark::Point, fraction_width(written, thousandths));
 }
 
 #[cfg(test)]
