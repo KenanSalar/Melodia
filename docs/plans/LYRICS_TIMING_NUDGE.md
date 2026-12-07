@@ -1,6 +1,6 @@
 # Plan: Nudge a timed lyrics sheet earlier or later, kept for the track
 
-Status: **Phase 2 done, hand-checked; Phase 3 next** · Owner: Kenan · Created: 2026-12-07 · Issue #191, branch `feat/lyrics-timing-nudge`
+Status: **Phase 3 done, hand-checked; Phase 4 next** · Owner: Kenan · Created: 2026-12-07 · Issue #191, branch `feat/lyrics-timing-nudge`
 
 > **Validated 2026-12-07** against `efc5336c` (`main`), three read-only traces (the lyrics backend, the
 > panel and its menu, per-track persistence) and the prior-art checkouts.
@@ -156,18 +156,19 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
 
 | File | Owns afterwards |
 |---|---|
-| `crates/melodia-core/src/entities/lyrics.rs` | `Nudge` (milliseconds, sign, step, bound, `stepped`, `to_sheet` / `to_song`) and `NudgeStep`; `Lyrics.nudge`, as written from `new`; `push_stamp`, moved from the net crate (Phase 3) |
+| `crates/melodia-core/src/entities/lyrics.rs` | `Nudge` (milliseconds, sign, step, bound, `stepped`, `to_sheet` / `to_song`) and `NudgeStep`; `Lyrics.nudge`, as written from `new`; `push_stamp` and its `StampSpelling`, moved from the net crate (Phase 3) |
 | `migrations/<date>_lyrics_nudges.sql` (new, Phase 2) | the table |
 | `crates/melodia-store/src/database/queries/lyrics_nudge.rs` (new, Phase 2) | `read`, `keep`, `forget` over `StoredNudge` (print bytes, milliseconds), and `carry_to_keepers` |
 | `crates/melodia-store/src/database/queries/track/duplicate_merge.rs` | calls the carry-over (Phase 2) |
 | `crates/melodia-app/src/library/lyrics/nudge.rs` (new, Phase 2) | `SheetPrint::of(&Lyrics)`; `KeptNudge`; attaching the kept nudge in `for_track`; `keep_nudge(state, track_id, KeptNudge)` |
-| `crates/melodia-app/src/library/lyrics/mod.rs` | `for_track` reading the kept row beside the local read; `save_to_file` (Phase 3), which owns Decision 7's table; `read_local_text` answering where its text lives |
+| `crates/melodia-app/src/library/lyrics/mod.rs` | `for_track` reading the kept row beside the local read; `read_local_text` answering where its text lives (`LocalText`, `TextHome`) |
+| `crates/melodia-app/src/library/lyrics/save.rs` (new, Phase 3) | Decision 7's table, both halves: `SaveOffer` (what the menu offers) and `save_to_file` (where it writes); `write_to_tag`, private now that it has no other caller |
 | `crates/melodia-app/src/library/lyrics/sidecar.rs` | the winning sidecar's path beside its text (Phase 3) |
-| `crates/melodia-app/src/library/lyrics/sheet/{mod,lrc,ttml}.rs` | `shifted(text, nudge)`, walking the parsers' own recognisers (Phases 3, 4) |
+| `crates/melodia-app/src/library/lyrics/sheet/{mod,lrc,ttml}.rs` | `shifted(text, nudge)`, walking the parsers' own recognisers (Phases 3, 4); `Entry` carrying where its text was read |
 | `crates/melodia-app/src/state/mod.rs`, `library/tags.rs` | the `Signal` and its bump (Phase 1) |
 | `crates/melodia-views/src/ui/now_playing/lyrics/mod.rs` | `LyricsUi::reload`, `nudge` and `print`; wiring the stepper and the `Signal` |
 | `.../now_playing/lyrics/follow.rs` | the shift in `follow` and `seek_at` |
-| `.../now_playing/lyrics/sheet.rs` | `apply` and `clear` publishing the nudge and what Save offers; the save handler over `save_to_file` |
+| `.../now_playing/lyrics/sheet.rs` | `apply` and `clear` publishing the nudge and what Save offers (`SaveOffer`, asked again on each step); the save handler over `save_to_file` |
 | `.../now_playing/lyrics/finder.rs` | `reload_panel` calls `LyricsUi::reload` |
 | `crates/melodia-ui/ui/globals/lyrics.slint` | `nudge-ms`, `nudge-limit-ms`, `step-nudge(int, int)`, `commit-nudge()`, the stepper gated on `synced`; `save-to-tag` / `can-save-to-tag` renamed `-to-file` (Phase 3), the name going wrong once it can write a sidecar |
 | `.../components/now-playing/lyrics-menu.slint` | the Timing row and its reserve |
@@ -181,10 +182,13 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
   `Signal`'s subscriber calls too.
 - ✅ The "is the playing track one of these ids" check in `sync_current_track_if_in` became
   `is_playing_one_of` in Phase 1, which `apply_tag_edit` calls too.
-- `lyricsfile::push_stamp` (`lyricsfile.rs:79-84`) is the tree's one LRC stamp writer. Phase 3 needs a
-  second, so it moves to core beside `sheet_lines` first, taking the fraction width.
-- The panel's save pair (`sheet.rs:98-111`, `resident_text` then `write_to_tag`) moves behind one
-  facade call, `save_to_file`, which owns the destination.
+- ✅ `lyricsfile::push_stamp` was the tree's one LRC stamp writer. Phase 3 needed a second, so it
+  moved to core beside `sheet_lines`, taking the whole spelling (minute width, mark, fraction width).
+- ✅ The panel's save pair (`resident_text` then `write_to_tag`) moved behind one facade call,
+  `save_to_file`, which owns the destination.
+- ✅ The scans inside `split_stamps` and `split_word_stamps` became the recognisers
+  `LeadingStamps` and `WordStamps`, which `lrc::shifted` walks too, and the shift reuses
+  `[offset:]`'s `on_track`, a nudge having its sign.
 
 ## Phases
 
@@ -239,16 +243,18 @@ sheet timed for another edit still passes, and a sidecar or a tag is never check
   renamed while the app watches; a **Find lyrics…** pick and an **Edit lyrics…** save each starting
   at **As written**; a plain sheet leaving the stepper greyed.
 
-### Phase 3: Save to file writes the nudged times
+### Phase 3: Save to file writes the nudged times ✅ done
 
-- Core takes `push_stamp`, with the fraction width; `lyricsfile.rs` calls it.
+- Core takes `push_stamp`, with the whole spelling; `lyricsfile.rs` calls it.
 - `sheet::lrc::shifted`, Decision 8, walking the same stamp recognisers as `split_stamps` and
-  `split_word_stamps` over `stamp_ms`, so a stamp the parser doesn't read is text it leaves alone.
+  `split_word_stamps` over `read_stamp`, so a stamp the parser doesn't read is text it leaves alone.
   `sheet::shifted` dispatches, TTML answering `None` until Phase 4.
 - `sidecar` hands back the winning file's path; `read_local_text` answers its text with where it
   lives; `resident_text` keeps the tag editor's text-only answer.
-- `save_to_file(state, track, nudge)`: Decision 7's table, then the kept row deleted. A sidecar
-  rewrite bumps the `Signal`, a tag write reaching it through `apply_tag_edit`.
+- `save_to_file(state, track, Option<KeptNudge>)` in the new `save.rs`: Decision 7's table, then the
+  kept row deleted. A sidecar rewrite bumps the `Signal`, a tag write reaching it through
+  `apply_tag_edit`. A nudged save first checks the text on disk still prints as the sheet the nudge
+  was set on, refusing and reloading the panel where a sidecar was edited outside the app.
 - Views: `can-save-to-file` follows the table, republished on each step; the handler calls
   `save_to_file`; the global's two members are renamed.
 - Until Phase 4, a nudged TTML sheet's save reports that its timing can't be written yet, through

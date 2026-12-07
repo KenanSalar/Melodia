@@ -79,10 +79,10 @@ export global Lyrics {
     in-out property <bool> auto-lookup;
     callback set-auto-lookup(bool);
 
-    callback save-to-tag();
+    callback save-to-file();
 
-    // Rust's, off the sheet it resolved: nothing the menu reads says where a sheet came from.
-    in property <bool> can-save-to-tag;
+    // Rust's, off the sheet and its nudge: nothing the menu reads says where a sheet came from.
+    in property <bool> can-save-to-file;
 
     // The sheet's nudge against the song, positive lighting lines sooner. The limit is written
     // once from Rust, which holds the bound.

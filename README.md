@@ -169,7 +169,7 @@ Shrink the window and the full UI collapses into a mini-player that grows with i
 - Romanization under a line in a script you don't read, around a hundred scripts in all, with engines matched to Korean and Japanese. On by default, and silent for a sheet already in Latin letters
 - A bilingual sheet's translation is drawn under the words it glosses
 - **Find lyrics…** to pick one of lrclib.net's matches by hand, for a wrong match or none at all, **Save to file** to write the sheet into the track's tag, and **Edit lyrics…** to fix a stamp by hand
-- A timing stepper in the lyrics menu for a sheet that runs early or late, remembered for that track until it gets another sheet
+- A timing stepper in the lyrics menu for a sheet that runs early or late, remembered for that track until it gets another sheet. **Save to file** then writes the new times into the file the sheet came from, a `.lrc` beside the track included
 
 </details>
 

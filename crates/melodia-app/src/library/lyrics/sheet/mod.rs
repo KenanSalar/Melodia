@@ -8,7 +8,7 @@ mod ttml;
 use std::fmt;
 use std::path::Path;
 
-use melodia_core::entities::lyrics::{Lyrics, LyricsSource, Timing};
+use melodia_core::entities::lyrics::{Lyrics, LyricsSource, Nudge, Timing};
 use melodia_core::error::describe;
 
 /// Parses a sheet, or `None` where there is nothing to show; no input is an error. A TTML that
@@ -40,25 +40,39 @@ pub(super) fn is_timed(text: &str, source: LyricsSource) -> bool {
     parse(text, source).is_some_and(|sheet| sheet.is_synced())
 }
 
-pub(super) struct Entry<'a> {
-    pub(super) text: &'a str,
-    pub(super) sheet: Option<Lyrics>,
+/// `text` with its times moved by `nudge`, or `None` for a TTML sheet, whose times aren't rewritten
+/// yet.
+#[must_use]
+pub(super) fn shifted(text: &str, nudge: Nudge) -> Option<String> {
+    if ttml::is_ttml(text) {
+        return None;
+    }
+    Some(lrc::shifted(text, nudge))
 }
 
-impl Entry<'_> {
-    /// The text as written, only where a sheet parsed from it: Save to tag writes what a text read
-    /// answers, so text the panel draws nothing from would be saved in place of lyrics it draws.
+/// One of a track's texts. `origin` says where it was read, for a source with more than one place.
+pub(super) struct Entry<'a, Origin = ()> {
+    pub(super) text: &'a str,
+    pub(super) sheet: Option<Lyrics>,
+    pub(super) origin: Origin,
+}
+
+impl<Origin> Entry<'_, Origin> {
+    /// The text as written and its origin, only where a sheet parsed from it: Save to file writes
+    /// what a text read answers, so one the panel draws nothing from would replace lyrics it draws.
     #[must_use]
-    pub(super) fn text_if_drawn(self) -> Option<String> {
-        self.sheet.is_some().then(|| self.text.to_owned())
+    pub(super) fn text_if_drawn(self) -> Option<(String, Origin)> {
+        self.sheet.is_some().then(|| (self.text.to_owned(), self.origin))
     }
 }
 
 /// Which of several texts for one track shows: word times over line times over plain text, the
 /// first on a tie, and a text nothing parses from last.
 #[must_use]
-pub(super) fn best<'a>(entries: impl IntoIterator<Item = Entry<'a>>) -> Option<Entry<'a>> {
-    let mut chosen: Option<(Option<Timing>, Entry<'a>)> = None;
+pub(super) fn best<'a, Origin>(
+    entries: impl IntoIterator<Item = Entry<'a, Origin>>,
+) -> Option<Entry<'a, Origin>> {
+    let mut chosen: Option<(Option<Timing>, Entry<'a, Origin>)> = None;
     for entry in entries {
         let timing = entry.sheet.as_ref().map(Lyrics::timing);
         if timing == Some(Timing::Words) {

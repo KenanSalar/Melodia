@@ -1,6 +1,8 @@
 //! What a lyric sheet is, independent of where it came from: `library::lyrics` resolves one and
 //! the Now Playing panel draws it, and the panel's crate can name neither.
 
+use std::fmt::Write as _;
+
 use crate::error::AppError;
 use crate::utils::text::filled;
 
@@ -245,6 +247,38 @@ pub fn carries_gloss(text: &str) -> bool {
 /// still write into an M4A. A `\r` closing the text, or doubled in `\r\r\n`, adds no blank line.
 pub fn sheet_lines(text: &str) -> impl Iterator<Item = &str> {
     text.lines().flat_map(|line| line.trim_suffix('\r').split('\r'))
+}
+
+/// How an LRC stamp's fields are written, so a rewrite keeps the spelling it found.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct StampSpelling {
+    pub minute_digits: usize,
+    /// `.` or `,`.
+    pub decimal_mark: char,
+    /// Written as three past three, a stamp reading no finer than a millisecond.
+    pub fraction_digits: usize,
+}
+
+impl StampSpelling {
+    pub const MILLIS: Self = Self { minute_digits: 2, decimal_mark: '.', fraction_digits: 3 };
+}
+
+/// Writes `ms` as the inside of an LRC stamp, `mm:ss.xx`, its fraction cut to the spelling's width.
+pub fn push_stamp(out: &mut String, ms: u64, spelling: StampSpelling) {
+    let (minutes, within) = (ms / 60_000, ms % 60_000);
+    let (seconds, millis) = (within / 1000, within % 1000);
+    let minute_digits = spelling.minute_digits;
+    // Writing into a String cannot fail.
+    let _ = write!(out, "{minutes:0minute_digits$}:{seconds:02}");
+
+    let fraction_digits = spelling.fraction_digits.min(3);
+    let fraction = match fraction_digits {
+        0 => return,
+        1 => millis / 100,
+        2 => millis / 10,
+        _ => millis,
+    };
+    let _ = write!(out, "{}{fraction:0fraction_digits$}", spelling.decimal_mark);
 }
 
 #[cfg(test)]

@@ -158,9 +158,9 @@ export component LyricsMenu inherits Rectangle {
                 OverflowRow {
                     icon: "save";
                     label: @tr("Save to file");
-                    button-enabled: Lyrics.can-save-to-tag;
+                    button-enabled: Lyrics.can-save-to-file;
                     clicked => {
-                        Lyrics.save-to-tag();
+                        Lyrics.save-to-file();
                         pop.close();
                     }
                 }

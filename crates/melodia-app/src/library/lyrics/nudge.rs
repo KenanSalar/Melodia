@@ -100,3 +100,11 @@ pub async fn keep_nudge(state: &AppState, track_id: i64, kept: KeptNudge) -> Res
     let stored = StoredNudge { sheet: kept.print.0, nudge_ms: i64::from(kept.nudge.millis()) };
     lyrics_nudge::keep(&state.db, track_id, stored).await
 }
+
+/// Drops the track's row once a save has written its nudge into the sheet. Best effort: a row left
+/// behind prints a sheet the file no longer holds, so it reads as none.
+pub(super) async fn forget(state: &AppState, track_id: i64) {
+    if let Err(e) = lyrics_nudge::forget(&state.db, track_id).await {
+        log::warn!("lyrics: nudge for {track_id} kept past its save: {}", describe(&e));
+    }
+}

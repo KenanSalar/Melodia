@@ -19,7 +19,7 @@ use tokio::task::AbortHandle;
 use super::NowPlayingState;
 use crate::ui::settings::lyrics_settings;
 use melodia_app::library;
-use melodia_app::library::lyrics::{KeptNudge, SheetPrint};
+use melodia_app::library::lyrics::{KeptNudge, SaveOffer, SheetPrint};
 use melodia_app::state::AppState;
 use melodia_app::tasks;
 use melodia_core::entities::lyrics::{LyricLine, Nudge, NudgeStep};
@@ -27,7 +27,7 @@ use melodia_core::error::describe;
 use melodia_ui::{AppWindow, LyricRow, Lyrics};
 
 pub(super) use finder::wire_finder;
-pub(super) use sheet::{release, wire_reload, wire_reseed, wire_save_to_tag};
+pub(super) use sheet::{release, wire_reload, wire_reseed, wire_save_to_file};
 
 /// Until the panel reports its own, within a second of mounting. Mid `up-next-width`'s clamp, so
 /// the first draw is close.
@@ -173,6 +173,7 @@ pub(crate) struct LyricsUi {
     nudge: Cell<Nudge>,
     /// What a nudge is kept against, `None` without a timed sheet to nudge.
     print: Cell<Option<SheetPrint>>,
+    save_offer: Cell<Option<SaveOffer>>,
     /// Latched at the press, so a hold outlasting its sheet moves no other and its release still
     /// keeps what it reached.
     gesture: Cell<Option<NudgeGesture>>,
@@ -219,6 +220,19 @@ impl LyricsUi {
         let track_id = (*self.holding.borrow())?;
         Some((track_id, self.print.get()?))
     }
+
+    fn can_save(&self) -> bool {
+        self.save_offer.get().is_some_and(|offer| offer.offered(self.nudge.get()))
+    }
+
+    /// The held sheet's nudge for a save to write in, `None` as written.
+    fn kept_nudge(&self) -> Option<KeptNudge> {
+        let nudge = self.nudge.get();
+        if nudge == Nudge::AS_WRITTEN {
+            return None;
+        }
+        Some(KeptNudge { print: self.print.get()?, nudge })
+    }
 }
 
 /// One press of the timing stepper and the hold after it.
@@ -242,6 +256,7 @@ pub(super) fn install(ui: &AppWindow, state: &AppState) -> Rc<LyricsUi> {
         clock: clock::SongClock::new(),
         nudge: Cell::new(Nudge::AS_WRITTEN),
         print: Cell::new(None),
+        save_offer: Cell::new(None),
         gesture: Cell::new(None),
         pinned: Cell::new(None),
         pinned_at_ms: Cell::new(0),
@@ -411,7 +426,9 @@ fn wire_nudge(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
             gesture.kept.nudge = gesture.kept.nudge.stepped(step);
             ly.gesture.set(Some(gesture));
             ly.nudge.set(gesture.kept.nudge);
-            ui.global::<Lyrics>().set_nudge_ms(gesture.kept.nudge.millis());
+            let global = ui.global::<Lyrics>();
+            global.set_nudge_ms(gesture.kept.nudge.millis());
+            global.set_can_save_to_file(ly.can_save());
             // Now rather than at the next tick, which a paused panel takes only now and then.
             follow::follow(&ui, &ly);
         });
