@@ -46,6 +46,15 @@ impl LineLayout {
             words_until_ms: None,
         }
     }
+
+    /// How many word times the line's text holds: LRC's word stamps, or TTML's timed words. A text
+    /// edit may drop an LRC stamp along with its word, and is refused for any other change to them.
+    pub(in crate::library::lyrics) fn word_times(&self) -> usize {
+        match &self.text.map {
+            TextMap::Runs(runs) => runs.len().saturating_sub(1),
+            TextMap::Nodes(_) => self.words.len(),
+        }
+    }
 }
 
 pub(in crate::library::lyrics) struct WordLayout {
@@ -56,12 +65,13 @@ pub(in crate::library::lyrics) struct WordLayout {
     /// Zero for the sung words, then one per TTML background part. A word is held between its
     /// neighbours within its part only.
     pub(in crate::library::lyrics) part: usize,
-    /// The line's first word written at the line's own time, which the line's time moves with.
+    /// The line's first word written at the line's own time, which moves the line's time with it:
+    /// moved alone, it would stop at the line's start.
     pub(in crate::library::lyrics) moves_line: bool,
     pub(in crate::library::lyrics) time: Retiming,
 }
 
-/// How a line's or a word's time is written, which is how it can be moved.
+/// How a line's or a word's time is written.
 pub(in crate::library::lyrics) enum Retiming {
     /// At `own`, with `carried` moving by as much: for an LRC line the word and end stamps timed
     /// from this copy, for a TTML line every time inside its `p`, for a TTML word its `end`.
@@ -119,16 +129,6 @@ pub(in crate::library::lyrics) enum TextMap {
     /// TTML: each text node's stretch, folded and decoded. What the reader adds round a background
     /// part is in none.
     Nodes(Vec<NodeText>),
-}
-
-impl LineText {
-    /// How many word stamps the text parts: an edit may drop one, and is refused for adding one.
-    pub(in crate::library::lyrics) fn stamps(&self) -> usize {
-        match &self.map {
-            TextMap::Runs(runs) => runs.len().saturating_sub(1),
-            TextMap::Nodes(_) => 0,
-        }
-    }
 }
 
 #[derive(Clone)]

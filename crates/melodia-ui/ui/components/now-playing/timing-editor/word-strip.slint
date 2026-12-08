@@ -113,8 +113,7 @@ export component WordStrip inherits Rectangle {
         }
     }
 
-    // **Never inside an `if`**, where a flex reports its height at its preferred width rather than
-    // the one it draws at.
+    // Outside any `if`, as `MetaChipStrip`'s flex is.
     chips := FlexboxLayout {
         x: 0;
         y: controls.y + root.control-h + root.gap;

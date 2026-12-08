@@ -147,14 +147,25 @@ impl Reader {
         Retiming::Insertable { at, stamp: NewStamp { spelling: self.spelling, kind } }
     }
 
-    /// Bounds each copy's words at the next later line stamp, past which the parser lights the
-    /// line whole.
+    /// Sets every copy's `words_until_ms`, a repeated line's copies at the tightest of their bounds:
+    /// they share their word stamps, so a word moved on one moves on all.
     fn bound_words(&mut self) {
         self.line_stamps.sort_unstable();
-        for Written { line, .. } in &mut self.written {
-            let Some(at_ms) = line.at_ms else { continue };
-            let next = self.line_stamps.partition_point(|&stamp| stamp <= at_ms);
-            line.words_until_ms = self.line_stamps.get(next).copied();
+        let stamps = &self.line_stamps;
+        let next_later = |at_ms: i64| stamps.get(stamps.partition_point(|&stamp| stamp <= at_ms));
+        for copies in self.written.chunk_by_mut(|a, b| a.source == b.source) {
+            // In the time of the copy the words are timed from, which every copy shifts from.
+            let carrier_until = copies
+                .iter()
+                .filter_map(|copy| {
+                    let until = *next_later(copy.line.at_ms?)?;
+                    Some(until.saturating_sub(copy.line.word_shift_ms))
+                })
+                .min();
+            for Written { line, .. } in copies {
+                line.words_until_ms =
+                    carrier_until.map(|until| until.saturating_add(line.word_shift_ms));
+            }
         }
     }
 }
@@ -167,8 +178,7 @@ struct Copy {
     carries: bool,
 }
 
-/// Moves the line's stamp with its first word where the two are written at one time, on the copy
-/// the words are timed from: the first word moved alone would otherwise stop at the line's start.
+/// Sets the first word's `moves_line`, on the copy the words are timed from.
 fn couple_first(words: &mut [WordLayout], copy: &Copy) {
     let Some(first) = words.first_mut() else { return };
     let Retiming::Written { own, carried } = &mut first.time else { return };

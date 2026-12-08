@@ -141,9 +141,8 @@ impl TimeSite {
     }
 }
 
-/// Moves the line's start with its first sung word where the two are written at one time: the
-/// word moved alone would otherwise stop at the line's start. Where the `p` has no `begin` of its
-/// own, the word's is the line's already.
+/// Sets the first sung word's `moves_line`. Where the `p` has no `begin` of its own, the word's is
+/// the line's already.
 fn couple_first(words: &mut [WordLayout], line_own: Site) {
     let Some(first) = words.first_mut().filter(|word| word.part == 0) else { return };
     let Retiming::Written { own, carried } = &mut first.time else { return };

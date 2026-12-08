@@ -2,10 +2,8 @@ import { Theme } from "../../../theme.slint";
 import { Player } from "../../../globals/player.slint";
 import { SingleLineInput } from "../../single-line-input.slint";
 
-// A value of the timing editor's typed over in place. The input mounts only while it is typed in,
-// so every opening starts from the value Rust shows now rather than one a keystroke stopped
-// following. The host ends the typing, being the one that sees the presses round the field: Enter
-// and a focus loss ask it to, Escape to drop the typing.
+// The input mounts only while typed in, so each opening starts from the value Rust shows now. The
+// host ends the typing, being the one that sees the presses round the field.
 export component InlineField inherits Rectangle {
     in property <string> text;
     in property <bool> enabled: true;

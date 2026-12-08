@@ -177,13 +177,10 @@ impl TimingUi {
     /// Writes the session's rows, words and flags, then shows its draft in the panel.
     fn refresh(&self, ui: &AppWindow, ly: &LyricsUi) {
         let preview = {
-            let mut session = self.session.borrow_mut();
-            let Some(session) = session.as_mut() else {
+            let session = self.session.borrow();
+            let Some(session) = session.as_ref() else {
                 return;
             };
-            // A text edit can take the picked word with it.
-            let word_count = session.selected.map_or(0, |row| session.draft.words(row).len());
-            session.word = session.word.filter(|&word| word < word_count);
             rows::publish(&self.model, session.draft.rows().map(rows::timing_row).collect());
             self.publish_words(ui, session);
             let global = ui.global::<LyricsTiming>();
@@ -276,7 +273,12 @@ impl TimingUi {
         let mut put_back = true;
         self.edit(ui, ly, |session| {
             session.pick_row(row);
+            let words = session.draft.words(row).len();
             session.draft.edit_text(row, typed, cursor)?;
+            // The pick is by place, which a word added or dropped shifts onto a neighbour.
+            if session.draft.words(row).len() != words {
+                session.word = None;
+            }
             put_back = session.draft.rows().nth(row).is_none_or(|line| line.text != typed);
             Ok(())
         });

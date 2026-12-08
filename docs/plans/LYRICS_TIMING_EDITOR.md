@@ -176,7 +176,8 @@ kept in its database. Neither has a timing editor.
   - A word is held between the words either side within its part, and a TTML background part is a
     part of its own. A part's first word is held at the line's start, or at the line's own bounds
     where it moves the line. In LRC a part's last word is held at the sheet's next later stamp, a
-    blank end line's included, past which the parser lights the line whole.
+    blank end line's included, past which the parser lights the line whole. A repeated line's
+    copies share their word stamps, so all of them are held at the tightest of their bounds.
   - A bound a word is already past doesn't hold it, so a word written out of order can be stepped
     back into place.
   - Equal times are allowed. Rows never reorder under a focused field, and a typed time out of range
@@ -221,8 +222,9 @@ kept in its database. Neither has a timing editor.
   - A stamp the removed text starts at stays where something is left for it to time: fixing a
     word's spelling keeps its time. One inside the removed text goes with it, and one at its end
     stays.
-  - A line's text can't be emptied, and can't be made to hold a stamp or a translation mark, or to
-    change how many rows the sheet lists. All of it is checked on the text read back.
+  - A line's text can't be emptied, and neither can a TTML word's, which would leave its span no
+    text node to type back into. Nor can a line be made to hold a stamp or a translation mark, or
+    to change how many rows the sheet lists. All of it is checked on the text read back.
   - Where the line reads back otherwise than typed, refused or folded, the field takes what it
     reads, with a toast only for a refusal.
   - In TTML an edit stays inside one text node that reads back as written, so not one roxmltree

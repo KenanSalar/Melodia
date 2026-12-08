@@ -44,10 +44,8 @@ export global LyricsTiming {
     callback close();
     callback save();
 
-    // The row whose time is being typed, or the picked line's word whose time is, and the text so
-    // far. Every other press in the editor ends the typing before it acts: a press on something
-    // that takes no focus leaves the field focused, and a commit left to the focus change would
-    // land after it, Save writing without the time.
+    // The row or word whose time is being typed, and the text so far. Every other press ends the
+    // typing before it acts: a commit left to the focus change would land after the press.
     in-out property <int> typing-row: -1;
     in-out property <int> typing-word: -1;
     in-out property <string> typed;
@@ -84,6 +82,7 @@ export global LyricsTiming {
     }
 
     public function drop-typing() {
+        root.text-row = -1;
         root.typing-row = -1;
         root.typing-word = -1;
     }

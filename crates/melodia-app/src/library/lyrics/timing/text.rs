@@ -10,8 +10,8 @@ use melodia_core::error::AppError;
 
 impl Draft {
     /// Splices `typed` into the line at `row` as one change, `cursor` the byte the field's cursor
-    /// sits at after it. Refused where the change would empty the line, give it a stamp or a
-    /// translation, or reach past one text node of a TTML sheet.
+    /// sits at after it. Refused where the change would empty the line or a TTML word, give it a
+    /// stamp or a translation, or reach past one text node of a TTML sheet.
     pub fn edit_text(&mut self, row: usize, typed: &str, cursor: usize) -> Result<(), AppError> {
         let line = self.line(row)?;
         let Some(edit) = TextEdit::between(&line.text.shown, typed, cursor) else {
@@ -25,14 +25,14 @@ impl Draft {
             return Err(AppError::validation_msg("A translation mark can't be typed into a line"));
         }
         let splice = splice(&self.text, &line.text, &edit)?;
-        let (order, stamps) = (line.order, line.text.stamps() - splice.dropped);
+        let (order, word_times) = (line.order, line.word_times() - splice.dropped);
 
         let mut text = self.text.clone();
         text.replace_range(splice.range, &splice.with);
         let layout = sheet::layout(&text)?;
         let same_rows = layout.lines.len() == self.layout.lines.len();
         let line = layout.lines.iter().find(|line| line.order == order).filter(|_| same_rows);
-        read_back(line, stamps, typed)?;
+        read_back(line, word_times, typed)?;
         self.adopt(text, layout);
         Ok(())
     }
@@ -175,13 +175,18 @@ impl NodeLine<'_> {
 }
 
 /// Refuses an edit the sheet read back doesn't bear out: its line gone with a row gained or lost,
-/// a stamp typed in, or text that reads back other than typed, whitespace the format folds aside.
-fn read_back(line: Option<&LineLayout>, stamps: usize, typed: &str) -> Result<(), AppError> {
-    let Some(line) = line.filter(|line| line.text.stamps() == stamps) else {
+/// a word time typed in or emptied away, or text that reads back other than typed, whitespace the
+/// format folds aside.
+fn read_back(line: Option<&LineLayout>, word_times: usize, typed: &str) -> Result<(), AppError> {
+    let Some(line) = line.filter(|line| line.word_times() <= word_times) else {
         return Err(AppError::validation_msg("Times are set with the time controls, not typed"));
     };
     if !line.text.shown.split_whitespace().eq(typed.split_whitespace()) {
         return Err(AppError::validation_msg("That can't be written into the sheet as typed"));
+    }
+    // Past the text check: an LRC translation mark coming to part the line cuts stamps off too.
+    if line.word_times() < word_times {
+        return Err(AppError::validation_msg("A word can't be emptied, only respelled"));
     }
     Ok(())
 }

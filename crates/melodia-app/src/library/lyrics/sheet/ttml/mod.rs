@@ -200,9 +200,9 @@ struct Folded {
     fold: Fold,
     /// A word's `begin` and its span, waiting for its first character.
     begin_due: Option<(i64, NodeId)>,
-    /// Where each written word's span and text are, for the timing editor.
+    /// Where each written word's span and text are.
     spans: Vec<SpanWord>,
-    /// Where each text node's stretch of `text` was read from, for the timing editor.
+    /// Where each text node's stretch of `text` was read from.
     nodes: Vec<NodeText>,
 }
 
