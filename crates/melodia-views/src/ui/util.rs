@@ -1,6 +1,5 @@
-//! Small shared helpers and artwork constants for the UI glue layer: one source of truth for the
-//! row conversions, the logged model downcast and UI-thread spawn, the technical-metadata display
-//! strings and the cover-decode sizes, rather than a comment in each copy asserting they match.
+//! Helpers and constants the UI glue layer shares, kept here rather than copied per caller with a
+//! comment asserting the copies match.
 
 use std::collections::HashSet;
 use std::future::Future;
@@ -97,7 +96,7 @@ pub fn len_as_i32(len: usize) -> i32 {
     i32::try_from(len).unwrap_or(i32::MAX)
 }
 
-/// An optional index as a Slint `int`: `-1` for none, and for one past an `i32`'s reach.
+/// An optional index as a Slint `int`: `-1` for none or for one past `i32::MAX`.
 pub fn index_as_i32(index: Option<usize>) -> i32 {
     index.and_then(|index| i32::try_from(index).ok()).unwrap_or(-1)
 }

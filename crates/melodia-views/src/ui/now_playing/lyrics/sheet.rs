@@ -8,13 +8,13 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::sync::Arc;
 
-use async_compat::Compat;
 use slint::{ComponentHandle, SharedString, Weak};
 
 use super::rows::rows_for;
 use super::{LyricsUi, NowPlayingState, Row, follow, timing};
 use crate::ui::landing::spawn_landing;
 use crate::ui::signal::on_signal;
+use crate::ui::util::spawn_on_ui;
 use melodia_app::library;
 use melodia_app::library::lyrics::{SaveOffer, SheetPrint};
 use melodia_app::state::AppState;
@@ -101,16 +101,13 @@ pub(crate) fn wire_save_to_file(ui: &AppWindow, state: &AppState, np_state: &Rc<
         }
         let kept = ly.kept_nudge();
         let state = state.clone();
-        let res = slint::spawn_local(Compat::new(async move {
+        spawn_on_ui("ui::now_playing lyrics save", async move {
             if let Err(e) = library::lyrics::save_to_file(&state, &track, kept).await {
                 return report_failure("lyrics save", &e);
             }
             // No reload here: the write bumps `playing_lyrics_changed` while the track plays.
             toast::notify(ToastKind::LyricsSaved, track.title.clone());
-        }));
-        if let Err(e) = res {
-            log::warn!("ui::now_playing lyrics save spawn_local: {}", describe(&e));
-        }
+        });
     });
 }
 
@@ -261,7 +258,7 @@ fn take_sheet(ly: &LyricsUi, track: &TrackSummary, sheet: &Sheet) {
     ly.save_offer.set(Some(SaveOffer::of(track, sheet)));
 }
 
-/// A sheet as the panel holds it: the timing editor's draft, or the sheet it found and puts back.
+/// A sheet as the panel holds it, so neither the draft nor the sheet put back can omit a field.
 pub(super) struct Shown {
     rows: Vec<Row>,
     nudge: Nudge,
@@ -301,7 +298,6 @@ pub(super) fn show_draft(ui: &AppWindow, ly: &LyricsUi, sheet: &Sheet) {
     show(ui, ly, draft);
 }
 
-/// Puts `shown` in the panel: the draft, or on the editor's way out the sheet [`Shown::of`] took.
 pub(super) fn show(ui: &AppWindow, ly: &LyricsUi, shown: Shown) {
     *ly.rows.borrow_mut() = shown.rows;
     ly.nudge.set(shown.nudge);
