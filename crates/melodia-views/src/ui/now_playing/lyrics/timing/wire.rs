@@ -5,7 +5,7 @@ use std::rc::Rc;
 use slint::ComponentHandle;
 
 use super::super::NowPlayingState;
-use super::{open_editor, playing_track, rows};
+use super::{await_reload, open_editor, playing_track, rows};
 use crate::ui::undo::UndoWindow;
 use melodia_core::entities::lyrics::NudgeStep;
 use melodia_core::error::AppError;
@@ -29,7 +29,7 @@ pub(crate) fn wire_timing(ui: &AppWindow, np_state: &Rc<NowPlayingState>, undo: 
     }
     {
         let np = np_state.clone();
-        global.on_open_on_reload(move |track_id| np.lyrics.timing.await_sheet(i64::from(track_id)));
+        global.on_open_on_reload(move |track_id| await_reload(&np, i64::from(track_id)));
     }
     {
         let (weak, np) = (weak.clone(), np_state.clone());

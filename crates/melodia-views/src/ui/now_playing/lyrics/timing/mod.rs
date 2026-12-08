@@ -39,8 +39,8 @@ pub(crate) struct TimingUi {
     session: RefCell<Option<Session>>,
     /// A save in flight whose editor has gone, kept for its track if the save fails.
     landing: RefCell<Option<(Arc<TrackSummary>, Draft)>>,
-    /// A track whose editor opens once the panel's lookup of its sheet lands. It outlives the
-    /// release that starts a reload, being set before it.
+    /// A track whose editor opens once the panel's lookup of its sheet lands. Set before the
+    /// reload's `sheet::release`, which leaves it.
     awaited: Cell<Option<i64>>,
     kept: kept::Kept,
     model: Rc<VecModel<TimingRow>>,
@@ -506,17 +506,14 @@ impl TimingUndo {
         let Some(np) = self.np.upgrade() else { return };
         let track_id = self.track.id;
         np.lyrics.timing.kept.keep(self.track, self.draft);
-        if np.open.get() {
-            open_editor(ui, &np, track_id);
-        }
+        open_editor(ui, &np, track_id);
     }
 }
 
-/// Whether the editor can open on a track's sheet: the track playing, its sheet on screen and no
-/// editor open.
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// Whether the editor can open on a track's sheet: the track playing, its sheet in Now Playing and
+/// no editor open. Not in the miniplayer's column, which holds the sheet with no editor to show.
 enum Openable {
-    Now,
+    Now(Arc<TrackSummary>),
     /// Once the panel's lookup of the sheet lands.
     OnLanding,
     No,
@@ -524,12 +521,14 @@ enum Openable {
 
 fn openable(ui: &AppWindow, np: &NowPlayingState, track_id: i64) -> Openable {
     let ly = &np.lyrics;
-    let playing = playing_track(np).is_some_and(|track| track.id == track_id);
-    if !playing || ly.timing.is_open() {
+    let Some(track) = playing_track(np).filter(|track| track.id == track_id) else {
+        return Openable::No;
+    };
+    if !np.open.get() || ly.timing.is_open() {
         return Openable::No;
     }
     match ly.state_for(ui, track_id) {
-        Some(LyricsState::Ready) => Openable::Now,
+        Some(LyricsState::Ready) => Openable::Now(track),
         Some(LyricsState::Loading) => Openable::OnLanding,
         _ => Openable::No,
     }
@@ -539,12 +538,11 @@ fn openable(ui: &AppWindow, np: &NowPlayingState, track_id: i64) -> Openable {
 /// its nudge haven't moved since. A sheet still being looked up is waited for.
 fn open_editor(weak: &Weak<AppWindow>, np: &Rc<NowPlayingState>, track_id: i64) {
     let Some(ui) = weak.upgrade() else { return };
-    match openable(&ui, np, track_id) {
-        Openable::Now => {}
+    let track = match openable(&ui, np, track_id) {
+        Openable::Now(track) => track,
         Openable::OnLanding => return np.lyrics.timing.await_sheet(track_id),
         Openable::No => return,
-    }
-    let Some(track) = playing_track(np).filter(|track| track.id == track_id) else { return };
+    };
     let kept = np.lyrics.timing.kept.take(track.id);
 
     let (weak, np) = (weak.clone(), np.clone());
@@ -556,17 +554,24 @@ fn open_editor(weak: &Weak<AppWindow>, np: &Rc<NowPlayingState>, track_id: i64) 
         let Some(ui) = weak.upgrade() else { return };
         let ly = &np.lyrics;
         // The file was read off this thread, and the song or its sheet may have moved on meanwhile.
-        let openable = openable(&ui, &np, track.id);
-        if openable == Openable::Now {
-            return ly.timing.begin(&ui, ly, track, draft);
-        }
-        if openable == Openable::OnLanding {
-            ly.timing.await_sheet(track.id);
+        match openable(&ui, &np, track.id) {
+            Openable::Now(current) => return ly.timing.begin(&ui, ly, current, draft),
+            Openable::OnLanding => ly.timing.await_sheet(track.id),
+            Openable::No => {}
         }
         if draft.is_edited() {
             ly.timing.kept.keep(track, draft);
         }
     });
+}
+
+/// Waits for the reload a save started on `track_id`, which happens only while that track plays
+/// and the panel holds it.
+fn await_reload(np: &NowPlayingState, track_id: i64) {
+    let playing = playing_track(np).is_some_and(|track| track.id == track_id);
+    if playing && np.lyrics.holds(track_id) {
+        np.lyrics.timing.await_sheet(track_id);
+    }
 }
 
 /// Opens the editor a wait was kept for, now that the panel's lookup of `track_id`'s sheet has

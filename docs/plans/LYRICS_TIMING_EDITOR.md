@@ -488,12 +488,15 @@ Hand checks:
 - **Save and Edit Timing** appears beside **Save** in the tag editor's footer when the dialog holds
   one track with a file of its own, that track is playing, the dialog is on the Lyrics tab, lyrics
   are on, and Now Playing is open behind the dialog. The editor opens only on the sheet the panel
-  holds, which it holds only while Now Playing is up.
+  holds, and only in Now Playing: the miniplayer's column holds the sheet with no editor to show.
 - It runs the dialog's save, then opens the editor once the write has landed. It opens the editor
   even when nothing changed, which the commit's no-op return would otherwise skip.
-- A write into the playing track's lyrics reloads the panel a turn of the event loop later, so the
-  sheet still showing is the one being replaced. The editor waits for the reload's sheet to land.
-- On a track with a sidecar, the editor opens on the sidecar, which is what shows.
+- A write into the playing track's lyrics, or a rename of it, which forgets lrclib's answer,
+  reloads the panel a turn of the event loop later, so the sheet still showing is the one being
+  replaced. The editor waits for the reload's sheet to land, where the panel still holds the
+  playing track as the write lands: elsewhere no reload comes.
+- Where a sidecar, or a timed sheet from lrclib, outranks the words typed, the editor opens on
+  that, which is what shows.
 - **Docs:** the README's lyrics features.
 
 Hand checks:
@@ -504,6 +507,9 @@ Hand checks:
 - the button pressed with nothing changed
 - a track with a sidecar
 - a failed write, which opens no editor
+- Now Playing left while the write runs, no editor on return
+- a title changed on a track showing lrclib's sheet, the panel looking it up again and the editor
+  opening on what it finds
 
 ### Phase 4: Tests
 

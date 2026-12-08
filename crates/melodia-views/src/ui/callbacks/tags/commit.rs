@@ -25,7 +25,7 @@ use super::lists::{genres_from_model, roles_from_model};
 use super::session::TagSession;
 use super::toast::show_report_toast;
 
-/// `commit` and `save-and-edit-timing`: diff the form → `TagEdit` → apply → completion toast.
+/// Wires `commit` and `save-and-edit-timing`, which differ only in what follows the save.
 pub(super) fn wire_commit(
     te: &TagEditor,
     ui: &AppWindow,
@@ -104,7 +104,6 @@ impl Saver {
     }
 }
 
-/// What follows a save once its write has landed.
 #[derive(Clone, Copy)]
 enum AfterSave {
     Done,
@@ -112,13 +111,13 @@ enum AfterSave {
 }
 
 impl AfterSave {
-    /// The timing editor to open, on the one track Save and edit timing is offered for.
+    /// The timing editor to open, on the one track Save and Edit Timing is offered for.
     fn timing(self, ids: &[i64], edit: &TagEdit) -> Option<TimingOpen> {
         let (Self::EditTiming, &[track_id]) = (self, ids) else { return None };
-        Some(if edit.lyrics == FieldEdit::Keep {
-            TimingOpen::OnTrack(track_id)
-        } else {
+        Some(if library::tags::reloads_playing_lyrics(edit) {
             TimingOpen::OnReload(track_id)
+        } else {
+            TimingOpen::OnTrack(track_id)
         })
     }
 }
@@ -126,10 +125,9 @@ impl AfterSave {
 /// Where the timing editor finds the saved track's sheet.
 #[derive(Clone, Copy)]
 enum TimingOpen {
-    /// On screen already, the save having left the lyrics alone.
+    /// On screen already, the save reloading nothing.
     OnTrack(i64),
-    /// In the panel's reload: a write into the playing track's lyrics starts one
-    /// (`apply_tag_edit`), and the sheet still showing is the one it replaces.
+    /// In the reload the save starts, the sheet still showing being the one it replaces.
     OnReload(i64),
 }
 

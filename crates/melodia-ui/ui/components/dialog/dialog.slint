@@ -147,8 +147,8 @@ export component DialogOverlay inherits Rectangle {
     property <bool> lyrics-lookup-off:
         DialogGlobal.kind == DialogKind.lyrics-finder
         && LyricsFinder.phase == LyricsSearchPhase.lookup-off;
-    // Save and edit timing, where the editor can open on what this saves: the playing track's own
-    // file, its lyrics in Now Playing behind the dialog, which is the column the editor opens in.
+    // Save and Edit Timing needs the playing track's own file, and Now Playing behind the dialog
+    // for the editor to open in.
     property <bool> offers-timing:
         DialogGlobal.kind == DialogKind.edit-tags
         && TagEditor.track-count == 1 && TagEditor.lock == TagLock.none

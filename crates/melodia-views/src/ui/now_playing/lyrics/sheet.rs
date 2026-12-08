@@ -138,7 +138,7 @@ pub(crate) fn wire_reseed(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPla
     }));
 }
 
-/// A write into the playing track's lyrics keeps the held track, which [`reseed`] skips.
+/// A write that can change the playing track's sheet keeps the held track, which [`reseed`] skips.
 pub(crate) fn wire_reload(ui: &AppWindow, state: &AppState, np_state: &Rc<NowPlayingState>) {
     let np_state = Rc::clone(np_state);
     let followed =
