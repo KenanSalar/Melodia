@@ -3,6 +3,7 @@ import { Player } from "../../../globals/player.slint";
 import { LyricsTiming } from "../../../globals/lyrics-timing.slint";
 import { TimingRow } from "../../../models.slint";
 import { MaterialIcon } from "../../material-icon.slint";
+import { TooltipSide } from "../../tooltip.slint";
 import { AccentGlyphButton } from "../accent-glyph-button.slint";
 import { InlineField } from "inline-field.slint";
 import { StepButton } from "step-button.slint";
@@ -182,6 +183,8 @@ export component TimingRowView inherits Rectangle {
             icon-size: 18px;
             icon: root.data.expanded ? "expand_less" : "expand_more";
             tooltip-text: root.data.expanded ? @tr("Hide words") : @tr("Show words");
+            // Beside it: centred above, the pill would hang past the list's edge, which clips it.
+            tooltip-side: TooltipSide.right;
             clicked => {
                 LyricsTiming.end-typing();
                 LyricsTiming.toggle-words(root.index);
