@@ -261,7 +261,7 @@ fn take_sheet(ly: &LyricsUi, track: &TrackSummary, sheet: &Sheet) {
     ly.save_offer.set(Some(SaveOffer::of(track, sheet)));
 }
 
-/// The sheet on screen as the timing editor found it, for the editor to put back as it goes.
+/// A sheet as the panel holds it: the timing editor's draft, or the sheet it found and puts back.
 pub(super) struct Shown {
     rows: Vec<Row>,
     nudge: Nudge,
@@ -291,18 +291,18 @@ impl Shown {
 pub(super) fn show_draft(ui: &AppWindow, ly: &LyricsUi, sheet: &Sheet) {
     let mut rows = rows_for(sheet);
     carry_romanization(&ly.rows.borrow(), &mut rows);
-    *ly.rows.borrow_mut() = rows;
-    ly.nudge.set(Nudge::AS_WRITTEN);
-    ly.print.set(None);
-    ly.save_offer.set(None);
-    ly.pinned.set(None);
-    ly.publish_nudge(ui);
-    follow::publish_sheet(ui, ly);
-    ui.global::<Lyrics>().set_synced(sheet.is_synced());
+    let draft = Shown {
+        rows,
+        nudge: Nudge::AS_WRITTEN,
+        print: None,
+        save_offer: None,
+        synced: sheet.is_synced(),
+    };
+    show(ui, ly, draft);
 }
 
-/// Puts back the sheet [`Shown::of`] took.
-pub(super) fn restore(ui: &AppWindow, ly: &LyricsUi, shown: Shown) {
+/// Puts `shown` in the panel: the draft, or on the editor's way out the sheet [`Shown::of`] took.
+pub(super) fn show(ui: &AppWindow, ly: &LyricsUi, shown: Shown) {
     *ly.rows.borrow_mut() = shown.rows;
     ly.nudge.set(shown.nudge);
     ly.print.set(shown.print);

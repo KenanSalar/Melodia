@@ -11,19 +11,19 @@ mod wire;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashSet;
-use std::future::Future;
 use std::rc::{Rc, Weak as RcWeak};
 use std::sync::Arc;
 use std::time::Instant;
 
-use async_compat::Compat;
 use slint::{ComponentHandle, ModelRc, VecModel, Weak};
 
+use super::rows::millis;
 use super::sheet::{self, Shown, playing_track};
 use super::{LyricsUi, NowPlayingState, follow};
 use crate::ui::callbacks::macros::spawn_logged_sync;
 use crate::ui::model_diff;
 use crate::ui::undo::{Removal, UndoWindow};
+use crate::ui::util::{index_as_i32, len_as_i32, spawn_on_ui};
 use melodia_app::library;
 use melodia_app::library::lyrics::timing::{Draft, LineId};
 use melodia_app::state::AppState;
@@ -197,7 +197,7 @@ impl TimingUi {
             let line = line.map(Listed::Line);
             let listed_row =
                 |entry: Option<Listed>| entry.and_then(|entry| session.listed_row(entry));
-            (row_index(listed_row(line)), row_index(listed_row(word)))
+            (index_as_i32(listed_row(line)), index_as_i32(listed_row(word)))
         };
         let (row, word) = sung;
         let (was_row, was_word) = self.sung.replace(sung);
@@ -261,7 +261,7 @@ impl TimingUi {
             let global = ui.global::<LyricsTiming>();
             global.set_unsaved(session.draft.is_edited());
             global.set_saving(session.saving);
-            global.set_untimed_count(row_index(Some(session.draft.untimed_count())));
+            global.set_untimed_count(len_as_i32(session.draft.untimed_count()));
             session.draft.preview()
         };
         // Past the borrow: publishing re-enters `follow` above.
@@ -274,7 +274,7 @@ impl TimingUi {
         let (listed, rows) = rows::listing(&session.draft, |row| session.is_expanded(row));
         session.listed = listed;
         model_diff::splice_rows(&self.model, rows);
-        let selected = row_index(session.picked.and_then(|picked| session.listed_row(picked)));
+        let selected = index_as_i32(session.picked.and_then(|picked| session.listed_row(picked)));
         let global = ui.global::<LyricsTiming>();
         global.set_selected(selected);
         // The field is the pick's, moved where a copy of its line above gains or loses a word.
@@ -323,7 +323,7 @@ impl TimingUi {
             && let Some(&picked) = session.listed.get(row)
         {
             session.picked = Some(picked);
-            ui.global::<LyricsTiming>().set_selected(row_index(Some(row)));
+            ui.global::<LyricsTiming>().set_selected(index_as_i32(Some(row)));
         }
     }
 
@@ -388,7 +388,7 @@ impl TimingUi {
             session.as_ref().and_then(|session| session.listed.get(row)?.at_ms(&session.draft))
         };
         let Some(at_ms) = at_ms else { return };
-        let song_ms = clamp_ms(at_ms);
+        let song_ms = millis(at_ms);
         ly.clock.jump_to(song_ms, Instant::now());
         ui.global::<Player>().set_seek_pending_ms(song_ms);
 
@@ -427,7 +427,7 @@ impl TimingUi {
         let state = self.state.clone();
         let weak = ui.as_weak();
         let np = np.clone();
-        on_ui_thread("lyrics timing save", async move {
+        spawn_on_ui("lyrics timing save", async move {
             let outcome = save.write(&state, &track).await;
             let Some(ui) = weak.upgrade() else { return };
             np.lyrics.timing.saved(&ui, &np.lyrics, &track, outcome);
@@ -478,7 +478,7 @@ impl TimingUi {
         global.set_sung_index(-1);
         global.set_sung_word(-1);
         if after == PanelAfter::Restored {
-            sheet::restore(ui, ly, shown);
+            sheet::show(ui, ly, shown);
         }
         Some(Ended { track, draft, saving })
     }
@@ -546,7 +546,7 @@ fn open_editor(weak: &Weak<AppWindow>, np: &Rc<NowPlayingState>, track_id: i64) 
     let kept = np.lyrics.timing.kept.take(track.id);
 
     let (weak, np) = (weak.clone(), np.clone());
-    on_ui_thread("lyrics timing open", async move {
+    spawn_on_ui("lyrics timing open", async move {
         let draft = match np.lyrics.timing.loaded(&track, kept).await {
             Ok(draft) => draft,
             Err(e) => return refused(&e),
@@ -586,23 +586,13 @@ fn refused(e: &AppError) {
     sheet::report_failure("lyrics timing", e);
 }
 
-fn on_ui_thread(label: &'static str, task: impl Future<Output = ()> + 'static) {
-    if let Err(e) = slint::spawn_local(Compat::new(task)) {
-        log::warn!("{label} spawn_local: {}", describe(&e));
-    }
-}
-
-fn row_index(row: Option<usize>) -> i32 {
-    row.and_then(|row| i32::try_from(row).ok()).unwrap_or(-1)
-}
-
 /// The last of `times` the song has reached, in the order they are listed: a later one not yet
 /// due stops the walk, as the panel stops lighting there. An untimed one is passed over.
 fn last_due(times: impl Iterator<Item = Option<i64>>, position_ms: f64) -> Option<usize> {
     times
         .enumerate()
         .filter_map(|(index, at_ms)| Some((index, at_ms?)))
-        .take_while(|&(_, at_ms)| f64::from(clamp_ms(at_ms)) <= position_ms)
+        .take_while(|&(_, at_ms)| f64::from(millis(at_ms)) <= position_ms)
         .last()
         .map(|(index, _)| index)
 }
@@ -613,16 +603,10 @@ fn first_pick(draft: &Draft, position_ms: f64) -> Option<usize> {
     let settable = || draft.rows().enumerate().filter(|(_, row)| row.settable);
     let untimed = settable().find(|(_, row)| row.at_ms.is_none());
     let ahead = || {
-        settable().find(|(_, row)| {
-            row.at_ms.is_some_and(|at_ms| f64::from(clamp_ms(at_ms)) > position_ms)
-        })
+        settable()
+            .find(|(_, row)| row.at_ms.is_some_and(|at_ms| f64::from(millis(at_ms)) > position_ms))
     };
     untimed.or_else(ahead).or_else(|| settable().last()).map(|(row, _)| row)
-}
-
-/// A time as the panel's clock and the `Player` global carry it, saturating at an `i32`'s reach.
-fn clamp_ms(at_ms: i64) -> i32 {
-    i32::try_from(at_ms).unwrap_or(i32::MAX)
 }
 
 /// What a press of Set to now is rounded to: a stamp the editor adds is written to the hundredth,

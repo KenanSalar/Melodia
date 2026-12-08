@@ -19,6 +19,7 @@ use tokio::task::AbortHandle;
 
 use super::NowPlayingState;
 use crate::ui::settings::lyrics_settings;
+use crate::ui::util::index_as_i32;
 use melodia_app::library;
 use melodia_app::library::lyrics::{KeptNudge, SaveOffer, SheetPrint};
 use melodia_app::state::AppState;
@@ -404,7 +405,7 @@ fn wire_panel_input(ui: &AppWindow, ly: &Rc<LyricsUi>) {
         global.on_hover_at(move |y| {
             let Some(ui) = weak.upgrade() else { return };
             let found = follow::row_at(&ly.offsets.borrow(), &ly.rows.borrow(), ly.metrics, y);
-            let index = found.and_then(|i| i32::try_from(i).ok()).unwrap_or(-1);
+            let index = index_as_i32(found);
             // `Property::set` is value-compared, so the rows are only dirtied when the pointer
             // crosses from one line to the next rather than on every motion event.
             ui.global::<Lyrics>().set_hover_index(index);

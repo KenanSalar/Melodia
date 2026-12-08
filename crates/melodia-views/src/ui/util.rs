@@ -1,9 +1,12 @@
-//! Small shared helpers and artwork constants for the UI glue layer: one source of truth
-//! for the row conversions, the logged model downcast, the technical-metadata display strings and
-//! the cover-decode sizes, rather than a comment in each copy asserting they match.
+//! Small shared helpers and artwork constants for the UI glue layer: one source of truth for the
+//! row conversions, the logged model downcast and UI-thread spawn, the technical-metadata display
+//! strings and the cover-decode sizes, rather than a comment in each copy asserting they match.
 
 use std::collections::HashSet;
+use std::future::Future;
 
+use async_compat::Compat;
+use melodia_core::error::describe;
 use slint::{Model, ModelRc, Rgb8Pixel, SharedPixelBuffer, SharedString};
 
 /// Side length (px) a sharp cover tile is downscaled to. Matches the 384 px maximum on-screen
@@ -46,6 +49,13 @@ pub fn installed<'a, M: 'static, T>(rows: &'a ModelRc<T>, label: &str) -> Option
     found
 }
 
+/// Runs `task` on the UI thread, a refused spawn logged under `label` rather than dropped.
+pub fn spawn_on_ui(label: &str, task: impl Future<Output = ()> + 'static) {
+    if let Err(e) = slint::spawn_local(Compat::new(task)) {
+        log::warn!("{label} spawn_local: {}", describe(&e));
+    }
+}
+
 /// An optional field as the empty string Slint gates on when it is absent. `default()` allocates
 /// nothing, where `SharedString::from("")` allocates for its terminator like any other text.
 pub fn opt_shared(text: Option<impl AsRef<str>>) -> SharedString {
@@ -85,6 +95,11 @@ pub fn clamp_i64_to_i32(v: i64) -> i32 {
 /// Saturating `usize → i32` for a collection length.
 pub fn len_as_i32(len: usize) -> i32 {
     i32::try_from(len).unwrap_or(i32::MAX)
+}
+
+/// An optional index as a Slint `int`: `-1` for none, and for one past an `i32`'s reach.
+pub fn index_as_i32(index: Option<usize>) -> i32 {
+    index.and_then(|index| i32::try_from(index).ok()).unwrap_or(-1)
 }
 
 /// The entry a Slint `int` index names, `None` for `-1` or past the end.

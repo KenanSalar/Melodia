@@ -20,7 +20,7 @@ use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 use crate::ui::settings::signal_path;
 use crate::ui::settings_bind::{read_or_default, toggle_binding};
 use crate::ui::shell::tray_bridge;
-use crate::ui::util::item_at;
+use crate::ui::util::{index_as_i32, item_at};
 use melodia_app::library;
 use melodia_app::services::settings::OutputFlags;
 use melodia_app::state::{AppState, Shadowed};
@@ -368,7 +368,7 @@ impl Picked {
         };
         Some(Listing {
             names,
-            selected: selected.and_then(|i| i32::try_from(i).ok()).unwrap_or(-1),
+            selected: index_as_i32(selected),
             missing: self.choice.device.is_some() && selected.is_none(),
         })
     }
@@ -427,11 +427,7 @@ fn millis(span: Duration) -> f32 {
 
 /// The chip showing `period`, or none where a hand-edited period matches no preset.
 fn period_index(period: Duration) -> i32 {
-    PERIOD_PRESETS
-        .iter()
-        .position(|&preset| preset == period)
-        .and_then(|i| i32::try_from(i).ok())
-        .unwrap_or(-1)
+    index_as_i32(PERIOD_PRESETS.iter().position(|&preset| preset == period))
 }
 
 #[cfg(test)]
