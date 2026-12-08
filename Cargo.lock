@@ -558,7 +558,7 @@ dependencies = [
  "regex",
  "rustc-hash 2.1.2",
  "shlex",
- "syn 2.0.118",
+ "syn 3.0.10",
 ]
 
 [[package]]
@@ -2090,9 +2090,9 @@ dependencies = [
 
 [[package]]
 name = "granit-parser"
-version = "2.2.0"
+version = "3.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9bd04d0d9c7079b416b458d2317aea4aa964c81938cb7c20f559758c4f422dc8"
+checksum = "a5881e6505660c4aed7f51996c1de13aa09c1e9a61a09ab30132ed870bb26368"
 dependencies = [
  "arraydeque",
  "smallvec",
@@ -3439,7 +3439,7 @@ checksum = "0695a693e38d35838dd34bc3ab19911395f6837ccf55c7271189cfb12cb8b57f"
 
 [[package]]
 name = "melodia"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "allocation-counter",
  "async-compat",
@@ -3471,7 +3471,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-app"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "blake3",
  "dirs",
@@ -3515,7 +3515,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-artwork"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "blake3",
  "color-thief",
@@ -3536,7 +3536,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-audio"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "ebur128",
  "icy-metadata",
@@ -3558,7 +3558,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-core"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "dirs",
  "dunce",
@@ -3578,7 +3578,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-engine"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "cpal",
  "log",
@@ -3597,7 +3597,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-integrations"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "log",
  "lru",
@@ -3620,7 +3620,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-net"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "blake3",
  "futures-util",
@@ -3638,7 +3638,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-platform"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "blake3",
  "dirs",
@@ -3664,7 +3664,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-playback"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "alsa",
  "biquad",
@@ -3687,7 +3687,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-store"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "blake3",
  "chardetng",
@@ -3712,7 +3712,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-testkit"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "image",
  "tempfile",
@@ -3720,7 +3720,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-ui"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "slint",
  "slint-build",
@@ -3728,7 +3728,7 @@ dependencies = [
 
 [[package]]
 name = "melodia-views"
-version = "0.24.0"
+version = "0.25.0"
 dependencies = [
  "async-compat",
  "image",
@@ -5816,9 +5816,9 @@ dependencies = [
 
 [[package]]
 name = "serde-saphyr"
-version = "2.2.0"
+version = "3.0.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "969cde0349344dbbf58b5f9badbfb8f806db13969364eb8007c057ef687007d9"
+checksum = "cc57e92db721674b093ae5f4381b58270e51703cb03c967c9b9cbb3a3195fe58"
 dependencies = [
  "annotate-snippets",
  "encoding_rs_io",
