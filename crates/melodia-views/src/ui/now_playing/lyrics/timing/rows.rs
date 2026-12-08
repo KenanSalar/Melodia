@@ -64,8 +64,7 @@ impl Listed {
     }
 }
 
-/// Every line in the order the draft lists them, each expanded one followed by its words, as what
-/// each listed row is and the model's row for it.
+/// The draft's lines, each expanded one followed by its words, as entries and model rows.
 pub(super) fn listing(
     draft: &Draft,
     expanded: impl Fn(usize) -> bool,

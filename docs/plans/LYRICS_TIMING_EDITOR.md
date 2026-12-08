@@ -432,7 +432,9 @@ stretch of its line's text (`WordLayout.shown`, replacing its copied `text`), it
   - `rows::publish` gives way to `model_diff::splice_rows`, the tree's home for `VecModel` diffs. It
     keeps the equal rows at either end, writes over the rest in place, and inserts or removes only
     the rows that come or go. The repeater keeps every other row's instance through
-    `row_added`/`row_removed`, so expanding a line under a field being typed in keeps the field.
+    `row_added`/`row_removed`, so a line's own edit adding or dropping one of its listed words
+    keeps the field being typed in. A repeated line's copy listed above moves the field's row,
+    which Rust moves `text-row` with.
   - The strip's controls are a row's controls, so one row component draws both kinds: a line with
     its chevron, a word with its indent and guide. `word-strip.slint`, `word-chip.slint` and
     `TimingWord` go.

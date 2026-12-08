@@ -49,8 +49,8 @@ where
 }
 
 /// Writes `rows` over `vec_model` keeping the rows equal at either end: between them each row
-/// written over an old one, and only the surplus inserted or removed. A delegate lives as long as
-/// its row, so a field open in a row outlives rows coming and going round it.
+/// written over an old one, and only the surplus inserted or removed. A delegate keeps its place,
+/// so one past rows that come or go is handed another row's data: its host moves what is open.
 pub fn splice_rows<T: Clone + PartialEq + 'static>(vec_model: &VecModel<T>, rows: Vec<T>) {
     let (old_len, new_len) = (vec_model.row_count(), rows.len());
     let shorter = old_len.min(new_len);

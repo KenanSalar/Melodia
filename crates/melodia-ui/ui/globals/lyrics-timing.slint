@@ -26,7 +26,6 @@ export global LyricsTiming {
 
     callback open-editor();
     callback select(int /*row*/);
-    // Lists a line's words under it, or takes them away.
     callback toggle-words(int /*row*/);
     // `direction` is negative for Earlier. A held button calls it again at every repeat.
     callback step(int /*row*/, int /*direction*/);
@@ -44,8 +43,8 @@ export global LyricsTiming {
     // before it acts: a commit left to the focus change would land after the press.
     in-out property <int> typing-row: -1;
     in-out property <string> typed;
-    // The row whose text is open. Any other press closes it too: a time committed under it can move
-    // its line to another row, and the field would then type into that one.
+    // The row whose text is open, which Rust moves with its row. Any other press closes it too: a
+    // time committed under it can move its line to another row, and the field would type there.
     in-out property <int> text-row: -1;
 
     public function start-typing(row: int) {

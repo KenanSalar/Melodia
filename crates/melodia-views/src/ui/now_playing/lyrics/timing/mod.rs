@@ -50,7 +50,6 @@ pub(crate) struct TimingUi {
 struct Session {
     track: Arc<TrackSummary>,
     draft: Draft,
-    /// The line or word Set to now and the time controls act on.
     picked: Option<Listed>,
     /// The lines listing their words under them, by line, so a line re-sorted by its new time
     /// takes its words along.
@@ -257,13 +256,17 @@ impl TimingUi {
         }
     }
 
-    /// Lists the draft's lines and the words of each expanded one, then the pick among them.
     fn publish_rows(&self, ui: &AppWindow, session: &mut Session) {
         let (listed, rows) = rows::listing(&session.draft, |row| session.is_expanded(row));
         session.listed = listed;
         model_diff::splice_rows(&self.model, rows);
-        let selected = session.picked.and_then(|picked| session.listed_row(picked));
-        ui.global::<LyricsTiming>().set_selected(row_index(selected));
+        let selected = row_index(session.picked.and_then(|picked| session.listed_row(picked)));
+        let global = ui.global::<LyricsTiming>();
+        global.set_selected(selected);
+        // The field is the pick's, moved where a copy of its line above gains or loses a word.
+        if global.get_text_row() >= 0 {
+            global.set_text_row(selected);
+        }
     }
 
     /// Runs `edit` on the open draft, refused while a save is in flight, and shows the outcome.
@@ -286,7 +289,7 @@ impl TimingUi {
         self.refresh(ui, ly);
     }
 
-    /// Picks the line or word listed at `row`, then runs `edit` on it, as [`Self::edit`] does.
+    /// [`Self::edit`] on the line or word listed at `row`, picked first.
     fn edit_at(
         &self,
         ui: &AppWindow,
@@ -310,8 +313,7 @@ impl TimingUi {
         }
     }
 
-    /// Lists the words of the line at `row` under it, or takes them away, a word picked among them
-    /// handing the pick to its line.
+    /// Collapsing a line whose word is picked hands the pick to the line.
     fn toggle_words(&self, ui: &AppWindow, ly: &LyricsUi, row: usize) {
         {
             let mut session = self.session.borrow_mut();
@@ -344,10 +346,9 @@ impl TimingUi {
         });
     }
 
-    /// Splices a keystroke into the line or word listed at `row`. Where it reads back otherwise
-    /// than typed, refused or folded, the field is put back to what it reads. An emptied field
-    /// waits for what is typed in its place: spliced empty, a line is refused and a word's stamp
-    /// goes with it.
+    /// Splices a keystroke into the line or word listed at `row`, the field put back where it reads
+    /// otherwise than typed. An emptied field sends nothing: spliced empty, a line or a word would
+    /// be refused and put back before it could be retyped.
     fn edit_text(&self, ui: &AppWindow, ly: &LyricsUi, row: usize, typed: &str, cursor: usize) {
         if typed.trim().is_empty() {
             return;
