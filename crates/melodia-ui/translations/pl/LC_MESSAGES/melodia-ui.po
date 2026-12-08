@@ -283,6 +283,10 @@ msgid "Back"
 msgstr "Wstecz"
 
 #: ui/components/dialog/dialog.slint
+msgid "Save and Edit Timing"
+msgstr "Zapisz i edytuj synchronizację"
+
+#: ui/components/dialog/dialog.slint
 msgid "Finish"
 msgstr "Zakończ"
 

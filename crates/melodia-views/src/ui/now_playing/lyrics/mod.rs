@@ -25,7 +25,7 @@ use melodia_app::state::AppState;
 use melodia_app::tasks;
 use melodia_core::entities::lyrics::{LyricLine, Nudge, NudgeStep};
 use melodia_core::error::describe;
-use melodia_ui::{AppWindow, LyricRow, Lyrics};
+use melodia_ui::{AppWindow, LyricRow, Lyrics, LyricsState};
 
 pub(super) use finder::wire_finder;
 pub(super) use sheet::{release, wire_reload, wire_reseed, wire_save_to_file};
@@ -221,9 +221,14 @@ impl LyricsUi {
         *self.holding.borrow() == Some(track_id)
     }
 
-    /// Closes a timing editor that is losing its view, keeping its changes for the track.
+    /// What the panel shows for `track_id`, `None` while it holds another track or none.
+    fn state_for(&self, ui: &AppWindow, track_id: i64) -> Option<LyricsState> {
+        self.holds(track_id).then(|| ui.global::<Lyrics>().get_state())
+    }
+
+    /// Closes a timing editor losing its view, keeping its changes, and ends a wait to open one.
     pub(super) fn suspend_timing(&self, ui: &AppWindow) {
-        self.timing.suspend(ui, self);
+        self.timing.leave_view(ui, self);
     }
 
     /// The track and timed sheet a step would move.

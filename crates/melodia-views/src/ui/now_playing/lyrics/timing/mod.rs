@@ -30,7 +30,7 @@ use melodia_app::state::AppState;
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::{AppError, describe};
 use melodia_core::utils::toast::{self, ToastKind};
-use melodia_ui::{AppWindow, LyricsTiming, Player, TimingRow};
+use melodia_ui::{AppWindow, LyricsState, LyricsTiming, Player, TimingRow};
 use rows::Listed;
 
 pub(crate) use wire::wire_timing;
@@ -39,6 +39,9 @@ pub(crate) struct TimingUi {
     session: RefCell<Option<Session>>,
     /// A save in flight whose editor has gone, kept for its track if the save fails.
     landing: RefCell<Option<(Arc<TrackSummary>, Draft)>>,
+    /// A track whose editor opens once the panel's lookup of its sheet lands. It outlives the
+    /// release that starts a reload, being set before it.
+    awaited: Cell<Option<i64>>,
     kept: kept::Kept,
     model: Rc<VecModel<TimingRow>>,
     /// The listed rows of the sung line and word last written, so a tick that leaves them writes
@@ -140,6 +143,7 @@ impl TimingUi {
         Self {
             session: RefCell::new(None),
             landing: RefCell::new(None),
+            awaited: Cell::new(None),
             kept: kept::Kept::default(),
             model,
             sung: Cell::new((-1, -1)),
@@ -164,6 +168,16 @@ impl TimingUi {
             toast::notify(ToastKind::LyricsTimingKept, track.title.clone());
             self.kept.keep(track, draft);
         }
+    }
+
+    /// [`Self::suspend`] as the view closes, which also ends a wait for a sheet to open on.
+    pub(super) fn leave_view(&self, ui: &AppWindow, ly: &LyricsUi) {
+        self.awaited.set(None);
+        self.suspend(ui, ly);
+    }
+
+    fn await_sheet(&self, track_id: i64) {
+        self.awaited.set(Some(track_id));
     }
 
     /// Lights the line the song is in, and its word where its words are listed, by the editor's own
@@ -492,21 +506,46 @@ impl TimingUndo {
         let Some(np) = self.np.upgrade() else { return };
         let track_id = self.track.id;
         np.lyrics.timing.kept.keep(self.track, self.draft);
-        if np.open.get() && np.lyrics.holds(track_id) {
-            open_editor(ui, &np);
+        if np.open.get() {
+            open_editor(ui, &np, track_id);
         }
     }
 }
 
-/// Opens the editor on the playing track's sheet, picking up the changes kept for it where the
-/// file and its nudge haven't moved since.
-fn open_editor(weak: &Weak<AppWindow>, np: &Rc<NowPlayingState>) {
-    let Some(track) = playing_track(np) else { return };
+/// Whether the editor can open on a track's sheet: the track playing, its sheet on screen and no
+/// editor open.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Openable {
+    Now,
+    /// Once the panel's lookup of the sheet lands.
+    OnLanding,
+    No,
+}
+
+fn openable(ui: &AppWindow, np: &NowPlayingState, track_id: i64) -> Openable {
     let ly = &np.lyrics;
-    if ly.timing.is_open() || !ly.holds(track.id) {
-        return;
+    let playing = playing_track(np).is_some_and(|track| track.id == track_id);
+    if !playing || ly.timing.is_open() {
+        return Openable::No;
     }
-    let kept = ly.timing.kept.take(track.id);
+    match ly.state_for(ui, track_id) {
+        Some(LyricsState::Ready) => Openable::Now,
+        Some(LyricsState::Loading) => Openable::OnLanding,
+        _ => Openable::No,
+    }
+}
+
+/// Opens the editor on `track_id`'s sheet, picking up the changes kept for it where the file and
+/// its nudge haven't moved since. A sheet still being looked up is waited for.
+fn open_editor(weak: &Weak<AppWindow>, np: &Rc<NowPlayingState>, track_id: i64) {
+    let Some(ui) = weak.upgrade() else { return };
+    match openable(&ui, np, track_id) {
+        Openable::Now => {}
+        Openable::OnLanding => return np.lyrics.timing.await_sheet(track_id),
+        Openable::No => return,
+    }
+    let Some(track) = playing_track(np).filter(|track| track.id == track_id) else { return };
+    let kept = np.lyrics.timing.kept.take(track.id);
 
     let (weak, np) = (weak.clone(), np.clone());
     on_ui_thread("lyrics timing open", async move {
@@ -516,16 +555,26 @@ fn open_editor(weak: &Weak<AppWindow>, np: &Rc<NowPlayingState>) {
         };
         let Some(ui) = weak.upgrade() else { return };
         let ly = &np.lyrics;
-        // The file was read off this thread, and the song may have moved on meanwhile.
-        let still_playing = playing_track(&np).is_some_and(|playing| playing.id == track.id);
-        if ly.timing.is_open() || !ly.holds(track.id) || !still_playing {
-            if draft.is_edited() {
-                ly.timing.kept.keep(track, draft);
-            }
-            return;
+        // The file was read off this thread, and the song or its sheet may have moved on meanwhile.
+        let openable = openable(&ui, &np, track.id);
+        if openable == Openable::Now {
+            return ly.timing.begin(&ui, ly, track, draft);
         }
-        ly.timing.begin(&ui, ly, track, draft);
+        if openable == Openable::OnLanding {
+            ly.timing.await_sheet(track.id);
+        }
+        if draft.is_edited() {
+            ly.timing.kept.keep(track, draft);
+        }
     });
+}
+
+/// Opens the editor a wait was kept for, now that the panel's lookup of `track_id`'s sheet has
+/// landed. Every landing ends the wait, one for another track meaning the song moved on.
+pub(super) fn open_awaited(weak: &Weak<AppWindow>, np: &Rc<NowPlayingState>, track_id: i64) {
+    if np.lyrics.timing.awaited.take() == Some(track_id) {
+        open_editor(weak, np, track_id);
+    }
 }
 
 fn refused(e: &AppError) {

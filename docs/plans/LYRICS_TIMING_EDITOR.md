@@ -1,6 +1,6 @@
 # Lyrics timing editor (#203)
 
-**Status:** Phases 1, 2 and 2.1 done. Phase 3 not started.
+**Status:** Phases 1, 2, 2.1 and 3 done. Phase 4 waits for the hand checks.
 
 ## What you see today, and after
 
@@ -327,7 +327,7 @@ kept in its database. Neither has a timing editor.
 | `ui/components/single-line-input.slint` | `cursor-byte`, which places a keystroke |
 | `ui/views/now-playing-view.slint` | The left-column swap and the narrow breakpoint |
 | `ui/components/now-playing/lyrics-menu.slint` | **Edit timing**, the controls greyed out while editing, and the reserve going from seven rows to eight (`:32`) |
-| `ui/components/dialog/dialog.slint`, `ui/globals/dialog.slint`, `views/.../callbacks/tags/{open,commit}.rs` | **Save and edit timing** (Phase 3) |
+| `ui/components/dialog/dialog.slint`, `ui/globals/{dialog-forms,lyrics-timing}.slint`, `views/.../callbacks/tags/{open,commit}.rs` | **Save and Edit Timing** (Phase 3), the tag dialog reaching the editor through `LyricsTiming`, being wired before Now Playing exists |
 
 New `.rs` files stay well under 800 lines. `app-window.slint` (752 lines) gains only the new global's
 export line.
@@ -483,20 +483,27 @@ Hand checks:
 - a TTML line with a background part, its words one step deeper
 - the window narrowed with a line expanded
 
-### Phase 3: Save and edit timing
+### Phase 3: Save and Edit Timing
 
-- **Save and edit timing** appears beside **Save** in the tag editor's footer when four things hold:
-  the dialog holds one track, that track is playing, the dialog is on the Lyrics tab, and lyrics are
-  on.
+- **Save and Edit Timing** appears beside **Save** in the tag editor's footer when the dialog holds
+  one track with a file of its own, that track is playing, the dialog is on the Lyrics tab, lyrics
+  are on, and Now Playing is open behind the dialog. The editor opens only on the sheet the panel
+  holds, which it holds only while Now Playing is up.
 - It runs the dialog's save, then opens the editor once the write has landed. It opens the editor
-  even when nothing changed, which `commit.rs:65`'s no-op return would otherwise skip.
+  even when nothing changed, which the commit's no-op return would otherwise skip.
+- A write into the playing track's lyrics reloads the panel a turn of the event loop later, so the
+  sheet still showing is the one being replaced. The editor waits for the reload's sheet to land.
 - On a track with a sidecar, the editor opens on the sidecar, which is what shows.
 - **Docs:** the README's lyrics features.
 
 Hand checks:
 
 - the button on the playing track
-- its absence on another track
+- its absence on another track, on the Tags tab, over several tracks, and with Now Playing closed
+- plain lyrics pasted into a track with none, the editor opening on them once the panel reloads
+- the button pressed with nothing changed
+- a track with a sidecar
+- a failed write, which opens no editor
 
 ### Phase 4: Tests
 

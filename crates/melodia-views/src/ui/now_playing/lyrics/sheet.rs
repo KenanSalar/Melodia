@@ -12,7 +12,7 @@ use async_compat::Compat;
 use slint::{ComponentHandle, SharedString, Weak};
 
 use super::rows::rows_for;
-use super::{LyricsUi, NowPlayingState, Row, follow};
+use super::{LyricsUi, NowPlayingState, Row, follow, timing};
 use crate::ui::landing::spawn_landing;
 use crate::ui::signal::on_signal;
 use melodia_app::library;
@@ -79,6 +79,7 @@ fn reseed(weak: &Weak<AppWindow>, state: &AppState, np_state: &Rc<NowPlayingStat
         // A task that never finished still brings the panel off Loading.
         let outcome = outcome.unwrap_or(LyricsOutcome::Absent);
         apply(&ui, ly, &track, &outcome, state.lyrics_online_enabled.get());
+        timing::open_awaited(&weak, &np_state, track.id);
     });
     *ly.lookup.borrow_mut() = landing;
 }

@@ -1,10 +1,14 @@
 import { Theme } from "../../theme.slint";
-import { SmartEditor, TagEditor, ScrobbleUi, RadioForm } from "../../globals/dialog-forms.slint";
+import { SmartEditor, TagEditor, TagLock, ScrobbleUi, RadioForm } from "../../globals/dialog-forms.slint";
 import { Dialog as DialogGlobal, DialogKind } from "../../globals/dialog.slint";
 import { DuplicatesUi } from "../../globals/duplicates.slint";
 import { CorrectionImport, HeadphonePicker, ImportStep, PickerPhase } from "../../globals/correction-dialogs.slint";
 import { LibrarySettings } from "../../globals/library-settings.slint";
 import { LyricsFinder, LyricsSearchPhase } from "../../globals/lyrics-finder.slint";
+import { Lyrics } from "../../globals/lyrics.slint";
+import { LyricsTiming } from "../../globals/lyrics-timing.slint";
+import { Nav } from "../../globals/nav.slint";
+import { Player } from "../../globals/player.slint";
 import { SectionButton } from "../settings/section-button.slint";
 import { PlaylistMosaicPicker } from "playlist-mosaic-picker.slint";
 import { PlaylistPicker } from "playlist-picker.slint";
@@ -143,6 +147,15 @@ export component DialogOverlay inherits Rectangle {
     property <bool> lyrics-lookup-off:
         DialogGlobal.kind == DialogKind.lyrics-finder
         && LyricsFinder.phase == LyricsSearchPhase.lookup-off;
+    // Save and edit timing, where the editor can open on what this saves: the playing track's own
+    // file, its lyrics in Now Playing behind the dialog, which is the column the editor opens in.
+    property <bool> offers-timing:
+        DialogGlobal.kind == DialogKind.edit-tags
+        && TagEditor.track-count == 1 && TagEditor.lock == TagLock.none
+        && TagEditor.active-tab == TagEditor.tab-lyrics
+        && Player.vm.has_track && !Player.vm.has_station
+        && Player.vm.track.id == TagEditor.track-id
+        && Lyrics.enabled && Nav.now-playing-open;
     // A fact about the form rather than an action on it, stated opposite the buttons.
     property <string> footer-note:
         DialogGlobal.kind == DialogKind.smart-playlist-editor && SmartEditor.match-count >= 0
@@ -280,6 +293,21 @@ export component DialogOverlay inherits Rectangle {
                             DialogGlobal.cancelled();
                             DialogGlobal.open = false;
                         }
+                    }
+                }
+
+                if root.offers-timing: SectionButton {
+                    label: @tr("Save and Edit Timing");
+                    icon: "";
+                    primary: false;
+                    // An open editor disables it rather than unmounting it, the editor opening while
+                    // this card fades out. With the field empty and no sheet elsewhere, there is
+                    // nothing to time.
+                    button-enabled: DialogGlobal.open && !LyricsTiming.open
+                        && (TagEditor.lyrics != "" || TagEditor.has-resident-lyrics);
+                    clicked => {
+                        TagEditor.save-and-edit-timing();
+                        DialogGlobal.open = false;
                     }
                 }
 

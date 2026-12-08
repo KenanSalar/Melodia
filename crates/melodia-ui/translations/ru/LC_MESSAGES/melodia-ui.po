@@ -283,6 +283,10 @@ msgid "Back"
 msgstr "Назад"
 
 #: ui/components/dialog/dialog.slint
+msgid "Save and Edit Timing"
+msgstr "Сохранить и изменить синхронизацию"
+
+#: ui/components/dialog/dialog.slint
 msgid "Finish"
 msgstr "Готово"
 

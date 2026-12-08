@@ -273,6 +273,10 @@ msgid "Back"
 msgstr "Kembali"
 
 #: ui/components/dialog/dialog.slint
+msgid "Save and Edit Timing"
+msgstr "Simpan dan Edit Waktu"
+
+#: ui/components/dialog/dialog.slint
 msgid "Finish"
 msgstr "Selesai"
 

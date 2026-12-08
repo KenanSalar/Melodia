@@ -280,6 +280,10 @@ msgid "Back"
 msgstr "Vissza"
 
 #: ui/components/dialog/dialog.slint
+msgid "Save and Edit Timing"
+msgstr "Mentés és időzítés szerkesztése"
+
+#: ui/components/dialog/dialog.slint
 msgid "Finish"
 msgstr "Befejezés"
 

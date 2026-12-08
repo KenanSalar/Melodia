@@ -280,6 +280,10 @@ msgid "Back"
 msgstr "Geri"
 
 #: ui/components/dialog/dialog.slint
+msgid "Save and Edit Timing"
+msgstr "Kaydet ve Zamanlamayı Düzenle"
+
+#: ui/components/dialog/dialog.slint
 msgid "Finish"
 msgstr "Bitir"
 

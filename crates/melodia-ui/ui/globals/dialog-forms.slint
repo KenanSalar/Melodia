@@ -156,6 +156,8 @@ export global TagEditor {
 
     // 1 = single selection (Lyrics + Summary available), >1 = batch.
     in property <int> track-count;
+    // The single selection's id, -1 over many, for the footer to tell whether it is playing.
+    in property <int> track-id: -1;
     in property <TagLock> lock;
     out property <bool> read-only: lock == TagLock.hidden-track || lock == TagLock.cue-block;
     out property <bool> file-tags-locked: lock != TagLock.none;
@@ -192,6 +194,8 @@ export global TagEditor {
     callback pick-artwork();
     callback remove-artwork();
     callback commit();
+    // `commit`, then the lyrics timing editor on the saved sheet once the write has landed.
+    callback save-and-edit-timing();
 }
 
 // Owned by `ui::settings::scrobbling_settings`. Last.fm takes two steps: `lastfm-open-auth()`

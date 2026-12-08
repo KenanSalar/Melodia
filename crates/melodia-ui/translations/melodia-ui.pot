@@ -278,6 +278,10 @@ msgid "Back"
 msgstr ""
 
 #: ui/components/dialog/dialog.slint
+msgid "Save and Edit Timing"
+msgstr ""
+
+#: ui/components/dialog/dialog.slint
 msgid "Finish"
 msgstr ""
 

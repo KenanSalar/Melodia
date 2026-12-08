@@ -25,6 +25,10 @@ export global LyricsTiming {
     in property <int> text-reset;
 
     callback open-editor();
+    // Invoked from Rust by the tag editor's Save and edit timing, which is wired before Now Playing
+    // exists, `open-on-reload` once a write into the lyrics has started the panel's reload.
+    callback open-on-track(int /*track id*/);
+    callback open-on-reload(int /*track id*/);
     callback select(int /*row*/);
     callback toggle-words(int /*row*/);
     // `direction` is negative for Earlier. A held button calls it again at every repeat.

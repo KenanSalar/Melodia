@@ -273,6 +273,10 @@ msgid "Back"
 msgstr "Quay lại"
 
 #: ui/components/dialog/dialog.slint
+msgid "Save and Edit Timing"
+msgstr "Lưu và sửa thời gian"
+
+#: ui/components/dialog/dialog.slint
 msgid "Finish"
 msgstr "Hoàn tất"
 
