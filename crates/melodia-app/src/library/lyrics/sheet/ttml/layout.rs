@@ -92,7 +92,7 @@ impl Place<'_> {
                 };
                 Some(WordLayout {
                     at_ms: Some(begin.written_ms()),
-                    text: sung.text[word.shown.clone()].to_owned(),
+                    shown: word.shown.clone(),
                     part: word.part,
                     moves_line: false,
                     time,

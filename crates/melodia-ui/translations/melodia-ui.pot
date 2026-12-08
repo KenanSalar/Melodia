@@ -1638,8 +1638,12 @@ msgstr ""
 msgid "Play from here"
 msgstr ""
 
-#: ui/components/now-playing/timing-editor/word-strip.slint
-msgid "Pick a word to time it on its own"
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
 msgstr ""
 
 #: ui/components/now-playing/up-next-list.slint

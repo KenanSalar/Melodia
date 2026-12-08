@@ -10,6 +10,7 @@ mod rows;
 mod wire;
 
 use std::cell::{Cell, RefCell};
+use std::collections::HashSet;
 use std::future::Future;
 use std::rc::{Rc, Weak as RcWeak};
 use std::sync::Arc;
@@ -21,14 +22,16 @@ use slint::{ComponentHandle, ModelRc, VecModel, Weak};
 use super::sheet::{self, Shown, playing_track};
 use super::{LyricsUi, NowPlayingState, follow};
 use crate::ui::callbacks::macros::spawn_logged_sync;
+use crate::ui::model_diff;
 use crate::ui::undo::{Removal, UndoWindow};
 use melodia_app::library;
-use melodia_app::library::lyrics::timing::Draft;
+use melodia_app::library::lyrics::timing::{Draft, LineId};
 use melodia_app::state::AppState;
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::{AppError, describe};
 use melodia_core::utils::toast::{self, ToastKind};
-use melodia_ui::{AppWindow, LyricsTiming, Player, TimingRow, TimingWord};
+use melodia_ui::{AppWindow, LyricsTiming, Player, TimingRow};
+use rows::Listed;
 
 pub(crate) use wire::wire_timing;
 
@@ -38,8 +41,8 @@ pub(crate) struct TimingUi {
     landing: RefCell<Option<(Arc<TrackSummary>, Draft)>>,
     kept: kept::Kept,
     model: Rc<VecModel<TimingRow>>,
-    words: Rc<VecModel<TimingWord>>,
-    /// The sung row and word last written, so a tick that leaves them writes nothing.
+    /// The listed rows of the sung line and word last written, so a tick that leaves them writes
+    /// nothing.
     sung: Cell<(i32, i32)>,
     state: AppState,
 }
@@ -47,20 +50,71 @@ pub(crate) struct TimingUi {
 struct Session {
     track: Arc<TrackSummary>,
     draft: Draft,
-    selected: Option<usize>,
-    /// The selected line's word that Set to now and the word controls act on, `None` for the line.
-    word: Option<usize>,
+    /// The line or word Set to now and the time controls act on.
+    picked: Option<Listed>,
+    /// The lines listing their words under them, by line, so a line re-sorted by its new time
+    /// takes its words along.
+    expanded: HashSet<LineId>,
+    /// The line Set to now's walk expanded, for the walk to collapse again as it leaves.
+    walk_opened: Option<LineId>,
+    /// What each of the model's rows is, as last published.
+    listed: Vec<Listed>,
     shown: Shown,
     saving: bool,
 }
 
 impl Session {
-    /// Picks the line at `row`, its word pick kept only where the line is already picked.
-    fn pick_row(&mut self, row: usize) {
-        if self.selected != Some(row) {
-            self.word = None;
+    fn is_expanded(&self, row: usize) -> bool {
+        self.draft.line_at(row).is_some_and(|line| self.expanded.contains(&line))
+    }
+
+    fn listed_row(&self, entry: Listed) -> Option<usize> {
+        self.listed.iter().position(|&listed| listed == entry)
+    }
+
+    /// Stamps the line where the song is, then picks the line listed after it before the stamp,
+    /// wherever the stamp moved it.
+    fn stamp_line(&mut self, row: usize, at_ms: i64) -> Result<(), AppError> {
+        let draft = &mut self.draft;
+        let (stamped, next) = (draft.line_at(row), draft.line_at(row + 1));
+        draft.stamp(row, at_ms)?;
+        self.picked = next.or(stamped).and_then(|line| draft.listed_at(line)).map(Listed::Line);
+        Ok(())
+    }
+
+    /// Stamps the word where the song is, then picks the next word, else the next line's first
+    /// word, or that line itself where it has none.
+    fn stamp_word(&mut self, row: usize, word: usize, at_ms: i64) -> Result<(), AppError> {
+        let draft = &mut self.draft;
+        let (stamped, next) = (draft.line_at(row), draft.line_at(row + 1));
+        draft.stamp_word(row, word, at_ms)?;
+        let here = stamped.and_then(|line| draft.listed_at(line));
+        let holds = |row: usize, word: usize| word < draft.words(row).len();
+        if let Some(here) = here.filter(|&here| holds(here, word + 1)) {
+            self.picked = Some(Listed::Word(here, word + 1));
+            return Ok(());
         }
-        self.selected = Some(row);
+        let Some((next, next_row)) = next.and_then(|line| Some((line, draft.listed_at(line)?)))
+        else {
+            self.picked = here.map(|here| Listed::Word(here, word));
+            return Ok(());
+        };
+        let has_words = holds(next_row, 0);
+        self.picked =
+            Some(if has_words { Listed::Word(next_row, 0) } else { Listed::Line(next_row) });
+        self.walk_on(stamped, next, has_words);
+        Ok(())
+    }
+
+    /// Expands the line the walk enters where it has words, and collapses the one it leaves where
+    /// the walk expanded it, so timing word by word moves down the list a line at a time.
+    fn walk_on(&mut self, left: Option<LineId>, entered: LineId, has_words: bool) {
+        if let Some(opened) = self.walk_opened.take_if(|opened| Some(*opened) == left) {
+            self.expanded.remove(&opened);
+        }
+        if has_words && self.expanded.insert(entered) {
+            self.walk_opened = Some(entered);
+        }
     }
 }
 
@@ -83,16 +137,12 @@ enum PanelAfter {
 impl TimingUi {
     pub(super) fn new(ui: &AppWindow, state: &AppState) -> Self {
         let model: Rc<VecModel<TimingRow>> = Rc::new(VecModel::default());
-        let words: Rc<VecModel<TimingWord>> = Rc::new(VecModel::default());
-        let global = ui.global::<LyricsTiming>();
-        global.set_rows(ModelRc::from(model.clone()));
-        global.set_words(ModelRc::from(words.clone()));
+        ui.global::<LyricsTiming>().set_rows(ModelRc::from(model.clone()));
         Self {
             session: RefCell::new(None),
             landing: RefCell::new(None),
             kept: kept::Kept::default(),
             model,
-            words,
             sung: Cell::new((-1, -1)),
             state: state.clone(),
         }
@@ -117,8 +167,8 @@ impl TimingUi {
         }
     }
 
-    /// Lights the row the song is in, and the picked line's word, by the editor's own rows: in a
-    /// narrow window the panel that would show them isn't there.
+    /// Lights the line the song is in, and its word where its words are listed, by the editor's own
+    /// rows: in a narrow window the panel that would show them isn't there.
     pub(super) fn follow(&self, ui: &AppWindow, position_ms: f64) {
         let sung = {
             let session = self.session.borrow();
@@ -126,11 +176,15 @@ impl TimingUi {
                 return;
             };
             let draft = &session.draft;
-            let row = last_due(draft.rows().map(|row| row.at_ms), position_ms);
-            let word = row
-                .filter(|&row| session.selected == Some(row))
-                .and_then(|row| last_due(draft.words(row).map(|word| word.at_ms), position_ms));
-            (row_index(row), row_index(word))
+            let line = last_due(draft.rows().map(|row| row.at_ms), position_ms);
+            let word = line.filter(|&row| session.is_expanded(row)).and_then(|row| {
+                let word = last_due(draft.words(row).map(|word| word.at_ms), position_ms)?;
+                Some(Listed::Word(row, word))
+            });
+            let line = line.map(Listed::Line);
+            let listed_row =
+                |entry: Option<Listed>| entry.and_then(|entry| session.listed_row(entry));
+            (row_index(listed_row(line)), row_index(listed_row(word)))
         };
         let (row, word) = sung;
         let (was_row, was_word) = self.sung.replace(sung);
@@ -145,9 +199,18 @@ impl TimingUi {
 
     fn begin(&self, ui: &AppWindow, ly: &LyricsUi, track: Arc<TrackSummary>, draft: Draft) {
         sheet::end_lookup(ly);
-        let selected = first_pick(&draft, follow::song_position(ui, ly));
+        let picked = first_pick(&draft, follow::song_position(ui, ly)).map(Listed::Line);
         let shown = Shown::of(ui, ly);
-        let session = Session { track, draft, selected, word: None, shown, saving: false };
+        let session = Session {
+            track,
+            draft,
+            picked,
+            expanded: HashSet::new(),
+            walk_opened: None,
+            listed: Vec::new(),
+            shown,
+            saving: false,
+        };
         *self.session.borrow_mut() = Some(session);
         self.stop_at_track_end(true);
         ui.global::<LyricsTiming>().set_open(true);
@@ -174,17 +237,15 @@ impl TimingUi {
         Draft::open(&self.state, track).await
     }
 
-    /// Writes the session's rows, words and flags, then shows its draft in the panel.
+    /// Writes the session's rows and flags, then shows its draft in the panel.
     fn refresh(&self, ui: &AppWindow, ly: &LyricsUi) {
         let preview = {
-            let session = self.session.borrow();
-            let Some(session) = session.as_ref() else {
+            let mut session = self.session.borrow_mut();
+            let Some(session) = session.as_mut() else {
                 return;
             };
-            rows::publish(&self.model, session.draft.rows().map(rows::timing_row).collect());
-            self.publish_words(ui, session);
+            self.publish_rows(ui, session);
             let global = ui.global::<LyricsTiming>();
-            global.set_selected(row_index(session.selected));
             global.set_unsaved(session.draft.is_edited());
             global.set_saving(session.saving);
             global.set_untimed_count(row_index(Some(session.draft.untimed_count())));
@@ -196,12 +257,13 @@ impl TimingUi {
         }
     }
 
-    fn publish_words(&self, ui: &AppWindow, session: &Session) {
-        let words = session
-            .selected
-            .map_or_default(|row| session.draft.words(row).map(rows::timing_word).collect());
-        rows::publish(&self.words, words);
-        ui.global::<LyricsTiming>().set_picked_word(row_index(session.word));
+    /// Lists the draft's lines and the words of each expanded one, then the pick among them.
+    fn publish_rows(&self, ui: &AppWindow, session: &mut Session) {
+        let (listed, rows) = rows::listing(&session.draft, |row| session.is_expanded(row));
+        session.listed = listed;
+        model_diff::splice_rows(&self.model, rows);
+        let selected = session.picked.and_then(|picked| session.listed_row(picked));
+        ui.global::<LyricsTiming>().set_selected(row_index(selected));
     }
 
     /// Runs `edit` on the open draft, refused while a save is in flight, and shows the outcome.
@@ -224,62 +286,76 @@ impl TimingUi {
         self.refresh(ui, ly);
     }
 
+    /// Picks the line or word listed at `row`, then runs `edit` on it, as [`Self::edit`] does.
+    fn edit_at(
+        &self,
+        ui: &AppWindow,
+        ly: &LyricsUi,
+        row: usize,
+        edit: impl FnOnce(Listed, &mut Draft) -> Result<(), AppError>,
+    ) {
+        self.edit(ui, ly, |session| {
+            let Some(&picked) = session.listed.get(row) else { return Ok(()) };
+            session.picked = Some(picked);
+            edit(picked, &mut session.draft)
+        });
+    }
+
     fn select(&self, ui: &AppWindow, row: usize) {
-        if let Some(session) = self.session.borrow_mut().as_mut() {
-            session.pick_row(row);
-            self.publish_words(ui, session);
+        if let Some(session) = self.session.borrow_mut().as_mut()
+            && let Some(&picked) = session.listed.get(row)
+        {
+            session.picked = Some(picked);
             ui.global::<LyricsTiming>().set_selected(row_index(Some(row)));
         }
     }
 
-    fn pick_word(&self, ui: &AppWindow, word: usize) {
-        if let Some(session) = self.session.borrow_mut().as_mut() {
-            session.word = Some(word);
-            ui.global::<LyricsTiming>().set_picked_word(row_index(Some(word)));
+    /// Lists the words of the line at `row` under it, or takes them away, a word picked among them
+    /// handing the pick to its line.
+    fn toggle_words(&self, ui: &AppWindow, ly: &LyricsUi, row: usize) {
+        {
+            let mut session = self.session.borrow_mut();
+            let Some(session) = session.as_mut() else { return };
+            let Some(Listed::Line(line_row)) = session.listed.get(row).copied() else { return };
+            let Some(line) = session.draft.line_at(line_row) else { return };
+            if session.expanded.remove(&line) {
+                if session.picked.is_some_and(|picked| picked.row() == line_row) {
+                    session.picked = Some(Listed::Line(line_row));
+                }
+            } else {
+                session.expanded.insert(line);
+            }
+            session.walk_opened.take_if(|opened| *opened == line);
+            self.publish_rows(ui, session);
         }
+        // Past the borrow. The rows under this one moved, the sung ones perhaps among them.
+        self.follow(ui, follow::song_position(ui, ly));
     }
 
-    /// Stamps the line, or its picked word, where the song is, and picks what comes after it, so a
-    /// sheet is timed by pressing along with it. The pick follows lines rather than rows: the stamp
-    /// can carry its line past others still timed out of place.
-    fn set_now(&self, ui: &AppWindow, ly: &LyricsUi, row: usize, word: Option<usize>) {
+    /// Stamps the line or word listed at `row` where the song is, and picks what comes after it, so
+    /// a sheet is timed by pressing along with it. The pick follows lines rather than rows: the
+    /// stamp can carry its line past others still timed out of place.
+    fn set_now(&self, ui: &AppWindow, ly: &LyricsUi, row: usize) {
         let at_ms = pressed_ms(follow::song_position(ui, ly));
-        self.edit(ui, ly, |session| {
-            let draft = &mut session.draft;
-            let (stamped, next) = (draft.line_at(row), draft.line_at(row + 1));
-            let Some(word) = word else {
-                draft.stamp(row, at_ms)?;
-                session.selected = next.or(stamped).and_then(|line| draft.listed_at(line));
-                session.word = None;
-                return Ok(());
-            };
-            draft.stamp_word(row, word, at_ms)?;
-            let here = stamped.and_then(|line| draft.listed_at(line));
-            let next = next.and_then(|line| draft.listed_at(line));
-            let holds = |row: usize, word: usize| word < draft.words(row).len();
-            (session.selected, session.word) = match (here, next) {
-                (Some(here), _) if holds(here, word + 1) => (Some(here), Some(word + 1)),
-                // On to the next line's words, or the line itself where it has none.
-                (_, Some(next)) => (Some(next), holds(next, 0).then_some(0)),
-                (here, None) => (here, Some(word)),
-            };
-            Ok(())
+        self.edit(ui, ly, |session| match session.listed.get(row).copied() {
+            Some(Listed::Line(row)) => session.stamp_line(row, at_ms),
+            Some(Listed::Word(row, word)) => session.stamp_word(row, word, at_ms),
+            None => Ok(()),
         });
     }
 
-    /// Splices a keystroke into the line at `row`. Where the line reads back otherwise than typed,
-    /// refused or folded, the field is put back to what it reads.
+    /// Splices a keystroke into the line or word listed at `row`. Where it reads back otherwise
+    /// than typed, refused or folded, the field is put back to what it reads. An emptied field
+    /// waits for what is typed in its place: spliced empty, a line is refused and a word's stamp
+    /// goes with it.
     fn edit_text(&self, ui: &AppWindow, ly: &LyricsUi, row: usize, typed: &str, cursor: usize) {
+        if typed.trim().is_empty() {
+            return;
+        }
         let mut put_back = true;
-        self.edit(ui, ly, |session| {
-            session.pick_row(row);
-            let words = session.draft.words(row).len();
-            session.draft.edit_text(row, typed, cursor)?;
-            // The pick is by place, which a word added or dropped shifts onto a neighbour.
-            if session.draft.words(row).len() != words {
-                session.word = None;
-            }
-            put_back = session.draft.rows().nth(row).is_none_or(|line| line.text != typed);
+        self.edit_at(ui, ly, row, |picked, draft| {
+            picked.edit_text(draft, typed, cursor)?;
+            put_back = picked.text(draft) != Some(typed);
             Ok(())
         });
         if put_back {
@@ -288,13 +364,13 @@ impl TimingUi {
         }
     }
 
-    /// Seeks to the line and plays from there, the panel's clock jumping with it so the line
+    /// Seeks to the line or word and plays from there, the panel's clock jumping with it so it
     /// lights on the click rather than at the next position tick.
     fn play_from(&self, ui: &AppWindow, ly: &LyricsUi, row: usize) {
         self.select(ui, row);
         let at_ms = {
             let session = self.session.borrow();
-            session.as_ref().and_then(|session| session.draft.rows().nth(row)?.at_ms)
+            session.as_ref().and_then(|session| session.listed.get(row)?.at_ms(&session.draft))
         };
         let Some(at_ms) = at_ms else { return };
         let song_ms = clamp_ms(at_ms);
@@ -379,13 +455,11 @@ impl TimingUi {
         let Session { track, draft, shown, saving, .. } = self.session.borrow_mut().take()?;
         self.stop_at_track_end(false);
         self.model.set_vec(Vec::new());
-        self.words.set_vec(Vec::new());
         self.sung.set((-1, -1));
         let global = ui.global::<LyricsTiming>();
         global.set_open(false);
         global.set_saving(false);
         global.set_selected(-1);
-        global.set_picked_word(-1);
         global.set_sung_index(-1);
         global.set_sung_word(-1);
         if after == PanelAfter::Restored {

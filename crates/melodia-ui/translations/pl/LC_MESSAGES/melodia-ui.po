@@ -1652,9 +1652,13 @@ msgstr "Zapisywanie…"
 msgid "Play from here"
 msgstr "Odtwarzaj od tego miejsca"
 
-#: ui/components/now-playing/timing-editor/word-strip.slint
-msgid "Pick a word to time it on its own"
-msgstr "Wybierz słowo, aby zsynchronizować je osobno"
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr "Ukryj słowa"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
+msgstr "Pokaż słowa"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

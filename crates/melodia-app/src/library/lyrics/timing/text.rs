@@ -4,7 +4,9 @@
 use std::ops::Range;
 
 use super::Draft;
-use super::sheet::{self, LineLayout, LineText, NodeChar, NodeText, Run, TextMap, escape_text};
+use super::sheet::{
+    self, Layout, LineLayout, LineText, NodeChar, NodeText, Run, TextMap, escape_text,
+};
 use melodia_core::entities::lyrics::TRANSLATION_MARK;
 use melodia_core::error::AppError;
 
@@ -13,9 +15,52 @@ impl Draft {
     /// sits at after it. Refused where the change would empty the line or a TTML word, give it a
     /// stamp or a translation, or reach past one text node of a TTML sheet.
     pub fn edit_text(&mut self, row: usize, typed: &str, cursor: usize) -> Result<(), AppError> {
+        if let Some((text, layout)) = self.text_edited(row, typed, cursor)? {
+            self.adopt(text, layout);
+        }
+        Ok(())
+    }
+
+    /// Splices `typed` over the word's own stretch of its line, as [`Self::edit_text`] splices the
+    /// whole line, `cursor` the byte within the word. Refused where the line would gain or lose a
+    /// word: the word's row would be gone from under the field typing in it.
+    pub fn edit_word_text(
+        &mut self,
+        row: usize,
+        word: usize,
+        typed: &str,
+        cursor: usize,
+    ) -> Result<(), AppError> {
+        let line = self.line(row)?;
+        let (order, words) = (line.order, line.words.len());
+        let stretch = self.word(row, word)?.shown.clone();
+        let shown = &line.text.shown;
+        let line_typed = [&shown[..stretch.start], typed, &shown[stretch.end..]].concat();
+        let Some((text, layout)) = self.text_edited(row, &line_typed, stretch.start + cursor)?
+        else {
+            return Ok(());
+        };
+        let line = layout.lines.iter().find(|line| line.order == order);
+        if line.is_none_or(|line| line.words.len() != words) {
+            return Err(AppError::validation_msg(
+                "Words are added or removed in their line's text",
+            ));
+        }
+        self.adopt(text, layout);
+        Ok(())
+    }
+
+    /// The text with `typed` spliced into the line at `row`, and the sheet read back from it,
+    /// `None` where nothing changed.
+    fn text_edited(
+        &self,
+        row: usize,
+        typed: &str,
+        cursor: usize,
+    ) -> Result<Option<(String, Layout)>, AppError> {
         let line = self.line(row)?;
         let Some(edit) = TextEdit::between(&line.text.shown, typed, cursor) else {
-            return Ok(());
+            return Ok(None);
         };
         if typed.trim().is_empty() {
             return Err(AppError::validation_msg("A line can't be left empty"));
@@ -33,8 +78,7 @@ impl Draft {
         let same_rows = layout.lines.len() == self.layout.lines.len();
         let line = layout.lines.iter().find(|line| line.order == order).filter(|_| same_rows);
         read_back(line, word_times, typed)?;
-        self.adopt(text, layout);
-        Ok(())
+        Ok(Some((text, layout)))
     }
 }
 

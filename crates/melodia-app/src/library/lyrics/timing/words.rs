@@ -12,6 +12,8 @@ pub struct DraftWord<'a> {
     pub at_ms: Option<i64>,
     /// Empty for a stamp with no word after it, which ends its line.
     pub text: &'a str,
+    /// Zero for the sung words, then one per TTML background part.
+    pub part: usize,
     pub settable: bool,
 }
 
@@ -19,10 +21,15 @@ impl Draft {
     /// The words of the line at `row` in the order they are written, none for a line not timed
     /// word by word.
     pub fn words(&self, row: usize) -> impl ExactSizeIterator<Item = DraftWord<'_>> {
-        let words = self.layout.lines.get(row).map_or(&[][..], |line| &line.words);
+        let (shown, words) = self
+            .layout
+            .lines
+            .get(row)
+            .map_or(("", &[][..]), |line| (&*line.text.shown, &line.words));
         words.iter().map(|word| DraftWord {
             at_ms: word.at_ms,
-            text: &word.text,
+            text: &shown[word.shown.clone()],
+            part: word.part,
             settable: settable(&word.time),
         })
     }
@@ -75,7 +82,7 @@ impl Draft {
         })
     }
 
-    fn word(&self, row: usize, word: usize) -> Result<&WordLayout, AppError> {
+    pub(super) fn word(&self, row: usize, word: usize) -> Result<&WordLayout, AppError> {
         let words = &self.line(row)?.words;
         words.get(word).ok_or_else(|| AppError::validation_msg("No such word"))
     }

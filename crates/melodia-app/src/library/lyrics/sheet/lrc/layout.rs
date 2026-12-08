@@ -2,6 +2,7 @@
 //! lists exactly as it is drawn.
 
 use std::iter;
+use std::ops::Range;
 
 use super::super::layout::{
     Layout, LineLayout, LineText, NewStamp, Retiming, Run, Site, StampKind, TextMap, WordLayout,
@@ -116,27 +117,29 @@ impl Reader {
         }
         let mut words = Vec::new();
         for (index, run) in runs.iter().enumerate() {
-            let run_text = &text.shown[run.shown_at..run.shown_at + run.source.len()];
+            let run_end = run.shown_at + run.source.len();
             let mut stamp = index.checked_sub(1).map(|before| stamps[before]);
-            for (at, word) in word_starts(run_text) {
+            for span in word_spans(&text.shown[run.shown_at..run_end]) {
+                let stamp_at = run.source.start + span.start;
+                let shown = run.shown_at + span.start..run.shown_at + span.end;
                 let word = match stamp.take() {
-                    Some(own) => self.timed(word, own, copy),
-                    None => untimed(word, self.insertable(run.source.start + at, StampKind::Word)),
+                    Some(own) => self.timed(shown, own, copy),
+                    None => untimed(shown, self.insertable(stamp_at, StampKind::Word)),
                 };
                 words.push(word);
             }
             if let Some(own) = stamp {
-                words.push(self.timed("", own, copy));
+                words.push(self.timed(run_end..run_end, own, copy));
             }
         }
         couple_first(&mut words, copy);
         words
     }
 
-    fn timed(&self, word: &str, own: Site, copy: &Copy) -> WordLayout {
+    fn timed(&self, shown: Range<usize>, own: Site, copy: &Copy) -> WordLayout {
         WordLayout {
             at_ms: Some(on_track(own.written_ms.saturating_add(copy.shift_ms), self.offset)),
-            text: word.to_owned(),
+            shown,
             part: 0,
             moves_line: false,
             time: Retiming::Written { own, carried: Vec::new() },
@@ -188,8 +191,8 @@ fn couple_first(words: &mut [WordLayout], copy: &Copy) {
     }
 }
 
-fn untimed(word: &str, time: Retiming) -> WordLayout {
-    WordLayout { at_ms: None, text: word.to_owned(), part: 0, moves_line: false, time }
+fn untimed(shown: Range<usize>, time: Retiming) -> WordLayout {
+    WordLayout { at_ms: None, shown, part: 0, moves_line: false, time }
 }
 
 fn site(line_start: usize, found: &Found) -> Site {
@@ -225,7 +228,7 @@ fn shown_text(line: &str, start: usize, from: usize, stamps: &[Found]) -> (LineT
     (LineText { shown, map: TextMap::Runs(runs) }, sung)
 }
 
-fn word_starts(text: &str) -> impl Iterator<Item = (usize, &str)> {
+fn word_spans(text: &str) -> impl Iterator<Item = Range<usize>> {
     let mut rest = text;
     iter::from_fn(move || {
         let trimmed = rest.trim_start();
@@ -234,7 +237,8 @@ fn word_starts(text: &str) -> impl Iterator<Item = (usize, &str)> {
             return None;
         }
         rest = &trimmed[word_len..];
-        Some((text.len() - trimmed.len(), &trimmed[..word_len]))
+        let start = text.len() - trimmed.len();
+        Some(start..start + word_len)
     })
 }
 

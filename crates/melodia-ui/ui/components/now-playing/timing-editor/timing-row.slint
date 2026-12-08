@@ -2,12 +2,14 @@ import { Theme } from "../../../theme.slint";
 import { Player } from "../../../globals/player.slint";
 import { LyricsTiming } from "../../../globals/lyrics-timing.slint";
 import { TimingRow } from "../../../models.slint";
+import { MaterialIcon } from "../../material-icon.slint";
 import { AccentGlyphButton } from "../accent-glyph-button.slint";
 import { InlineField } from "inline-field.slint";
 import { StepButton } from "step-button.slint";
 import { TimeField } from "time-field.slint";
 
-// One line of the timing editor, as tall as its list makes every row.
+// One line of the timing editor, or one of its words indented under it, as tall as its list makes
+// every row.
 export component TimingRowView inherits Rectangle {
     in property <int> index;
     in property <TimingRow> data;
@@ -15,6 +17,7 @@ export component TimingRowView inherits Rectangle {
     in property <bool> sung;
 
     property <bool> movable: root.data.settable && root.data.time != "";
+    property <bool> ends-line: root.data.depth > 0 && root.data.text == "";
 
     border-radius: Theme.radius-md;
     background: root.selected ? Player.np-accent-pill
@@ -23,6 +26,10 @@ export component TimingRowView inherits Rectangle {
 
     // Every control is this tall, the padding centring them in the row.
     property <length> control-h: 28px;
+    // The chevron's slot, and the step a word indents by: a slot per depth, each with its guide
+    // down its middle, so a word's guide runs on from its line's chevron.
+    property <length> slot-w: 20px;
+    property <length> inset: Theme.pad-xs;
 
     function step(direction: int) {
         LyricsTiming.end-typing();
@@ -42,11 +49,15 @@ export component TimingRowView inherits Rectangle {
         }
 
         HorizontalLayout {
-            padding-left: Theme.pad-xs;
+            padding-left: root.inset;
             padding-right: Theme.pad-sm;
             padding-top: (root.height - root.control-h) / 2;
             padding-bottom: (root.height - root.control-h) / 2;
             spacing: 2px;
+
+            Rectangle {
+                width: (root.data.depth + 1) * root.slot-w;
+            }
 
             StepButton {
                 diameter: root.control-h;
@@ -114,7 +125,7 @@ export component TimingRowView inherits Rectangle {
 
             // Each keystroke is an edit of its own, so the panel follows the typing and every stamp
             // a keystroke leaves alone keeps its word.
-            InlineField {
+            if !root.ends-line: InlineField {
                 horizontal-stretch: 1;
                 height: root.control-h;
                 text: root.data.text;
@@ -140,6 +151,40 @@ export component TimingRowView inherits Rectangle {
                         LyricsTiming.text-row = -1;
                     }
                 }
+            }
+
+            // The stamp that ends its line, which has a time and no text.
+            if root.ends-line: Rectangle {
+                horizontal-stretch: 1;
+
+                MaterialIcon {
+                    x: root.inset;
+                    name: "stop";
+                    icon-size: 18px;
+                    icon-color: root.sung ? Player.np-on-backdrop : Player.np-on-backdrop-muted;
+                }
+            }
+        }
+
+        // Positioned, so neither reaches the row's size.
+        for level in root.data.depth: Rectangle {
+            x: root.inset + level * root.slot-w + (root.slot-w - self.width) / 2;
+            y: 0;
+            width: 1px;
+            height: root.height;
+            background: Player.np-accent-bright.transparentize(0.55);
+        }
+
+        if root.data.expandable: AccentGlyphButton {
+            x: root.inset;
+            y: (root.height - self.height) / 2;
+            diameter: root.slot-w;
+            icon-size: 18px;
+            icon: root.data.expanded ? "expand_less" : "expand_more";
+            tooltip-text: root.data.expanded ? @tr("Hide words") : @tr("Show words");
+            clicked => {
+                LyricsTiming.end-typing();
+                LyricsTiming.toggle-words(root.index);
             }
         }
     }

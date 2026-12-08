@@ -1642,9 +1642,13 @@ msgstr "Kaydediliyor…"
 msgid "Play from here"
 msgstr "Buradan çal"
 
-#: ui/components/now-playing/timing-editor/word-strip.slint
-msgid "Pick a word to time it on its own"
-msgstr "Tek başına zamanlamak için bir kelime seç"
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr "Kelimeleri gizle"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
+msgstr "Kelimeleri göster"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

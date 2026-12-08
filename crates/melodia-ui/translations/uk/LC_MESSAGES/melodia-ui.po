@@ -1652,9 +1652,13 @@ msgstr "Збереження…"
 msgid "Play from here"
 msgstr "Відтворити звідси"
 
-#: ui/components/now-playing/timing-editor/word-strip.slint
-msgid "Pick a word to time it on its own"
-msgstr "Виберіть слово, щоб синхронізувати його окремо"
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr "Сховати слова"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
+msgstr "Показати слова"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

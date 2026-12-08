@@ -1638,9 +1638,13 @@ msgstr "Opslaan…"
 msgid "Play from here"
 msgstr "Vanaf hier afspelen"
 
-#: ui/components/now-playing/timing-editor/word-strip.slint
-msgid "Pick a word to time it on its own"
-msgstr "Kies een woord om het apart te timen"
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr "Woorden verbergen"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
+msgstr "Woorden tonen"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

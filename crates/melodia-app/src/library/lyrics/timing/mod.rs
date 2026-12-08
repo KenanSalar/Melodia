@@ -54,7 +54,7 @@ pub struct DraftRow<'a> {
 
 /// A line by its place in the order the sheet is written, which no edit moves: none adds or
 /// removes a line.
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash)]
 pub struct LineId(usize);
 
 impl Draft {

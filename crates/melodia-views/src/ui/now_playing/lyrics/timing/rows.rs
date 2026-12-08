@@ -1,31 +1,117 @@
-//! The draft's lines and words as the editor's models, and a time as the editor writes and reads
-//! it.
+//! The draft's lines, each expanded one with its words under it, as the editor's one list, and a
+//! time as the editor writes and reads it.
 
-use slint::{Model, SharedString, VecModel};
+use slint::SharedString;
 
-use melodia_app::library::lyrics::timing::{DraftRow, DraftWord};
-use melodia_ui::{TimingRow, TimingWord};
+use melodia_app::library::lyrics::timing::{Draft, DraftRow, DraftWord};
+use melodia_core::entities::lyrics::NudgeStep;
+use melodia_core::error::AppError;
+use melodia_ui::TimingRow;
 
-/// Writes `rows` over the model in place where the count holds: an edit moves one line or word,
-/// and a row rebuilt would take a field being typed in with it.
-pub(super) fn publish<T: Clone + PartialEq + 'static>(model: &VecModel<T>, rows: Vec<T>) {
-    if model.row_count() != rows.len() {
-        model.set_vec(rows);
-        return;
+/// What a listed row is: a line by its row in the draft, or one of that line's words.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Listed {
+    Line(usize),
+    Word(usize, usize),
+}
+
+impl Listed {
+    /// The draft row of the line it is, or is a word of.
+    pub(super) fn row(self) -> usize {
+        match self {
+            Self::Line(row) | Self::Word(row, _) => row,
+        }
     }
-    for (index, row) in rows.into_iter().enumerate() {
-        if model.row_data(index).as_ref() != Some(&row) {
-            model.set_row_data(index, row);
+
+    pub(super) fn at_ms(self, draft: &Draft) -> Option<i64> {
+        match self {
+            Self::Line(row) => draft.rows().nth(row)?.at_ms,
+            Self::Word(row, word) => draft.words(row).nth(word)?.at_ms,
+        }
+    }
+
+    pub(super) fn text(self, draft: &Draft) -> Option<&str> {
+        match self {
+            Self::Line(row) => Some(draft.rows().nth(row)?.text),
+            Self::Word(row, word) => Some(draft.words(row).nth(word)?.text),
+        }
+    }
+
+    pub(super) fn step(self, draft: &mut Draft, step: NudgeStep) -> Result<(), AppError> {
+        match self {
+            Self::Line(row) => draft.step(row, step),
+            Self::Word(row, word) => draft.step_word(row, word, step),
+        }
+    }
+
+    pub(super) fn set_time(self, draft: &mut Draft, at_ms: i64) -> Result<(), AppError> {
+        match self {
+            Self::Line(row) => draft.set_time(row, at_ms),
+            Self::Word(row, word) => draft.set_word_time(row, word, at_ms),
+        }
+    }
+
+    pub(super) fn edit_text(
+        self,
+        draft: &mut Draft,
+        typed: &str,
+        cursor: usize,
+    ) -> Result<(), AppError> {
+        match self {
+            Self::Line(row) => draft.edit_text(row, typed, cursor),
+            Self::Word(row, word) => draft.edit_word_text(row, word, typed, cursor),
         }
     }
 }
 
-pub(super) fn timing_row(DraftRow { at_ms, text, settable }: DraftRow<'_>) -> TimingRow {
-    TimingRow { time: at_ms.map_or_default(spelled), text: text.into(), settable }
+/// Every line in the order the draft lists them, each expanded one followed by its words, as what
+/// each listed row is and the model's row for it.
+pub(super) fn listing(
+    draft: &Draft,
+    expanded: impl Fn(usize) -> bool,
+) -> (Vec<Listed>, Vec<TimingRow>) {
+    let mut listed = Vec::with_capacity(draft.rows().len());
+    let mut rows = Vec::with_capacity(draft.rows().len());
+    for (row, line) in draft.rows().enumerate() {
+        let words = draft.words(row);
+        let has_words = words.len() > 0;
+        let open = has_words && expanded(row);
+        listed.push(Listed::Line(row));
+        rows.push(line_row(line, has_words, open));
+        if open {
+            for (word, data) in words.enumerate() {
+                listed.push(Listed::Word(row, word));
+                rows.push(word_row(data));
+            }
+        }
+    }
+    (listed, rows)
 }
 
-pub(super) fn timing_word(DraftWord { at_ms, text, settable }: DraftWord<'_>) -> TimingWord {
-    TimingWord { time: at_ms.map_or_default(spelled), text: text.into(), settable }
+fn line_row(
+    DraftRow { at_ms, text, settable }: DraftRow<'_>,
+    expandable: bool,
+    expanded: bool,
+) -> TimingRow {
+    TimingRow {
+        time: at_ms.map_or_default(spelled),
+        text: text.into(),
+        settable,
+        depth: 0,
+        expandable,
+        expanded,
+    }
+}
+
+fn word_row(DraftWord { at_ms, text, part, settable }: DraftWord<'_>) -> TimingRow {
+    TimingRow {
+        time: at_ms.map_or_default(spelled),
+        text: text.into(),
+        settable,
+        depth: if part == 0 { 1 } else { 2 },
+        expandable: false,
+        expanded: false,
+    }
 }
 
 /// `m:ss.cc`, or to the millisecond where a time holds one, so a time typed back as shown lands

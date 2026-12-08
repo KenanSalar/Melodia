@@ -1,6 +1,6 @@
 # Lyrics timing editor (#203)
 
-**Status:** Phases 1 and 2 done. Phase 2.1 not started.
+**Status:** Phases 1, 2 and 2.1 done. Phase 3 not started.
 
 ## What you see today, and after
 
@@ -26,7 +26,7 @@ Each row has:
 A word-by-word line expands into its words, each a row indented under it with a guide line tying
 it to its line, as in VS Code. A word row has a line row's controls, so a word is picked, moved and
 respelled one at a time. **Set to now** stamps the selected line, or word, at the playing position
-and moves on. Until Phase 2.1, the picked line's words show as chips in a strip under the list.
+and moves on.
 
 The lyrics on the right follow every change as it is made. **Save** writes the change back where the
 sheet came from, and touches only the bytes that changed.
@@ -78,7 +78,7 @@ Mostly. These are the corrections and the gaps it leaves.
 6. **"Word-by-word lines show their words as chips": not from the parsed sheet.**
    - The parser lights a line whole, dropping its words, when they run out of order or past the next
      line (`sheet/lrc.rs:127-131,145-161`, `sheet/ttml.rs:126,271-277`).
-   - So exactly the lines that need fixing would show no chips. The editor reads its stamps off the
+   - So exactly the lines that need fixing would list no words. The editor reads its stamps off the
      text instead.
 7. **"An added word lights with the word before it": already true.** The panel lights text up to the
    first word not yet due (`follow.rs:257-265`).
@@ -149,17 +149,18 @@ kept in its database. Neither has a timing editor.
     too, and the other copies' words then follow their own stamps when the file is read.
   - Every copy shows the words at the times that copy sings them. An edit on any copy writes the
     shared stamp, less that copy's shift from the one they are timed from.
-- **Words show as rows under their line, which expands and collapses** (Phase 2.1).
+- **Words show as rows under their line, which expands and collapses.**
   - A word row is indented one step under its line, a guide line down the indent tying it there. A
     background part's words sit one step deeper under a guide of their own, a word being held within
     its part.
   - Line and word rows are one flat list of rows one height, so the list keeps the pick in view by
-    arithmetic and no list row changes height.
+    arithmetic and no list row changes height. Words as chips inside a list row would vary heights
+    the list can't track.
   - A word row has a line row's controls: **Earlier** / **Later**, its time, **Play from here** and
-    its text.
-  - Phase 2 ships the picked line's words as chips in a strip under the list instead, the picked
-    word's controls beside them. A flex of chips inside a list row would vary heights the list can't
-    track, and need a `changed` on a layout property in rows the list destroys.
+    its text. An end stamp shows ⏹ in place of the text.
+  - The chevron is `expand_more` / `expand_less`: a bare `chevron_right` in front of the Earlier
+    disc would read as a third step.
+  - The sung line and the sung word light in their rows at once.
 - **Words are listed as the text writes them.**
   - LRC: each word stamp starts a word that runs to the next stamp. Further words in that run, and
     words before the first stamp, are listed untimed. A stamp with no word after it, the line's end,
@@ -199,8 +200,9 @@ kept in its database. Neither has a timing editor.
   - With a word picked, the next one is the next word, then the next line's first word, or that
     line itself where it has none. A word stamp passes the words either side, as a line stamp does,
     but is held at its line's start unless it moves the line.
-  - From Phase 2.1 the walk expands the line it moves into and collapses the one it leaves, where
-    the walk opened it, so timing word by word scrolls one line at a time.
+  - Walking words, Set to now expands the line it moves into and collapses the one it leaves, where
+    the walk opened it, so timing word by word scrolls one line at a time. Walking lines expands
+    nothing.
   - The editor opens on the first line with no time, else the next line to be sung, or the last
     once the song is past them all.
   - `[offset:]` is honoured both ways.
@@ -225,6 +227,12 @@ kept in its database. Neither has a timing editor.
   - A line's text can't be emptied, and neither can a TTML word's, which would leave its span no
     text node to type back into. Nor can a line be made to hold a stamp or a translation mark, or
     to change how many rows the sheet lists. All of it is checked on the text read back.
+  - A word row's field types over the word's own stretch of its line, through the same rules. It
+    adds or drops no word, a space inside an LRC word included: that is the line's own field's,
+    and the word's row would go from under its field.
+  - A field emptied changes nothing until something is typed in its place, which then replaces the
+    old text in one edit, a word keeping its stamp. So a word or a line can be retyped from empty,
+    and one left empty stays as it was.
   - Where the line reads back otherwise than typed, refused or folded, the field takes what it
     reads, with a toast only for a refusal.
   - In TTML an edit stays inside one text node that reads back as written, so not one roxmltree
@@ -298,23 +306,24 @@ kept in its database. Neither has a timing editor.
 | Where | Owns |
 |---|---|
 | `melodia-app/src/library/lyrics/sheet/mod.rs` | Format dispatch, as today, plus `layout` and the walker's entry point |
-| `sheet/layout.rs` (new) | The shared projection types: how each line's and word's time is written (`Retiming`), its words, and its text with a map back to the bytes it was read from (LRC runs between stamps, TTML text nodes) |
+| `sheet/layout.rs` (new) | The shared projection types: how each line's and word's time is written (`Retiming`), its words and each one's stretch of its text, and its text with a map back to the bytes it was read from (LRC runs between stamps, TTML text nodes) |
 | `sheet/lrc/{mod,stamps,rewrite,layout}.rs` | `parse`; the stamp recognizers and `read_stamp`; the one walker (`shifted` among its callers) and the one stamp inserter, for a line or a word; the LRC projection |
 | `sheet/ttml/{mod,time,rewrite,layout,text}.rs` | `read`, whose fold also records each word's span and each text node's stretch; `read_time`/`push_time` and the spellings; the walker; the TTML projection; a text node read back character by character, and escaping |
 | `library/lyrics/timing/mod.rs` (new) | `Draft`: open (bake the nudge, check the print), the line operations (commands), `rows()` and `preview()` (queries), the 50 ms step, the one retimer for a line or a word, and the neighbour clamps |
 | `timing/words.rs` (new) | The word operations and their bounds |
-| `timing/text.rs` (new) | A keystroke as one change, the stamp rules and the one-node rule turning it into a splice, and the check on the text read back |
+| `timing/text.rs` (new) | A keystroke as one change, to a line or a word's stretch of it, the stamp rules and the one-node rule turning it into a splice, and the check on the text read back |
 | `timing/save.rs` (new) | `save_draft`, through `write_home`, then forgetting the nudge |
 | `library/lyrics/save.rs` | `SaveOffer`, `save_to_file`, `write_home` |
 | `melodia-engine/.../state/{mod,transport,station,view_model}.rs`, `handlers.rs` | `TrackEndStop` and its readers |
 | `melodia-app/src/library/playback.rs` | The editor's setter for its own stop flag, and `player_play_from` (seek, then play) |
-| `melodia-views/src/ui/now_playing/lyrics/timing/{mod,rows,kept,wire}.rs` (new) | `TimingUi`: the open draft, the selection and word pick; projecting rows and words into the Slint models in place; the changes kept per track (at most eight); the callbacks |
+| `melodia-views/src/ui/now_playing/lyrics/timing/{mod,rows,kept,wire}.rs` (new) | `TimingUi`: the open draft, the pick and the expanded lines; the flat list of lines and words, each listed row resolved to its line or word; the changes kept per track (at most eight); the callbacks |
+| `melodia-views/src/ui/model_diff.rs` | `splice_rows`: the list written in place, rows inserted or removed only where they come or go |
 | `now_playing/lyrics/sheet.rs` | The preview swap; `release` suspending an open editor first |
 | `now_playing/lyrics/follow.rs` | The two publish entry points; the editor's sung row |
 | `ui/undo/removal.rs`, `melodia-core/src/entities/undo.rs`, `melodia-core/src/utils/toast.rs` | Cancel's Undo arm and kind; the new toasts |
-| `melodia-ui/ui/globals/lyrics-timing.slint` (new) | The editor's global: rows and the picked line's words, the selection and word pick, the sung row and word, unsaved flag, untimed count, the field being typed in, callbacks |
-| `ui/models.slint` | `TimingRow`, `TimingWord` |
-| `ui/components/now-playing/timing-editor/` (new) | The editor, a row, the word strip and its chips (until Phase 2.1), the step buttons, and `InlineField` with the time field over it |
+| `melodia-ui/ui/globals/lyrics-timing.slint` (new) | The editor's global: the listed rows, the selection, the sung line's and word's rows, unsaved flag, untimed count, the field being typed in, callbacks |
+| `ui/models.slint` | `TimingRow`, a line or a word |
+| `ui/components/now-playing/timing-editor/` (new) | The editor, a row of either kind with its chevron or its indent, the step buttons, and `InlineField` with the time field over it |
 | `ui/components/single-line-input.slint` | `cursor-byte`, which places a keystroke |
 | `ui/views/now-playing-view.slint` | The left-column swap and the narrow breakpoint |
 | `ui/components/now-playing/lyrics-menu.slint` | **Edit timing**, the controls greyed out while editing, and the reserve going from seven rows to eight (`:32`) |
@@ -414,44 +423,53 @@ Hand checks:
 
 ### Phase 2.1: words as rows under their line
 
-The strip and its chips give way to expandable lines. The draft, its word operations and the text
-rules stay as Phase 2 left them; only the views and Slint layers change.
+The strip and its chips give way to expandable lines. The draft's word operations and text rules
+stay as Phase 2 left them. The app crate gains only what a word row needs to know: each word's
+stretch of its line's text (`WordLayout.shown`, replacing its copied `text`), its part, and
+`Draft::edit_word_text`.
 
 - **Collapsed first:**
-  - `rows::publish` becomes a diff that keeps the unchanged rows at either end and replaces the
-    middle with `remove` and `insert`. Expanding a line then inserts its words without rebuilding a
-    field being typed in, and Phase 2's in-place write is the case where no row comes or goes.
+  - `rows::publish` gives way to `model_diff::splice_rows`, the tree's home for `VecModel` diffs. It
+    keeps the equal rows at either end, writes over the rest in place, and inserts or removes only
+    the rows that come or go. The repeater keeps every other row's instance through
+    `row_added`/`row_removed`, so expanding a line under a field being typed in keeps the field.
   - The strip's controls are a row's controls, so one row component draws both kinds: a line with
     its chevron, a word with its indent and guide. `word-strip.slint`, `word-chip.slint` and
     `TimingWord` go.
-  - The global's word members fold into its row ones: `words`, `picked-word` and `sung-word`, and
-    the `pick-word`, `step-word` and `set-word-time` callbacks. Rust resolves a listed row to its line
-    and word.
+  - The global's word members fold into its row ones: `words`, `picked-word` and `typing-word`, and
+    the `pick-word`, `step-word` and `set-word-time` callbacks. Rust resolves a listed row to its
+    line or word (`rows::Listed`), each operation's line-or-word dispatch written once there.
+  - `sung-word` stays, as a listed row, beside `sung-index`: the two light at once.
 - **Expanding.**
   - Lines open collapsed, and a click on a line's chevron expands or collapses it. Several can be
     open at once.
   - What is expanded is kept by line (`LineId`), so a line re-sorted by its new time takes its words
     with it. It is dropped when the editor closes.
   - Picking a word row picks that word for **Set to now**, and picking a line row picks the line.
-- **Set to now's walk** expands the line it moves into and collapses the one it leaves, where the
-  walk opened it.
+    Collapsing a line whose word is picked hands the pick to the line.
+- **Set to now's walk**, walking words, expands the line it moves into and collapses the one it
+  leaves, where the walk opened it.
 - **A word row's text** is its stretch of its line's text. An edit there is spliced into the line at
   the word's place and goes through the line's text rules, so the same stamps survive and the same
-  edits are refused. A word is added in its line's own field, and shows as an untimed word row.
+  edits are refused. One that would add or drop a word is refused too. A word is added in its
+  line's own field, and shows as an untimed word row.
 - **The sung word** lights in its row, as the sung line does in its own.
 - **Structure:**
 
   | Where | Owns |
   |---|---|
-  | `melodia-views/.../lyrics/timing/rows.rs` | The flat projection, each listed row a line or one of its words, and the diff that publishes it in place |
-  | `timing/mod.rs` | The session's expanded lines, and resolving a listed row to its line and word |
+  | `melodia-app/.../sheet/{layout,lrc/layout,ttml/layout}.rs` | `WordLayout.shown` |
+  | `melodia-app/.../timing/{words,text}.rs` | `DraftWord.part`; `edit_word_text` over `edit_text`'s splice and read-back |
+  | `melodia-views/src/ui/model_diff.rs` | `splice_rows` |
+  | `melodia-views/.../lyrics/timing/rows.rs` | `Listed` and its dispatch, and the flat listing, each listed row a line or one of its words |
+  | `timing/mod.rs` | The session's pick, expanded lines and walk, and the listed rows as last published |
   | `timing/wire.rs` | The row callbacks for both kinds, and the chevron's |
   | `melodia-ui/ui/globals/lyrics-timing.slint` | A `toggle-words(row)` callback; the word members gone |
   | `ui/models.slint` | `TimingRow` gains `depth`, `expandable` and `expanded`; `TimingWord` goes |
-  | `timing-editor/timing-row.slint` | Both kinds: the chevron, or the indent and its guide |
+  | `timing-editor/timing-row.slint` | Both kinds: the chevron, or the indent and its guides; ⏹ for an end stamp |
   | `timing-editor/timing-editor.slint` | The list alone, the strip gone |
 
-- `chevron_right` and `expand_more` are already subset, so no icon scripts.
+- `expand_more` and `expand_less` are already subset, so no icon scripts.
 - **Docs:** the README's **Edit timing** bullet, and this doc's decisions on how words show.
 
 Hand checks:
@@ -459,7 +477,7 @@ Hand checks:
 - a line expanded, one word stepped and one typed in its row, then collapsed
 - **Set to now** walked across two lines' words, each line opening as the walk enters it
 - a line re-sorted past another while expanded
-- a word's spelling fixed in its own row
+- a word's spelling fixed in its own row, and a space typed inside it refused
 - a TTML line with a background part, its words one step deeper
 - the window narrowed with a line expanded
 

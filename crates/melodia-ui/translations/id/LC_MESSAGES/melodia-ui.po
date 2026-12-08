@@ -1624,9 +1624,13 @@ msgstr "Menyimpan…"
 msgid "Play from here"
 msgstr "Putar dari sini"
 
-#: ui/components/now-playing/timing-editor/word-strip.slint
-msgid "Pick a word to time it on its own"
-msgstr "Pilih kata untuk mengatur waktunya tersendiri"
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr "Sembunyikan kata"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
+msgstr "Tampilkan kata"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

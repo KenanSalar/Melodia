@@ -1640,9 +1640,13 @@ msgstr "Mentés…"
 msgid "Play from here"
 msgstr "Lejátszás innen"
 
-#: ui/components/now-playing/timing-editor/word-strip.slint
-msgid "Pick a word to time it on its own"
-msgstr "Válassz egy szót, hogy külön időzítsd"
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr "Szavak elrejtése"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
+msgstr "Szavak megjelenítése"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

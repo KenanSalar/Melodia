@@ -60,8 +60,9 @@ impl LineLayout {
 pub(in crate::library::lyrics) struct WordLayout {
     /// As this copy sings it, `None` for a word with no time yet.
     pub(in crate::library::lyrics) at_ms: Option<i64>,
-    /// Empty for an LRC stamp with no word after it, which ends its line.
-    pub(in crate::library::lyrics) text: String,
+    /// Its stretch of the line's [`LineText::shown`], empty for an LRC stamp with no word after it,
+    /// which ends its line.
+    pub(in crate::library::lyrics) shown: Range<usize>,
     /// Zero for the sung words, then one per TTML background part. A word is held between its
     /// neighbours within its part only.
     pub(in crate::library::lyrics) part: usize,

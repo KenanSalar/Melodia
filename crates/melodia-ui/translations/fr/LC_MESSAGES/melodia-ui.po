@@ -1638,9 +1638,13 @@ msgstr "Enregistrement…"
 msgid "Play from here"
 msgstr "Lire à partir d'ici"
 
-#: ui/components/now-playing/timing-editor/word-strip.slint
-msgid "Pick a word to time it on its own"
-msgstr "Choisissez un mot pour le caler à part"
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr "Masquer les mots"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
+msgstr "Afficher les mots"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

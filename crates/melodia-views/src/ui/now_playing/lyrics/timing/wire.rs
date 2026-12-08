@@ -28,11 +28,17 @@ pub(crate) fn wire_timing(ui: &AppWindow, np_state: &Rc<NowPlayingState>, undo: 
     }
     {
         let (weak, np) = (weak.clone(), np_state.clone());
+        global.on_toggle_words(move |row| {
+            let (Some(ui), Some(row)) = (weak.upgrade(), index_of(row)) else { return };
+            np.lyrics.timing.toggle_words(&ui, &np.lyrics, row);
+        });
+    }
+    {
+        let (weak, np) = (weak.clone(), np_state.clone());
         global.on_step(move |row, direction| {
             let (Some(ui), Some(row)) = (weak.upgrade(), index_of(row)) else { return };
-            np.lyrics.timing.edit(&ui, &np.lyrics, |session| {
-                session.pick_row(row);
-                session.draft.step(row, step_of(direction))
+            np.lyrics.timing.edit_at(&ui, &np.lyrics, row, |picked, draft| {
+                picked.step(draft, step_of(direction))
             });
         });
     }
@@ -40,38 +46,8 @@ pub(crate) fn wire_timing(ui: &AppWindow, np_state: &Rc<NowPlayingState>, undo: 
         let (weak, np) = (weak.clone(), np_state.clone());
         global.on_set_time(move |row, text| {
             let (Some(ui), Some(row)) = (weak.upgrade(), index_of(row)) else { return };
-            np.lyrics.timing.edit(&ui, &np.lyrics, |session| {
-                session.pick_row(row);
-                session.draft.set_time(row, typed_time(&text)?)
-            });
-        });
-    }
-    {
-        let (weak, np) = (weak.clone(), np_state.clone());
-        global.on_pick_word(move |word| {
-            let (Some(ui), Some(word)) = (weak.upgrade(), index_of(word)) else { return };
-            np.lyrics.timing.pick_word(&ui, word);
-        });
-    }
-    {
-        let (weak, np) = (weak.clone(), np_state.clone());
-        global.on_step_word(move |word, direction| {
-            let (Some(ui), Some(word)) = (weak.upgrade(), index_of(word)) else { return };
-            np.lyrics.timing.edit(&ui, &np.lyrics, |session| {
-                let Some(row) = session.selected else { return Ok(()) };
-                session.word = Some(word);
-                session.draft.step_word(row, word, step_of(direction))
-            });
-        });
-    }
-    {
-        let (weak, np) = (weak.clone(), np_state.clone());
-        global.on_set_word_time(move |word, text| {
-            let (Some(ui), Some(word)) = (weak.upgrade(), index_of(word)) else { return };
-            np.lyrics.timing.edit(&ui, &np.lyrics, |session| {
-                let Some(row) = session.selected else { return Ok(()) };
-                session.word = Some(word);
-                session.draft.set_word_time(row, word, typed_time(&text)?)
+            np.lyrics.timing.edit_at(&ui, &np.lyrics, row, |picked, draft| {
+                picked.set_time(draft, typed_time(&text)?)
             });
         });
     }
@@ -85,9 +61,9 @@ pub(crate) fn wire_timing(ui: &AppWindow, np_state: &Rc<NowPlayingState>, undo: 
     }
     {
         let (weak, np) = (weak.clone(), np_state.clone());
-        global.on_set_now(move |row, word| {
+        global.on_set_now(move |row| {
             let (Some(ui), Some(row)) = (weak.upgrade(), index_of(row)) else { return };
-            np.lyrics.timing.set_now(&ui, &np.lyrics, row, index_of(word));
+            np.lyrics.timing.set_now(&ui, &np.lyrics, row);
         });
     }
     {
@@ -113,7 +89,7 @@ pub(crate) fn wire_timing(ui: &AppWindow, np_state: &Rc<NowPlayingState>, undo: 
     }
 }
 
-/// A row, word or byte as Slint's `int` carries it, `-1` and below meaning none.
+/// A row or byte as Slint's `int` carries it, `-1` and below meaning none.
 fn index_of(index: i32) -> Option<usize> {
     usize::try_from(index).ok()
 }
