@@ -157,3 +157,7 @@ async fn rewrite_sidecar(state: &AppState, file: PathBuf, text: String) -> Resul
         .await
         .map_err(AppError::io_source)?
 }
+
+#[cfg(test)]
+#[path = "tests/save_tests.rs"]
+mod tests;

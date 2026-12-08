@@ -662,11 +662,8 @@ fn end_of_stream_stops_at_end_of_queue() {
     assert!(actions.iter().any(|a| matches!(a, PlayerAction::Stop { .. })));
 }
 
-#[test]
-fn end_of_stream_pauses_when_sleep_at_track_end_armed() {
-    // ⚠ M6: with the sleep-timer "End of current track" flag armed, the
-    // end-of-stream boundary must STOP (not advance) even though a next track
-    // is queued, and disarm the flag so the following boundary advances again.
+/// Playing the first of two queued tracks, so an end of stream has a next one to advance to.
+fn playing_the_first_of_two() -> PlayerState {
     let mut state = PlayerState::default();
     let track1 = make_summary(1, "Song 1", 100_000);
     let track2 = make_summary(2, "Song 2", 100_000);
@@ -674,6 +671,15 @@ fn end_of_stream_pauses_when_sleep_at_track_end_armed() {
     queue_up(&mut state, vec![track1, track2]);
     state.queue.current_index = Some(0);
     state.status = PlaybackStatus::Playing;
+    state
+}
+
+#[test]
+fn end_of_stream_pauses_when_sleep_at_track_end_armed() {
+    // ⚠ M6: with the sleep-timer "End of current track" flag armed, the
+    // end-of-stream boundary must STOP (not advance) even though a next track
+    // is queued, and disarm the flag so the following boundary advances again.
+    let mut state = playing_the_first_of_two();
     state.track_end_stop.sleep_timer = true;
 
     let actions = state.build_end_of_stream_actions();
@@ -697,6 +703,36 @@ fn view_model_carries_sleep_at_track_end() {
     assert!(!state.to_view_model().sleep_at_track_end);
     state.track_end_stop.sleep_timer = true;
     assert!(state.to_view_model().sleep_at_track_end);
+}
+
+#[test]
+fn the_timing_editor_stops_a_track_at_its_end() {
+    let mut state = playing_the_first_of_two();
+    state.track_end_stop.timing_editor = true;
+
+    let _actions = state.build_end_of_stream_actions();
+
+    assert_eq!((state.status, state.queue.current_index), (PlaybackStatus::Stopped, Some(0)));
+}
+
+/// The editor holds its stop while it is open, so a replay of the track being timed stops again.
+#[test]
+fn a_track_s_end_spends_the_sleep_timer_s_stop_and_keeps_the_timing_editor_s() {
+    let mut state = playing_the_first_of_two();
+    state.track_end_stop = TrackEndStop { sleep_timer: true, timing_editor: true };
+
+    let _actions = state.build_end_of_stream_actions();
+
+    assert_eq!(state.track_end_stop, TrackEndStop { sleep_timer: false, timing_editor: true });
+}
+
+/// The row is the sleep timer's, which can't cancel a stop the editor holds.
+#[test]
+fn the_sleep_row_reads_the_sleep_timer_s_stop_alone() {
+    let mut state = PlayerState::default();
+    state.track_end_stop.timing_editor = true;
+
+    assert!(!state.to_view_model().sleep_at_track_end);
 }
 
 // --- crossfade -------------------------------------------------------------
@@ -1442,6 +1478,17 @@ fn connecting_to_a_station_clears_the_decks_and_leaves_the_queue_alone() {
     assert_eq!(state.duration_ms, 0);
     assert_eq!(state.position_ms, 0);
     assert_eq!(state.queue.to_persistable(), queue_before, "the queue must survive verbatim");
+}
+
+/// A live source has no end of stream to stop at.
+#[test]
+fn connecting_to_a_station_disarms_both_track_end_stops() {
+    let mut state = playing_a_queue();
+    state.track_end_stop = TrackEndStop { sleep_timer: true, timing_editor: true };
+
+    let _connecting = state.build_station_connecting_actions(station("Example FM"));
+
+    assert_eq!(state.track_end_stop, TrackEndStop::default());
 }
 
 /// Speed is a ratio on the deck's converter, so anything but 1.0 starves or overruns a

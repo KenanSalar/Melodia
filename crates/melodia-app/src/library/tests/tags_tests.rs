@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use tempfile::TempDir;
 
-use super::write_tag_edit;
+use super::{reloads_playing_lyrics, write_tag_edit};
 use crate::library::import::import_files;
 use melodia_artwork::media::image::artwork;
 use melodia_core::entities::artist::ArtistCredit;
@@ -724,6 +724,18 @@ async fn stored_release(
         ),
     )
     .await
+}
+
+/// A rename forgets the directory's answer, which the panel may be showing.
+#[test]
+fn a_lyrics_write_or_a_rename_reloads_the_playing_lyrics() {
+    let lyrics = TagEdit { lyrics: FieldEdit::Set("words".into()), ..TagEdit::default() };
+    let rename = TagEdit { title: FieldEdit::Set("New".into()), ..TagEdit::default() };
+    let neither = TagEdit { comment: FieldEdit::Set("New".into()), ..TagEdit::default() };
+
+    assert!(reloads_playing_lyrics(&lyrics), "a lyrics write");
+    assert!(reloads_playing_lyrics(&rename), "a rename alone");
+    assert!(!reloads_playing_lyrics(&neither), "an edit to neither");
 }
 
 /// Whether a batch's unsupported fields can be named in the toast or only counted.

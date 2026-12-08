@@ -94,3 +94,7 @@ fn earliest(a: Option<i64>, b: Option<i64>) -> Option<i64> {
         (a, b) => a.or(b),
     }
 }
+
+#[cfg(test)]
+#[path = "tests/words_tests.rs"]
+mod tests;

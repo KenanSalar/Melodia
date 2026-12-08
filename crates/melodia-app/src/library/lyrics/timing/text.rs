@@ -234,3 +234,7 @@ fn read_back(line: Option<&LineLayout>, word_times: usize, typed: &str) -> Resul
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "tests/text_tests.rs"]
+mod tests;

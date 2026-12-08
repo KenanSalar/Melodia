@@ -14,7 +14,7 @@ use std::iter;
 use super::nudge::{self, KeptNudge};
 use super::save::TextPrint;
 use super::sheet::{self, Layout, LineLayout, Retiming};
-use super::{LyricsKey, ensure_enabled, local_text};
+use super::{LocalText, LyricsKey, ensure_enabled, local_text};
 use crate::state::AppState;
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource, NudgeStep};
 use melodia_core::entities::track::TrackSummary;
@@ -58,9 +58,8 @@ pub struct DraftRow<'a> {
 pub struct LineId(usize);
 
 impl Draft {
-    /// Opens on the track's lyrics as written, a kept nudge set on this sheet baked into its times.
-    /// Refused with lyrics off, for a cue sheet's track, which owns no file, and for a sheet with
-    /// no line whose time can be set.
+    /// Opens on the track's lyrics as written, as [`Self::opened_on`] opens. Refused with lyrics
+    /// off, and for a cue sheet's track, which owns no file.
     pub async fn open(state: &AppState, track: &TrackSummary) -> Result<Self, AppError> {
         ensure_enabled(state)?;
         if track.is_sheet_track() {
@@ -71,7 +70,12 @@ impl Draft {
         let Some(local) = local? else {
             return Err(AppError::io_other("No lyrics are on disk to time"));
         };
+        Self::opened_on(local, kept)
+    }
 
+    /// Opens on `local`, `kept` baked into its times where it was set on this sheet. Refused for a
+    /// sheet with no line whose time can be set.
+    fn opened_on(local: LocalText, kept: Option<KeptNudge>) -> Result<Self, AppError> {
         let source = local.home.source();
         let on_disk = TextPrint::of(&local.text);
         let baked_nudge = kept.filter(|kept| {
@@ -252,4 +256,13 @@ fn settable(time: &Retiming) -> bool {
 
 fn no_time_yet() -> AppError {
     AppError::validation_msg("This has no time to move yet")
+}
+
+// Inline so the fixture is a sibling the words' and the text's suites reach too.
+#[cfg(test)]
+mod tests {
+    pub(crate) mod helpers;
+
+    #[path = "mod_tests.rs"]
+    mod mod_tests;
 }

@@ -633,7 +633,7 @@ fn a_time_spelled_through_an_entity_refuses_the_shift() -> ShiftResult<()> {
 
 /// The documents cover each branch the walk takes; the tokens are what it branches on.
 #[test]
-fn no_ttml_document_panics_its_parse() {
+fn no_ttml_document_panics_its_parse_or_its_layout() {
     let corpus = Corpus {
         documents: &[
             r#"<?xml version="1.0" encoding="UTF-8"?><tt xmlns="http://www.w3.org/ns/ttml" xmlns:itunes="http://music.apple.com/lyric-ttml-internal" xmlns:ttm="http://www.w3.org/ns/ttml#metadata" itunes:timing="Word" xml:lang="en"><head><metadata><ttm:agent type="person" xml:id="v1"/></metadata></head><body dur="1:02.5"><div begin="0:15.716" end="1:02.5"><p begin="0:15.716" end="0:18.2" ttm:agent="v1"><span begin="0:15.716" end="0:16.1">Hel</span><span begin="0:16.1" end="0:16.5">lo</span> <span begin="0:16.5" end="0:17">world</span><span ttm:role="x-bg"><span begin="0:17" end="0:18.2">(ooh)</span></span></p><p><span ttm:role="x-bg" begin="20.5" end="21">ahh</span></p></div></body></tt>"#,
@@ -676,6 +676,6 @@ fn no_ttml_document_panics_its_parse() {
     };
 
     Sweep::default().text(&corpus, |text| {
-        let _ = parse(text, LyricsSource::Online);
+        let _ = (parse(text, LyricsSource::Online), layout(text));
     });
 }

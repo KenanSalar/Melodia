@@ -163,3 +163,7 @@ fn thousandths(fraction: &str) -> Option<i64> {
     let padded = format!("{fraction:0<3}");
     padded.get(..3)?.parse().ok()
 }
+
+#[cfg(test)]
+#[path = "tests/rows_tests.rs"]
+mod tests;
