@@ -9,6 +9,7 @@ mod follow;
 mod measure;
 mod rows;
 mod sheet;
+mod timing;
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -18,16 +19,19 @@ use tokio::task::AbortHandle;
 
 use super::NowPlayingState;
 use crate::ui::settings::lyrics_settings;
+use crate::ui::util::index_as_i32;
 use melodia_app::library;
 use melodia_app::library::lyrics::{KeptNudge, SaveOffer, SheetPrint};
 use melodia_app::state::AppState;
 use melodia_app::tasks;
 use melodia_core::entities::lyrics::{LyricLine, Nudge, NudgeStep};
 use melodia_core::error::describe;
-use melodia_ui::{AppWindow, LyricRow, Lyrics};
+use melodia_ui::{AppWindow, LyricRow, Lyrics, LyricsState};
 
 pub(super) use finder::wire_finder;
 pub(super) use sheet::{release, wire_reload, wire_reseed, wire_save_to_file};
+pub(crate) use timing::TimingUndo;
+pub(super) use timing::wire_timing;
 
 /// Until the panel reports its own, within a second of mounting. Mid `up-next-width`'s clamp, so
 /// the first draw is close.
@@ -52,6 +56,7 @@ struct WordStamp {
 
 /// One row as the panel draws it. **The texts are `SharedString`**, so publishing a row on every
 /// re-measure is a refcount bump rather than a resident second copy of the sheet.
+#[derive(Clone)]
 struct Row {
     kind: RowKind,
     /// `None` on an untimed sheet, the two never mixing within one sheet.
@@ -73,7 +78,7 @@ struct Row {
 }
 
 impl Row {
-    /// The three counts are [`follow::republish`]'s to fill against the live width.
+    /// The three counts are [`follow::remeasure`]'s to fill against the live width.
     fn words(line: &LyricLine, at_ms: Option<i32>) -> Self {
         Self {
             kind: RowKind::Words,
@@ -195,6 +200,8 @@ pub(crate) struct LyricsUi {
     /// Filled after [`install`] returns, needing the `NowPlayingState` this is a field of.
     reseed: RefCell<Option<super::Hook>>,
     model: Rc<VecModel<LyricRow>>,
+    /// Here because every way the held sheet goes has to close an editor open on it first.
+    timing: timing::TimingUi,
 }
 
 impl LyricsUi {
@@ -213,6 +220,16 @@ impl LyricsUi {
 
     fn holds(&self, track_id: i64) -> bool {
         *self.holding.borrow() == Some(track_id)
+    }
+
+    /// What the panel shows for `track_id`, `None` while it holds another track or none.
+    fn state_for(&self, ui: &AppWindow, track_id: i64) -> Option<LyricsState> {
+        self.holds(track_id).then(|| ui.global::<Lyrics>().get_state())
+    }
+
+    /// Closes a timing editor losing its view, keeping its changes, and ends a wait to open one.
+    pub(super) fn suspend_timing(&self, ui: &AppWindow) {
+        self.timing.leave_view(ui, self);
     }
 
     /// The track and timed sheet a step would move.
@@ -279,6 +296,7 @@ pub(super) fn install(ui: &AppWindow, state: &AppState) -> Rc<LyricsUi> {
         lookup: RefCell::new(None),
         reseed: RefCell::new(None),
         model,
+        timing: timing::TimingUi::new(ui, state),
     });
 
     wire_toggles(ui, state, &ly);
@@ -316,13 +334,13 @@ fn wire_toggles(ui: &AppWindow, state: &AppState, ly: &Rc<LyricsUi>) {
     {
         let persist = lyrics_settings::romanization_handler(ui, state);
         let weak = ui.as_weak();
-        let ly_republish = ly.clone();
+        let ly_remeasure = ly.clone();
         global.on_set_romanization_shown(move |shown| {
             persist(shown);
             // Nothing is resolved again: the rows already carry the romanization, so the flip is a
             // re-measure of the sheet on screen against the heights it is now drawn at.
             if let Some(ui) = weak.upgrade() {
-                follow::republish(&ui, &ly_republish);
+                follow::remeasure(&ui, &ly_remeasure);
             }
         });
     }
@@ -377,7 +395,7 @@ fn wire_panel_input(ui: &AppWindow, ly: &Rc<LyricsUi>) {
             }
             let Some(ui) = weak.upgrade() else { return };
             ly.width.set(width);
-            follow::republish(&ui, &ly);
+            follow::remeasure(&ui, &ly);
         });
     }
 
@@ -387,7 +405,7 @@ fn wire_panel_input(ui: &AppWindow, ly: &Rc<LyricsUi>) {
         global.on_hover_at(move |y| {
             let Some(ui) = weak.upgrade() else { return };
             let found = follow::row_at(&ly.offsets.borrow(), &ly.rows.borrow(), ly.metrics, y);
-            let index = found.and_then(|i| i32::try_from(i).ok()).unwrap_or(-1);
+            let index = index_as_i32(found);
             // `Property::set` is value-compared, so the rows are only dirtied when the pointer
             // crosses from one line to the next rather than on every motion event.
             ui.global::<Lyrics>().set_hover_index(index);

@@ -13,8 +13,8 @@ use slint::{
 
 use crate::ui::callbacks::DialogClaim;
 use crate::ui::util::{
-    format_bit_depth, format_bitrate, format_channels, format_codec, format_sample_rate,
-    format_size, len_as_i32, opt_shared,
+    clamp_i64_to_i32, format_bit_depth, format_bitrate, format_channels, format_codec,
+    format_sample_rate, format_size, len_as_i32, opt_shared,
 };
 use melodia_app::library;
 use melodia_app::library::lyrics::LyricsKey;
@@ -601,6 +601,10 @@ fn finalize_populate(
 ) {
     let single = rows.len() == 1;
     te.set_track_count(len_as_i32(rows.len()));
+    te.set_track_id(match rows {
+        [row] => clamp_i64_to_i32(row.id),
+        _ => -1,
+    });
     te.set_active_tab(te.get_tab_tags());
     te.set_has_resident_lyrics(resident.is_some());
 

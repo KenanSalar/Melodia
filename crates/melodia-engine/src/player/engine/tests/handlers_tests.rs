@@ -239,11 +239,32 @@ fn pause_at_track_end_suppresses_the_gapless_preload() {
     // The sleep timer's "End of current track": the track must drain to
     // `EndOfStream`, not `GaplessTransition` (which would already be playing the
     // next one) — that's the only boundary the pause gate can catch.
-    state.pause_after_current_track = true;
+    state.track_end_stop.sleep_timer = true;
 
     let t = tick(&mut state, backend(at_remaining(1_000), crossfade_off()));
 
     assert_eq!(staged(t.as_ref()), None);
+    assert_eq!(fade_ms(t.as_ref()), None);
+}
+
+#[test]
+fn the_timing_editor_s_stop_suppresses_the_gapless_preload() {
+    let mut state = playing_state();
+    state.track_end_stop.timing_editor = true;
+
+    let t = tick(&mut state, backend(at_remaining(1_000), crossfade_off()));
+
+    assert_eq!(staged(t.as_ref()), None);
+}
+
+/// A crossfade starts the next track before this one ends, so the stop would never come.
+#[test]
+fn a_stop_at_the_track_s_end_blocks_the_crossfade() {
+    let mut state = playing_state();
+    state.track_end_stop.timing_editor = true;
+
+    let t = tick(&mut state, backend(at_remaining(1_900), crossfade_on(2_000)));
+
     assert_eq!(fade_ms(t.as_ref()), None);
 }
 

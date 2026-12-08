@@ -68,6 +68,7 @@ fn seed(ui: &AppWindow, prefs: &UndoFlags) {
     g.set_equalizer(prefs.kind_on(UndoKind::Equalizer));
     g.set_correction(prefs.kind_on(UndoKind::Correction));
     g.set_recent_searches(prefs.kind_on(UndoKind::RecentSearches));
+    g.set_lyrics_timing(prefs.kind_on(UndoKind::LyricsTiming));
     // The slider's range is the setting's, seeded before the section can mount.
     g.set_min_secs(secs(*UNDO_NOTICE_MS_RANGE.start()));
     g.set_max_secs(secs(*UNDO_NOTICE_MS_RANGE.end()));
@@ -87,5 +88,6 @@ fn undo_kind(kind: melodia_ui::UndoKind) -> UndoKind {
         melodia_ui::UndoKind::Equalizer => UndoKind::Equalizer,
         melodia_ui::UndoKind::Correction => UndoKind::Correction,
         melodia_ui::UndoKind::RecentSearches => UndoKind::RecentSearches,
+        melodia_ui::UndoKind::LyricsTiming => UndoKind::LyricsTiming,
     }
 }

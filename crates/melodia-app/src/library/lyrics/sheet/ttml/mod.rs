@@ -5,18 +5,22 @@
 //! Whitespace folds by TTML's default rule, each run one space and each line trimmed, so a line
 //! break between two words reads as their space; one between two syllables of a word splits it,
 //! that being all the file says.
-//!
-//! [`shifted`] rewrites each time in its own bytes and spelling, leaving the rest as written.
 
-use std::fmt::Write as _;
+mod layout;
+mod rewrite;
+mod text;
+mod time;
+
 use std::mem;
 use std::ops::Range;
 
-use super::times::{digits, fraction_width, on_track, thousandths};
-use melodia_core::entities::lyrics::{
-    DecimalMark, LyricLine, Lyrics, LyricsSource, Nudge, WordStamp, push_fraction,
-};
-use roxmltree::{Attribute, Document, Node, ParsingOptions};
+use melodia_core::entities::lyrics::{LyricLine, Lyrics, LyricsSource, WordStamp};
+use roxmltree::{Document, Node, NodeId, ParsingOptions};
+use time::read_time;
+
+pub(super) use layout::layout;
+pub(super) use rewrite::{retimed, shifted};
+pub(in crate::library::lyrics) use text::{NodeChar, NodeText, escape_text};
 
 /// Longest text read as TTML, refused before it is parsed: a document's whole tree is held while
 /// it is read, and nothing else bounds the attributes in it.
@@ -28,10 +32,6 @@ const MAX_TTML_NODES: u32 = 32_768;
 
 /// How far a line's elements may nest below its `p`, the walk inside a line being recursive.
 const MAX_LINE_DEPTH: usize = 8;
-
-/// A clock field's length in seconds by how many fields follow it, up to `h:mm:ss`. A fourth field
-/// is TTML's frames, which need a frame rate Apple's files don't carry.
-const CLOCK_UNITS: [u64; 3] = [1, 60, 3_600];
 
 const TTML: &str = "http://www.w3.org/ns/ttml";
 const TTML_METADATA: &str = "http://www.w3.org/ns/ttml#metadata";
@@ -97,14 +97,16 @@ fn open(markup: &str) -> Result<Document<'_>, Error> {
 fn read(text: &str) -> Result<Vec<LyricLine>, Error> {
     let document = open(markup(text))?;
     let root = document.root_element();
-    let bodies = root.children().filter(|node| node.has_tag_name((TTML, "body")));
-    let paragraphs =
-        bodies.flat_map(|body| body.descendants()).filter(|node| node.has_tag_name((TTML, "p")));
     let mut lines = Vec::new();
-    for p in paragraphs {
+    for p in paragraphs(root) {
         lines.extend(read_line(p)?);
     }
     Ok(if says_untimed(root) { plain(lines) } else { settle(lines) })
+}
+
+fn paragraphs<'a, 'input>(root: Node<'a, 'input>) -> impl Iterator<Item = Node<'a, 'input>> {
+    let bodies = root.children().filter(|node| node.has_tag_name((TTML, "body")));
+    bodies.flat_map(|body| body.descendants()).filter(|node| node.has_tag_name((TTML, "p")))
 }
 
 /// Apple's `itunes:timing="None"`, which the file says whatever times its lines carry. Matched by
@@ -115,14 +117,12 @@ fn says_untimed(root: Node) -> bool {
 
 /// One `p` as a line, `None` where it holds no text.
 fn read_line(p: Node) -> Result<Option<LyricLine>, Error> {
-    let mut sung = Folded::default();
-    walk(p, 0, &mut sung)?;
-    let sung = sung.with_background();
+    let sung = fold_line(p)?;
     if sung.text.is_empty() {
         return Ok(None);
     }
 
-    let at_ms = time_attribute(p, "begin").or_else(|| sung.words.first().map(|word| word.at_ms));
+    let at_ms = line_start(p, &sung);
     let words = if words_fit(&sung.words, at_ms) { sung.words } else { Vec::new() };
     let end_ms =
         time_attribute(p, "end").or(sung.end_ms).filter(|&end| ends_after(end, at_ms, &words));
@@ -136,6 +136,18 @@ fn read_line(p: Node) -> Result<Option<LyricLine>, Error> {
     }))
 }
 
+/// A `p`'s text and words as the line reads them, its background parts after the rest.
+fn fold_line(p: Node) -> Result<Folded, Error> {
+    let mut sung = Folded::default();
+    walk(p, 0, &mut sung)?;
+    Ok(sung.with_background())
+}
+
+/// Where a line starts: its `p`'s `begin`, or its first word's where it states none.
+fn line_start(p: Node, sung: &Folded) -> Option<i64> {
+    time_attribute(p, "begin").or_else(|| sung.words.first().map(|word| word.at_ms))
+}
+
 /// Reads `parent`'s children into `out`, `depth` elements below the line's `p`.
 fn walk(parent: Node, depth: usize, out: &mut Folded) -> Result<(), Error> {
     if depth > MAX_LINE_DEPTH {
@@ -143,7 +155,7 @@ fn walk(parent: Node, depth: usize, out: &mut Folded) -> Result<(), Error> {
     }
     for node in parent.children() {
         if node.is_text() {
-            out.push_text(node.text().unwrap_or_default());
+            out.push_node(node);
             continue;
         }
         if node.has_tag_name((TTML, "br")) {
@@ -169,7 +181,7 @@ fn read_span(span: Node, depth: usize, out: &mut Folded) -> Result<(), Error> {
     let Some(at_ms) = word_begin(span) else {
         return walk(span, depth, out);
     };
-    out.begin_word(at_ms);
+    out.begin_word(at_ms, span.id());
     walk(span, depth, out)?;
     out.end_word(time_attribute(span, "end"));
     Ok(())
@@ -185,35 +197,51 @@ struct Folded {
     end_ms: Option<i64>,
     /// Background vocals, held apart to follow the text.
     background: Vec<Folded>,
-    /// Whitespace met since the last character, written as one space once text follows.
-    space_due: bool,
-    /// A word's `begin`, waiting for its first character.
-    begin_due: Option<i64>,
+    fold: Fold,
+    /// A word's `begin` and its span, waiting for its first character.
+    begin_due: Option<(i64, NodeId)>,
+    /// Where each written word's span and text are.
+    spans: Vec<SpanWord>,
+    /// Where each text node's stretch of `text` was read from.
+    nodes: Vec<NodeText>,
+}
+
+struct SpanWord {
+    span: NodeId,
+    shown: Range<usize>,
+    /// Zero for the sung words, then the background part it was read in.
+    part: usize,
 }
 
 impl Folded {
+    fn push_node(&mut self, node: Node) {
+        let shown_at = self.text.len();
+        let fold = self.fold;
+        self.push_text(node.text().unwrap_or_default());
+        self.nodes.push(NodeText { shown: shown_at..self.text.len(), source: node.range(), fold });
+    }
+
     fn push_text(&mut self, text: &str) {
         for c in text.chars() {
-            if is_xml_space(c) {
-                self.space_due = true;
-                continue;
-            }
-            if mem::take(&mut self.space_due) && !self.text.is_empty() {
+            let Some(spaced) = self.fold.write(c) else { continue };
+            if spaced {
                 self.text.push(' ');
             }
-            if let Some(at_ms) = self.begin_due.take() {
-                self.words.push(WordStamp { start: self.text.len(), at_ms });
+            if let Some((at_ms, span)) = self.begin_due.take() {
+                let start = self.text.len();
+                self.words.push(WordStamp { start, at_ms });
+                self.spans.push(SpanWord { span, shown: start..start, part: 0 });
             }
             self.text.push(c);
         }
     }
 
     fn push_space(&mut self) {
-        self.space_due = true;
+        self.fold.space_due = true;
     }
 
-    fn begin_word(&mut self, at_ms: i64) {
-        self.begin_due = Some(at_ms);
+    fn begin_word(&mut self, at_ms: i64, span: NodeId) {
+        self.begin_due = Some((at_ms, span));
     }
 
     /// A word that wrote no character sets no stamp and no end.
@@ -221,21 +249,25 @@ impl Folded {
         let written = self.begin_due.take().is_none();
         if written {
             self.end_ms = self.end_ms.max(end_ms);
+            if let Some(word) = self.spans.last_mut() {
+                word.shown.end = self.text.len();
+            }
         }
     }
 
     /// The text with each background part after it. The panel lights a row as one cut through
     /// its text, so a part sung under the line can light no sooner than the line's last word.
     fn with_background(mut self) -> Self {
-        for part in mem::take(&mut self.background) {
-            self.append(part.with_background());
+        for (index, part) in mem::take(&mut self.background).into_iter().enumerate() {
+            self.append(part.with_background(), index + 1);
         }
         self
     }
 
     /// Adds a part in parentheses unless it is already wrapped in them, each stamp raised to the
-    /// one before it, and an added `(` lighting with the part's first word.
-    fn append(&mut self, part: Folded) {
+    /// one before it, and an added `(` lighting with the part's first word. Its words count as
+    /// background part `number`.
+    fn append(&mut self, part: Folded, number: usize) {
         if part.text.is_empty() {
             return;
         }
@@ -256,12 +288,42 @@ impl Folded {
             self.words.push(WordStamp { start, at_ms });
             floor = Some(at_ms);
         }
+        let moved = |shown: Range<usize>| shown.start + offset..shown.end + offset;
+        let spans = part.spans.into_iter();
+        self.spans.extend(spans.map(|word| SpanWord {
+            shown: moved(word.shown),
+            part: number,
+            ..word
+        }));
+        let nodes = part.nodes.into_iter();
+        self.nodes.extend(nodes.map(|node| NodeText { shown: moved(node.shown), ..node }));
 
         self.text.push_str(&part.text);
         if !wrapped {
             self.text.push(')');
         }
         self.end_ms = self.end_ms.max(part.end_ms);
+    }
+}
+
+/// TTML's default whitespace rule as a line is read: each run one space, written only once a
+/// character follows, and none before the line's first.
+#[derive(Clone, Copy, Default)]
+struct Fold {
+    space_due: bool,
+    started: bool,
+}
+
+impl Fold {
+    /// Takes `c`: `None` where it folds away, else whether a space is written ahead of it.
+    fn write(&mut self, c: char) -> Option<bool> {
+        if is_xml_space(c) {
+            self.space_due = true;
+            return None;
+        }
+        let spaced = mem::take(&mut self.space_due) && self.started;
+        self.started = true;
+        Some(spaced)
     }
 }
 
@@ -331,173 +393,8 @@ fn is_xml_space(c: char) -> bool {
     matches!(c, ' ' | '\t' | '\r' | '\n')
 }
 
-/// `text` with every `begin` and `end` [`read_time`] reads moved by `nudge`, held at the track's
-/// start. A `div`'s and the head's count from it too; a `dur` is a length and stays.
-pub(super) fn shifted(text: &str, nudge: Nudge) -> Result<String, Error> {
-    let markup = markup(text);
-    let document = open(markup)?;
-    let by = i64::from(nudge.millis());
-
-    let mut out = String::with_capacity(text.len());
-    out.push_str(&text[..text.len() - markup.len()]);
-    let mut copied = 0;
-    let times = document.descendants().flat_map(|node| node.attributes()).filter(is_time);
-    for attribute in times {
-        let Some(time) = read_time(attribute.value()) else {
-            continue;
-        };
-        let written = written_at(markup, attribute)?;
-        out.push_str(markup.get(copied..written.start).ok_or(Error::TimeNotInPlace)?);
-        push_time(&mut out, on_track(time.at_ms, by).unsigned_abs(), time.spelling);
-        copied = written.end;
-    }
-    out.push_str(&markup[copied..]);
-    Ok(out)
-}
-
-/// `begin` or `end` in no namespace, as [`time_attribute`] finds them.
-fn is_time(attribute: &Attribute) -> bool {
-    attribute.namespace().is_none() && matches!(attribute.name(), "begin" | "end")
-}
-
-/// Where `attribute`'s value is written in `markup`, its outer whitespace left out. Refused unless
-/// those bytes are the value: an entity spells a time in other bytes, and roxmltree misplaces a
-/// value behind a name or spacing past its length limits.
-fn written_at(markup: &str, attribute: Attribute) -> Result<Range<usize>, Error> {
-    let range = attribute.range_value();
-    let raw = markup.get(range.clone()).ok_or(Error::TimeNotInPlace)?;
-    let value = raw.trim();
-    if value != attribute.value().trim() {
-        return Err(Error::TimeNotInPlace);
-    }
-    let start = range.start + (raw.len() - raw.trim_start().len());
-    Ok(start..start + value.len())
-}
-
 fn time_attribute(node: Node, name: &str) -> Option<i64> {
     node.attribute(name).and_then(read_time).map(|time| time.at_ms)
-}
-
-struct Time {
-    at_ms: i64,
-    spelling: TimeSpelling,
-}
-
-/// How a time is written, so a rewrite keeps the spelling it found.
-#[derive(Clone, Copy)]
-struct TimeSpelling {
-    form: TimeForm,
-    /// The leading field's zero-padded width.
-    lead_digits: usize,
-    fraction_digits: usize,
-}
-
-impl TimeSpelling {
-    fn new(form: TimeForm, lead: &str, fraction: &str) -> Self {
-        let lead = lead.trim();
-        // Only a leading zero shows padding, so `10.5` moved earlier reads `9.5`.
-        let lead_digits = if lead.starts_with('0') { lead.len() } else { 1 };
-        Self { form, lead_digits, fraction_digits: fraction.trim().len() }
-    }
-}
-
-#[derive(Clone, Copy)]
-enum TimeForm {
-    /// A clock, by its leading field's length in seconds.
-    Clock {
-        lead_unit: u64,
-    },
-    Offset(Metric),
-}
-
-#[derive(Clone, Copy)]
-struct Metric {
-    suffix: &'static str,
-    ms: u32,
-}
-
-impl Metric {
-    /// `self` where its count holds `ms` exactly, else seconds: a count reads to the thousandth of
-    /// its metric, so one in minutes moves in 60 ms steps.
-    fn holding(self, ms: u64) -> Self {
-        let unit = u64::from(self.ms);
-        let held = (ms % unit * 1_000).is_multiple_of(unit);
-        if held { self } else { SECONDS }
-    }
-}
-
-const SECONDS: Metric = Metric { suffix: "s", ms: 1_000 };
-
-/// `ms` is tried before `s`, whose strip leaves `450m`.
-const METRICS: [Metric; 4] = [
-    Metric { suffix: "ms", ms: 1 },
-    SECONDS,
-    Metric { suffix: "m", ms: 60_000 },
-    Metric { suffix: "h", ms: 3_600_000 },
-];
-
-/// A time, or `None` for a spelling not read rather than a wrong time: a clock of one to three
-/// fields (`15.7`, `0:15.716`, `1:02:03.456`) or a count with its metric (`15.7s`, `450ms`,
-/// `1.5m`). Frames and ticks need rates Apple's files don't carry.
-fn read_time(value: &str) -> Option<Time> {
-    let value = value.trim();
-    match split_metric(value) {
-        Some((count, metric)) => read_offset(count, metric),
-        None => read_clock(value),
-    }
-}
-
-fn split_metric(value: &str) -> Option<(&str, Metric)> {
-    METRICS.iter().find_map(|&metric| Some((value.strip_suffix(metric.suffix)?, metric)))
-}
-
-/// A count's fraction counts in its metric, so `1.5m` is 90 s.
-fn read_offset(count: &str, metric: Metric) -> Option<Time> {
-    let (whole, fraction) = count.split_once('.').unwrap_or((count, ""));
-    let metric_ms = i64::from(metric.ms);
-    let part_ms = thousandths(fraction)?.checked_mul(metric_ms)? / 1_000;
-    let at_ms = digits(whole)?.checked_mul(metric_ms)?.checked_add(part_ms)?;
-    Some(Time { at_ms, spelling: TimeSpelling::new(TimeForm::Offset(metric), whole, fraction) })
-}
-
-fn read_clock(value: &str) -> Option<Time> {
-    let (whole, fraction) = value.split_once('.').unwrap_or((value, ""));
-    let &lead_unit = CLOCK_UNITS.get(whole.matches(':').count())?;
-    let seconds = whole
-        .split(':')
-        .try_fold(0_i64, |sum, field| sum.checked_mul(60)?.checked_add(digits(field)?))?;
-    let at_ms = seconds.checked_mul(1_000)?.checked_add(thousandths(fraction)?)?;
-    let lead = whole.split_once(':').map_or(whole, |(lead, _)| lead);
-    Some(Time { at_ms, spelling: TimeSpelling::new(TimeForm::Clock { lead_unit }, lead, fraction) })
-}
-
-/// Writes `ms` in `spelling`, the leading field taking whatever the others can't hold.
-fn push_time(out: &mut String, ms: u64, spelling: TimeSpelling) {
-    let lead_digits = spelling.lead_digits;
-    // Writing into a String cannot fail.
-    match spelling.form {
-        TimeForm::Clock { lead_unit } => {
-            let seconds = ms / 1_000;
-            let _ = write!(out, "{:0lead_digits$}", seconds / lead_unit);
-            let mut unit = lead_unit;
-            while unit > 1 {
-                unit /= 60;
-                let _ = write!(out, ":{:02}", seconds / unit % 60);
-            }
-            push_fitted_fraction(out, ms % 1_000, spelling.fraction_digits);
-        }
-        TimeForm::Offset(metric) => {
-            let metric = metric.holding(ms);
-            let unit = u64::from(metric.ms);
-            let _ = write!(out, "{:0lead_digits$}", ms / unit);
-            push_fitted_fraction(out, ms % unit * 1_000 / unit, spelling.fraction_digits);
-            out.push_str(metric.suffix);
-        }
-    }
-}
-
-fn push_fitted_fraction(out: &mut String, thousandths: u64, written: usize) {
-    push_fraction(out, thousandths, DecimalMark::Point, fraction_width(written, thousandths));
 }
 
 #[cfg(test)]

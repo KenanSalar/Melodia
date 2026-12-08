@@ -15,6 +15,7 @@ use slint::{ComponentHandle, Image, ModelRc, TimerMode, VecModel};
 
 use crate::ui::appearance::token_duration;
 use crate::ui::now_playing_artwork::NowPlayingArtwork;
+use crate::ui::undo::UndoWindow;
 use crate::ui::util::item_at;
 use melodia_app::state::AppState;
 use melodia_artwork::media::image::cover_thumbs::CoverThumbs;
@@ -26,6 +27,7 @@ use melodia_ui::{AppWindow, MiniLayout, MiniPlayer, Nav, NowPlaying, Player, Que
 
 use async_compat::Compat;
 
+pub(crate) use lyrics::TimingUndo;
 pub(crate) use source_change::republish_for_palette;
 use source_change::{apply_source_change, spawn_source_change_subscriber};
 use up_next::{
@@ -223,6 +225,7 @@ pub fn install(
     state: &AppState,
     cover_thumbs: &Arc<CoverThumbs>,
     np_artwork: &Arc<NowPlayingArtwork>,
+    undo: &Rc<UndoWindow>,
 ) -> Result<Rc<NowPlayingState>, slint::EventLoopError> {
     let up_next_model: Rc<VecModel<QueueRow>> = Rc::new(VecModel::default());
     ui.global::<NowPlaying>().set_up_next_rows(ModelRc::from(up_next_model.clone()));
@@ -254,6 +257,7 @@ pub fn install(
     lyrics::wire_reload(ui, state, &np_state);
     lyrics::wire_save_to_file(ui, state, &np_state);
     lyrics::wire_finder(ui, state, &np_state);
+    lyrics::wire_timing(ui, &np_state, undo);
 
     // No artwork seed: it decodes on the first open, or on `kick_artwork`.
     Ok(np_state)

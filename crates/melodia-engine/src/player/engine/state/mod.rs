@@ -73,10 +73,7 @@ pub struct PlayerState {
     pub pre_mute_volume: u32,
     pub playback_speed: f64,
     pub gapless_enabled: bool,
-    /// The sleep timer's end-of-track mode: the monitor stops at the next end of stream instead
-    /// of advancing, disarming it. Session-only. Armed once the next track has staged, it stops at
-    /// that track's end instead, the gapless advance never reading it.
-    pub pause_after_current_track: bool,
+    pub track_end_stop: TrackEndStop,
     /// Bumped by every transition that starts or ends a station session, so a connect finishing
     /// after the user moved on is refused rather than played late.
     pub radio_generation: u64,
@@ -99,11 +96,28 @@ impl Default for PlayerState {
             pre_mute_volume: 100,
             playback_speed: 1.0,
             gapless_enabled: true,
-            pause_after_current_track: false,
+            track_end_stop: TrackEndStop::default(),
             radio_generation: 0,
             queue: QueueState::default(),
             window: TrackWindow::default(),
         }
+    }
+}
+
+/// Who has asked the monitor to stop at the next end of stream instead of advancing. Session-only.
+/// Armed once the next track has staged, it stops at that track's end instead, the gapless advance
+/// never reading it.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct TrackEndStop {
+    /// The sleep timer's end-of-track mode, disarmed by the stop it causes.
+    pub sleep_timer: bool,
+    /// The lyrics timing editor, held for as long as it is open, so a replay stops again.
+    pub timing_editor: bool,
+}
+
+impl TrackEndStop {
+    pub fn armed(self) -> bool {
+        self.sleep_timer || self.timing_editor
     }
 }
 

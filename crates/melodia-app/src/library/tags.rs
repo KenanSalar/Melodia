@@ -199,8 +199,8 @@ pub async fn get_tag_edit_release_tags(
 }
 
 /// `artwork_source` is the picked image iff `edit.artwork == ArtworkEdit::Replace`, the writer's
-/// `Replace` being a unit variant. An edit to the playing track's lyrics bumps
-/// [`AppState::playing_lyrics_changed`].
+/// `Replace` being a unit variant. Bumps [`AppState::playing_lyrics_changed`] for the playing
+/// track where [`reloads_playing_lyrics`] holds.
 pub async fn apply_tag_edit(
     state: &AppState,
     ids: Vec<i64>,
@@ -222,7 +222,8 @@ pub async fn apply_tag_edit(
         if edit.renames_recording() {
             forget_stored_lyrics(state, &updated_ids).await;
         }
-        if edit.lyrics != FieldEdit::Keep {
+        // After the forget, so a rename's reload can't read back the answer it dropped.
+        if reloads_playing_lyrics(&edit) {
             lyrics::reload_if_playing(state, &updated_ids);
         }
 
@@ -232,6 +233,12 @@ pub async fn apply_tag_edit(
     }
 
     Ok(report)
+}
+
+/// Whether [`apply_tag_edit`] reloads the playing track's lyrics: a lyrics write does, and so
+/// does a rename, which forgets the directory's answer the panel may be showing.
+pub fn reloads_playing_lyrics(edit: &TagEdit) -> bool {
+    edit.lyrics != FieldEdit::Keep || edit.renames_recording()
 }
 
 /// Drop what the lyrics directory answered for each retagged track: the store is keyed on the

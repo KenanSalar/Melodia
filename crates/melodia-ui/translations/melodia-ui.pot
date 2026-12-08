@@ -278,6 +278,10 @@ msgid "Back"
 msgstr ""
 
 #: ui/components/dialog/dialog.slint
+msgid "Save and Edit Timing"
+msgstr ""
+
+#: ui/components/dialog/dialog.slint
 msgid "Finish"
 msgstr ""
 
@@ -1487,6 +1491,11 @@ msgstr ""
 msgid "Edit lyrics…"
 msgstr ""
 
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Edit timing"
+msgstr ""
+
 #: ui/components/now-playing/lyrics-panel.slint
 msgid "Looking for lyrics…"
 msgstr ""
@@ -1570,6 +1579,75 @@ msgstr ""
 
 #: ui/components/now-playing/sleep-timer-flyout.slint
 msgid "Start"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Earlier"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Later"
+msgstr ""
+
+#. Translators: lines of a lyrics sheet that have no time yet.
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "{n} line with no time"
+msgid_plural "{n} lines with no time"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Set to now"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
+#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
+#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
+#: ui/views/settings/duplicates-section.slint
+#: ui/views/settings/headphones-section.slint
+#: ui/views/settings/library-section.slint
+#: ui/views/settings/output-section.slint
+#: ui/views/settings/scrobbling-section.slint
+#: ui/views/settings/window-chrome-section.slint
+msgid "Cancel"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop your timing changes?"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Close the editor without saving? This can't be undone."
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop changes"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Keep editing"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
+msgid "Save"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Saving…"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Play from here"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr ""
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
 msgstr ""
 
 #: ui/components/now-playing/up-next-list.slint
@@ -1980,18 +2058,6 @@ msgstr ""
 msgid "{} / {} files"
 msgstr ""
 
-#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
-#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
-#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
-#: ui/views/settings/duplicates-section.slint
-#: ui/views/settings/headphones-section.slint
-#: ui/views/settings/library-section.slint
-#: ui/views/settings/output-section.slint
-#: ui/views/settings/scrobbling-section.slint
-#: ui/views/settings/window-chrome-section.slint
-msgid "Cancel"
-msgstr ""
-
 #: ui/components/sort-menu-popup.slint
 msgid "Sort"
 msgstr ""
@@ -2160,10 +2226,6 @@ msgstr ""
 
 #: ui/globals/dialog-forms.slint
 msgid "Station Details"
-msgstr ""
-
-#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
-msgid "Save"
 msgstr ""
 
 #: ui/globals/dialog-forms.slint
@@ -2535,6 +2597,10 @@ msgid "Queue replaced"
 msgstr ""
 
 #: ui/globals/undo-text.slint
+msgid "Timing changes dropped"
+msgstr ""
+
+#: ui/globals/undo-text.slint
 msgid "Too many to undo"
 msgstr ""
 
@@ -2748,6 +2814,18 @@ msgstr ""
 
 #: ui/settings.slint
 msgid "Lyrics saved"
+msgstr ""
+
+#: ui/settings.slint
+msgid "Timing changes kept"
+msgstr ""
+
+#: ui/settings.slint
+msgid "Kept timing changes no longer match the lyrics"
+msgstr ""
+
+#: ui/settings.slint
+msgid "Older kept timing changes dropped"
 msgstr ""
 
 #: ui/settings.slint
@@ -4208,6 +4286,14 @@ msgstr ""
 
 #: ui/views/settings/undo-section.slint
 msgid "Clearing recent searches."
+msgstr ""
+
+#: ui/views/settings/undo-section.slint
+msgid "Lyrics timing"
+msgstr ""
+
+#: ui/views/settings/undo-section.slint
+msgid "Closing the timing editor with changes not saved. Without undo, it asks first."
 msgstr ""
 
 #: ui/views/settings/undo-section.slint

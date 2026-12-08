@@ -22,7 +22,7 @@ use melodia_app::state::AppState;
 use melodia_core::entities::undo::{RemovalSize, UndoKind};
 use melodia_core::error::describe;
 use melodia_ui::{
-    AppWindow, NotificationKind, NotificationVariant, Notifications, Queue, UndoText,
+    AppWindow, LyricsTiming, NotificationKind, NotificationVariant, Notifications, Queue, UndoText,
 };
 
 use removal::Absorbed;
@@ -68,11 +68,13 @@ impl UndoWindow {
         self.mirror_prefs();
     }
 
-    /// Clear's confirmation, the one removal whose ask lives in Slint.
+    /// The two removals whose ask lives in Slint: the queue's Clear and the timing editor's Cancel.
     fn mirror_prefs(&self) {
         if let Some(ui) = self.ui.upgrade() {
             let clear_covered = self.covers(UndoKind::Queue, RemovalSize::Whole);
             ui.global::<Queue>().set_clear_confirms(!clear_covered);
+            let close_covered = self.covers(UndoKind::LyricsTiming, RemovalSize::Whole);
+            ui.global::<LyricsTiming>().set_close_confirms(!close_covered);
         }
     }
 

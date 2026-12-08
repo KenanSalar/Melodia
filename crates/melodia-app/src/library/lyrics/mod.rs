@@ -27,6 +27,7 @@ mod save;
 mod sheet;
 mod sidecar;
 mod store;
+pub mod timing;
 
 pub use embedded::best_tag_entry;
 pub use nudge::{KeptNudge, SheetPrint, keep_nudge};

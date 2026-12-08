@@ -95,7 +95,7 @@ impl PlayerState {
             is_muted: self.is_muted,
             playback_speed: self.playback_speed,
             gapless_enabled: self.gapless_enabled,
-            sleep_at_track_end: self.pause_after_current_track,
+            sleep_at_track_end: self.track_end_stop.sleep_timer,
             radio: self.station().cloned(),
             has_next: self.has_next(),
             has_previous: self.has_previous(),

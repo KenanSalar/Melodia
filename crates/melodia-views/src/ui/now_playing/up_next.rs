@@ -179,6 +179,10 @@ pub(super) fn wire_now_playing_open(
     ui.global::<Nav>().on_now_playing_open_changed(move |is_open| {
         np_state.open.set(is_open);
         if !is_open {
+            // The editor lives in this view alone, while the miniplayer's column keeps the sheet.
+            if let Some(ui) = weak.upgrade() {
+                np_state.lyrics.suspend_timing(&ui);
+            }
             // Each half asks whether anything still renders what it would hand back, and the
             // answers differ: entering the miniplayer force-closes this view, and releasing there
             // would cost it what it is about to ask for again.

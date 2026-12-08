@@ -2,7 +2,7 @@
 //! place out runs a whole song's highlight late, and every mis-read here is silent.
 
 use super::*;
-use melodia_core::entities::lyrics::{LyricsSource, carries_gloss};
+use melodia_core::entities::lyrics::{LyricsSource, Nudge, carries_gloss};
 use melodia_core::error::AppError;
 use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
 
@@ -572,42 +572,72 @@ fn a_stamp_inside_a_positive_offset_is_saved_where_the_panel_showed_it() -> Resu
 }
 
 /// Most documents carry word stamps, which set the offsets `place` slices by.
+const CORPUS: Corpus<'static, str> = Corpus {
+    documents: &[
+        "[ti:Song]\n[ar:Band]\n[offset:+500]\n[00:01.00]one\n[00:45.10][00:21.10]chorus^gloss\n[00:50.00]\n",
+        "[00:01.00]<00:01.00>one <00:01.50>two <00:02.00>\n[00:10.00][00:30.00]<00:10.00>la <00:10.50>la\n[00:20.00]",
+        "[00:01.00]<00:01.00>one <00:01.50>two^<00:01.20>uno dos\n[00:03.00]<00:03.00>안녕 <00:03.50>세계\n",
+        "[00:01.00]<00:01.00>Hel<00:01.20>lo\r[00:02.00]<00:02.00>一\u{3000}<00:03.00>二\r",
+        "[Chorus]\n\nhello^gloss\ni <3 you\n",
+    ],
+    tokens: &[
+        "<00:01.00>",
+        "<00:01.50>",
+        "<0:0>",
+        "<99:59.999>",
+        "<",
+        ">",
+        "^",
+        "[00:01.00]",
+        "[0:0]",
+        "[offset:",
+        "[",
+        "]",
+        ":",
+        ".",
+        ",",
+        "+",
+        " ",
+        "\u{3000}",
+        "\n",
+        "\r",
+    ],
+    max_bytes: UNCAPPED,
+};
+
 #[test]
 fn no_lyrics_sheet_panics_its_parse() {
-    let corpus = Corpus {
-        documents: &[
-            "[ti:Song]\n[ar:Band]\n[offset:+500]\n[00:01.00]one\n[00:45.10][00:21.10]chorus^gloss\n[00:50.00]\n",
-            "[00:01.00]<00:01.00>one <00:01.50>two <00:02.00>\n[00:10.00][00:30.00]<00:10.00>la <00:10.50>la\n[00:20.00]",
-            "[00:01.00]<00:01.00>one <00:01.50>two^<00:01.20>uno dos\n[00:03.00]<00:03.00>안녕 <00:03.50>세계\n",
-            "[00:01.00]<00:01.00>Hel<00:01.20>lo\r[00:02.00]<00:02.00>一\u{3000}<00:03.00>二\r",
-            "[Chorus]\n\nhello^gloss\ni <3 you\n",
-        ],
-        tokens: &[
-            "<00:01.00>",
-            "<00:01.50>",
-            "<0:0>",
-            "<99:59.999>",
-            "<",
-            ">",
-            "^",
-            "[00:01.00]",
-            "[0:0]",
-            "[offset:",
-            "[",
-            "]",
-            ":",
-            ".",
-            ",",
-            "+",
-            " ",
-            "\u{3000}",
-            "\n",
-            "\r",
-        ],
-        max_bytes: UNCAPPED,
-    };
-
-    Sweep::default().text(&corpus, |text| {
+    Sweep::default().text(&CORPUS, |text| {
         let _ = (carries_gloss(text), parse(text, LyricsSource::Online));
     });
+}
+
+/// The timing editor's rows that carry a time, in the order it lists them.
+fn listed_times(text: &str) -> Vec<i64> {
+    layout(text).lines.iter().filter_map(|line| line.at_ms).collect()
+}
+
+/// The panel's line times, none for a sheet it doesn't follow.
+fn drawn_times(text: &str) -> Vec<i64> {
+    parse(text, LyricsSource::Sidecar)
+        .filter(Lyrics::is_synced)
+        .map_or_else(Vec::new, |sheet| sheet.lines.iter().filter_map(|line| line.at_ms).collect())
+}
+
+/// The editor reads the text with a walk of its own, and a row the panel doesn't draw is a time
+/// edited where nothing shows it.
+#[test]
+fn every_timed_row_is_a_line_the_panel_draws() {
+    Sweep::default().text(&CORPUS, |text| {
+        assert_eq!(listed_times(text), drawn_times(text));
+    });
+}
+
+/// The editor spends the parser's budget as the parser spends it, three repeats fitting.
+#[test]
+fn a_line_repeated_past_the_budget_lists_only_the_copies_it_draws() {
+    let line = "a".repeat(REPEAT_BUDGET / 4);
+    let sheet = format!("[00:01][00:02][00:03][00:04][00:05][00:06][00:07][00:08]{line}");
+
+    assert_eq!(listed_times(&sheet), [1_000, 2_000, 3_000, 4_000]);
 }

@@ -278,6 +278,10 @@ msgid "Back"
 msgstr "Terug"
 
 #: ui/components/dialog/dialog.slint
+msgid "Save and Edit Timing"
+msgstr "Opslaan en timing bewerken"
+
+#: ui/components/dialog/dialog.slint
 msgid "Finish"
 msgstr "Voltooien"
 
@@ -1487,6 +1491,11 @@ msgstr "Opslaan in bestand"
 msgid "Edit lyrics…"
 msgstr "Songtekst bewerken…"
 
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Edit timing"
+msgstr "Timing bewerken"
+
 #: ui/components/now-playing/lyrics-panel.slint
 msgid "Looking for lyrics…"
 msgstr "Songtekst zoeken…"
@@ -1571,6 +1580,75 @@ msgstr "Pauzeren"
 #: ui/components/now-playing/sleep-timer-flyout.slint
 msgid "Start"
 msgstr "Starten"
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Earlier"
+msgstr "Eerder"
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Later"
+msgstr "Later"
+
+#. Translators: lines of a lyrics sheet that have no time yet.
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "{n} line with no time"
+msgid_plural "{n} lines with no time"
+msgstr[0] "{n} regel zonder tijd"
+msgstr[1] "{n} regels zonder tijd"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Set to now"
+msgstr "Op nu zetten"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
+#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
+#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
+#: ui/views/settings/duplicates-section.slint
+#: ui/views/settings/headphones-section.slint
+#: ui/views/settings/library-section.slint
+#: ui/views/settings/output-section.slint
+#: ui/views/settings/scrobbling-section.slint
+#: ui/views/settings/window-chrome-section.slint
+msgid "Cancel"
+msgstr "Annuleren"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop your timing changes?"
+msgstr "Timingwijzigingen verwerpen?"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Close the editor without saving? This can't be undone."
+msgstr "Editor sluiten zonder op te slaan? Dit kan niet ongedaan worden gemaakt."
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop changes"
+msgstr "Wijzigingen verwerpen"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Keep editing"
+msgstr "Verder bewerken"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
+msgid "Save"
+msgstr "Opslaan"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Saving…"
+msgstr "Opslaan…"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Play from here"
+msgstr "Vanaf hier afspelen"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr "Woorden verbergen"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
+msgstr "Woorden tonen"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"
@@ -1980,18 +2058,6 @@ msgstr "{} / {} bestanden · {}"
 msgid "{} / {} files"
 msgstr "{} / {} bestanden"
 
-#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
-#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
-#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
-#: ui/views/settings/duplicates-section.slint
-#: ui/views/settings/headphones-section.slint
-#: ui/views/settings/library-section.slint
-#: ui/views/settings/output-section.slint
-#: ui/views/settings/scrobbling-section.slint
-#: ui/views/settings/window-chrome-section.slint
-msgid "Cancel"
-msgstr "Annuleren"
-
 #: ui/components/sort-menu-popup.slint
 msgid "Sort"
 msgstr "Sorteren"
@@ -2161,10 +2227,6 @@ msgstr "Zender bewerken"
 #: ui/globals/dialog-forms.slint
 msgid "Station Details"
 msgstr "Zendergegevens"
-
-#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
-msgid "Save"
-msgstr "Opslaan"
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't reach that address. Check the URL and your connection."
@@ -2535,6 +2597,10 @@ msgid "Queue replaced"
 msgstr "Wachtrij vervangen"
 
 #: ui/globals/undo-text.slint
+msgid "Timing changes dropped"
+msgstr "Timingwijzigingen verworpen"
+
+#: ui/globals/undo-text.slint
 msgid "Too many to undo"
 msgstr "Te veel om ongedaan te maken"
 
@@ -2749,6 +2815,18 @@ msgstr "Geliefde nummers"
 #: ui/settings.slint
 msgid "Lyrics saved"
 msgstr "Songtekst opgeslagen"
+
+#: ui/settings.slint
+msgid "Timing changes kept"
+msgstr "Timingwijzigingen bewaard"
+
+#: ui/settings.slint
+msgid "Kept timing changes no longer match the lyrics"
+msgstr "Bewaarde timingwijzigingen passen niet meer bij de songtekst"
+
+#: ui/settings.slint
+msgid "Older kept timing changes dropped"
+msgstr "Oudere bewaarde timingwijzigingen verworpen"
 
 #: ui/settings.slint
 msgid "Copied to clipboard"
@@ -4209,6 +4287,14 @@ msgstr "Recente zoekopdrachten"
 #: ui/views/settings/undo-section.slint
 msgid "Clearing recent searches."
 msgstr "Recente zoekopdrachten wissen."
+
+#: ui/views/settings/undo-section.slint
+msgid "Lyrics timing"
+msgstr "Songteksttiming"
+
+#: ui/views/settings/undo-section.slint
+msgid "Closing the timing editor with changes not saved. Without undo, it asks first."
+msgstr "De timingeditor sluiten met niet-opgeslagen wijzigingen. Zonder ongedaan maken wordt eerst gevraagd."
 
 #: ui/views/settings/undo-section.slint
 msgid "Keep the notice up"

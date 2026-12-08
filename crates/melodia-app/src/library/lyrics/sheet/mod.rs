@@ -2,15 +2,22 @@
 //! through here, so no caller asks which format it was handed; whether the sheet came back timed
 //! is [`Lyrics::is_synced`]'s question.
 
+mod layout;
 mod lrc;
 mod times;
 mod ttml;
 
+use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
 
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource, Nudge, Timing};
 use melodia_core::error::{AppError, describe};
+
+pub(super) use layout::{
+    Layout, LineLayout, LineText, NewStamp, Retiming, Run, TextMap, WordLayout,
+};
+pub(super) use ttml::{NodeChar, NodeText, escape_text};
 
 /// Parses a sheet, or `None` where there is nothing to show; no input is an error. A TTML that
 /// doesn't read shows nothing rather than its markup, so another source can answer, and is logged.
@@ -46,7 +53,32 @@ pub(super) fn shifted(text: &str, nudge: Nudge) -> Result<String, AppError> {
     if !ttml::is_ttml(text) {
         return Ok(lrc::shifted(text, nudge));
     }
-    ttml::shifted(text, nudge).map_err(|e| AppError::io("The sheet's times couldn't be moved", e))
+    ttml::shifted(text, nudge).map_err(unmoved)
+}
+
+/// `text` with the time written at each of `moves`' bytes, a [`layout::Site::at`], rewritten to
+/// its value.
+pub(super) fn retimed(text: &str, moves: &BTreeMap<usize, u64>) -> Result<String, AppError> {
+    if !ttml::is_ttml(text) {
+        return Ok(lrc::retimed(text, |site| moves.get(&site.at).copied()));
+    }
+    ttml::retimed(text, |site| moves.get(&site.at).copied()).map_err(unmoved)
+}
+
+fn unmoved(e: ttml::Error) -> AppError {
+    AppError::io("The sheet's times couldn't be moved", e)
+}
+
+/// `text` with a stamp written in where a [`Retiming::Insertable`] line or word takes one.
+pub(super) fn stamped(text: &str, at: usize, ms: u64, stamp: NewStamp) -> String {
+    lrc::stamped(text, at, ms, stamp)
+}
+
+pub(super) fn layout(text: &str) -> Result<Layout, AppError> {
+    if !ttml::is_ttml(text) {
+        return Ok(lrc::layout(text));
+    }
+    ttml::layout(text).map_err(|e| AppError::io("The sheet couldn't be read", e))
 }
 
 /// One of a track's texts. `origin` says where it was read, for a source with more than one place.

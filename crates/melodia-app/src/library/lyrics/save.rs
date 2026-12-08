@@ -1,13 +1,14 @@
-//! Save to file: the sheet on screen written into the track's files, a nudge moving its times.
+//! Writing a sheet back into the track's files: Save to file's, a nudge moving its times, and the
+//! timing editor's.
 //!
-//! **A nudged sidecar sheet goes back into its sidecar**, which outranks the tag, so writing it into
-//! the tag would show nothing. Every other sheet goes into the tag.
+//! **A sidecar's sheet goes back into its sidecar**, which outranks the tag, so writing it into the
+//! tag would show nothing. Every other sheet goes into the tag.
 
 use std::io::Write as _;
 use std::path::PathBuf;
 
 use super::nudge::{self, KeptNudge, SheetPrint};
-use super::{LyricsKey, TextHome, ensure_enabled, local_text, reload_if_playing, sheet};
+use super::{LocalText, LyricsKey, TextHome, ensure_enabled, local_text, reload_if_playing, sheet};
 use crate::state::AppState;
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource, Nudge};
 use melodia_core::entities::tags::{FieldEdit, TagEdit};
@@ -46,20 +47,69 @@ pub async fn save_to_file(
     kept: Option<KeptNudge>,
 ) -> Result<(), AppError> {
     ensure_enabled(state)?;
-    let Some(local) = local_text(state, LyricsKey::from(track)).await? else {
-        return Err(AppError::io_other("No lyrics are left on disk to save"));
-    };
     let Some(kept) = kept else {
+        let local = read_home(state, track).await?;
         return write_to_tag(state, track.id, local.text).await;
     };
+    write_home(state, track, Expected::Sheet(kept.print), |text| sheet::shifted(text, kept.nudge))
+        .await?;
+    nudge::forget(state, track.id).await;
+    Ok(())
+}
 
-    let on_disk = sheet::parse(&local.text, local.home.source());
-    if on_disk.is_none_or(|sheet| SheetPrint::of(&sheet) != kept.print) {
-        // Edited outside the app since the panel read it, so it shows the file as it now is.
-        reload_if_playing(state, &[track.id]);
+/// What a save expects the track's lyrics on disk still to be, so it never writes over an edit made
+/// outside the app since the panel read them.
+pub(super) enum Expected {
+    /// The sheet a nudge was set on.
+    Sheet(SheetPrint),
+    /// The text a draft opened on, byte for byte.
+    Text(TextPrint),
+}
+
+impl Expected {
+    fn holds(&self, on_disk: &LocalText) -> bool {
+        match self {
+            Self::Sheet(print) => sheet::parse(&on_disk.text, on_disk.home.source())
+                .is_some_and(|sheet| SheetPrint::of(&sheet) == *print),
+            Self::Text(print) => TextPrint::of(&on_disk.text) == *print,
+        }
+    }
+
+    /// Whether a refusal reloads the panel to show the file as it now is. A draft's text is the
+    /// sheet on screen, so a reload would close the timing editor.
+    fn reloads_on_mismatch(&self) -> bool {
+        matches!(self, Self::Sheet(_))
+    }
+}
+
+/// What a sheet's text hashes to, held in place of a second copy of the text.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) struct TextPrint([u8; 16]);
+
+impl TextPrint {
+    pub(super) fn of(text: &str) -> Self {
+        let mut print = [0; 16];
+        blake3::Hasher::new().update(text.as_bytes()).finalize_xof().fill(&mut print);
+        Self(print)
+    }
+}
+
+/// Writes `rewrite` of the track's lyrics back where they were read, refused where they are no
+/// longer what `expected` says.
+pub(super) async fn write_home(
+    state: &AppState,
+    track: &TrackSummary,
+    expected: Expected,
+    rewrite: impl FnOnce(&str) -> Result<String, AppError>,
+) -> Result<(), AppError> {
+    let local = read_home(state, track).await?;
+    if !expected.holds(&local) {
+        if expected.reloads_on_mismatch() {
+            reload_if_playing(state, &[track.id]);
+        }
         return Err(AppError::io_other("The lyrics changed on disk, so nothing was saved"));
     }
-    let text = sheet::shifted(&local.text, kept.nudge)?;
+    let text = rewrite(&local.text)?;
     match local.home {
         TextHome::Sidecar(file) => {
             rewrite_sidecar(state, file, text).await?;
@@ -67,8 +117,13 @@ pub async fn save_to_file(
         }
         TextHome::Tag | TextHome::Store => write_to_tag(state, track.id, text).await?,
     }
-    nudge::forget(state, track.id).await;
     Ok(())
+}
+
+async fn read_home(state: &AppState, track: &TrackSummary) -> Result<LocalText, AppError> {
+    local_text(state, LyricsKey::from(track))
+        .await?
+        .ok_or_else(|| AppError::io_other("No lyrics are left on disk to save"))
 }
 
 /// An ordinary tag edit, so the scan pipeline re-reads the file and the playing track's panel
@@ -102,3 +157,7 @@ async fn rewrite_sidecar(state: &AppState, file: PathBuf, text: String) -> Resul
         .await
         .map_err(AppError::io_source)?
 }
+
+#[cfg(test)]
+#[path = "tests/save_tests.rs"]
+mod tests;

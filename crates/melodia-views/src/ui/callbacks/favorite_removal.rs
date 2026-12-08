@@ -2,14 +2,13 @@
 //! carries.
 
 use std::collections::HashSet;
-use std::future::Future;
 use std::rc::Rc;
 
-use async_compat::Compat;
 use slint::{ComponentHandle, Model};
 
 use super::{RowFlagMirrors, collect_track_ids};
 use crate::ui::undo::{Removal, UndoWindow};
+use crate::ui::util::spawn_on_ui;
 use melodia_app::library::{self, entity_tracks::EntityKind};
 use melodia_app::state::AppState;
 use melodia_core::error::{AppError, describe};
@@ -69,13 +68,13 @@ struct Unfavoriter {
 impl Unfavoriter {
     fn remove(&self, track_ids: Vec<i64>) {
         let this = self.clone();
-        spawn_on_ui(async move { this.take_out(track_ids).await });
+        spawn_on_ui("favorites::remove", async move { this.take_out(track_ids).await });
     }
 
     /// A card's tracks, of which only the hearted ones go.
     fn remove_entities(&self, kind: EntityKind, entity_ids: Vec<i64>) {
         let this = self.clone();
-        spawn_on_ui(async move {
+        spawn_on_ui("favorites::remove", async move {
             match library::entity_tracks::track_ids_for(&this.state.db, kind, &entity_ids).await {
                 Ok(track_ids) => this.take_out(track_ids).await,
                 Err(e) => log::warn!("favorites::remove: {}", describe(&e)),
@@ -98,11 +97,5 @@ impl Unfavoriter {
         let mirrors = self.mirrors.clone();
         let track_ids = cleared.into_iter().collect();
         self.undo.offer(Removal::Favorites(FavoriteRemovalUndo { track_ids, mirrors }));
-    }
-}
-
-fn spawn_on_ui(removal: impl Future<Output = ()> + 'static) {
-    if let Err(e) = slint::spawn_local(Compat::new(removal)) {
-        log::warn!("favorites::remove spawn_local: {}", describe(&e));
     }
 }

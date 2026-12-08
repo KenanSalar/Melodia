@@ -211,11 +211,8 @@ pub fn evaluate_playing_tick(
     // Timing-independent, so the preload gated on its negation can't fire first for a crossfade
     // shorter than `PRELOAD_LEAD_MS` and block it. A next track needing a reopen reaches the
     // preload, which refuses it, so it ends at `EndOfStream` either way.
-    let eligible = crossfade::crossfade_eligible(
-        xf,
-        state.pause_after_current_track || next_needs_reopen,
-        joint,
-    );
+    let eligible =
+        crossfade::crossfade_eligible(xf, state.track_end_stop.armed() || next_needs_reopen, joint);
     let fade_tracks = state
         .current_track()
         .filter(|_| eligible)
@@ -248,8 +245,8 @@ pub fn evaluate_playing_tick(
         && !already_preloaded
         && !eligible
         && !crossfading
-        // The sleep timer's end-of-track mode needs an `EndOfStream` to catch.
-        && !state.pause_after_current_track
+        // A stop at the track's end needs an `EndOfStream` to catch.
+        && !state.track_end_stop.armed()
         && state.duration_ms > 0
         // A deck reads 0 until pulled, and a track shorter than the lead would stage at once.
         && pulled_ms > 0

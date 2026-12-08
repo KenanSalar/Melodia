@@ -81,6 +81,11 @@ export global UndoText {
         return @tr("Queue replaced");
     }
 
+    pure callback lyrics-timing-dropped() -> string;
+    lyrics-timing-dropped() => {
+        return @tr("Timing changes dropped");
+    }
+
     pure callback too-many-to-undo() -> string;
     too-many-to-undo() => {
         return @tr("Too many to undo");

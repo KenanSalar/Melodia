@@ -11,12 +11,13 @@ use async_compat::Compat;
 use slint::ComponentHandle;
 
 use crate::ui::shell::notifications::NotificationsUi;
+use crate::ui::util::clamp_i64_to_i32;
 use melodia_app::library;
 use melodia_app::state::AppState;
 use melodia_core::entities::artist::ArtistCredit;
 use melodia_core::entities::genre::GenreList;
 use melodia_core::entities::tags::{ArtworkEdit, FieldEdit, RoleCreditEdit, TagEdit};
-use melodia_ui::{AppWindow, TagEditor};
+use melodia_ui::{AppWindow, LyricsTiming, TagEditor};
 
 use super::credits::credit_from_model;
 use super::form::{CREDIT_ALBUM_ARTIST, CREDIT_ARTIST, FormState, ListFields, read_form};
@@ -24,7 +25,7 @@ use super::lists::{genres_from_model, roles_from_model};
 use super::session::TagSession;
 use super::toast::show_report_toast;
 
-/// `commit`: diff the form → `TagEdit` → apply → completion toast.
+/// Wires `commit` and `save-and-edit-timing`, which differ only in what follows the save.
 pub(super) fn wire_commit(
     te: &TagEditor,
     ui: &AppWindow,
@@ -32,16 +33,34 @@ pub(super) fn wire_commit(
     session: &Rc<RefCell<TagSession>>,
     notifications: &Rc<NotificationsUi>,
 ) {
-    let weak = ui.as_weak();
-    let state = state.clone();
-    let session = session.clone();
-    let notifications = notifications.clone();
-    te.on_commit(move || {
-        let Some(ui) = weak.upgrade() else { return };
+    let saver = Rc::new(Saver {
+        weak: ui.as_weak(),
+        state: state.clone(),
+        session: session.clone(),
+        notifications: notifications.clone(),
+    });
+    {
+        let saver = saver.clone();
+        te.on_commit(move || saver.save(AfterSave::Done));
+    }
+    te.on_save_and_edit_timing(move || saver.save(AfterSave::EditTiming));
+}
+
+/// What a save reads, shared by the footer's two save buttons.
+struct Saver {
+    weak: slint::Weak<AppWindow>,
+    state: AppState,
+    session: Rc<RefCell<TagSession>>,
+    notifications: Rc<NotificationsUi>,
+}
+
+impl Saver {
+    fn save(&self, after: AfterSave) {
+        let Some(ui) = self.weak.upgrade() else { return };
         let te = ui.global::<TagEditor>();
 
         let (edit, ids, artwork_source) = {
-            let sess = session.borrow();
+            let sess = self.session.borrow();
             let lists = ListFields {
                 credits: [
                     credit_from_model(&ui, CREDIT_ARTIST, &sess.join_phrases),
@@ -59,22 +78,67 @@ pub(super) fn wire_commit(
             );
             (edit, sess.ids.clone(), sess.picked.clone())
         };
+        let timing = after.timing(&ids, &edit);
 
         // lofty rewrites the tag whether or not anything changed, so a reflexive open-then-Save
         // must not reach disk.
         if edit.is_noop() {
+            if let Some(timing) = timing {
+                timing.open(&ui);
+            }
             return;
         }
 
-        let s = state.clone();
-        let weak = weak.clone();
-        let notifications = notifications.clone();
+        let s = self.state.clone();
+        let weak = self.weak.clone();
+        let notifications = self.notifications.clone();
         let _ = slint::spawn_local(Compat::new(async move {
             let result = library::tags::apply_tag_edit(&s, ids, edit, artwork_source).await;
             let Some(ui) = weak.upgrade() else { return };
+            let written = result.as_ref().is_ok_and(|report| report.updated > 0);
             show_report_toast(&ui, &notifications, result);
+            if let Some(timing) = timing.filter(|_| written) {
+                timing.open(&ui);
+            }
         }));
-    });
+    }
+}
+
+#[derive(Clone, Copy)]
+enum AfterSave {
+    Done,
+    EditTiming,
+}
+
+impl AfterSave {
+    /// The timing editor to open, on the one track Save and Edit Timing is offered for.
+    fn timing(self, ids: &[i64], edit: &TagEdit) -> Option<TimingOpen> {
+        let (Self::EditTiming, &[track_id]) = (self, ids) else { return None };
+        Some(if library::tags::reloads_playing_lyrics(edit) {
+            TimingOpen::OnReload(track_id)
+        } else {
+            TimingOpen::OnTrack(track_id)
+        })
+    }
+}
+
+/// Where the timing editor finds the saved track's sheet.
+#[derive(Clone, Copy)]
+enum TimingOpen {
+    /// On screen already, the save reloading nothing.
+    OnTrack(i64),
+    /// In the reload the save starts, the sheet still showing being the one it replaces.
+    OnReload(i64),
+}
+
+impl TimingOpen {
+    fn open(self, ui: &AppWindow) {
+        let timing = ui.global::<LyricsTiming>();
+        match self {
+            Self::OnTrack(track_id) => timing.invoke_open_on_track(clamp_i64_to_i32(track_id)),
+            Self::OnReload(track_id) => timing.invoke_open_on_reload(clamp_i64_to_i32(track_id)),
+        }
+    }
 }
 
 /// Build the `TagEdit` by diffing the live form against the populate-time snapshot, field by

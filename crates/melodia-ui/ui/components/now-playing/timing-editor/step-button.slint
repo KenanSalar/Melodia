@@ -1,0 +1,18 @@
+import { Player } from "../../../globals/player.slint";
+import { AccentDiscButton } from "../accent-disc-button.slint";
+
+// Earlier or Later, for a line or a word. On a disc, so it reads as a control against a picked
+// row's fill rather than as a glyph beside the time.
+export component StepButton inherits AccentDiscButton {
+    // Negative for Earlier.
+    in property <int> direction;
+
+    icon-size: 20px;
+    icon: root.direction < 0 ? "chevron_left" : "chevron_right";
+    tooltip-text: root.direction < 0 ? @tr("Earlier") : @tr("Later");
+    // Off the backdrop's tier, which a picked row's fill can't swallow as it does the theme's.
+    disabled-fg: Player.np-on-backdrop-muted;
+    // The timing stepper's feel: a press steps once, a hold repeats after a beat.
+    hold-delay: 450ms;
+    repeat-interval: 90ms;
+}

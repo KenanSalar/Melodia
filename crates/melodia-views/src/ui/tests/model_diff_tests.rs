@@ -80,3 +80,71 @@ fn an_empty_apply_clears_the_model() {
 
     assert_eq!(model.row_count(), 0);
 }
+
+#[test]
+fn splice_rows_writes_only_the_changed_row() {
+    let model = VecModel::from(vec![row(1, "a", 0), row(2, "b", 0), row(3, "c", 0)]);
+
+    splice_rows(&model, vec![row(1, "a", 9), row(2, "B", 9), row(3, "c", 9)]);
+
+    assert_eq!(labels(&model), vec!["a", "B", "c"]);
+    assert_eq!(tags(&model), vec![0, 9, 0]);
+}
+
+#[test]
+fn splice_rows_inserts_only_the_row_that_comes() {
+    let model = VecModel::from(vec![row(1, "a", 0), row(3, "c", 0)]);
+
+    splice_rows(&model, vec![row(1, "a", 9), row(2, "b", 9), row(3, "c", 9)]);
+
+    assert_eq!(labels(&model), vec!["a", "b", "c"]);
+    assert_eq!(tags(&model), vec![0, 9, 0]);
+}
+
+#[test]
+fn splice_rows_removes_only_the_row_that_goes() {
+    let model = VecModel::from(vec![row(1, "a", 0), row(2, "b", 0), row(3, "c", 0)]);
+
+    splice_rows(&model, vec![row(1, "a", 9), row(3, "c", 9)]);
+
+    assert_eq!(labels(&model), vec!["a", "c"]);
+    assert_eq!(tags(&model), vec![0, 0]);
+}
+
+#[test]
+fn splice_rows_writes_over_the_changed_rows_and_inserts_only_the_surplus() {
+    let model = VecModel::from(vec![row(1, "a", 0), row(2, "b", 0), row(4, "d", 0)]);
+
+    splice_rows(&model, vec![row(1, "a", 9), row(2, "B", 9), row(3, "c", 9), row(4, "d", 9)]);
+
+    assert_eq!(labels(&model), vec!["a", "B", "c", "d"]);
+    assert_eq!(tags(&model), vec![0, 9, 9, 0]);
+}
+
+/// Counted at both ends, the stretch between them would run backwards.
+#[test]
+fn splice_rows_counts_a_row_equal_at_both_ends_once() {
+    let model = VecModel::from(vec![row(1, "a", 0), row(1, "a", 0)]);
+
+    splice_rows(&model, vec![row(1, "a", 9), row(1, "a", 9), row(1, "a", 9)]);
+
+    assert_eq!(tags(&model), vec![0, 0, 9]);
+}
+
+#[test]
+fn splice_rows_fills_an_empty_model() {
+    let model = VecModel::<Row>::default();
+
+    splice_rows(&model, vec![row(1, "a", 9), row(2, "b", 9)]);
+
+    assert_eq!(tags(&model), vec![9, 9]);
+}
+
+#[test]
+fn splice_rows_empties_a_model() {
+    let model = VecModel::from(vec![row(1, "a", 0)]);
+
+    splice_rows(&model, Vec::new());
+
+    assert_eq!(model.row_count(), 0);
+}

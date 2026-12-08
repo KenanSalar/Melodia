@@ -1,0 +1,81 @@
+import { TimingRow } from "../models.slint";
+
+// The lyrics timing editor. Rust owns the draft, so everything here is written from there and the
+// editor only reports what was pressed, by listed row. A time being typed is held here until it
+// commits.
+export global LyricsTiming {
+    // Whether Edit timing can open on the sheet showing: not on a cue sheet's track.
+    in property <bool> offered;
+    in property <bool> open;
+    // The sheet's lines, each expanded one followed by its words, one list of one row height.
+    in property <[TimingRow]> rows;
+    // The line or word Set to now and the time controls act on.
+    in property <int> selected: -1;
+    // The rows of the line the song is in and of its word, by the editor's own rows, which a
+    // narrow window draws without the panel.
+    in property <int> sung-index: -1;
+    in property <int> sung-word: -1;
+    in property <bool> unsaved;
+    in property <bool> saving;
+    in property <int> untimed-count;
+    // Where Undo doesn't cover Cancel, Cancel asks first.
+    in property <bool> close-confirms;
+    // Bumped where a row's text reads back otherwise than typed, refused or folded, for its open
+    // field to take what it reads.
+    in property <int> text-reset;
+
+    callback open-editor();
+    // Invoked from Rust by the tag editor's Save and Edit Timing, which is wired before Now Playing
+    // exists, `open-on-reload` once the save has started the panel's reload.
+    callback open-on-track(int /*track id*/);
+    callback open-on-reload(int /*track id*/);
+    callback select(int /*row*/);
+    callback toggle-words(int /*row*/);
+    // `direction` is negative for Earlier. A held button calls it again at every repeat.
+    callback step(int /*row*/, int /*direction*/);
+    callback set-time(int /*row*/, string);
+    // Every keystroke, `cursor` being the byte the cursor sits at after it, which tells a letter
+    // typed beside its double which side it went.
+    callback edit-text(int /*row*/, string, int /*cursor*/);
+    // What was picked when pressed, which the typed time committing first would move.
+    callback set-now(int /*row*/);
+    callback play-from(int /*row*/);
+    callback close();
+    callback save();
+
+    // The row whose time is being typed, and the text so far. Every other press ends the typing
+    // before it acts: a commit left to the focus change would land after the press.
+    in-out property <int> typing-row: -1;
+    in-out property <string> typed;
+    // The row whose text is open, which Rust moves with its row. Any other press closes it too: a
+    // time committed under it can move its line to another row, and the field would type there.
+    in-out property <int> text-row: -1;
+
+    public function start-typing(row: int) {
+        root.end-typing();
+        root.typed = root.rows[row].time;
+        root.typing-row = row;
+    }
+
+    // A time left as shown commits nothing, so an untimed line's field clicked into and away from
+    // isn't refused as no time.
+    public function end-typing() {
+        let row = root.typing-row;
+        root.text-row = -1;
+        root.typing-row = -1;
+        if (row >= 0 && row < root.rows.length && root.typed != root.rows[row].time) {
+            root.set-time(row, root.typed);
+        }
+    }
+
+    public function drop-typing() {
+        root.text-row = -1;
+        root.typing-row = -1;
+    }
+
+    public function open-text(row: int) {
+        root.end-typing();
+        root.select(row);
+        root.text-row = row;
+    }
+}

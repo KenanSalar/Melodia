@@ -18,6 +18,15 @@ pub enum ToastKind {
     RadioVote,
     /// A resolved sheet was written into the track's tag, a file rewrite the user asked for.
     LyricsSaved,
+    /// The timing editor closed by any way but Save or Cancel, its changes kept for the track named
+    /// in the detail. Said because the editor vanishing reads as the changes going with it.
+    LyricsTimingKept,
+    /// Changes kept for the track named in the detail were dropped on reopening, its lyrics or
+    /// their nudge having changed since.
+    LyricsTimingStale,
+    /// Changes kept for the track named in the detail were dropped to make room for a newer
+    /// track's.
+    LyricsTimingEvicted,
     /// The only sign a copy landed. No detail, so the copied text is kept nowhere else.
     Copied,
     /// A Copy entry found the field empty on every item, the menu having closed on a click that

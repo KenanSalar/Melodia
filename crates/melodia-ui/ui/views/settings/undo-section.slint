@@ -48,6 +48,8 @@ export component UndoSection inherits Rectangle {
     property <string> correction-desc: @tr("Clearing a device's headphone correction.");
     property <string> recent-label: @tr("Recent searches");
     property <string> recent-desc: @tr("Clearing recent searches.");
+    property <string> timing-label: @tr("Lyrics timing");
+    property <string> timing-desc: @tr("Closing the timing editor with changes not saved. Without undo, it asks first.");
     property <string> notice-label: @tr("Keep the notice up");
     property <string> notice-desc: @tr("How long the notice waits for a press. It also waits while the pointer is over it or Melodia is in the background.");
 
@@ -60,6 +62,7 @@ export component UndoSection inherits Rectangle {
         || row-visible(equalizer-label, equalizer-desc)
         || row-visible(correction-label, correction-desc)
         || row-visible(recent-label, recent-desc)
+        || row-visible(timing-label, timing-desc)
         || row-visible(notice-label, notice-desc);
     property <bool> show-details: root.show-undo && UndoSettings.enabled;
 
@@ -159,6 +162,16 @@ export component UndoSection inherits Rectangle {
             ToggleSwitch {
                 checked <=> UndoSettings.recent-searches;
                 toggled(v) => { UndoSettings.kind-changed(UndoKind.recent-searches, v); }
+            }
+        }
+
+        if root.show-details: SettingRow {
+            icon: "lyrics";
+            label: root.timing-label;
+            description: root.timing-desc;
+            ToggleSwitch {
+                checked <=> UndoSettings.lyrics-timing;
+                toggled(v) => { UndoSettings.kind-changed(UndoKind.lyrics-timing, v); }
             }
         }
 

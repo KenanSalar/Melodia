@@ -206,6 +206,9 @@ fn show_toast(
                 4000,
             );
         }
+        ToastKind::LyricsTimingKept
+        | ToastKind::LyricsTimingStale
+        | ToastKind::LyricsTimingEvicted => show_lyrics_timing(ui, notifications, kind, detail),
         // Confirms what the user just did, so shorter still.
         ToastKind::Copied | ToastKind::NothingToCopy => {
             let title = match kind {
@@ -246,6 +249,31 @@ fn show_toast(
             );
         }
     }
+}
+
+/// The timing editor's, each naming the track whose changes moved, which may no longer be the one
+/// playing.
+fn show_lyrics_timing(
+    ui: &AppWindow,
+    notifications: &ui::shell::notifications::NotificationsUi,
+    kind: melodia_core::utils::toast::ToastKind,
+    track: String,
+) {
+    use melodia_core::utils::toast::ToastKind;
+    use melodia_ui::{NotificationVariant, Settings};
+    use ui::shell::notifications::NotificationParams;
+
+    let g = ui.global::<Settings>();
+    let (variant, title) = match kind {
+        ToastKind::LyricsTimingKept => {
+            (NotificationVariant::Info, g.invoke_toast_lyrics_timing_kept_title())
+        }
+        ToastKind::LyricsTimingStale => {
+            (NotificationVariant::Warning, g.invoke_toast_lyrics_timing_stale_title())
+        }
+        _ => (NotificationVariant::Warning, g.invoke_toast_lyrics_timing_evicted_title()),
+    };
+    notifications.show_auto_dismiss(NotificationParams::plain(variant, title, track.into()), 6000);
 }
 
 /// Sticky, as it asks the user to act, and one card at most: a repeat replaces it rather than

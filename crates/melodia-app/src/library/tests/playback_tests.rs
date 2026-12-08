@@ -413,15 +413,59 @@ async fn the_bit_perfect_reset_takes_a_software_volume_and_the_speed_to_unity()
 async fn the_sleep_timer_arms_over_a_track_and_is_refused_over_a_station() -> Result<(), AppError> {
     let (fx, _ids) = playing(1).await?;
     player_set_pause_at_track_end(&fx.ctx, true)?;
-    assert!(lock_state(&fx.ctx.player_state).pause_after_current_track);
+    assert!(lock_state(&fx.ctx.player_state).track_end_stop.sleep_timer);
 
     let station = TestPlayback::empty().await?;
     tune_in(&station, "Example FM");
     player_set_pause_at_track_end(&station.ctx, true)?;
     assert!(
-        !lock_state(&station.ctx.player_state).pause_after_current_track,
+        !lock_state(&station.ctx.player_state).track_end_stop.sleep_timer,
         "a station has no track end for the monitor to disarm on"
     );
+    Ok(())
+}
+
+#[tokio::test]
+async fn the_timing_editor_stop_arms_over_a_track_and_is_refused_over_a_station()
+-> Result<(), AppError> {
+    let (fx, _ids) = playing(1).await?;
+    player_set_timing_editor_stop(&fx.ctx, true)?;
+    assert!(lock_state(&fx.ctx.player_state).track_end_stop.timing_editor);
+
+    let station = TestPlayback::empty().await?;
+    tune_in(&station, "Example FM");
+    player_set_timing_editor_stop(&station.ctx, true)?;
+    assert!(
+        !lock_state(&station.ctx.player_state).track_end_stop.timing_editor,
+        "a station has no track end to stop at"
+    );
+    Ok(())
+}
+
+/// A seek leaves a paused track paused, so Play from here plays as well.
+#[tokio::test]
+async fn play_from_here_starts_a_paused_track_at_the_seek() -> Result<(), AppError> {
+    let (fx, _ids) = playing(1).await?;
+    player_pause(&fx.ctx)?;
+    request_seek(&fx.ctx, 45_000);
+
+    player_play_from(&fx.ctx)?;
+
+    let state = lock_state(&fx.ctx.player_state);
+    assert_eq!((state.status, state.position_ms), (PlaybackStatus::Playing, 45_000));
+    Ok(())
+}
+
+/// The play-pause toggle would pause a playing track instead.
+#[tokio::test]
+async fn play_from_here_keeps_a_playing_track_playing() -> Result<(), AppError> {
+    let (fx, _ids) = playing(1).await?;
+    request_seek(&fx.ctx, 45_000);
+
+    player_play_from(&fx.ctx)?;
+
+    let state = lock_state(&fx.ctx.player_state);
+    assert_eq!((state.status, state.position_ms), (PlaybackStatus::Playing, 45_000));
     Ok(())
 }
 

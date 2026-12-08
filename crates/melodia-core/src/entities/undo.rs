@@ -12,6 +12,7 @@ pub enum UndoKind {
     Equalizer,
     Correction,
     RecentSearches,
+    LyricsTiming,
 }
 
 impl UndoKind {
@@ -26,6 +27,7 @@ impl UndoKind {
             Self::Equalizer => "equalizer",
             Self::Correction => "headphone_correction",
             Self::RecentSearches => "recent_searches",
+            Self::LyricsTiming => "lyrics_timing",
         }
     }
 }

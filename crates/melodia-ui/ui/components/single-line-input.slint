@@ -22,9 +22,15 @@ export component SingleLineInput inherits Rectangle {
     out property <bool> has-focus: ti.has-focus || menu.is-open;
     // For a host sizing itself to its hint.
     out property <length> placeholder-width: hint.preferred-width;
+    // Already moved past an edit when `edited` runs, so a host can place the change by it.
+    out property <int> cursor-byte: ti.cursor-position-byte-offset;
+    // Escape is `escaped()`'s rather than the shortcuts', which would close the view around a
+    // field whose typing it only meant to drop.
+    in property <bool> takes-escape;
 
     callback edited(string);
     callback accepted();
+    callback escaped();
 
     // Apart from the built-in `focus` and `clear-focus`, which act on this element.
     public function focus-input() {
@@ -33,6 +39,15 @@ export component SingleLineInput inherits Rectangle {
 
     public function clear-input-focus() {
         ti.clear-focus();
+    }
+
+    public function select-all() {
+        ti.select-all();
+    }
+
+    public function cursor-to-end() {
+        ti.select-all();
+        ti.clear-selection();
     }
 
     // How near the cursor comes to either edge before the text slides.
@@ -90,6 +105,13 @@ export component SingleLineInput inherits Rectangle {
             }
             edited => { root.edited(self.text); }
             accepted => { root.accepted(); }
+            key-pressed(event) => {
+                if (root.takes-escape && event.text == Key.Escape) {
+                    root.escaped();
+                    return accept;
+                }
+                return reject;
+            }
         }
     }
 

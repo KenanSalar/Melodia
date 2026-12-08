@@ -6,6 +6,7 @@ use slint::{ComponentHandle, SharedString};
 use crate::ui::callbacks::FavoriteRemovalUndo;
 use crate::ui::correction::ClearUndo;
 use crate::ui::equalizer::ResetUndo;
+use crate::ui::now_playing::TimingUndo;
 use crate::ui::playlists::{PlaylistConvertUndo, PlaylistCutUndo, PlaylistDeleteUndo};
 use crate::ui::queue_panel::{QueueClearUndo, QueueCutUndo, QueueReplaceUndo};
 use crate::ui::radio::StationRemovalUndo;
@@ -36,6 +37,7 @@ pub enum Removal {
     QueueRows(QueueCutUndo),
     QueueCleared(QueueClearUndo),
     QueueReplaced(QueueReplaceUndo),
+    LyricsTiming(TimingUndo),
 }
 
 /// How a later removal lands on the one held.
@@ -119,6 +121,7 @@ impl Removal {
             Removal::QueueRows(_) | Removal::QueueCleared(_) | Removal::QueueReplaced(_) => {
                 UndoKind::Queue
             }
+            Removal::LyricsTiming(_) => UndoKind::LyricsTiming,
         }
     }
 
@@ -130,7 +133,8 @@ impl Removal {
             | Removal::RecentSearches(_)
             | Removal::PlaylistRules(_)
             | Removal::QueueCleared(_)
-            | Removal::QueueReplaced(_) => RemovalSize::Whole,
+            | Removal::QueueReplaced(_)
+            | Removal::LyricsTiming(_) => RemovalSize::Whole,
             Removal::PlaylistTracks(cut) => RemovalSize::Items(cut.count()),
             Removal::Playlists(deleted) => RemovalSize::Items(deleted.count()),
             Removal::RadioStations(removed) => RemovalSize::Items(removed.count()),
@@ -173,12 +177,15 @@ impl Removal {
             Removal::QueueReplaced(_) => {
                 titled(|ui| ui.global::<UndoText>().invoke_queue_replaced())
             }
+            Removal::LyricsTiming(_) => {
+                titled(|ui| ui.global::<UndoText>().invoke_lyrics_timing_dropped())
+            }
         }
     }
 
-    /// Answers a failed write, for the one failure notice. The equalizer's, the correction's and the
-    /// queue's can't fail here: the first two's writes log their own, and the queue's arms
-    /// write nothing, a replace's resume reporting an unplayable track as any start does.
+    /// Answers a failed write, for the one failure notice. The equalizer's and the correction's
+    /// writes log their own, and the queue's and the timing editor's write nothing, so none of
+    /// them fails here; a replace's resume reports an unplayable track as any start does.
     pub(super) async fn restore(
         self,
         state: &AppState,
@@ -209,6 +216,10 @@ impl Removal {
             }
             Removal::QueueReplaced(replaced) => {
                 replaced.restore(state);
+                Ok(())
+            }
+            Removal::LyricsTiming(dropped) => {
+                dropped.restore(ui);
                 Ok(())
             }
         }

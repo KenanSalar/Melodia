@@ -48,6 +48,32 @@ where
     true
 }
 
+/// Writes `rows` over `vec_model` keeping the rows equal at either end: between them each row
+/// written over an old one, and only the surplus inserted or removed. A delegate keeps its place,
+/// so one past rows that come or go is handed another row's data: its host moves what is open.
+pub fn splice_rows<T: Clone + PartialEq + 'static>(vec_model: &VecModel<T>, rows: Vec<T>) {
+    let (old_len, new_len) = (vec_model.row_count(), rows.len());
+    let shorter = old_len.min(new_len);
+    let same_at = |old: usize, new: usize| vec_model.row_data(old).as_ref() == Some(&rows[new]);
+    let head = (0..shorter).take_while(|&i| same_at(i, i)).count();
+    let tail =
+        (0..shorter - head).take_while(|&i| same_at(old_len - 1 - i, new_len - 1 - i)).count();
+
+    let overlap_end = shorter - tail;
+    let mut changed = rows.into_iter().enumerate().skip(head);
+    for (index, row) in changed.by_ref().take(overlap_end - head) {
+        if vec_model.row_data(index).as_ref() != Some(&row) {
+            vec_model.set_row_data(index, row);
+        }
+    }
+    for (index, row) in changed.take(new_len.saturating_sub(old_len)) {
+        vec_model.insert(index, row);
+    }
+    for _ in new_len..old_len {
+        vec_model.remove(overlap_end);
+    }
+}
+
 /// Swap `rows` into a `VecModel<T>`-backed model, or log under `label` and leave the model alone
 /// if the downcast fails. Generic over the row type, every grid and list holding its own.
 pub fn replace_rows<T: Clone + 'static>(model: &ModelRc<T>, rows: Vec<T>, label: &str) {

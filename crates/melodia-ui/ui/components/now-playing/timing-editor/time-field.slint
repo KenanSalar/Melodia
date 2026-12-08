@@ -1,0 +1,9 @@
+import { InlineField } from "inline-field.slint";
+
+export component TimeField inherits InlineField {
+    // Fits `mm:ss.mmm`, the widest a time under an hour is spelled.
+    width: 80px;
+    blank: "-:--.--";
+    label-alignment: TextHorizontalAlignment.center;
+    selects-on-open: true;
+}

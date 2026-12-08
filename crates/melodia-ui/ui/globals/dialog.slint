@@ -3,6 +3,7 @@ import { SmartEditor, TagEditor, ScrobbleUi, RadioForm } from "dialog-forms.slin
 import { DuplicatesUi, KeptOutUi } from "duplicates.slint";
 import { CorrectionImport, HeadphonePicker, ImportStep } from "correction-dialogs.slint";
 import { LyricsFinder, LyricsSearchPhase } from "lyrics-finder.slint";
+import { LyricsTiming } from "lyrics-timing.slint";
 import { Player } from "player.slint";
 import { Radio } from "radio.slint";
 import { LibrarySettings } from "library-settings.slint";
@@ -44,6 +45,7 @@ export enum DialogKind {
     headphone-picker,
     correction-import,
     lyrics-finder,
+    drop-lyrics-timing,
 }
 
 // Why a removal asks first where an undo would otherwise follow, each with its own message.
@@ -134,6 +136,8 @@ export global Dialog {
             WindowChrome.restart-backdrop();
         } else if (root.kind == DialogKind.clear-queue) {
             Queue.clear-queue();
+        } else if (root.kind == DialogKind.drop-lyrics-timing) {
+            LyricsTiming.close();
         } else if (root.kind == DialogKind.bit-perfect-exclusive) {
             // One Rust handler, which moves the chip too, rather than the chip's pick beside the
             // button's: the reset reads off the claim whether the device carries the volume, and
