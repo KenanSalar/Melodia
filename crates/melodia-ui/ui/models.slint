@@ -553,3 +553,11 @@ export struct TimingRow {
     // Whether its time can be set at all: Earlier and Later also want a time to move.
     settable: bool,
 }
+
+// A word of the picked line, as `TimingRow` is a line. `text` is empty for a stamp with no word
+// after it, which ends its line.
+export struct TimingWord {
+    time: string,
+    text: string,
+    settable: bool,
+}

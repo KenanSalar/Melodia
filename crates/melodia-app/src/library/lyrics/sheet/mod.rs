@@ -11,10 +11,13 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::path::Path;
 
-use melodia_core::entities::lyrics::{Lyrics, LyricsSource, Nudge, StampSpelling, Timing};
+use melodia_core::entities::lyrics::{Lyrics, LyricsSource, Nudge, Timing};
 use melodia_core::error::{AppError, describe};
 
-pub(super) use layout::{Layout, LineLayout, LineTime};
+pub(super) use layout::{
+    Layout, LineLayout, LineText, NewStamp, Retiming, Run, TextMap, WordLayout,
+};
+pub(super) use ttml::{NodeChar, NodeText, escape_text};
 
 /// Parses a sheet, or `None` where there is nothing to show; no input is an error. A TTML that
 /// doesn't read shows nothing rather than its markup, so another source can answer, and is logged.
@@ -66,9 +69,9 @@ fn unmoved(e: ttml::Error) -> AppError {
     AppError::io("The sheet's times couldn't be moved", e)
 }
 
-/// `text` with a stamp written in at a [`LineTime::Insertable`] line.
-pub(super) fn stamped(text: &str, at: usize, ms: u64, spelling: StampSpelling) -> String {
-    lrc::stamped(text, at, ms, spelling)
+/// `text` with a stamp written in where a [`Retiming::Insertable`] line or word takes one.
+pub(super) fn stamped(text: &str, at: usize, ms: u64, stamp: NewStamp) -> String {
+    lrc::stamped(text, at, ms, stamp)
 }
 
 pub(super) fn layout(text: &str) -> Result<Layout, AppError> {

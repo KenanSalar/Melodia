@@ -1,0 +1,95 @@
+import { Theme } from "../../../theme.slint";
+import { Player } from "../../../globals/player.slint";
+import { SingleLineInput } from "../../single-line-input.slint";
+
+// A value of the timing editor's typed over in place. The input mounts only while it is typed in,
+// so every opening starts from the value Rust shows now rather than one a keystroke stopped
+// following. The host ends the typing, being the one that sees the presses round the field: Enter
+// and a focus loss ask it to, Escape to drop the typing.
+export component InlineField inherits Rectangle {
+    in property <string> text;
+    in property <bool> enabled: true;
+    in property <bool> editing;
+    in property <string> blank;
+    in property <brush> label-color: Player.np-on-backdrop;
+    in property <int> label-weight: 400;
+    in property <TextHorizontalAlignment> label-alignment: TextHorizontalAlignment.left;
+    // Selected on opening, so what is typed replaces the value rather than landing in front of it.
+    // Otherwise the cursor opens at the end, the label giving no click position to put it at.
+    in property <bool> selects-on-open;
+    // Bumped to put `text` back into the open input, whose own copy the first keystroke detached.
+    in property <int> reset;
+
+    callback opened();
+    // `cursor` is the byte the cursor sits at after the edit.
+    callback edited(string, int);
+    callback accepted();
+    callback escaped();
+    callback left();
+
+    border-radius: Theme.radius-sm;
+    // Opaque while typed in, under `Theme.text`, which the input draws in on any backdrop.
+    background: root.editing ? Theme.base
+        : touch.has-hover && root.enabled ? Player.np-accent-pill
+        : transparent;
+    border-width: root.editing ? 1px : 0px;
+    border-color: Theme.accent;
+
+    touch := TouchArea {
+        enabled: root.enabled && !root.editing;
+        mouse-cursor: root.enabled ? MouseCursor.text : MouseCursor.default;
+        clicked => {
+            root.opened();
+        }
+    }
+
+    if !root.editing: Text {
+        x: Theme.pad-xs;
+        width: parent.width - 2 * Theme.pad-xs;
+        height: parent.height;
+        text: root.text == "" ? root.blank : root.text;
+        color: root.text == "" ? Player.np-on-backdrop-muted : root.label-color;
+        font-size: Theme.font-size-md;
+        font-weight: root.label-weight;
+        horizontal-alignment: root.label-alignment;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    if root.editing: SingleLineInput {
+        // Mirrored here, `changed` taking only the element's own properties.
+        property <int> watched-reset: root.reset;
+
+        x: Theme.pad-xs;
+        width: parent.width - 2 * Theme.pad-xs;
+        height: parent.height;
+        text: root.text;
+        takes-escape: true;
+        init => {
+            self.focus-input();
+            if (root.selects-on-open) {
+                self.select-all();
+            } else {
+                self.cursor-to-end();
+            }
+        }
+        edited(typed) => {
+            root.edited(typed, self.cursor-byte);
+        }
+        accepted => {
+            root.accepted();
+        }
+        escaped => {
+            root.escaped();
+        }
+        // On the input's own properties, so they go quietly with the branch.
+        changed has-focus => {
+            if (!self.has-focus) {
+                root.left();
+            }
+        }
+        changed watched-reset => {
+            self.text = root.text;
+        }
+    }
+}

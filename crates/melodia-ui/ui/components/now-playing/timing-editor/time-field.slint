@@ -1,77 +1,10 @@
-import { Theme } from "../../../theme.slint";
-import { Player } from "../../../globals/player.slint";
-import { SingleLineInput } from "../../single-line-input.slint";
+import { InlineField } from "inline-field.slint";
 
-// A line's time, typed over in place. The input mounts only while it is typed in, so every edit
-// starts from the time Rust shows now rather than one a keystroke stopped following.
-// The host ends the typing, being the one that sees the presses round the field: Enter and a
-// focus loss ask it to commit, Escape to put the time back.
-export component TimeField inherits Rectangle {
-    in property <string> text;
-    in property <bool> enabled: true;
-    in property <bool> editing;
-
-    callback opened();
-    callback edited(string);
-    callback accepted();
-    callback escaped();
-    callback left();
-
+// A line's or a word's time, typed over in place.
+export component TimeField inherits InlineField {
     // Fits `mm:ss.mmm`, the widest a time under an hour is spelled.
     width: 80px;
-    border-radius: Theme.radius-sm;
-    // Opaque while typed in, under `Theme.text`, which the input draws in on any backdrop.
-    background: root.editing ? Theme.base
-        : touch.has-hover && root.enabled ? Player.np-accent-pill
-        : transparent;
-    border-width: root.editing ? 1px : 0px;
-    border-color: Theme.accent;
-
-    touch := TouchArea {
-        enabled: root.enabled && !root.editing;
-        mouse-cursor: root.enabled ? MouseCursor.text : MouseCursor.default;
-        clicked => {
-            root.opened();
-        }
-    }
-
-    if !root.editing: Text {
-        x: Theme.pad-xs;
-        width: parent.width - 2 * Theme.pad-xs;
-        height: parent.height;
-        text: root.text == "" ? "-:--.--" : root.text;
-        color: root.text == "" ? Player.np-on-backdrop-muted : Player.np-on-backdrop;
-        font-size: Theme.font-size-md;
-        horizontal-alignment: center;
-        vertical-alignment: center;
-        overflow: elide;
-    }
-
-    if root.editing: SingleLineInput {
-        x: Theme.pad-xs;
-        width: parent.width - 2 * Theme.pad-xs;
-        height: parent.height;
-        text: root.text;
-        takes-escape: true;
-        // Selected, so what is typed replaces the time rather than landing in front of it.
-        init => {
-            self.focus-input();
-            self.select-all();
-        }
-        edited(typed) => {
-            root.edited(typed);
-        }
-        accepted => {
-            root.accepted();
-        }
-        escaped => {
-            root.escaped();
-        }
-        // On the input's own property, so it goes quietly with the branch.
-        changed has-focus => {
-            if (!self.has-focus) {
-                root.left();
-            }
-        }
-    }
+    blank: "-:--.--";
+    label-alignment: TextHorizontalAlignment.center;
+    selects-on-open: true;
 }

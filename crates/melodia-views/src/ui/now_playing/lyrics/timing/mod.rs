@@ -7,6 +7,7 @@
 
 mod kept;
 mod rows;
+mod wire;
 
 use std::cell::{Cell, RefCell};
 use std::future::Future;
@@ -24,11 +25,12 @@ use crate::ui::undo::{Removal, UndoWindow};
 use melodia_app::library;
 use melodia_app::library::lyrics::timing::Draft;
 use melodia_app::state::AppState;
-use melodia_core::entities::lyrics::NudgeStep;
 use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::{AppError, describe};
 use melodia_core::utils::toast::{self, ToastKind};
-use melodia_ui::{AppWindow, LyricsTiming, Player, TimingRow};
+use melodia_ui::{AppWindow, LyricsTiming, Player, TimingRow, TimingWord};
+
+pub(crate) use wire::wire_timing;
 
 pub(crate) struct TimingUi {
     session: RefCell<Option<Session>>,
@@ -36,8 +38,9 @@ pub(crate) struct TimingUi {
     landing: RefCell<Option<(Arc<TrackSummary>, Draft)>>,
     kept: kept::Kept,
     model: Rc<VecModel<TimingRow>>,
-    /// The sung row last written, so a tick that leaves it writes nothing.
-    sung: Cell<i32>,
+    words: Rc<VecModel<TimingWord>>,
+    /// The sung row and word last written, so a tick that leaves them writes nothing.
+    sung: Cell<(i32, i32)>,
     state: AppState,
 }
 
@@ -45,8 +48,20 @@ struct Session {
     track: Arc<TrackSummary>,
     draft: Draft,
     selected: Option<usize>,
+    /// The selected line's word that Set to now and the word controls act on, `None` for the line.
+    word: Option<usize>,
     shown: Shown,
     saving: bool,
+}
+
+impl Session {
+    /// Picks the line at `row`, its word pick kept only where the line is already picked.
+    fn pick_row(&mut self, row: usize) {
+        if self.selected != Some(row) {
+            self.word = None;
+        }
+        self.selected = Some(row);
+    }
 }
 
 /// What a session leaves once it ends.
@@ -68,13 +83,17 @@ enum PanelAfter {
 impl TimingUi {
     pub(super) fn new(ui: &AppWindow, state: &AppState) -> Self {
         let model: Rc<VecModel<TimingRow>> = Rc::new(VecModel::default());
-        ui.global::<LyricsTiming>().set_rows(ModelRc::from(model.clone()));
+        let words: Rc<VecModel<TimingWord>> = Rc::new(VecModel::default());
+        let global = ui.global::<LyricsTiming>();
+        global.set_rows(ModelRc::from(model.clone()));
+        global.set_words(ModelRc::from(words.clone()));
         Self {
             session: RefCell::new(None),
             landing: RefCell::new(None),
             kept: kept::Kept::default(),
             model,
-            sung: Cell::new(-1),
+            words,
+            sung: Cell::new((-1, -1)),
             state: state.clone(),
         }
     }
@@ -98,26 +117,29 @@ impl TimingUi {
         }
     }
 
-    /// Lights the row the song is in, by the editor's own rows: in a narrow window the panel that
-    /// would show it isn't there.
+    /// Lights the row the song is in, and the picked line's word, by the editor's own rows: in a
+    /// narrow window the panel that would show them isn't there.
     pub(super) fn follow(&self, ui: &AppWindow, position_ms: f64) {
         let sung = {
             let session = self.session.borrow();
             let Some(session) = session.as_ref() else {
                 return;
             };
-            session
-                .draft
-                .rows()
-                .enumerate()
-                .filter_map(|(index, row)| Some((index, row.at_ms?)))
-                .take_while(|&(_, at_ms)| f64::from(clamp_ms(at_ms)) <= position_ms)
-                .last()
-                .map(|(index, _)| index)
+            let draft = &session.draft;
+            let row = last_due(draft.rows().map(|row| row.at_ms), position_ms);
+            let word = row
+                .filter(|&row| session.selected == Some(row))
+                .and_then(|row| last_due(draft.words(row).map(|word| word.at_ms), position_ms));
+            (row_index(row), row_index(word))
         };
-        let index = sung.and_then(|index| i32::try_from(index).ok()).unwrap_or(-1);
-        if self.sung.replace(index) != index {
-            ui.global::<LyricsTiming>().set_sung_index(index);
+        let (row, word) = sung;
+        let (was_row, was_word) = self.sung.replace(sung);
+        let global = ui.global::<LyricsTiming>();
+        if was_row != row {
+            global.set_sung_index(row);
+        }
+        if was_word != word {
+            global.set_sung_word(word);
         }
     }
 
@@ -125,7 +147,8 @@ impl TimingUi {
         sheet::end_lookup(ly);
         let selected = first_pick(&draft, follow::song_position(ui, ly));
         let shown = Shown::of(ui, ly);
-        *self.session.borrow_mut() = Some(Session { track, draft, selected, shown, saving: false });
+        let session = Session { track, draft, selected, word: None, shown, saving: false };
+        *self.session.borrow_mut() = Some(session);
         self.stop_at_track_end(true);
         ui.global::<LyricsTiming>().set_open(true);
         self.refresh(ui, ly);
@@ -151,14 +174,18 @@ impl TimingUi {
         Draft::open(&self.state, track).await
     }
 
-    /// Writes the session's rows and flags, then shows its draft in the panel.
+    /// Writes the session's rows, words and flags, then shows its draft in the panel.
     fn refresh(&self, ui: &AppWindow, ly: &LyricsUi) {
         let preview = {
-            let session = self.session.borrow();
-            let Some(session) = session.as_ref() else {
+            let mut session = self.session.borrow_mut();
+            let Some(session) = session.as_mut() else {
                 return;
             };
-            rows::publish(&self.model, session.draft.rows());
+            // A text edit can take the picked word with it.
+            let word_count = session.selected.map_or(0, |row| session.draft.words(row).len());
+            session.word = session.word.filter(|&word| word < word_count);
+            rows::publish(&self.model, session.draft.rows().map(rows::timing_row).collect());
+            self.publish_words(ui, session);
             let global = ui.global::<LyricsTiming>();
             global.set_selected(row_index(session.selected));
             global.set_unsaved(session.draft.is_edited());
@@ -170,6 +197,14 @@ impl TimingUi {
         if let Some(sheet) = preview {
             sheet::show_draft(ui, ly, &sheet);
         }
+    }
+
+    fn publish_words(&self, ui: &AppWindow, session: &Session) {
+        let words = session
+            .selected
+            .map_or_default(|row| session.draft.words(row).map(rows::timing_word).collect());
+        rows::publish(&self.words, words);
+        ui.global::<LyricsTiming>().set_picked_word(row_index(session.word));
     }
 
     /// Runs `edit` on the open draft, refused while a save is in flight, and shows the outcome.
@@ -194,23 +229,61 @@ impl TimingUi {
 
     fn select(&self, ui: &AppWindow, row: usize) {
         if let Some(session) = self.session.borrow_mut().as_mut() {
-            session.selected = Some(row);
+            session.pick_row(row);
+            self.publish_words(ui, session);
             ui.global::<LyricsTiming>().set_selected(row_index(Some(row)));
         }
     }
 
-    /// Stamps the line where the song is and picks the one listed after it, so a sheet is timed by
-    /// pressing along with it. The pick follows lines rather than rows: the stamp can carry its
-    /// line past others still timed out of place.
-    fn set_now(&self, ui: &AppWindow, ly: &LyricsUi, row: usize) {
+    fn pick_word(&self, ui: &AppWindow, word: usize) {
+        if let Some(session) = self.session.borrow_mut().as_mut() {
+            session.word = Some(word);
+            ui.global::<LyricsTiming>().set_picked_word(row_index(Some(word)));
+        }
+    }
+
+    /// Stamps the line, or its picked word, where the song is, and picks what comes after it, so a
+    /// sheet is timed by pressing along with it. The pick follows lines rather than rows: the stamp
+    /// can carry its line past others still timed out of place.
+    fn set_now(&self, ui: &AppWindow, ly: &LyricsUi, row: usize, word: Option<usize>) {
         let at_ms = pressed_ms(follow::song_position(ui, ly));
         self.edit(ui, ly, |session| {
             let draft = &mut session.draft;
             let (stamped, next) = (draft.line_at(row), draft.line_at(row + 1));
-            draft.stamp(row, at_ms)?;
-            session.selected = next.or(stamped).and_then(|line| draft.listed_at(line));
+            let Some(word) = word else {
+                draft.stamp(row, at_ms)?;
+                session.selected = next.or(stamped).and_then(|line| draft.listed_at(line));
+                session.word = None;
+                return Ok(());
+            };
+            draft.stamp_word(row, word, at_ms)?;
+            let here = stamped.and_then(|line| draft.listed_at(line));
+            let next = next.and_then(|line| draft.listed_at(line));
+            let holds = |row: usize, word: usize| word < draft.words(row).len();
+            (session.selected, session.word) = match (here, next) {
+                (Some(here), _) if holds(here, word + 1) => (Some(here), Some(word + 1)),
+                // On to the next line's words, or the line itself where it has none.
+                (_, Some(next)) => (Some(next), holds(next, 0).then_some(0)),
+                (here, None) => (here, Some(word)),
+            };
             Ok(())
         });
+    }
+
+    /// Splices a keystroke into the line at `row`. Where the line reads back otherwise than typed,
+    /// refused or folded, the field is put back to what it reads.
+    fn edit_text(&self, ui: &AppWindow, ly: &LyricsUi, row: usize, typed: &str, cursor: usize) {
+        let mut put_back = true;
+        self.edit(ui, ly, |session| {
+            session.pick_row(row);
+            session.draft.edit_text(row, typed, cursor)?;
+            put_back = session.draft.rows().nth(row).is_none_or(|line| line.text != typed);
+            Ok(())
+        });
+        if put_back {
+            let global = ui.global::<LyricsTiming>();
+            global.set_text_reset(global.get_text_reset().wrapping_add(1));
+        }
     }
 
     /// Seeks to the line and plays from there, the panel's clock jumping with it so the line
@@ -304,12 +377,15 @@ impl TimingUi {
         let Session { track, draft, shown, saving, .. } = self.session.borrow_mut().take()?;
         self.stop_at_track_end(false);
         self.model.set_vec(Vec::new());
-        self.sung.set(-1);
+        self.words.set_vec(Vec::new());
+        self.sung.set((-1, -1));
         let global = ui.global::<LyricsTiming>();
         global.set_open(false);
         global.set_saving(false);
         global.set_selected(-1);
+        global.set_picked_word(-1);
         global.set_sung_index(-1);
+        global.set_sung_word(-1);
         if after == PanelAfter::Restored {
             sheet::restore(ui, ly, shown);
         }
@@ -375,75 +451,6 @@ fn open_editor(weak: &Weak<AppWindow>, np: &Rc<NowPlayingState>) {
     });
 }
 
-pub(crate) fn wire_timing(ui: &AppWindow, np_state: &Rc<NowPlayingState>, undo: &Rc<UndoWindow>) {
-    let global = ui.global::<LyricsTiming>();
-    let weak = ui.as_weak();
-
-    {
-        let (weak, np) = (weak.clone(), np_state.clone());
-        global.on_open_editor(move || open_editor(&weak, &np));
-    }
-    {
-        let (weak, np) = (weak.clone(), np_state.clone());
-        global.on_select(move |row| {
-            let (Some(ui), Some(row)) = (weak.upgrade(), row_of(row)) else { return };
-            np.lyrics.timing.select(&ui, row);
-        });
-    }
-    {
-        let (weak, np) = (weak.clone(), np_state.clone());
-        global.on_step(move |row, direction| {
-            let (Some(ui), Some(row)) = (weak.upgrade(), row_of(row)) else { return };
-            let step = if direction < 0 { NudgeStep::Earlier } else { NudgeStep::Later };
-            np.lyrics.timing.edit(&ui, &np.lyrics, |session| {
-                session.selected = Some(row);
-                session.draft.step(row, step)
-            });
-        });
-    }
-    {
-        let (weak, np) = (weak.clone(), np_state.clone());
-        global.on_set_time(move |row, text| {
-            let (Some(ui), Some(row)) = (weak.upgrade(), row_of(row)) else { return };
-            np.lyrics.timing.edit(&ui, &np.lyrics, |session| {
-                session.selected = Some(row);
-                let at_ms = rows::parsed(&text).ok_or_else(|| {
-                    AppError::validation_msg("A time reads like 1:23.45, minutes then seconds")
-                })?;
-                session.draft.set_time(row, at_ms)
-            });
-        });
-    }
-    {
-        let (weak, np) = (weak.clone(), np_state.clone());
-        global.on_set_now(move |row| {
-            let (Some(ui), Some(row)) = (weak.upgrade(), row_of(row)) else { return };
-            np.lyrics.timing.set_now(&ui, &np.lyrics, row);
-        });
-    }
-    {
-        let (weak, np) = (weak.clone(), np_state.clone());
-        global.on_play_from(move |row| {
-            let (Some(ui), Some(row)) = (weak.upgrade(), row_of(row)) else { return };
-            np.lyrics.timing.play_from(&ui, &np.lyrics, row);
-        });
-    }
-    {
-        let (weak, np, undo) = (weak.clone(), np_state.clone(), undo.clone());
-        global.on_close(move || {
-            let Some(ui) = weak.upgrade() else { return };
-            np.lyrics.timing.close(&ui, &np.lyrics, &undo, Rc::downgrade(&np));
-        });
-    }
-    {
-        let np = np_state.clone();
-        global.on_save(move || {
-            let Some(ui) = weak.upgrade() else { return };
-            np.lyrics.timing.save(&ui, &np);
-        });
-    }
-}
-
 fn refused(e: &AppError) {
     sheet::report_failure("lyrics timing", e);
 }
@@ -454,12 +461,19 @@ fn on_ui_thread(label: &'static str, task: impl Future<Output = ()> + 'static) {
     }
 }
 
-fn row_of(row: i32) -> Option<usize> {
-    usize::try_from(row).ok()
-}
-
 fn row_index(row: Option<usize>) -> i32 {
     row.and_then(|row| i32::try_from(row).ok()).unwrap_or(-1)
+}
+
+/// The last of `times` the song has reached, in the order they are listed: a later one not yet
+/// due stops the walk, as the panel stops lighting there. An untimed one is passed over.
+fn last_due(times: impl Iterator<Item = Option<i64>>, position_ms: f64) -> Option<usize> {
+    times
+        .enumerate()
+        .filter_map(|(index, at_ms)| Some((index, at_ms?)))
+        .take_while(|&(_, at_ms)| f64::from(clamp_ms(at_ms)) <= position_ms)
+        .last()
+        .map(|(index, _)| index)
 }
 
 /// The row Set to now is ready on as the editor opens: the first with no time on a sheet being

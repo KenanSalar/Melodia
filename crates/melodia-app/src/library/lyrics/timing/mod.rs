@@ -5,13 +5,15 @@
 //! parsed model is ever written out in place of the file.
 
 mod save;
+mod text;
+mod words;
 
 use std::collections::BTreeMap;
 use std::iter;
 
 use super::nudge::{self, KeptNudge};
 use super::save::TextPrint;
-use super::sheet::{self, Layout, LineTime};
+use super::sheet::{self, Layout, LineLayout, Retiming};
 use super::{LyricsKey, ensure_enabled, local_text};
 use crate::state::AppState;
 use melodia_core::entities::lyrics::{Lyrics, LyricsSource, NudgeStep};
@@ -19,9 +21,10 @@ use melodia_core::entities::track::TrackSummary;
 use melodia_core::error::AppError;
 
 pub use save::DraftSave;
+pub use words::DraftWord;
 
-/// How far one press of Earlier or Later moves a line: a word's grain, finer than the whole
-/// sheet's nudge.
+/// How far one press of Earlier or Later moves a line or a word: a word's grain, finer than the
+/// whole sheet's nudge.
 pub const STEP_MS: i64 = 50;
 
 pub struct Draft {
@@ -105,7 +108,7 @@ impl Draft {
     pub fn rows(&self) -> impl ExactSizeIterator<Item = DraftRow<'_>> {
         self.layout.lines.iter().map(|line| DraftRow {
             at_ms: line.at_ms,
-            text: &line.text,
+            text: &line.text.shown,
             settable: settable(&line.time),
         })
     }
@@ -131,18 +134,14 @@ impl Draft {
     /// Moves a line one [`STEP_MS`] earlier or later, as [`Self::set_time`] moves it.
     pub fn step(&mut self, row: usize, step: NudgeStep) -> Result<(), AppError> {
         let at_ms = self.line(row)?.at_ms.ok_or_else(no_time_yet)?;
-        let by = match step {
-            NudgeStep::Earlier => -STEP_MS,
-            NudgeStep::Later => STEP_MS,
-        };
-        self.set_time(row, at_ms + by)
+        self.set_time(row, at_ms + step_ms(step))
     }
 
     /// Moves a line to `at_ms`, held between the timed lines either side, and everything timed
     /// with it by as much. A line with no stamp takes one. Held, so the row stays under the button
     /// or field that moved it, which acts on whatever row it sits on.
     pub fn set_time(&mut self, row: usize, at_ms: i64) -> Result<(), AppError> {
-        let at_ms = self.held(row, at_ms)?;
+        let at_ms = self.line_bounds(row)?.hold(at_ms, self.line(row)?.at_ms);
         self.move_line(row, at_ms)
     }
 
@@ -164,29 +163,34 @@ impl Draft {
 
     fn move_line(&mut self, row: usize, at_ms: i64) -> Result<(), AppError> {
         // The `[offset:]` comes off a stamp as it is read, so it goes on as it is written.
-        let written = at_ms.saturating_add(self.layout.offset_ms).max(0);
-        let text = match &self.line(row)?.time {
-            LineTime::Written { own, carried } => {
+        let written = at_ms.saturating_add(self.layout.offset_ms);
+        let text = self.retimed(&self.line(row)?.time, written)?;
+        self.replace(text)
+    }
+
+    /// The text with the time `retiming` names written at `written`, as stamped before any
+    /// `[offset:]`, and each time it carries moved by as much.
+    fn retimed(&self, retiming: &Retiming, written: i64) -> Result<String, AppError> {
+        let written = written.max(0);
+        match retiming {
+            Retiming::Written { own, carried } => {
                 let by = written - own.written_ms;
                 let moves: BTreeMap<usize, u64> = iter::once((own.at, written))
                     .chain(carried.iter().map(|site| (site.at, site.written_ms.saturating_add(by))))
                     .map(|(at, ms)| (at, ms.max(0).unsigned_abs()))
                     .collect();
-                sheet::retimed(&self.text, &moves)?
+                sheet::retimed(&self.text, &moves)
             }
-            LineTime::Insertable { at, spelling } => {
-                sheet::stamped(&self.text, *at, written.unsigned_abs(), *spelling)
+            Retiming::Insertable { at, stamp } => {
+                Ok(sheet::stamped(&self.text, *at, written.unsigned_abs(), *stamp))
             }
-            LineTime::Fixed => {
-                return Err(AppError::validation_msg("This line's time can't be changed here"));
-            }
-        };
-        self.replace(text)
+            Retiming::Fixed => Err(AppError::validation_msg("This time can't be changed here")),
+        }
     }
 
-    /// `at_ms` held between the timed lines either side, so no row moves past another. A tie is
-    /// allowed only where the order the two were written in already puts them this way round.
-    fn held(&self, row: usize, at_ms: i64) -> Result<i64, AppError> {
+    /// Between the timed lines either side, so no row moves past another. A tie is allowed only
+    /// where the order the two were written in already puts them this way round.
+    fn line_bounds(&self, row: usize) -> Result<Bounds, AppError> {
         let order = self.line(row)?.order;
         let lines = &self.layout.lines;
         let floor = lines[..row]
@@ -196,26 +200,56 @@ impl Draft {
         let ceiling = lines[row + 1..]
             .iter()
             .find_map(|other| Some(other.at_ms? - i64::from(other.order < order)));
-        let at_ms = at_ms.max(floor.unwrap_or(0));
-        Ok(ceiling.map_or(at_ms, |ceiling| at_ms.min(ceiling)))
+        Ok(Bounds { floor, ceiling })
     }
 
-    fn line(&self, row: usize) -> Result<&sheet::LineLayout, AppError> {
+    fn line(&self, row: usize) -> Result<&LineLayout, AppError> {
         self.layout.lines.get(row).ok_or_else(|| AppError::validation_msg("No such line"))
     }
 
     fn replace(&mut self, text: String) -> Result<(), AppError> {
-        self.layout = sheet::layout(&text)?;
+        let layout = sheet::layout(&text)?;
+        self.adopt(text, layout);
+        Ok(())
+    }
+
+    fn adopt(&mut self, text: String, layout: Layout) {
+        self.layout = layout;
         self.edited = TextPrint::of(&text) != self.opened;
         self.text = text;
-        Ok(())
     }
 }
 
-fn settable(time: &LineTime) -> bool {
-    !matches!(time, LineTime::Fixed)
+/// Where a time may be moved: between its neighbours either side.
+#[derive(Clone, Copy)]
+struct Bounds {
+    floor: Option<i64>,
+    ceiling: Option<i64>,
+}
+
+impl Bounds {
+    /// `at_ms` held within the bounds, those the time at `current` is already past aside: a time
+    /// written out of place can be moved back into it.
+    fn hold(self, at_ms: i64, current: Option<i64>) -> i64 {
+        let floor = self.floor.filter(|&floor| current.is_none_or(|current| current >= floor));
+        let ceiling =
+            self.ceiling.filter(|&ceiling| current.is_none_or(|current| current <= ceiling));
+        let at_ms = at_ms.max(floor.unwrap_or(0));
+        ceiling.map_or(at_ms, |ceiling| at_ms.min(ceiling))
+    }
+}
+
+fn step_ms(step: NudgeStep) -> i64 {
+    match step {
+        NudgeStep::Earlier => -STEP_MS,
+        NudgeStep::Later => STEP_MS,
+    }
+}
+
+fn settable(time: &Retiming) -> bool {
+    !matches!(time, Retiming::Fixed)
 }
 
 fn no_time_yet() -> AppError {
-    AppError::validation_msg("This line has no time to move yet")
+    AppError::validation_msg("This has no time to move yet")
 }

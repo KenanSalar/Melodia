@@ -2,8 +2,9 @@ import { Theme } from "../../../theme.slint";
 import { Player } from "../../../globals/player.slint";
 import { LyricsTiming } from "../../../globals/lyrics-timing.slint";
 import { TimingRow } from "../../../models.slint";
-import { AccentDiscButton } from "../accent-disc-button.slint";
 import { AccentGlyphButton } from "../accent-glyph-button.slint";
+import { InlineField } from "inline-field.slint";
+import { StepButton } from "step-button.slint";
 import { TimeField } from "time-field.slint";
 
 // One line of the timing editor, as tall as its list makes every row.
@@ -13,13 +14,7 @@ export component TimingRowView inherits Rectangle {
     in property <bool> selected;
     in property <bool> sung;
 
-    // The timing stepper's feel: a press steps once, a hold repeats after a beat.
-    property <duration> hold-delay: 450ms;
-    property <duration> repeat-interval: 90ms;
     property <bool> movable: root.data.settable && root.data.time != "";
-    // A greyed control's glyph off the backdrop's tier, which the picked row's fill can't swallow
-    // as it does the theme's.
-    property <brush> off-fg: Player.np-on-backdrop-muted;
 
     border-radius: Theme.radius-md;
     background: root.selected ? Player.np-accent-pill
@@ -53,17 +48,10 @@ export component TimingRowView inherits Rectangle {
             padding-bottom: (root.height - root.control-h) / 2;
             spacing: 2px;
 
-            // On discs, so the two steps read as controls against the row's fill rather than as
-            // glyphs beside the time.
-            AccentDiscButton {
+            StepButton {
                 diameter: root.control-h;
-                icon-size: 20px;
-                icon: "chevron_left";
-                tooltip-text: @tr("Earlier");
+                direction: -1;
                 button-enabled: root.movable;
-                disabled-fg: root.off-fg;
-                hold-delay: root.hold-delay;
-                repeat-interval: root.repeat-interval;
                 clicked => {
                     root.step(-1);
                 }
@@ -80,7 +68,7 @@ export component TimingRowView inherits Rectangle {
                 opened => {
                     LyricsTiming.start-typing(root.index);
                 }
-                edited(typed) => {
+                edited(typed, cursor) => {
                     LyricsTiming.typed = typed;
                 }
                 accepted => {
@@ -89,20 +77,19 @@ export component TimingRowView inherits Rectangle {
                 escaped => {
                     LyricsTiming.drop-typing();
                 }
+                // Only while it is still this row's: one field opened from another reports this
+                // one's focus loss after taking the typing.
                 left => {
-                    LyricsTiming.end-typing();
+                    if (LyricsTiming.typing-row == root.index) {
+                        LyricsTiming.end-typing();
+                    }
                 }
             }
 
-            AccentDiscButton {
+            StepButton {
                 diameter: root.control-h;
-                icon-size: 20px;
-                icon: "chevron_right";
-                tooltip-text: @tr("Later");
+                direction: 1;
                 button-enabled: root.movable;
-                disabled-fg: root.off-fg;
-                hold-delay: root.hold-delay;
-                repeat-interval: root.repeat-interval;
                 clicked => {
                     root.step(1);
                 }
@@ -117,21 +104,42 @@ export component TimingRowView inherits Rectangle {
                 icon: "play_arrow";
                 tooltip-text: @tr("Play from here");
                 button-enabled: root.data.time != "";
-                disabled-fg: root.off-fg;
+                // Off the backdrop's tier, as the steps' is.
+                disabled-fg: Player.np-on-backdrop-muted;
                 clicked => {
                     LyricsTiming.end-typing();
                     LyricsTiming.play-from(root.index);
                 }
             }
 
-            Text {
+            // Each keystroke is an edit of its own, so the panel follows the typing and every stamp
+            // a keystroke leaves alone keeps its word.
+            InlineField {
                 horizontal-stretch: 1;
+                height: root.control-h;
                 text: root.data.text;
-                color: root.sung ? Player.np-on-backdrop : Player.np-on-backdrop-muted;
-                font-size: Theme.font-size-md;
-                font-weight: root.sung ? 700 : 400;
-                vertical-alignment: center;
-                overflow: elide;
+                enabled: !LyricsTiming.saving;
+                editing: LyricsTiming.text-row == root.index;
+                reset: LyricsTiming.text-reset;
+                label-color: root.sung ? Player.np-on-backdrop : Player.np-on-backdrop-muted;
+                label-weight: root.sung ? 700 : 400;
+                opened => {
+                    LyricsTiming.open-text(root.index);
+                }
+                edited(typed, cursor) => {
+                    LyricsTiming.edit-text(root.index, typed, cursor);
+                }
+                accepted => {
+                    LyricsTiming.text-row = -1;
+                }
+                escaped => {
+                    LyricsTiming.text-row = -1;
+                }
+                left => {
+                    if (LyricsTiming.text-row == root.index) {
+                        LyricsTiming.text-row = -1;
+                    }
+                }
             }
         }
     }

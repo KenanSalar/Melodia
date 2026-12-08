@@ -1,17 +1,14 @@
-//! The draft's lines as the editor's model, and a time as the editor writes and reads it.
+//! The draft's lines and words as the editor's models, and a time as the editor writes and reads
+//! it.
 
 use slint::{Model, SharedString, VecModel};
 
-use melodia_app::library::lyrics::timing::DraftRow;
-use melodia_ui::TimingRow;
+use melodia_app::library::lyrics::timing::{DraftRow, DraftWord};
+use melodia_ui::{TimingRow, TimingWord};
 
-/// Writes `rows` over the model in place where the count holds: an edit moves one line, and a
-/// row rebuilt would take a field being typed in with it.
-pub(super) fn publish<'a>(
-    model: &VecModel<TimingRow>,
-    rows: impl ExactSizeIterator<Item = DraftRow<'a>>,
-) {
-    let rows: Vec<TimingRow> = rows.map(timing_row).collect();
+/// Writes `rows` over the model in place where the count holds: an edit moves one line or word,
+/// and a row rebuilt would take a field being typed in with it.
+pub(super) fn publish<T: Clone + PartialEq + 'static>(model: &VecModel<T>, rows: Vec<T>) {
     if model.row_count() != rows.len() {
         model.set_vec(rows);
         return;
@@ -23,8 +20,12 @@ pub(super) fn publish<'a>(
     }
 }
 
-fn timing_row(DraftRow { at_ms, text, settable }: DraftRow<'_>) -> TimingRow {
+pub(super) fn timing_row(DraftRow { at_ms, text, settable }: DraftRow<'_>) -> TimingRow {
     TimingRow { time: at_ms.map_or_default(spelled), text: text.into(), settable }
+}
+
+pub(super) fn timing_word(DraftWord { at_ms, text, settable }: DraftWord<'_>) -> TimingWord {
+    TimingWord { time: at_ms.map_or_default(spelled), text: text.into(), settable }
 }
 
 /// `m:ss.cc`, or to the millisecond where a time holds one, so a time typed back as shown lands

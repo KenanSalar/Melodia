@@ -1577,6 +1577,14 @@ msgstr "Pause"
 msgid "Start"
 msgstr "Starten"
 
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Earlier"
+msgstr "Früher"
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Later"
+msgstr "Später"
+
 #. Translators: lines of a lyrics sheet that have no time yet.
 #: ui/components/now-playing/timing-editor/timing-editor.slint
 msgid "{n} line with no time"
@@ -1627,16 +1635,12 @@ msgid "Saving…"
 msgstr "Wird gespeichert…"
 
 #: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Earlier"
-msgstr "Früher"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Later"
-msgstr "Später"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
 msgid "Play from here"
 msgstr "Ab hier abspielen"
+
+#: ui/components/now-playing/timing-editor/word-strip.slint
+msgid "Pick a word to time it on its own"
+msgstr "Wähle ein Wort, um es einzeln zu timen"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

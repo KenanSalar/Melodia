@@ -8,16 +8,19 @@
 
 mod layout;
 mod rewrite;
+mod text;
 mod time;
 
 use std::mem;
+use std::ops::Range;
 
 use melodia_core::entities::lyrics::{LyricLine, Lyrics, LyricsSource, WordStamp};
-use roxmltree::{Document, Node, ParsingOptions};
+use roxmltree::{Document, Node, NodeId, ParsingOptions};
 use time::read_time;
 
 pub(super) use layout::layout;
 pub(super) use rewrite::{retimed, shifted};
+pub(in crate::library::lyrics) use text::{NodeChar, NodeText, escape_text};
 
 /// Longest text read as TTML, refused before it is parsed: a document's whole tree is held while
 /// it is read, and nothing else bounds the attributes in it.
@@ -114,14 +117,12 @@ fn says_untimed(root: Node) -> bool {
 
 /// One `p` as a line, `None` where it holds no text.
 fn read_line(p: Node) -> Result<Option<LyricLine>, Error> {
-    let mut sung = Folded::default();
-    walk(p, 0, &mut sung)?;
-    let sung = sung.with_background();
+    let sung = fold_line(p)?;
     if sung.text.is_empty() {
         return Ok(None);
     }
 
-    let at_ms = time_attribute(p, "begin").or_else(|| sung.words.first().map(|word| word.at_ms));
+    let at_ms = line_start(p, &sung);
     let words = if words_fit(&sung.words, at_ms) { sung.words } else { Vec::new() };
     let end_ms =
         time_attribute(p, "end").or(sung.end_ms).filter(|&end| ends_after(end, at_ms, &words));
@@ -135,6 +136,18 @@ fn read_line(p: Node) -> Result<Option<LyricLine>, Error> {
     }))
 }
 
+/// A `p`'s text and words as the line reads them, its background parts after the rest.
+fn fold_line(p: Node) -> Result<Folded, Error> {
+    let mut sung = Folded::default();
+    walk(p, 0, &mut sung)?;
+    Ok(sung.with_background())
+}
+
+/// Where a line starts: its `p`'s `begin`, or its first word's where it states none.
+fn line_start(p: Node, sung: &Folded) -> Option<i64> {
+    time_attribute(p, "begin").or_else(|| sung.words.first().map(|word| word.at_ms))
+}
+
 /// Reads `parent`'s children into `out`, `depth` elements below the line's `p`.
 fn walk(parent: Node, depth: usize, out: &mut Folded) -> Result<(), Error> {
     if depth > MAX_LINE_DEPTH {
@@ -142,7 +155,7 @@ fn walk(parent: Node, depth: usize, out: &mut Folded) -> Result<(), Error> {
     }
     for node in parent.children() {
         if node.is_text() {
-            out.push_text(node.text().unwrap_or_default());
+            out.push_node(node);
             continue;
         }
         if node.has_tag_name((TTML, "br")) {
@@ -168,7 +181,7 @@ fn read_span(span: Node, depth: usize, out: &mut Folded) -> Result<(), Error> {
     let Some(at_ms) = word_begin(span) else {
         return walk(span, depth, out);
     };
-    out.begin_word(at_ms);
+    out.begin_word(at_ms, span.id());
     walk(span, depth, out)?;
     out.end_word(time_attribute(span, "end"));
     Ok(())
@@ -184,35 +197,51 @@ struct Folded {
     end_ms: Option<i64>,
     /// Background vocals, held apart to follow the text.
     background: Vec<Folded>,
-    /// Whitespace met since the last character, written as one space once text follows.
-    space_due: bool,
-    /// A word's `begin`, waiting for its first character.
-    begin_due: Option<i64>,
+    fold: Fold,
+    /// A word's `begin` and its span, waiting for its first character.
+    begin_due: Option<(i64, NodeId)>,
+    /// Where each written word's span and text are, for the timing editor.
+    spans: Vec<SpanWord>,
+    /// Where each text node's stretch of `text` was read from, for the timing editor.
+    nodes: Vec<NodeText>,
+}
+
+struct SpanWord {
+    span: NodeId,
+    shown: Range<usize>,
+    /// Zero for the sung words, then the background part it was read in.
+    part: usize,
 }
 
 impl Folded {
+    fn push_node(&mut self, node: Node) {
+        let shown_at = self.text.len();
+        let fold = self.fold;
+        self.push_text(node.text().unwrap_or_default());
+        self.nodes.push(NodeText { shown: shown_at..self.text.len(), source: node.range(), fold });
+    }
+
     fn push_text(&mut self, text: &str) {
         for c in text.chars() {
-            if is_xml_space(c) {
-                self.space_due = true;
-                continue;
-            }
-            if mem::take(&mut self.space_due) && !self.text.is_empty() {
+            let Some(spaced) = self.fold.write(c) else { continue };
+            if spaced {
                 self.text.push(' ');
             }
-            if let Some(at_ms) = self.begin_due.take() {
-                self.words.push(WordStamp { start: self.text.len(), at_ms });
+            if let Some((at_ms, span)) = self.begin_due.take() {
+                let start = self.text.len();
+                self.words.push(WordStamp { start, at_ms });
+                self.spans.push(SpanWord { span, shown: start..start, part: 0 });
             }
             self.text.push(c);
         }
     }
 
     fn push_space(&mut self) {
-        self.space_due = true;
+        self.fold.space_due = true;
     }
 
-    fn begin_word(&mut self, at_ms: i64) {
-        self.begin_due = Some(at_ms);
+    fn begin_word(&mut self, at_ms: i64, span: NodeId) {
+        self.begin_due = Some((at_ms, span));
     }
 
     /// A word that wrote no character sets no stamp and no end.
@@ -220,21 +249,25 @@ impl Folded {
         let written = self.begin_due.take().is_none();
         if written {
             self.end_ms = self.end_ms.max(end_ms);
+            if let Some(word) = self.spans.last_mut() {
+                word.shown.end = self.text.len();
+            }
         }
     }
 
     /// The text with each background part after it. The panel lights a row as one cut through
     /// its text, so a part sung under the line can light no sooner than the line's last word.
     fn with_background(mut self) -> Self {
-        for part in mem::take(&mut self.background) {
-            self.append(part.with_background());
+        for (index, part) in mem::take(&mut self.background).into_iter().enumerate() {
+            self.append(part.with_background(), index + 1);
         }
         self
     }
 
     /// Adds a part in parentheses unless it is already wrapped in them, each stamp raised to the
-    /// one before it, and an added `(` lighting with the part's first word.
-    fn append(&mut self, part: Folded) {
+    /// one before it, and an added `(` lighting with the part's first word. Its words count as
+    /// background part `number`.
+    fn append(&mut self, part: Folded, number: usize) {
         if part.text.is_empty() {
             return;
         }
@@ -255,12 +288,42 @@ impl Folded {
             self.words.push(WordStamp { start, at_ms });
             floor = Some(at_ms);
         }
+        let moved = |shown: Range<usize>| shown.start + offset..shown.end + offset;
+        let spans = part.spans.into_iter();
+        self.spans.extend(spans.map(|word| SpanWord {
+            shown: moved(word.shown),
+            part: number,
+            ..word
+        }));
+        let nodes = part.nodes.into_iter();
+        self.nodes.extend(nodes.map(|node| NodeText { shown: moved(node.shown), ..node }));
 
         self.text.push_str(&part.text);
         if !wrapped {
             self.text.push(')');
         }
         self.end_ms = self.end_ms.max(part.end_ms);
+    }
+}
+
+/// TTML's default whitespace rule as a line is read: each run one space, written only once a
+/// character follows, and none before the line's first.
+#[derive(Clone, Copy, Default)]
+struct Fold {
+    space_due: bool,
+    started: bool,
+}
+
+impl Fold {
+    /// Takes `c`: `None` where it folds away, else whether a space is written ahead of it.
+    fn write(&mut self, c: char) -> Option<bool> {
+        if is_xml_space(c) {
+            self.space_due = true;
+            return None;
+        }
+        let spaced = mem::take(&mut self.space_due) && self.started;
+        self.started = true;
+        Some(spaced)
     }
 }
 

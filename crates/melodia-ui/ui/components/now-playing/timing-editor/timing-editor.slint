@@ -7,6 +7,7 @@ import { Dialog, DialogKind } from "../../../globals/dialog.slint";
 import { MaterialIcon } from "../../material-icon.slint";
 import { NpOverlayScrollbar } from "../np-overlay-scrollbar.slint";
 import { TimingRowView } from "timing-row.slint";
+import { WordStrip } from "word-strip.slint";
 
 // A labelled action on the backdrop, the footer's three being more than a glyph can say.
 component FooterButton inherits Rectangle {
@@ -72,9 +73,13 @@ export component TimingEditor inherits Rectangle {
     in property <bool> drives-tick;
 
     property <length> row-h: 40px;
-    property <bool> can-stamp: LyricsTiming.selected >= 0
-        && LyricsTiming.selected < LyricsTiming.rows.length
-        && LyricsTiming.rows[LyricsTiming.selected].settable;
+    property <bool> word-picked: LyricsTiming.picked-word >= 0
+        && LyricsTiming.picked-word < LyricsTiming.words.length;
+    property <bool> can-stamp: root.word-picked
+        ? LyricsTiming.words[LyricsTiming.picked-word].settable
+        : LyricsTiming.selected >= 0
+            && LyricsTiming.selected < LyricsTiming.rows.length
+            && LyricsTiming.rows[LyricsTiming.selected].settable;
 
     // A global's property can't be watched directly.
     property <int> watched-selected: LyricsTiming.selected;
@@ -155,41 +160,48 @@ export component TimingEditor inherits Rectangle {
             background: Player.np-accent-bright.transparentize(0.55);
         }
 
-        Rectangle {
+        // Unspaced, the strip carrying its own gap, so it takes none while it has no words.
+        VerticalLayout {
             vertical-stretch: 1;
 
-            list := ListView {
-                vertical-scrollbar-policy: always-off;
-                horizontal-scrollbar-policy: always-off;
-                mouse-drag-pan-enabled: false;
-                x: 0;
-                y: 0;
-                width: parent.width - Theme.scrollbar-slot;
-                // Only as tall as its rows, so a press below them reaches the touch area under
-                // the editor rather than the scroller.
-                height: min(parent.height, LyricsTiming.rows.length * root.row-h);
+            Rectangle {
+                vertical-stretch: 1;
 
-                for row[i] in LyricsTiming.rows: TimingRowView {
-                    height: root.row-h;
-                    index: i;
-                    data: row;
-                    selected: i == LyricsTiming.selected;
-                    sung: i == LyricsTiming.sung-index;
+                list := ListView {
+                    vertical-scrollbar-policy: always-off;
+                    horizontal-scrollbar-policy: always-off;
+                    mouse-drag-pan-enabled: false;
+                    x: 0;
+                    y: 0;
+                    width: parent.width - Theme.scrollbar-slot;
+                    // Only as tall as its rows, so a press below them reaches the touch area under
+                    // the editor rather than the scroller.
+                    height: min(parent.height, LyricsTiming.rows.length * root.row-h);
+
+                    for row[i] in LyricsTiming.rows: TimingRowView {
+                        height: root.row-h;
+                        index: i;
+                        data: row;
+                        selected: i == LyricsTiming.selected;
+                        sung: i == LyricsTiming.sung-index;
+                    }
+                }
+
+                NpOverlayScrollbar {
+                    x: parent.width - self.width;
+                    y: 0;
+                    width: Theme.scrollbar-slot;
+                    height: parent.height;
+                    visible-size: list.visible-height;
+                    content-size: list.content-height;
+                    offset: -list.content-y;
+                    scroll-to(o) => {
+                        list.content-y = -o;
+                    }
                 }
             }
 
-            NpOverlayScrollbar {
-                x: parent.width - self.width;
-                y: 0;
-                width: Theme.scrollbar-slot;
-                height: parent.height;
-                visible-size: list.visible-height;
-                content-size: list.content-height;
-                offset: -list.content-y;
-                scroll-to(o) => {
-                    list.content-y = -o;
-                }
-            }
+            WordStrip { }
         }
 
         HorizontalLayout {
@@ -203,8 +215,9 @@ export component TimingEditor inherits Rectangle {
                 enabled: root.can-stamp;
                 clicked => {
                     let row = LyricsTiming.selected;
+                    let word = LyricsTiming.picked-word;
                     LyricsTiming.end-typing();
-                    LyricsTiming.set-now(row);
+                    LyricsTiming.set-now(row, word);
                 }
             }
 

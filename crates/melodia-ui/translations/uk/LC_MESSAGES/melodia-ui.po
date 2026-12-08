@@ -1590,6 +1590,14 @@ msgstr "Пауза"
 msgid "Start"
 msgstr "Запустити"
 
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Earlier"
+msgstr "Раніше"
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Later"
+msgstr "Пізніше"
+
 #. Translators: lines of a lyrics sheet that have no time yet.
 #: ui/components/now-playing/timing-editor/timing-editor.slint
 msgid "{n} line with no time"
@@ -1641,16 +1649,12 @@ msgid "Saving…"
 msgstr "Збереження…"
 
 #: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Earlier"
-msgstr "Раніше"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Later"
-msgstr "Пізніше"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
 msgid "Play from here"
 msgstr "Відтворити звідси"
+
+#: ui/components/now-playing/timing-editor/word-strip.slint
+msgid "Pick a word to time it on its own"
+msgstr "Виберіть слово, щоб синхронізувати його окремо"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

@@ -1579,6 +1579,14 @@ msgstr "Szünet"
 msgid "Start"
 msgstr "Indítás"
 
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Earlier"
+msgstr "Korábban"
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Later"
+msgstr "Később"
+
 #. Translators: lines of a lyrics sheet that have no time yet.
 #: ui/components/now-playing/timing-editor/timing-editor.slint
 msgid "{n} line with no time"
@@ -1629,16 +1637,12 @@ msgid "Saving…"
 msgstr "Mentés…"
 
 #: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Earlier"
-msgstr "Korábban"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Later"
-msgstr "Később"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
 msgid "Play from here"
 msgstr "Lejátszás innen"
+
+#: ui/components/now-playing/timing-editor/word-strip.slint
+msgid "Pick a word to time it on its own"
+msgstr "Válassz egy szót, hogy külön időzítsd"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

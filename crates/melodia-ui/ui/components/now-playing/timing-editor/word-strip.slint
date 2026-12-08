@@ -1,0 +1,136 @@
+import { Theme } from "../../../theme.slint";
+import { Player } from "../../../globals/player.slint";
+import { LyricsTiming } from "../../../globals/lyrics-timing.slint";
+import { StepButton } from "step-button.slint";
+import { TimeField } from "time-field.slint";
+import { WordChip } from "word-chip.slint";
+
+// The picked line's words as chips, and the picked word's time. Under the list rather than under
+// its line, so every row stays the one height the list keeps the pick in view by. No height
+// without words.
+export component WordStrip inherits Rectangle {
+    property <bool> shown: LyricsTiming.words.length > 0;
+    property <length> gap: Theme.pad-sm;
+    property <length> control-h: 28px;
+    property <bool> picked: LyricsTiming.picked-word >= 0
+        && LyricsTiming.picked-word < LyricsTiming.words.length;
+    property <int> word: LyricsTiming.picked-word;
+    property <bool> movable: root.picked && LyricsTiming.words[root.word].settable
+        && LyricsTiming.words[root.word].time != "";
+
+    height: root.shown ? chips.y + chips.preferred-height : 0px;
+    visible: root.shown;
+
+    function step(direction: int) {
+        LyricsTiming.end-typing();
+        LyricsTiming.step-word(root.word, direction);
+    }
+
+    // Under everything, so a press between the controls ends a time being typed, as one on a row
+    // does. `x`/`y` keep it out of the root's size.
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        pointer-event(event) => {
+            if (event.kind == PointerEventKind.down) {
+                LyricsTiming.end-typing();
+            }
+        }
+    }
+
+    Rectangle {
+        x: 0;
+        y: root.gap;
+        width: parent.width;
+        height: 1px;
+        background: Player.np-accent-bright.transparentize(0.55);
+    }
+
+    controls := HorizontalLayout {
+        x: 0;
+        y: 2 * root.gap + 1px;
+        width: parent.width;
+        height: root.control-h;
+        spacing: 2px;
+
+        StepButton {
+            diameter: root.control-h;
+            direction: -1;
+            button-enabled: root.movable;
+            clicked => {
+                root.step(-1);
+            }
+            held => {
+                root.step(-1);
+            }
+        }
+
+        TimeField {
+            height: root.control-h;
+            text: root.picked ? LyricsTiming.words[root.word].time : "";
+            enabled: root.picked && LyricsTiming.words[root.word].settable;
+            editing: LyricsTiming.typing-word >= 0;
+            opened => {
+                LyricsTiming.start-typing-word(root.word);
+            }
+            edited(typed, cursor) => {
+                LyricsTiming.typed = typed;
+            }
+            accepted => {
+                LyricsTiming.end-typing();
+            }
+            escaped => {
+                LyricsTiming.drop-typing();
+            }
+            left => {
+                if (LyricsTiming.typing-word >= 0) {
+                    LyricsTiming.end-typing();
+                }
+            }
+        }
+
+        StepButton {
+            diameter: root.control-h;
+            direction: 1;
+            button-enabled: root.movable;
+            clicked => {
+                root.step(1);
+            }
+            held => {
+                root.step(1);
+            }
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.picked ? "" : @tr("Pick a word to time it on its own");
+            color: Player.np-on-backdrop-muted;
+            font-size: Theme.font-size-sm;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+
+    // **Never inside an `if`**, where a flex reports its height at its preferred width rather than
+    // the one it draws at.
+    chips := FlexboxLayout {
+        x: 0;
+        y: controls.y + root.control-h + root.gap;
+        width: parent.width;
+        height: self.preferred-height;
+        spacing-horizontal: 2px;
+        spacing-vertical: 2px;
+
+        for word[index] in LyricsTiming.words: WordChip {
+            data: word;
+            picked: index == LyricsTiming.picked-word;
+            sung: index == LyricsTiming.sung-word;
+            clicked => {
+                LyricsTiming.end-typing();
+                LyricsTiming.pick-word(index);
+            }
+        }
+    }
+}

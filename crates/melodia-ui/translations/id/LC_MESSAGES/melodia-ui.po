@@ -1564,6 +1564,14 @@ msgstr "Jeda"
 msgid "Start"
 msgstr "Mulai"
 
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Earlier"
+msgstr "Lebih awal"
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Later"
+msgstr "Lebih lambat"
+
 #. Translators: lines of a lyrics sheet that have no time yet.
 #: ui/components/now-playing/timing-editor/timing-editor.slint
 msgid "{n} line with no time"
@@ -1613,16 +1621,12 @@ msgid "Saving…"
 msgstr "Menyimpan…"
 
 #: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Earlier"
-msgstr "Lebih awal"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Later"
-msgstr "Lebih lambat"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
 msgid "Play from here"
 msgstr "Putar dari sini"
+
+#: ui/components/now-playing/timing-editor/word-strip.slint
+msgid "Pick a word to time it on its own"
+msgstr "Pilih kata untuk mengatur waktunya tersendiri"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

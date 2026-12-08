@@ -1564,6 +1564,14 @@ msgstr "Tạm dừng"
 msgid "Start"
 msgstr "Bắt đầu"
 
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Earlier"
+msgstr "Sớm hơn"
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Later"
+msgstr "Muộn hơn"
+
 #. Translators: lines of a lyrics sheet that have no time yet.
 #: ui/components/now-playing/timing-editor/timing-editor.slint
 msgid "{n} line with no time"
@@ -1613,16 +1621,12 @@ msgid "Saving…"
 msgstr "Đang lưu…"
 
 #: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Earlier"
-msgstr "Sớm hơn"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Later"
-msgstr "Muộn hơn"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
 msgid "Play from here"
 msgstr "Phát từ đây"
+
+#: ui/components/now-playing/timing-editor/word-strip.slint
+msgid "Pick a word to time it on its own"
+msgstr "Chọn một từ để chỉnh thời gian riêng cho nó"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

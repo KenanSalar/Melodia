@@ -1581,6 +1581,14 @@ msgstr "Duraklat"
 msgid "Start"
 msgstr "Başlat"
 
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Earlier"
+msgstr "Daha erken"
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Later"
+msgstr "Daha geç"
+
 #. Translators: lines of a lyrics sheet that have no time yet.
 #: ui/components/now-playing/timing-editor/timing-editor.slint
 msgid "{n} line with no time"
@@ -1631,16 +1639,12 @@ msgid "Saving…"
 msgstr "Kaydediliyor…"
 
 #: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Earlier"
-msgstr "Daha erken"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
-msgid "Later"
-msgstr "Daha geç"
-
-#: ui/components/now-playing/timing-editor/timing-row.slint
 msgid "Play from here"
 msgstr "Buradan çal"
+
+#: ui/components/now-playing/timing-editor/word-strip.slint
+msgid "Pick a word to time it on its own"
+msgstr "Tek başına zamanlamak için bir kelime seç"
 
 #: ui/components/now-playing/up-next-list.slint
 msgid "No tracks up next"

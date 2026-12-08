@@ -22,6 +22,8 @@ export component SingleLineInput inherits Rectangle {
     out property <bool> has-focus: ti.has-focus || menu.is-open;
     // For a host sizing itself to its hint.
     out property <length> placeholder-width: hint.preferred-width;
+    // Already moved past an edit when `edited` runs, so a host can place the change by it.
+    out property <int> cursor-byte: ti.cursor-position-byte-offset;
     // Escape is `escaped()`'s rather than the shortcuts', which would close the view around a
     // field whose typing it only meant to drop.
     in property <bool> takes-escape;
@@ -41,6 +43,11 @@ export component SingleLineInput inherits Rectangle {
 
     public function select-all() {
         ti.select-all();
+    }
+
+    public function cursor-to-end() {
+        ti.select-all();
+        ti.clear-selection();
     }
 
     // How near the cursor comes to either edge before the text slides.

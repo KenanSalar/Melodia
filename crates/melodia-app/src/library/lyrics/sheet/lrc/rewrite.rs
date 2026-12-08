@@ -1,6 +1,7 @@
 //! Rewriting a sheet's stamps in place. The walker runs the parser's own recognisers, so it moves
 //! exactly what [`super::parse`] reads as a stamp and leaves every other byte as written.
 
+use super::super::layout::NewStamp;
 use super::super::times::{fraction_width, on_track};
 use super::offset_ms;
 use super::stamps::{Found, LeadingStamps, WordStamps};
@@ -60,13 +61,15 @@ fn retime_line(
     out.push_str(&line[copied..]);
 }
 
-/// `text` with a line stamp for `ms` written in at byte `at`, the start of a line that has none.
-pub(in super::super) fn stamped(text: &str, at: usize, ms: u64, spelling: StampSpelling) -> String {
+/// `text` with a stamp for `ms` written in at byte `at`: the start of a line with none, or of a
+/// word.
+pub(in super::super) fn stamped(text: &str, at: usize, ms: u64, stamp: NewStamp) -> String {
+    let (open, close) = stamp.kind.brackets();
     let mut out = String::with_capacity(text.len() + "[00:00.00]".len());
     out.push_str(&text[..at]);
-    out.push('[');
-    push_stamp(&mut out, ms, fitted(spelling, ms));
-    out.push(']');
+    out.push(open);
+    push_stamp(&mut out, ms, fitted(stamp.spelling, ms));
+    out.push(close);
     out.push_str(&text[at..]);
     out
 }
