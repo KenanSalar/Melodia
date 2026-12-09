@@ -1964,22 +1964,22 @@ msgstr "Skanuj ponownie"
 msgid "Headphones"
 msgstr "Słuchawki"
 
-#: ui/components/settings/headphones-controls.slint
-msgid "Correction and crossfeed are kept for each device"
-msgstr "Korekcja i crossfeed są zapisywane osobno dla każdego urządzenia"
+#: ui/components/settings/heard-device-row.slint
+msgid "Each device keeps its own equalizer curve, correction and crossfeed"
+msgstr "Każde urządzenie zachowuje własną krzywą korektora, korekcję i crossfeed"
 
-#: ui/components/settings/headphones-controls.slint ui/settings.slint
+#: ui/components/settings/heard-device-row.slint ui/settings.slint
 msgid "System Default"
 msgstr "Domyślne urządzenie systemowe"
 
-#: ui/components/settings/headphones-controls.slint
+#: ui/components/settings/heard-device-row.slint
 #: ui/views/settings/output-section.slint
 #: ui/views/settings/scrobbling-section.slint
 msgid "Not connected"
 msgstr "Nie połączono"
 
 #. Translators: {} is an output device's name.
-#: ui/components/settings/headphones-controls.slint
+#: ui/components/settings/heard-device-row.slint
 msgid "{} (not connected)"
 msgstr "{} (nie połączono)"
 

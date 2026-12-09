@@ -6,7 +6,7 @@ use std::io::Read;
 use std::path::Path;
 
 use super::{autoeq_client, commit, parametric};
-use crate::library::headphones::DeviceTarget;
+use crate::library::heard_device::DeviceTarget;
 use crate::state::AppState;
 use melodia_core::entities::correction::{
     AutoEqEntry, Correction, CorrectionOrigin, ParsedProfile, ProfileRefusal,

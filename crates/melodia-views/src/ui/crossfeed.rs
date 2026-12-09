@@ -4,28 +4,28 @@ use std::rc::Rc;
 
 use slint::ComponentHandle;
 
-use crate::ui::headphones::Card;
+use crate::ui::device_settings::DeviceSettings;
 use melodia_app::library;
-use melodia_app::library::headphones::DeviceTarget;
+use melodia_app::library::heard_device::DeviceTarget;
 use melodia_app::state::AppState;
 use melodia_core::entities::crossfeed::{CrossfeedStrength, DEFAULT_STRENGTH, STRENGTH_RANGE};
 use melodia_core::error::describe;
 use melodia_ui::{AppWindow, Crossfeed, CrossfeedLevel};
 
-/// Wires the switch and the slider onto `card`. UI thread.
-pub(crate) fn install(ui: &AppWindow, card: &Rc<Card>) {
+/// Wires the switch and the slider onto `settings`. UI thread.
+pub(crate) fn install(ui: &AppWindow, settings: &Rc<DeviceSettings>) {
     let g = ui.global::<Crossfeed>();
-    let c = Rc::clone(card);
+    let s = Rc::clone(settings);
     g.on_set_enabled(move |enabled| {
-        let Some(DeviceTarget { device, .. }) = c.target() else { return };
-        library::crossfeed::set_enabled(c.state(), device, enabled);
+        let Some(DeviceTarget { device, .. }) = s.target() else { return };
+        library::crossfeed::set_enabled(s.state(), device, enabled);
     });
-    let c = Rc::clone(card);
+    let s = Rc::clone(settings);
     g.on_preview_strength(move |value| {
-        write_strength(&c, value, library::crossfeed::preview_strength);
+        write_strength(&s, value, library::crossfeed::preview_strength);
     });
-    let c = Rc::clone(card);
-    g.on_set_strength(move |value| write_strength(&c, value, library::crossfeed::set_strength));
+    let s = Rc::clone(settings);
+    g.on_set_strength(move |value| write_strength(&s, value, library::crossfeed::set_strength));
 }
 
 /// The crossfeed kept for `device` as the map stands now.
@@ -39,11 +39,11 @@ pub(crate) fn paint(ui: &AppWindow, state: &AppState, device: Option<&str>) {
 
 /// Repaints after the write, so the readout follows a drag.
 fn write_strength(
-    card: &Card,
+    settings: &DeviceSettings,
     value: f32,
     write: fn(&AppState, Option<String>, CrossfeedStrength),
 ) {
-    let Some(DeviceTarget { device, .. }) = card.target() else { return };
+    let Some(DeviceTarget { device, .. }) = settings.target() else { return };
     let strength = match CrossfeedStrength::try_from(value) {
         Ok(strength) => strength,
         Err(e) => {
@@ -51,8 +51,8 @@ fn write_strength(
             return;
         }
     };
-    write(card.state(), device, strength);
-    card.paint();
+    write(settings.state(), device, strength);
+    settings.paint();
 }
 
 /// The readout's word: whichever of the slider's two ends and the default strength is nearest.

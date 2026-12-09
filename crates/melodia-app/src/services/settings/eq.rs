@@ -1,5 +1,5 @@
-//! `eq.json`: the equalizer's curve and every device's headphone correction, the curves a user
-//! builds up, apart from the switches `settings.json` keeps with the other preferences.
+//! `eq.json`: every device's equalizer curve and headphone correction, the curves a user builds
+//! up, apart from the switches `settings.json` keeps with the other preferences.
 
 use serde::{Deserialize, Serialize};
 
@@ -8,29 +8,44 @@ use super::{LegacyEq, SettingsData};
 use melodia_core::config::Paths;
 use melodia_core::entities::correction::Correction;
 use melodia_core::entities::device_map::DeviceMap;
+use melodia_core::entities::equalizer::{EqSetting, TenBandCurve, clamp_preamp, normalize_gains};
 use melodia_core::error::AppResult;
 use melodia_core::utils::atomic_file;
-use melodia_playback::player::playback::equalizer::{DEFAULT_PRESET, NUM_BANDS};
 
-/// Ships flat and empty. Gains are dB, low to high, through `equalizer::normalize_gains` on read so
-/// a hand-edited or wrong-length array can't pin a bad value.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct EqData {
-    pub band_gains: Vec<f32>,
-    pub preset: String,
-    /// Master gain in dB, clamped to `MIN_PREAMP_DB..=MAX_PREAMP_DB`.
-    pub preamp: f32,
+    pub curves: DeviceMap<EqSetting>,
     pub corrections: DeviceMap<Correction>,
+    #[serde(flatten)]
+    pub(super) legacy: LegacyCurve,
 }
 
-impl Default for EqData {
-    fn default() -> Self {
-        Self {
-            band_gains: vec![0.0; NUM_BANDS],
-            preset: DEFAULT_PRESET.to_owned(),
-            preamp: 0.0,
-            corrections: DeviceMap::default(),
+/// The one curve an `eq.json` older than [`EqData::curves`] kept at its top level, read so boot
+/// can move it into a device's entry. Written only while set, so a moved one goes.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub(super) struct LegacyCurve {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) band_gains: Option<Vec<f32>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) preset: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(super) preamp: Option<f32>,
+}
+
+impl LegacyCurve {
+    fn is_empty(&self) -> bool {
+        self.band_gains.is_none() && self.preset.is_none() && self.preamp.is_none()
+    }
+
+    /// A part the file lacks reads as flat's.
+    fn into_curve(self) -> TenBandCurve {
+        let flat = TenBandCurve::flat();
+        TenBandCurve {
+            gains: self.band_gains.map_or(flat.gains, |gains| normalize_gains(&gains)),
+            preset: self.preset.unwrap_or(flat.preset),
+            preamp: self.preamp.map_or(flat.preamp, clamp_preamp),
         }
     }
 }
@@ -54,11 +69,22 @@ where
     EQ_FILE.mutate_with(paths, mutate)
 }
 
+/// Moves the curve older files kept into the entry of `device`, the one about to play. Boot runs
+/// it ahead of the engine's seed, which a `one_shot` sweep, taking the `AppState` built after that
+/// seed, would come too late for.
+pub fn move_legacy_eq(
+    paths: &Paths,
+    settings: &SettingsData,
+    device: Option<String>,
+) -> AppResult<()> {
+    move_from_settings(paths, settings)?;
+    move_into_curves(paths, device)
+}
+
 /// Moves the curve a `settings.json` older than `eq.json` kept into a new `eq.json`, then drops it
 /// from `settings.json`: in that order, so a failed write leaves it where it was for the next boot
-/// to retry. An `eq.json` already there wins. Boot runs it ahead of the engine's seed, which a
-/// `one_shot` sweep, taking the `AppState` built after that seed, would come too late for.
-pub fn move_legacy_eq(paths: &Paths, settings: &SettingsData) -> AppResult<()> {
+/// to retry. An `eq.json` already there wins.
+fn move_from_settings(paths: &Paths, settings: &SettingsData) -> AppResult<()> {
     if settings.legacy_eq.is_empty() {
         return Ok(());
     }
@@ -67,6 +93,18 @@ pub fn move_legacy_eq(paths: &Paths, settings: &SettingsData) -> AppResult<()> {
         mutate_eq(paths, move |eq| legacy.move_into(eq))?;
     }
     mutate_settings(paths, |settings| settings.legacy_eq = LegacyEq::default())
+}
+
+/// In the write that drops the top-level curve, so it lands in the entry or stays where it was.
+fn move_into_curves(paths: &Paths, device: Option<String>) -> AppResult<()> {
+    EQ_FILE.mutate_if(paths, |eq| {
+        if eq.legacy.is_empty() {
+            return false;
+        }
+        let curve = std::mem::take(&mut eq.legacy).into_curve();
+        eq.curves.insert(device, EqSetting { ten_band: curve });
+        true
+    })
 }
 
 #[cfg(test)]

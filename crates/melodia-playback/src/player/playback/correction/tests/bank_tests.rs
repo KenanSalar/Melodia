@@ -10,11 +10,12 @@ use std::time::Duration;
 use super::CORRECTION_SWAP_MS;
 use crate::player::playback::correction::shared::CorrectionWriter;
 use crate::player::playback::crossfade::FadeShared;
-use crate::player::playback::equalizer::{DspControls, EqShared, EqSource, NUM_BANDS};
+use crate::player::playback::equalizer::{DspControls, EqShared, EqSource};
 use crate::player::playback::replaygain::TrackReplayGain;
 use crate::player::playback::tests::helpers::{TestSource, bits, fill_sine};
 use melodia_audio::player::source::audio::AudioSource;
 use melodia_core::entities::correction::{CorrectionFilter, CorrectionFilters, FilterKind};
+use melodia_core::entities::equalizer::NUM_BANDS;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -241,7 +242,9 @@ fn a_slider_moved_under_a_correction_counts_in_its_headroom() -> TestResult {
     );
     let mut output: Vec<f32> = source.by_ref().take(2_400).collect();
 
-    eq.set_gain(ONE_KHZ_BAND, 6.0);
+    let mut boosted = [0.0; NUM_BANDS];
+    boosted[ONE_KHZ_BAND] = 6.0;
+    eq.set_all_gains(&boosted);
     output.extend(source);
 
     let (played, came_in) = settled_tails(&output, &input);

@@ -1934,22 +1934,22 @@ msgstr "Quét lại"
 msgid "Headphones"
 msgstr "Tai nghe"
 
-#: ui/components/settings/headphones-controls.slint
-msgid "Correction and crossfeed are kept for each device"
-msgstr "Hiệu chỉnh và crossfeed được lưu riêng cho từng thiết bị"
+#: ui/components/settings/heard-device-row.slint
+msgid "Each device keeps its own equalizer curve, correction and crossfeed"
+msgstr "Mỗi thiết bị giữ đường cong bộ chỉnh âm, hiệu chỉnh và crossfeed riêng"
 
-#: ui/components/settings/headphones-controls.slint ui/settings.slint
+#: ui/components/settings/heard-device-row.slint ui/settings.slint
 msgid "System Default"
 msgstr "Mặc định hệ thống"
 
-#: ui/components/settings/headphones-controls.slint
+#: ui/components/settings/heard-device-row.slint
 #: ui/views/settings/output-section.slint
 #: ui/views/settings/scrobbling-section.slint
 msgid "Not connected"
 msgstr "Chưa kết nối"
 
 #. Translators: {} is an output device's name.
-#: ui/components/settings/headphones-controls.slint
+#: ui/components/settings/heard-device-row.slint
 msgid "{} (not connected)"
 msgstr "{} (chưa kết nối)"
 

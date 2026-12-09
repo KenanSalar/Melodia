@@ -4,19 +4,14 @@ use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 
-use super::{
-    BAND_FREQS, CUSTOM_PRESET, DspControls, EqShared, EqSource, MAX_GAIN_DB, MAX_PREAMP_DB,
-    MIN_GAIN_DB, MIN_PREAMP_DB, NUM_BANDS, PRESETS, clamp_gain, clamp_preamp, normalize_gains,
-    preset_index,
-};
+use super::{DspControls, EqShared, EqSource};
 use crate::player::playback::crossfade::FadeShared;
 use crate::player::playback::replaygain::{ReplayGainShared, RgMode, TrackReplayGain};
 use crate::player::playback::tests::helpers::{TestSource, approx_eq as approx, bits};
 use melodia_audio::player::source::audio::AudioSource;
-use melodia_testkit::{array_body, strip_line_comments};
-
-const EQUALIZER_CONTROLS: &str =
-    include_str!("../../../../../melodia-ui/ui/components/settings/equalizer-controls.slint");
+use melodia_core::entities::equalizer::{
+    BAND_FREQS, MAX_GAIN_DB, MAX_PREAMP_DB, MIN_GAIN_DB, NUM_BANDS,
+};
 
 // --- helpers ---------------------------------------------------------------
 
@@ -55,63 +50,6 @@ fn run_rg(
 }
 
 // --- tests -----------------------------------------------------------------
-
-#[test]
-fn clamp_gain_bounds_and_nan() {
-    assert!(approx(clamp_gain(0.0), 0.0));
-    assert!(approx(clamp_gain(100.0), MAX_GAIN_DB));
-    assert!(approx(clamp_gain(-100.0), MIN_GAIN_DB));
-    assert!(approx(clamp_gain(f32::NAN), 0.0));
-}
-
-#[test]
-fn normalize_gains_pads_truncates_clamps() {
-    // Short input pads with zeros.
-    let short = normalize_gains(&[3.0, -3.0]);
-    assert!(approx(short[0], 3.0));
-    assert!(approx(short[1], -3.0));
-    assert!(short[2..].iter().all(|g| approx(*g, 0.0)));
-
-    // Over-long input is truncated to NUM_BANDS and clamped.
-    let long = normalize_gains(&[99.0; NUM_BANDS + 5]);
-    assert_eq!(long.len(), NUM_BANDS);
-    assert!(long.iter().all(|g| approx(*g, MAX_GAIN_DB)));
-}
-
-#[test]
-fn presets_well_formed() {
-    assert_eq!(preset_index("Flat"), Some(0));
-    assert!(preset_index("Nope").is_none());
-    // Flat is neutral.
-    assert!(PRESETS[0].gains.iter().all(|g| approx(*g, 0.0)));
-    // Every preset stays within range and has the right arity.
-    for p in &PRESETS {
-        assert_eq!(p.gains.len(), NUM_BANDS);
-        assert!(p.gains.iter().all(|g| *g >= MIN_GAIN_DB && *g <= MAX_GAIN_DB));
-    }
-    assert_eq!(BAND_FREQS.len(), NUM_BANDS);
-}
-
-/// The msgids of `EqPresetPicker`'s inline `preset-names`, in order, comments stripped so a note
-/// naming a preset can't stand in for one. Empty once the array is renamed or gone.
-fn picker_preset_names() -> Vec<String> {
-    let source = strip_line_comments(EQUALIZER_CONTROLS);
-    let list = array_body(&source, "property <[string]> preset-names: [").unwrap_or_default();
-    list.split("@tr(\"")
-        .skip(1)
-        .filter_map(|entry| entry.split_once("\")"))
-        .map(|(msgid, _)| msgid.to_owned())
-        .collect()
-}
-
-/// The picker maps its row index straight into `PRESETS` and selects "Custom" one past them, so a
-/// list drifting from Rust's applies another preset's curve under the row's name.
-#[test]
-fn the_preset_picker_lists_every_preset_in_order_then_custom() {
-    let expected: Vec<&str> = PRESETS.iter().map(|p| p.name).chain([CUSTOM_PRESET]).collect();
-
-    assert_eq!(picker_preset_names(), expected);
-}
 
 #[test]
 fn disabled_is_bit_identical_passthrough() {
@@ -219,7 +157,7 @@ fn live_gain_change_is_observed_via_generation() {
     assert_eq!(bits(&head), bits(&flat_input[..256]));
 
     // Apply a boost mid-stream; subsequent samples must diverge from the input.
-    shared.set_gain(1, 12.0);
+    shared.set_all_gains(&[0.0, 12.0]);
     let tail: Vec<f32> = src.collect();
     assert!(tail.iter().all(|s| s.is_finite()));
     assert_ne!(bits(&tail), bits(&flat_input[256..]), "a live gain change must take effect");
@@ -227,11 +165,6 @@ fn live_gain_change_is_observed_via_generation() {
 
 #[test]
 fn preamp_clamps_and_roundtrips() {
-    assert!(approx(clamp_preamp(0.0), 0.0));
-    assert!(approx(clamp_preamp(99.0), MAX_PREAMP_DB));
-    assert!(approx(clamp_preamp(-99.0), MIN_PREAMP_DB));
-    assert!(approx(clamp_preamp(f32::NAN), 0.0));
-
     let shared = EqShared::new(true, &[0.0; NUM_BANDS]);
     shared.set_preamp(99.0);
     assert!(approx(shared.preamp(), MAX_PREAMP_DB));
@@ -335,8 +268,7 @@ fn limiter_timing_is_channel_count_independent() {
 #[test]
 fn shared_gain_setters_clamp_and_roundtrip() {
     let shared = EqShared::new(false, &[0.0; NUM_BANDS]);
-    shared.set_gain(0, 99.0);
-    shared.set_gain(1, -99.0);
+    shared.set_all_gains(&[99.0, -99.0]);
     let g = shared.gains();
     assert!(approx(g[0], MAX_GAIN_DB));
     assert!(approx(g[1], MIN_GAIN_DB));
@@ -348,9 +280,6 @@ fn shared_gain_setters_clamp_and_roundtrip() {
     assert!(!shared.enabled());
     shared.set_enabled(true);
     assert!(shared.enabled());
-
-    // Out-of-range index is a no-op, not a panic.
-    shared.set_gain(999, 5.0);
 }
 
 // --- ReplayGain integration (⚠ M1 / M2 guards) -----------------------------
@@ -584,7 +513,7 @@ fn enabling_the_eq_mid_frame_still_ends_the_source_on_a_frame_boundary() {
 
     // Mid-frame: 65 samples of a stereo stream is half of frame 32.
     eq.set_enabled(true);
-    eq.set_gain(0, 6.0);
+    eq.set_all_gains(&[6.0]);
 
     // A fade-out that ends its source once the ramp lands — the crossfade's
     // outgoing arm. 100 ms at 1 kHz is 200 interleaved samples, well inside the
@@ -709,7 +638,7 @@ fn dsp_engaged_follows_a_live_eq_change() {
     let _ = src.next();
     assert!(!src.dsp_engaged(), "a flat EQ must read as untouched");
 
-    eq.set_gain(0, 6.0);
+    eq.set_all_gains(&[6.0]);
     let _ = src.next();
 
     assert!(src.dsp_engaged(), "the band raised mid-track must engage the chain");

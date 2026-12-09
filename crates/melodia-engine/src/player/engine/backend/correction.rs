@@ -63,12 +63,12 @@ impl CorrectionControl {
 impl PlaybackEngine {
     /// Every device's correction; a change to the heard device's swaps in through a short ramp.
     pub fn set_corrections(&self, corrections: DeviceMap<Correction>) {
-        self.headphones.lock().set_corrections(corrections);
+        self.device_settings.lock().set_corrections(corrections);
     }
 
     /// Off plays every source uncorrected and keeps each device's correction.
     pub fn set_correction_enabled(&self, enabled: bool) {
-        self.headphones.lock().set_correction_enabled(enabled);
+        self.device_settings.lock().set_correction_enabled(enabled);
     }
 }
 

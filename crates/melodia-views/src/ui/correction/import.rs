@@ -9,9 +9,9 @@ use async_compat::Compat;
 use slint::{ComponentHandle, ModelRc, VecModel};
 use tokio::runtime::Handle;
 
+use crate::ui::device_settings::DeviceSettings;
 use crate::ui::dialog_landing::{DialogTicket, TicketedDialog};
 use crate::ui::file_dialog;
-use crate::ui::headphones::Card;
 use crate::ui::util::len_as_i32;
 use melodia_app::library;
 use melodia_app::library::correction::{ImportError, Imported};
@@ -25,11 +25,11 @@ use melodia_ui::{
     SkippedLineRow,
 };
 
-pub(super) fn install(ui: &AppWindow, card: &Rc<Card>) {
+pub(super) fn install(ui: &AppWindow, settings: &Rc<DeviceSettings>) {
     let import = Rc::new(Import {
         ui: ui.as_weak(),
-        state: card.state().clone(),
-        card: Rc::clone(card),
+        state: settings.state().clone(),
+        settings: Rc::clone(settings),
         ticket: DialogTicket::new(DialogKind::CorrectionImport),
         skipped: Rc::new(VecModel::default()),
         reviewed: RefCell::new(None),
@@ -49,7 +49,7 @@ pub(super) fn install(ui: &AppWindow, card: &Rc<Card>) {
 struct Import {
     ui: slint::Weak<AppWindow>,
     state: AppState,
-    card: Rc<Card>,
+    settings: Rc<DeviceSettings>,
     ticket: DialogTicket,
     skipped: Rc<VecModel<SkippedLineRow>>,
     reviewed: RefCell<Option<Imported>>,
@@ -126,11 +126,11 @@ impl Import {
     }
 
     fn apply(&self) {
-        let (Some(imported), Some(target)) = (self.reviewed.take(), self.card.target()) else {
+        let (Some(imported), Some(target)) = (self.reviewed.take(), self.settings.target()) else {
             return;
         };
         library::correction::apply(&self.state, target, imported);
-        self.card.paint();
+        self.settings.paint();
         if let Some(ui) = self.ui.upgrade() {
             ui.global::<Dialog>().set_open(false);
         }

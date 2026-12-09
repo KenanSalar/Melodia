@@ -1,6 +1,6 @@
 import { Theme } from "../../theme.slint";
 import { SettingsPage } from "../../globals/settings-page.slint";
-import { CorrectionFrom, Crossfeed, HeadphoneCorrection, Headphones, HeardDevice } from "../../globals/audio.slint";
+import { CorrectionFrom, Crossfeed, HeadphoneCorrection, HeardDeviceUi } from "../../globals/audio.slint";
 import { CorrectionImport, HeadphonePicker, ImportStep, PickerPhase } from "../../globals/correction-dialogs.slint";
 import { Dialog, DialogKind } from "../../globals/dialog.slint";
 import { SectionButton } from "../../components/settings/section-button.slint";
@@ -9,6 +9,7 @@ import { SettingRow } from "../../components/settings/setting-row.slint";
 import { SettingRowStacked } from "../../components/settings/setting-row-stacked.slint";
 import { ToggleSwitch } from "../../components/settings/toggle-switch.slint";
 import { HeadphonesText } from "../../components/settings/headphones-controls.slint";
+import { HeardDeviceRow, HeardDeviceText } from "../../components/settings/heard-device-row.slint";
 import { CorrectionText } from "../../components/settings/correction-controls.slint";
 import { CrossfeedStrengthSlider, CrossfeedText } from "../../components/settings/crossfeed-controls.slint";
 
@@ -27,7 +28,7 @@ export component HeadphonesSection inherits Rectangle {
                                         SettingsPage.search-query);
     }
 
-    out property <bool> has-matches: row-visible(HeadphonesText.device-desc, "")
+    out property <bool> has-matches: row-visible(HeardDeviceText.device-desc, "")
         || row-visible(CorrectionText.enable-label, CorrectionText.enable-desc)
         || row-visible(CorrectionText.find-label + " " + CorrectionText.import-label, "")
         || row-visible(CorrectionText.online-label, CorrectionText.online-desc)
@@ -36,17 +37,11 @@ export component HeadphonesSection inherits Rectangle {
 
     property <bool> show-correction: root.has-matches && HeadphoneCorrection.enabled;
     property <bool> show-strength: root.has-matches && Crossfeed.enabled;
-    property <bool> device-named: Headphones.device != HeardDevice.pending;
 
     if has-matches: SectionCard {
         title: HeadphonesText.title;
 
-        SettingRow {
-            icon: "volume_up";
-            label: HeadphonesText.device;
-            description: HeadphonesText.device-desc;
-            init => { Headphones.refresh(); }
-        }
+        HeardDeviceRow { }
 
         SettingRow {
             icon: "headphones";
@@ -70,7 +65,7 @@ export component HeadphonesSection inherits Rectangle {
                 SectionButton {
                     label: CorrectionText.find-label;
                     icon: "search";
-                    button-enabled: root.device-named && HeadphoneCorrection.online;
+                    button-enabled: HeardDeviceUi.named && HeadphoneCorrection.online;
                     clicked => {
                         Dialog.title = @tr("Find Your Headphones");
                         Dialog.message = @tr("AutoEq's corrections, one measurement for each model.");
@@ -87,7 +82,7 @@ export component HeadphonesSection inherits Rectangle {
                     label: CorrectionText.import-label;
                     icon: "upload";
                     primary: false;
-                    button-enabled: root.device-named;
+                    button-enabled: HeardDeviceUi.named;
                     clicked => {
                         Dialog.title = @tr("Import a Correction");
                         Dialog.message = "";
@@ -122,7 +117,7 @@ export component HeadphonesSection inherits Rectangle {
             icon: "swap_horiz";
             label: CrossfeedText.enable-label;
             description: CrossfeedText.enable-desc;
-            disabled: !root.device-named;
+            disabled: !HeardDeviceUi.named;
             ToggleSwitch {
                 checked <=> Crossfeed.enabled;
                 toggled(v) => { Crossfeed.set-enabled(v); }

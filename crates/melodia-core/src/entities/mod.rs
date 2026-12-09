@@ -8,6 +8,7 @@ pub mod crossfeed;
 pub mod cue;
 pub mod device_map;
 pub mod duplicates;
+pub mod equalizer;
 pub mod folder;
 pub mod genre;
 pub mod grid_order;

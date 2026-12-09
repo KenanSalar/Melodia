@@ -1,6 +1,8 @@
 import { Theme } from "../../theme.slint";
-import { Equalizer } from "../../globals/audio.slint";
+import { Equalizer, HeardDeviceUi } from "../../globals/audio.slint";
 import { EqualizerText, EqPresetPicker, EqPreampSlider, EqBandStrip } from "../settings/equalizer-controls.slint";
+import { HeardDeviceText } from "../settings/heard-device-row.slint";
+import { MaterialIcon } from "../material-icon.slint";
 import { DialogToggleRow } from "dialog-toggle-row.slint";
 import { DialogLabeledRow } from "dialog-labeled-row.slint";
 
@@ -9,6 +11,37 @@ import { DialogLabeledRow } from "dialog-labeled-row.slint";
 // holds its size under the switch.
 export component EqualizerBody inherits VerticalLayout {
     spacing: Theme.pad-lg;
+
+    // Opening the dialog reaches no Rust, so the mount is what names the device.
+    init => { HeardDeviceUi.refresh(); }
+
+    // The device the curve is kept for, as the card's first row names it.
+    HorizontalLayout {
+        spacing: Theme.pad-md;
+
+        MaterialIcon {
+            cross-axis-self-alignment: center;
+            name: "volume_up";
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: Theme.pad-xs;
+            horizontal-stretch: 1;
+
+            Text {
+                text: HeardDeviceText.device;
+                color: Theme.text;
+                font-size: Theme.font-size-md;
+                wrap: word-wrap;
+            }
+            Text {
+                text: HeardDeviceText.device-desc;
+                color: Theme.text-muted;
+                font-size: Theme.font-size-sm;
+                wrap: word-wrap;
+            }
+        }
+    }
 
     // The preset docks into the toggle row's trailing slot.
     DialogToggleRow {

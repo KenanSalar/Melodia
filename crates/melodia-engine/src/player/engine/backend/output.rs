@@ -242,14 +242,14 @@ impl PlaybackEngine {
         }
     }
 
-    /// The path the playing source takes to the device. Takes the decks, output and headphones
-    /// locks in turn, never two at once.
+    /// The path the playing source takes to the device. Takes the decks, output and device
+    /// settings locks in turn, never two at once.
     pub fn signal_path(&self, transport: Transport) -> Option<SignalPath> {
         let source = self.lock_decks().active().voice.playing()?;
         let negotiated = self.negotiated()?;
         let (correction_on, crossfeed_enabled) = {
-            let headphones = self.headphones.lock();
-            (headphones.correction_engaged(), headphones.crossfeed_enabled())
+            let settings = self.device_settings.lock();
+            (settings.correction_engaged(), settings.crossfeed_enabled())
         };
         let crossfeed_on = crossfeed_enabled && crossfeed::reaches(source.shape.channels);
         Some(signal_path::evaluate(SignalInputs {
@@ -288,7 +288,7 @@ impl PlaybackEngine {
     pub fn set_output_choice(&self, choice: OutputChoice) {
         *self.output.choice.lock() = choice;
         self.reopen_for_choice();
-        self.aim_headphones();
+        self.aim_device_settings();
     }
 
     fn reopen_for_choice(&self) {
@@ -317,11 +317,11 @@ impl PlaybackEngine {
         }
     }
 
-    /// Reads the choice under the headphones lock, not from a caller, so two device switches
+    /// Reads the choice under the device settings lock, not from a caller, so two device switches
     /// crossing can't leave the per-device settings on the older one.
-    fn aim_headphones(&self) {
-        let mut headphones = self.headphones.lock();
-        headphones.aim(self.output.choice.lock().heard_device());
+    fn aim_device_settings(&self) {
+        let mut settings = self.device_settings.lock();
+        settings.aim(self.output.choice.lock().heard_device());
     }
 
     fn wanted_request(&self, shape: Shape, format: SourceFormat) -> OutputRequest {

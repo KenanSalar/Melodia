@@ -1,6 +1,6 @@
 //! `eq.json`, where the curves a user builds up live: every device's correction surviving a
 //! restart, a hand edit unable to hand the DSP a bad one, and the equalizer's curve moved out of
-//! the `settings.json` a released build wrote without losing it.
+//! the `settings.json` a released build wrote into the device about to play, without losing it.
 
 use serde_json::{Map, Value, json};
 
@@ -11,6 +11,7 @@ use melodia_core::config::Paths;
 use melodia_core::entities::correction::{
     Correction, CorrectionFilter, CorrectionFilters, CorrectionOrigin, FilterKind,
 };
+use melodia_core::entities::equalizer::{EqSetting, TenBandCurve};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -81,9 +82,16 @@ fn a_correction_the_dsp_cannot_run_resets_alone_in_eq_json() -> TestResult {
     let tmp = tempfile::tempdir()?;
     let paths = Paths::rooted_at(tmp.path().to_path_buf());
     let hand_edited = json!({
-        "band_gains": [3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
-        "preset": "Custom",
-        "preamp": -2.0,
+        "curves": {
+            "system_default": {
+                "ten_band": {
+                    "gains": [3.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+                    "preset": "Custom",
+                    "preamp": -2.0,
+                },
+            },
+            "devices": {},
+        },
         "corrections": {
             "system_default": {
                 "origin": "paste",
@@ -97,8 +105,13 @@ fn a_correction_the_dsp_cannot_run_resets_alone_in_eq_json() -> TestResult {
 
     let eq = read_eq(&paths)?;
 
-    let read = (eq.corrections.for_device(None).is_some(), eq.preset.as_str(), eq.preamp.to_bits());
-    assert_eq!(read, (false, "Custom", (-2.0_f32).to_bits()), "(correction kept, preset, preamp)");
+    let curve = eq.curves.for_device(None).map(|setting| &setting.ten_band);
+    let read = (
+        eq.corrections.for_device(None).is_some(),
+        curve.map(|curve| (curve.preset.as_str(), curve.preamp.to_bits())),
+    );
+    let expected = (false, Some(("Custom", (-2.0_f32).to_bits())));
+    assert_eq!(read, expected, "(correction kept, the curve's preset and preamp)");
     Ok(())
 }
 
@@ -124,9 +137,22 @@ fn released_root() -> Result<(tempfile::TempDir, Paths), Box<dyn std::error::Err
     Ok((tmp, paths))
 }
 
-fn curve(paths: &Paths) -> Result<(Vec<f32>, String, u32), Box<dyn std::error::Error>> {
-    let eq = read_eq(paths)?;
-    Ok((eq.band_gains, eq.preset, eq.preamp.to_bits()))
+/// A curve's gains, preset and preamp bits, to compare two without float equality.
+type Stored = (Vec<f32>, String, u32);
+
+/// The card's curve as `eq.json` holds it, `None` where it has none.
+fn curve(paths: &Paths) -> Result<Option<Stored>, Box<dyn std::error::Error>> {
+    let mut eq = read_eq(paths)?;
+    let setting = eq.curves.remove(Some(CARD));
+    Ok(setting.map(|setting| {
+        let curve = setting.ten_band;
+        (curve.gains.to_vec(), curve.preset, curve.preamp.to_bits())
+    }))
+}
+
+/// Moves whatever older files kept into the card's entry, the card being the device about to play.
+fn move_to_card(paths: &Paths) -> Result<(), Box<dyn std::error::Error>> {
+    Ok(move_legacy_eq(paths, &read_settings(paths)?, Some(CARD.to_owned()))?)
 }
 
 fn legacy_keys_left(paths: &Paths) -> Result<Vec<&'static str>, Box<dyn std::error::Error>> {
@@ -135,14 +161,14 @@ fn legacy_keys_left(paths: &Paths) -> Result<Vec<&'static str>, Box<dyn std::err
 }
 
 #[test]
-fn an_older_settings_jsons_curve_moves_into_eq_json() -> TestResult {
+fn an_older_settings_jsons_curve_moves_into_the_playing_devices_entry() -> TestResult {
     let (_tmp, paths) = released_root()?;
 
-    move_legacy_eq(&paths, &read_settings(&paths)?)?;
+    move_to_card(&paths)?;
 
     assert_eq!(
         curve(&paths)?,
-        (BASS_BOOST.to_vec(), "Bass Boost".to_owned(), (-3.0_f32).to_bits())
+        Some((BASS_BOOST.to_vec(), "Bass Boost".to_owned(), (-3.0_f32).to_bits()))
     );
     Ok(())
 }
@@ -153,7 +179,7 @@ fn an_older_settings_jsons_curve_moves_into_eq_json() -> TestResult {
 fn a_moved_curve_leaves_settings_json() -> TestResult {
     let (_tmp, paths) = released_root()?;
 
-    move_legacy_eq(&paths, &read_settings(&paths)?)?;
+    move_to_card(&paths)?;
 
     assert_eq!(legacy_keys_left(&paths)?, Vec::<&str>::new());
     Ok(())
@@ -162,15 +188,12 @@ fn a_moved_curve_leaves_settings_json() -> TestResult {
 #[test]
 fn an_eq_json_already_there_wins_over_an_older_curve() -> TestResult {
     let (_tmp, paths) = released_root()?;
-    mutate_eq(&paths, |eq| {
-        eq.band_gains = vec![1.0; 10];
-        eq.preset = "Custom".to_owned();
-        eq.preamp = -1.0;
-    })?;
+    let kept = TenBandCurve { gains: [1.0; 10], preset: "Custom".to_owned(), preamp: -1.0 };
+    mutate_eq(&paths, |eq| eq.curves.insert(Some(CARD.to_owned()), EqSetting { ten_band: kept }))?;
 
-    move_legacy_eq(&paths, &read_settings(&paths)?)?;
+    move_to_card(&paths)?;
 
-    assert_eq!(curve(&paths)?, (vec![1.0; 10], "Custom".to_owned(), (-1.0_f32).to_bits()));
+    assert_eq!(curve(&paths)?, Some((vec![1.0; 10], "Custom".to_owned(), (-1.0_f32).to_bits())));
     Ok(())
 }
 
@@ -193,7 +216,7 @@ fn a_curve_that_cannot_reach_eq_json_stays_in_settings_json() -> TestResult {
         return Ok(());
     }
 
-    let moved = move_legacy_eq(&paths, &settings);
+    let moved = move_legacy_eq(&paths, &settings, Some(CARD.to_owned()));
 
     std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o755))?;
     assert!(moved.is_err(), "the write into a read-only folder has to fail for this to test it");

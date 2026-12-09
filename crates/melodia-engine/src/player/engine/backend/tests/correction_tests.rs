@@ -1,7 +1,7 @@
 //! Which correction plays: the heard device's while the switch is on, every device keeping its own
 //! through a switch flipped off, a device switched away from, and back.
 
-use super::super::headphones::HeadphoneControls;
+use super::super::device_settings::DeviceSettings;
 use melodia_core::entities::correction::{
     Correction, CorrectionFilter, CorrectionFilters, CorrectionOrigin, FilterKind, FilterSetError,
 };
@@ -31,8 +31,8 @@ fn control_for(
     enabled: bool,
     corrections: DeviceMap<Correction>,
     heard: Option<&str>,
-) -> HeadphoneControls {
-    let mut control = HeadphoneControls::default();
+) -> DeviceSettings {
+    let mut control = DeviceSettings::default();
     control.set_corrections(corrections);
     control.set_correction_enabled(enabled);
     control.aim(heard);

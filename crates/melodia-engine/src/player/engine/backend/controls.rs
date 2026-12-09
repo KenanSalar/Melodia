@@ -10,21 +10,9 @@ use melodia_playback::player::playback::replaygain::RgMode;
 use melodia_playback::player::playback::visualizer::VisualizerShared;
 
 impl PlaybackEngine {
+    /// One switch for every device: the curve is each device's, set through `set_eq_curves`.
     pub fn set_eq_enabled(&self, enabled: bool) {
         self.dsp.eq.set_enabled(enabled);
-    }
-
-    /// An out-of-range index is ignored.
-    pub fn set_eq_band(&self, index: usize, gain_db: f32) {
-        self.dsp.eq.set_gain(index, gain_db);
-    }
-
-    pub fn set_eq_gains(&self, gains: &[f32]) {
-        self.dsp.eq.set_all_gains(gains);
-    }
-
-    pub fn set_eq_preamp(&self, preamp_db: f32) {
-        self.dsp.eq.set_preamp(preamp_db);
     }
 
     pub fn set_replaygain_enabled(&self, enabled: bool) {

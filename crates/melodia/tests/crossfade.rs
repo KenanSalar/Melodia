@@ -18,6 +18,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
+use melodia_core::entities::device_map::DeviceMap;
+use melodia_core::entities::equalizer::{EqSetting, TenBandCurve};
 use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine, TrackStart};
 use melodia_engine::player::engine::fixtures::{test_start, whole_file};
 use melodia_playback::player::playback::decks::DECK_COUNT;
@@ -398,8 +400,12 @@ fn assert_seeking_keeps_the_image(eq_on: bool) -> std::io::Result<()> {
 
     let (engine, mut mix) = player()?;
     if eq_on {
+        let mut curve = TenBandCurve::flat();
+        curve.set_band(BAND, 6.0);
+        let mut curves = DeviceMap::default();
+        curves.insert(None, EqSetting { ten_band: curve });
         engine.set_eq_enabled(true);
-        engine.set_eq_band(BAND, 6.0);
+        engine.set_eq_curves(curves);
     }
     start(&engine, &path);
     pull_lenient(&mut mix, WARMUP_FRAMES);

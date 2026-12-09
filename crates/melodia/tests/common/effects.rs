@@ -10,9 +10,9 @@ use melodia_core::entities::correction::{
 };
 use melodia_core::entities::crossfeed::{CrossfeedSetting, CrossfeedStrength};
 use melodia_core::entities::device_map::DeviceMap;
+use melodia_core::entities::equalizer::{CUSTOM_PRESET, EqSetting, NUM_BANDS, TenBandCurve};
 use melodia_core::entities::loudness::GainOrigin;
 use melodia_engine::player::engine::backend::PlaybackEngine;
-use melodia_playback::player::playback::equalizer::NUM_BANDS;
 use melodia_playback::player::playback::replaygain::{GainPair, RgMode, TrackReplayGain};
 
 pub const FASTER: f64 = 1.25;
@@ -49,8 +49,15 @@ pub fn every_effect(engine: &PlaybackEngine) -> io::Result<()> {
 
 pub fn equalizer(engine: &PlaybackEngine) {
     engine.set_eq_enabled(true);
-    engine.set_eq_gains(&EQ_GAINS);
-    engine.set_eq_preamp(EQ_PREAMP_DB);
+    engine.set_eq_curves(eq_curves(|_| {}));
+}
+
+/// [`equalizer`]'s curve as `edit` leaves it, for System default.
+pub fn eq_curves(edit: impl FnOnce(&mut TenBandCurve)) -> DeviceMap<EqSetting> {
+    let mut curve =
+        TenBandCurve { gains: EQ_GAINS, preset: CUSTOM_PRESET.to_owned(), preamp: EQ_PREAMP_DB };
+    edit(&mut curve);
+    system_default(EqSetting { ten_band: curve })
 }
 
 pub fn replaygain(engine: &PlaybackEngine) {

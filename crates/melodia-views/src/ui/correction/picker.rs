@@ -13,8 +13,8 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use tokio::runtime::Handle;
 use tokio::task::AbortHandle;
 
+use crate::ui::device_settings::DeviceSettings;
 use crate::ui::dialog_landing::{DialogTicket, TicketedDialog};
-use crate::ui::headphones::Card;
 use crate::ui::row_match::PICKER_ROW_CAP;
 use crate::ui::util::{item_at, len_as_i32};
 use melodia_app::library;
@@ -30,11 +30,11 @@ use melodia_ui::{
 /// `PickRow.badge` for a model, which carries none.
 const NO_BADGE: i32 = -1;
 
-pub(super) fn install(ui: &AppWindow, card: &Rc<Card>) {
+pub(super) fn install(ui: &AppWindow, settings: &Rc<DeviceSettings>) {
     let picker = Rc::new(Picker {
         ui: ui.as_weak(),
-        state: card.state().clone(),
-        card: Rc::clone(card),
+        state: settings.state().clone(),
+        settings: Rc::clone(settings),
         ticket: DialogTicket::new(DialogKind::HeadphonePicker),
         rows: Rc::new(VecModel::default()),
         entries: RefCell::new(Vec::new()),
@@ -55,7 +55,7 @@ pub(super) fn install(ui: &AppWindow, card: &Rc<Card>) {
 struct Picker {
     ui: slint::Weak<AppWindow>,
     state: AppState,
-    card: Rc<Card>,
+    settings: Rc<DeviceSettings>,
     ticket: DialogTicket,
     rows: Rc<VecModel<PickRow>>,
     /// The whole list while the dialog is open, which a row's `index` points into.
@@ -136,7 +136,7 @@ impl Picker {
     /// correction, and the card has to show it.
     fn apply(self: &Rc<Self>, index: i32) {
         let entry = item_at(&self.entries.borrow(), index).cloned();
-        let (Some(entry), Some(target)) = (entry, self.card.target()) else {
+        let (Some(entry), Some(target)) = (entry, self.settings.target()) else {
             return;
         };
         let Some(ui) = self.ui.upgrade() else { return };
@@ -148,7 +148,7 @@ impl Picker {
             async move { library::correction::apply_from_list(&state, target, &entry).await };
         let ticket = self.ticket.get();
         let fetch = self.after_any_ticket("AutoEq profile", work, move |ui, picker, applied| {
-            picker.card.paint();
+            picker.settings.paint();
             // A close already took this handle, and the slot may hold a later fetch's.
             if !picker.ticket.holds(ticket, ui) {
                 return;

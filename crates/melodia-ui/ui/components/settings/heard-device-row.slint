@@ -1,0 +1,27 @@
+import { HeardDeviceUi, HeardDevice } from "../../globals/audio.slint";
+import { SettingRow } from "setting-row.slint";
+
+// The words every surface naming the device prints, so a reworded one can't leave another on its
+// old msgid.
+export global HeardDeviceText {
+    out property <string> device-desc: @tr("Each device keeps its own equalizer curve, correction and crossfeed");
+
+    // What a surface names the device by.
+    out property <string> device: HeardDeviceUi.device == HeardDevice.system-default
+        ? @tr("System Default")
+        : HeardDeviceUi.device == HeardDevice.pending ? ""
+        : HeardDeviceUi.device-name == "" ? @tr("Not connected")
+        : HeardDeviceUi.device == HeardDevice.not-connected
+        // Translators: {} is an output device's name.
+        ? @tr("{} (not connected)", HeardDeviceUi.device-name)
+        : HeardDeviceUi.device-name;
+}
+
+// A card's first row, naming the device its settings are kept for. Mounting asks Rust to name it,
+// an output change being the only other thing that does.
+export component HeardDeviceRow inherits SettingRow {
+    icon: "volume_up";
+    label: HeardDeviceText.device;
+    description: HeardDeviceText.device-desc;
+    init => { HeardDeviceUi.refresh(); }
+}

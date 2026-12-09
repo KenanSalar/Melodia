@@ -1949,22 +1949,22 @@ msgstr "Riscansiona"
 msgid "Headphones"
 msgstr "Cuffie"
 
-#: ui/components/settings/headphones-controls.slint
-msgid "Correction and crossfeed are kept for each device"
-msgstr "Correzione e crossfeed vengono salvati per ogni dispositivo"
+#: ui/components/settings/heard-device-row.slint
+msgid "Each device keeps its own equalizer curve, correction and crossfeed"
+msgstr "Ogni dispositivo conserva la propria curva dell'equalizzatore, correzione e crossfeed"
 
-#: ui/components/settings/headphones-controls.slint ui/settings.slint
+#: ui/components/settings/heard-device-row.slint ui/settings.slint
 msgid "System Default"
 msgstr "Predefinito di sistema"
 
-#: ui/components/settings/headphones-controls.slint
+#: ui/components/settings/heard-device-row.slint
 #: ui/views/settings/output-section.slint
 #: ui/views/settings/scrobbling-section.slint
 msgid "Not connected"
 msgstr "Non connesso"
 
 #. Translators: {} is an output device's name.
-#: ui/components/settings/headphones-controls.slint
+#: ui/components/settings/heard-device-row.slint
 msgid "{} (not connected)"
 msgstr "{} (non connesso)"
 

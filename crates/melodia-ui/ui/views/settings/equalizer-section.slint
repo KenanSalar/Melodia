@@ -5,10 +5,11 @@ import { SettingRow } from "../../components/settings/setting-row.slint";
 import { SettingRowStacked } from "../../components/settings/setting-row-stacked.slint";
 import { ToggleSwitch } from "../../components/settings/toggle-switch.slint";
 import { EqualizerText, EqPresetPicker, EqPreampSlider, EqBandStrip } from "../../components/settings/equalizer-controls.slint";
+import { HeardDeviceRow, HeardDeviceText } from "../../components/settings/heard-device-row.slint";
 
-// The graphic equalizer, one cluster on crossfade's shape in `playback-section.slint`: the preset,
-// preamp and bands mount only while the switch is on. The controls are `equalizer-controls.slint`'s,
-// shared with the overflow menu's dialog.
+// The graphic equalizer, headed by the device its curve is kept for. One cluster on crossfade's
+// shape in `playback-section.slint`: the preset, preamp and bands mount only while the switch is
+// on. The controls are `equalizer-controls.slint`'s, shared with the overflow menu's dialog.
 export component EqualizerSection inherits Rectangle {
     horizontal-stretch: 1;
     vertical-stretch: 0;
@@ -27,7 +28,8 @@ export component EqualizerSection inherits Rectangle {
     property <string> bands-label: @tr("Bands");
 
     // The whole card is one cluster, so every row's label is a term of the switch's visibility.
-    out property <bool> has-matches: row-visible(EqualizerText.enable-label, EqualizerText.enable-desc)
+    out property <bool> has-matches: row-visible(HeardDeviceText.device-desc, "")
+        || row-visible(EqualizerText.enable-label, EqualizerText.enable-desc)
         || row-visible(preset-label, "")
         || row-visible(EqualizerText.preamp-label, "")
         || row-visible(bands-label, "");
@@ -36,6 +38,8 @@ export component EqualizerSection inherits Rectangle {
 
     if has-matches: SectionCard {
         title: EqualizerText.title;
+
+        HeardDeviceRow { }
 
         SettingRow {
             icon: "graphic_eq";

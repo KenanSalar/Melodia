@@ -1,5 +1,5 @@
 import { Theme } from "../../theme.slint";
-import { Equalizer } from "../../globals/audio.slint";
+import { Equalizer, HeardDeviceUi } from "../../globals/audio.slint";
 import { Dropdown } from "dropdown.slint";
 import { SectionButton } from "section-button.slint";
 import { PreampSlider } from "preamp-slider.slint";
@@ -12,6 +12,7 @@ import { EqBandSlider } from "eq-band-slider.slint";
 //
 // The preamp and the bands dim while the equalizer is off. Only the dialog shows it: the card
 // unmounts them instead, where the dialog keeps them on screen so it holds still under the switch.
+// Reset, the preamp and the bands also wait for the device to be named, which every write targets.
 
 // The words both surfaces print, so a reworded label can't leave the other on its old msgid.
 export global EqualizerText {
@@ -43,6 +44,7 @@ export component EqPresetPicker inherits HorizontalLayout {
         label: @tr("Reset");
         icon: "";
         primary: false;
+        button-enabled: HeardDeviceUi.named;
         clicked => { Equalizer.reset(); }
     }
 }
@@ -52,7 +54,7 @@ export component EqPreampSlider inherits PreampSlider {
     preamp: Equalizer.preamp;
     min-preamp: Equalizer.min-preamp;
     max-preamp: Equalizer.max-preamp;
-    is-disabled: !Equalizer.enabled;
+    is-disabled: !Equalizer.enabled || !HeardDeviceUi.named;
     changed(db) => { Equalizer.set-preamp(db); }
     committed(db) => { Equalizer.commit-preamp(db); }
 }
@@ -62,6 +64,7 @@ export component EqPreampSlider inherits PreampSlider {
 export component EqBandStrip inherits HorizontalLayout {
     // Order-matched to `equalizer::BAND_FREQS`; numeric, so untranslated.
     property <[string]> band-freqs: ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
+    property <bool> live: Equalizer.enabled && HeardDeviceUi.named;
 
     for freq[i] in root.band-freqs: VerticalLayout {
         spacing: Theme.pad-xs;
@@ -69,7 +72,7 @@ export component EqBandStrip inherits HorizontalLayout {
 
         Text {
             text: (Equalizer.band-gains[i] > 0 ? "+" : "") + round(Equalizer.band-gains[i]);
-            color: Equalizer.enabled ? Theme.subtext0 : Theme.overlay0;
+            color: root.live ? Theme.subtext0 : Theme.overlay0;
             font-size: Theme.font-size-sm;
             horizontal-alignment: center;
         }
@@ -79,7 +82,7 @@ export component EqBandStrip inherits HorizontalLayout {
             value: Equalizer.band-gains[i];
             min-db: Equalizer.min-gain;
             max-db: Equalizer.max-gain;
-            is-disabled: !Equalizer.enabled;
+            is-disabled: !root.live;
             changed(v) => { Equalizer.set-band(i, v); }
             committed(v) => { Equalizer.commit-band(i, v); }
         }

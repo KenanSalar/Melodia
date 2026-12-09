@@ -8,6 +8,7 @@ pub mod audio_health;
 pub mod device_volume;
 pub mod discord_presence;
 pub mod embedded_cue_probe;
+pub mod equalizer_follow;
 pub mod file_event_processor;
 pub mod heap_trim;
 pub mod iff_tag_repair;

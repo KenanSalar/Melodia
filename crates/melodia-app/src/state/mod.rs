@@ -24,6 +24,7 @@ use melodia_core::config::Paths;
 use melodia_core::entities::correction::Correction;
 use melodia_core::entities::crossfeed::CrossfeedSetting;
 use melodia_core::entities::device_map::DeviceMap;
+use melodia_core::entities::equalizer::EqSetting;
 use melodia_core::error::{AppError, AppResult, describe};
 use melodia_core::utils::self_writes::SelfWrites;
 use melodia_engine::player::engine::backend::PlaybackEngine;
@@ -144,6 +145,8 @@ pub struct AppState {
     pub corrections: Arc<Shadowed<DeviceMap<Correction>>>,
     /// Every device's crossfeed as last set, shadowed for [`Self::corrections`]' reason.
     pub crossfeed: Arc<Shadowed<DeviceMap<CrossfeedSetting>>>,
+    /// Every device's equalizer curve as last set, shadowed for [`Self::corrections`]' reason.
+    pub eq_curves: Arc<Shadowed<DeviceMap<EqSetting>>>,
     pub media_controls: Option<Arc<MediaControlsHandle>>,
     /// Built on first use by [`AppState::http_client`], one client for every clone.
     http_client: Arc<OnceLock<reqwest::Client>>,
@@ -258,6 +261,7 @@ impl AppState {
             correction_online: SharedFlag::new(settings.correction.correction_online),
             corrections: Arc::new(Shadowed::new(eq.corrections)),
             crossfeed: Arc::new(Shadowed::new(settings.crossfeed)),
+            eq_curves: Arc::new(Shadowed::new(eq.curves)),
             media_controls: Some(mc_handle),
             http_client,
             task_tracker: TaskTracker::new(),
@@ -351,14 +355,15 @@ fn seeded_player_state(
     player_state
 }
 
-/// Both files, each falling back to its defaults, `eq.json` after the curve an older
-/// `settings.json` kept has moved into it.
+/// Both files, each falling back to its defaults, `eq.json` after the curve older files kept has
+/// moved into the entry of the device about to play.
 fn read_startup_settings(paths: &Paths) -> (settings::SettingsData, settings::EqData) {
     let settings = settings::read_settings(paths).unwrap_or_else(|e| {
         log::warn!("Failed to read settings on startup: {}; using defaults", describe(&e));
         settings::SettingsData::default()
     });
-    if let Err(e) = settings::move_legacy_eq(paths, &settings) {
+    let heard = settings.output.output_choice().heard_device().map(str::to_owned);
+    if let Err(e) = settings::move_legacy_eq(paths, &settings, heard) {
         log::warn!("Failed to move the equalizer's curve to eq.json: {}", describe(&e));
     }
     let eq = settings::read_eq(paths).unwrap_or_else(|e| {
@@ -376,8 +381,7 @@ fn hydrate_audio_dsp(
     settings: &settings::SettingsData,
     eq: &settings::EqData,
 ) {
-    engine.set_eq_gains(&eq.band_gains);
-    engine.set_eq_preamp(eq.preamp);
+    engine.set_eq_curves(eq.curves.clone());
     engine.set_eq_enabled(settings.equalizer.eq_enabled);
 
     engine.set_replaygain_preamp(settings.replaygain.rg_preamp);

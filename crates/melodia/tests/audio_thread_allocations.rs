@@ -38,8 +38,8 @@ mod wav;
 
 use device::{CONVERTING, Device, MATCHING};
 use effects::{
-    BAKED_GAIN, FASTER, SLOWER, correction, corrections, crossfeed, crossfeed_at, equalizer,
-    every_effect, replaygain,
+    BAKED_GAIN, FASTER, SLOWER, correction, corrections, crossfeed, crossfeed_at, eq_curves,
+    equalizer, every_effect, replaygain,
 };
 use signal::{DECODE_AHEAD, FIXTURE, Fixture};
 
@@ -341,7 +341,7 @@ async fn an_eq_band_change_never_reaches_the_allocator() -> io::Result<()> {
         equalizer(&rig.engine);
         rig.start()?;
         rig.thread.play(LEAD_IN);
-        rig.engine.set_eq_band(3, 4.0);
+        rig.engine.set_eq_curves(eq_curves(|curve| curve.set_band(3, 4.0)));
         rig.thread.play(SETTLE);
 
         rig.assert_still_playing();
@@ -355,7 +355,7 @@ async fn a_preamp_change_never_reaches_the_allocator() -> io::Result<()> {
         equalizer(&rig.engine);
         rig.start()?;
         rig.thread.play(LEAD_IN);
-        rig.engine.set_eq_preamp(-3.0);
+        rig.engine.set_eq_curves(eq_curves(|curve| curve.set_preamp(-3.0)));
         rig.thread.play(SETTLE);
 
         rig.assert_still_playing();

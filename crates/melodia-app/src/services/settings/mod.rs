@@ -4,9 +4,9 @@
 //!
 //! Each `*Flags` is `#[serde(flatten)]`'d, so its keys sit at the file's top level, and carries a
 //! whole-struct `#[serde(default)]`, so a file older than it loads. The split is for clippy's
-//! `struct_excessive_bools`. Nothing but `LegacyEq` is `skip_serializing_if`, so a file spells
-//! every key its build knew, and a changed default reaches only fresh installs and files older
-//! than the key.
+//! `struct_excessive_bools`. Nothing but the legacy curves `LegacyEq` and `LegacyCurve` is
+//! `skip_serializing_if`, so a file spells every key its build knew, and a changed default reaches
+//! only fresh installs and files older than the key.
 
 mod about;
 mod data;

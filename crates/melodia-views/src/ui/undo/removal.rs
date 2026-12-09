@@ -5,7 +5,7 @@ use slint::{ComponentHandle, SharedString};
 
 use crate::ui::callbacks::FavoriteRemovalUndo;
 use crate::ui::correction::ClearUndo;
-use crate::ui::equalizer::ResetUndo;
+use crate::ui::equalizer::CurveUndo;
 use crate::ui::now_playing::TimingUndo;
 use crate::ui::playlists::{PlaylistConvertUndo, PlaylistCutUndo, PlaylistDeleteUndo};
 use crate::ui::queue_panel::{QueueClearUndo, QueueCutUndo, QueueReplaceUndo};
@@ -26,7 +26,7 @@ pub(super) type Recipe = Box<dyn Fn(&AppWindow) -> RowText>;
 pub(super) type Title = Box<dyn Fn(&AppWindow) -> SharedString>;
 
 pub enum Removal {
-    Equalizer(ResetUndo),
+    Equalizer(CurveUndo),
     Correction(ClearUndo),
     RecentSearches(RecentClearUndo),
     PlaylistTracks(PlaylistCutUndo),
@@ -51,12 +51,15 @@ pub(super) enum Absorbed {
 }
 
 impl Removal {
-    /// Takes `next` into this hold when both took from the same place. A hold of a whole state, the
-    /// curve or a replaced queue, keeps the older one: undoing a run newest first ends there anyway.
+    /// Takes `next` into this hold when both took from the same place. A hold of a whole state, a
+    /// device's curve or a replaced queue, keeps the older one: undoing a run newest first ends
+    /// there anyway.
     pub(super) fn absorb(&mut self, next: Removal) -> Absorbed {
         match (self, next) {
-            (Removal::Equalizer(_), Removal::Equalizer(_))
-            | (Removal::QueueReplaced(_), Removal::QueueReplaced(_)) => Absorbed::Merged,
+            (Removal::Equalizer(held), Removal::Equalizer(next)) if held.same_device(&next) => {
+                Absorbed::Merged
+            }
+            (Removal::QueueReplaced(_), Removal::QueueReplaced(_)) => Absorbed::Merged,
             (Removal::RecentSearches(held), Removal::RecentSearches(next)) => {
                 held.absorb(next);
                 Absorbed::Merged

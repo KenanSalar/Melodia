@@ -24,25 +24,9 @@ use super::replaygain::{self, ReplayGainShared, TrackReplayGain};
 use melodia_audio::player::source::audio::{
     AudioSource, ChannelCount, Sample, SampleRate, SeekError, SourceFormat,
 };
-
-pub const NUM_BANDS: usize = 10;
-
-/// ISO octave centre frequencies (Hz) for the ten bands, low → high.
-pub const BAND_FREQS: [f32; NUM_BANDS] =
-    [31.0, 62.0, 125.0, 250.0, 500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0, 16_000.0];
-
-/// Per-band gain range, in decibels.
-pub const MIN_GAIN_DB: f32 = -12.0;
-pub const MAX_GAIN_DB: f32 = 12.0;
-
-/// Preamp (master input gain) range, in decibels. Asymmetric: generous cut for
-/// headroom after boosting, a little boost for makeup gain. 0 dB is unity.
-pub const MIN_PREAMP_DB: f32 = -12.0;
-pub const MAX_PREAMP_DB: f32 = 6.0;
-
-/// Quality factor for the peaking filters. ~1.4 gives musically sensible
-/// overlap for octave-spaced bands without ringing.
-const BAND_Q: f64 = 1.41;
+use melodia_core::entities::equalizer::{
+    BAND_FREQS, BAND_Q, NUM_BANDS, clamp_preamp, normalize_gains,
+};
 
 /// Bands within this many dB of unity are treated as off (skipped in the
 /// filter chain) so a near-flat EQ stays close to free.
@@ -54,60 +38,6 @@ const PREAMP_EPSILON_DB: f32 = 0.01;
 
 /// How long the output reads exactly zero before the filters' state is cleared.
 const SILENCE_SETTLE_MS: u64 = 10;
-
-/// `PRESETS` order is load-bearing: the preset dropdown lists the names as inline `@tr` literals
-/// in this order and maps its index straight in.
-pub struct EqPreset {
-    pub name: &'static str,
-    pub gains: [f32; NUM_BANDS],
-}
-
-/// Built-in presets. `Flat` (index 0) is the neutral default; the UI appends a
-/// synthetic "Custom" entry after these for hand-tuned curves.
-pub const PRESETS: [EqPreset; 9] = [
-    EqPreset { name: "Flat", gains: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
-    EqPreset { name: "Rock", gains: [4.0, 3.0, 2.0, 0.0, -1.0, -1.0, 1.0, 3.0, 4.0, 4.0] },
-    EqPreset { name: "Pop", gains: [-1.0, 0.0, 1.0, 2.0, 3.0, 3.0, 2.0, 1.0, 0.0, -1.0] },
-    EqPreset { name: "Jazz", gains: [3.0, 2.0, 1.0, 2.0, -1.0, -1.0, 0.0, 1.0, 2.0, 3.0] },
-    EqPreset { name: "Classical", gains: [4.0, 3.0, 2.0, 1.0, -1.0, -1.0, 0.0, 2.0, 3.0, 4.0] },
-    EqPreset { name: "Bass Boost", gains: [6.0, 5.0, 4.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
-    EqPreset { name: "Treble Boost", gains: [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 4.0, 5.0, 6.0] },
-    EqPreset { name: "Vocal", gains: [-2.0, -1.0, 0.0, 2.0, 4.0, 4.0, 3.0, 1.0, 0.0, -1.0] },
-    EqPreset { name: "Electronic", gains: [5.0, 4.0, 1.0, 0.0, -2.0, 1.0, 0.0, 1.0, 3.0, 5.0] },
-];
-
-/// Number of built-in presets — also the index of the UI's synthetic "Custom"
-/// dropdown entry.
-pub const PRESET_COUNT: usize = PRESETS.len();
-
-/// Default preset name persisted on first launch.
-pub const DEFAULT_PRESET: &str = "Flat";
-
-/// Sentinel persisted for a hand-tuned curve. Deliberately absent from
-/// [`PRESETS`], so [`preset_index`] returns `None` and the UI falls through to
-/// the synthetic slot at [`PRESET_COUNT`].
-pub const CUSTOM_PRESET: &str = "Custom";
-
-#[must_use]
-pub fn clamp_gain(db: f32) -> f32 {
-    if db.is_nan() { 0.0 } else { db.clamp(MIN_GAIN_DB, MAX_GAIN_DB) }
-}
-
-#[must_use]
-pub fn clamp_preamp(db: f32) -> f32 {
-    if db.is_nan() { 0.0 } else { db.clamp(MIN_PREAMP_DB, MAX_PREAMP_DB) }
-}
-
-/// Coerces a hand-edited or wrong-length list: pads with 0, drops extras, clamps.
-#[must_use]
-pub fn normalize_gains(gains: &[f32]) -> [f32; NUM_BANDS] {
-    std::array::from_fn(|i| clamp_gain(gains.get(i).copied().unwrap_or(0.0)))
-}
-
-#[must_use]
-pub fn preset_index(name: &str) -> Option<usize> {
-    PRESETS.iter().position(|p| p.name == name)
-}
 
 /// Lock-free equalizer state: the control layer writes, the audio thread reads.
 /// Every mutation bumps the [`Generation`] so [`EqSource`] knows to recompute.
@@ -139,13 +69,6 @@ impl EqShared {
     pub fn set_enabled(&self, on: bool) {
         self.enabled.store(on, Ordering::Relaxed);
         self.bump();
-    }
-
-    pub fn set_gain(&self, index: usize, db: f32) {
-        if let Some(cell) = self.gains.get(index) {
-            cell.store(clamp_gain(db));
-            self.bump();
-        }
     }
 
     pub fn set_all_gains(&self, gains: &[f32]) {

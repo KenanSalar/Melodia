@@ -1,8 +1,9 @@
-//! The headphone card on Settings ▸ Effects, holding each setting a device keeps.
+//! The device Settings ▸ Effects and the equalizer's dialog speak for, and the settings each
+//! device keeps painted for it.
 //!
-//! **The card speaks for the device the engine plays through**, read back from the engine on each
+//! **They speak for the device the engine plays through**, read back from the engine on each
 //! output change rather than from the Output card, which may not have listed a device this run.
-//! Every write names that device as the card last showed it.
+//! Every write names that device as they last showed it.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -12,36 +13,37 @@ use slint::ComponentHandle;
 
 use crate::ui::signal::on_signal;
 use crate::ui::undo::UndoWindow;
-use crate::ui::{correction, crossfeed};
+use crate::ui::{correction, crossfeed, equalizer};
 use melodia_app::library;
-use melodia_app::library::headphones::{DeviceTarget, Heard};
+use melodia_app::library::heard_device::{DeviceTarget, Heard};
 use melodia_app::state::AppState;
 use melodia_core::error::describe;
-use melodia_ui::{AppWindow, Headphones, HeardDevice};
+use melodia_ui::{AppWindow, HeardDevice, HeardDeviceUi};
 
-/// Wires the card's rows and keeps the card on the device heard. UI thread.
+/// Wires every per-device setting and keeps them on the device heard. UI thread.
 pub fn install(ui: &AppWindow, state: &AppState, undo: &Rc<UndoWindow>) {
-    let card = Rc::new(Card {
+    let settings = Rc::new(DeviceSettings {
         state: state.clone(),
         ui: ui.as_weak(),
         heard: RefCell::new(None),
         asked: Cell::new(0),
     });
-    let c = Rc::clone(&card);
-    ui.global::<Headphones>().on_refresh(move || c.refresh());
+    let s = Rc::clone(&settings);
+    ui.global::<HeardDeviceUi>().on_refresh(move || s.refresh());
 
-    correction::install(ui, undo, &card);
-    crossfeed::install(ui, &card);
+    correction::install(ui, undo, &settings);
+    crossfeed::install(ui, &settings);
+    equalizer::install(ui, undo, &settings);
 
-    let followed = on_signal(&state.output_changed, ui.as_weak(), "headphones", move |_| {
-        card.refresh();
+    let followed = on_signal(&state.output_changed, ui.as_weak(), "device settings", move |_| {
+        settings.refresh();
     });
     if let Err(e) = followed {
-        log::warn!("The headphone card won't follow the output: {}", describe(&e));
+        log::warn!("The device settings won't follow the output: {}", describe(&e));
     }
 }
 
-pub(crate) struct Card {
+pub(crate) struct DeviceSettings {
     state: AppState,
     ui: slint::Weak<AppWindow>,
     /// `None` until the first naming lands.
@@ -50,7 +52,7 @@ pub(crate) struct Card {
     asked: Cell<u64>,
 }
 
-impl Card {
+impl DeviceSettings {
     pub(crate) fn state(&self) -> &AppState {
         &self.state
     }
@@ -60,36 +62,37 @@ impl Card {
         let asked = self.asked.get().wrapping_add(1);
         self.asked.set(asked);
         let state = self.state.clone();
-        let naming = self.state.runtime.spawn_blocking(move || library::headphones::heard(&state));
-        let card = Rc::downgrade(self);
+        let naming =
+            self.state.runtime.spawn_blocking(move || library::heard_device::heard(&state));
+        let settings = Rc::downgrade(self);
         let spawned = slint::spawn_local(Compat::new(async move {
             let heard = match naming.await {
                 Ok(heard) => heard,
                 Err(e) => {
-                    log::warn!("headphones: naming the device failed: {}", describe(&e));
+                    log::warn!("device settings: naming the device failed: {}", describe(&e));
                     return;
                 }
             };
-            let Some(card) = card.upgrade() else { return };
-            if card.asked.get() == asked {
-                *card.heard.borrow_mut() = Some(heard);
-                card.paint();
+            let Some(settings) = settings.upgrade() else { return };
+            if settings.asked.get() == asked {
+                *settings.heard.borrow_mut() = Some(heard);
+                settings.paint();
             }
         }));
         if let Err(e) = spawned {
-            log::warn!("headphones: naming not spawned: {}", describe(&e));
+            log::warn!("device settings: naming not spawned: {}", describe(&e));
         }
     }
 
-    /// The device a write lands on, `None` until the card has named one.
+    /// The device a write lands on, `None` until one has been named.
     pub(crate) fn target(&self) -> Option<DeviceTarget> {
         self.heard.borrow().as_ref().map(|heard| heard.target.clone())
     }
 
-    /// The device as last named, and what each row holds for it now.
+    /// The device as last named, and what each setting holds for it now.
     pub(crate) fn paint(&self) {
         let Some(ui) = self.ui.upgrade() else { return };
-        let g = ui.global::<Headphones>();
+        let g = ui.global::<HeardDeviceUi>();
         let heard = self.heard.borrow();
         let Some(heard) = heard.as_ref() else {
             g.set_device(HeardDevice::Pending);
@@ -100,6 +103,7 @@ impl Card {
         let device = heard.target.device.as_deref();
         correction::paint(&ui, &self.state, device);
         crossfeed::paint(&ui, &self.state, device);
+        equalizer::paint(&ui, &self.state, device);
     }
 }
 

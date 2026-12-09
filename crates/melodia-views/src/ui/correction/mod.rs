@@ -8,18 +8,18 @@ use std::rc::Rc;
 
 use slint::ComponentHandle;
 
-use crate::ui::headphones::Card;
+use crate::ui::device_settings::DeviceSettings;
 use crate::ui::settings_bind::{read_or_default, shadow_toggle, toggle_binding};
 use crate::ui::undo::{Removal, UndoWindow};
 use melodia_app::library;
-use melodia_app::library::headphones::DeviceTarget;
+use melodia_app::library::heard_device::DeviceTarget;
 use melodia_app::state::AppState;
 use melodia_core::entities::correction::{Correction, CorrectionOrigin};
 use melodia_ui::{AppWindow, CorrectionFrom, HeadphoneCorrection};
 
-/// Seeds both switches and wires the rows and their dialogs onto `card`. UI thread.
-pub(crate) fn install(ui: &AppWindow, undo: &Rc<UndoWindow>, card: &Rc<Card>) {
-    let state = card.state();
+/// Seeds both switches and wires the rows and their dialogs onto `settings`. UI thread.
+pub(crate) fn install(ui: &AppWindow, undo: &Rc<UndoWindow>, settings: &Rc<DeviceSettings>) {
+    let state = settings.state();
     let g = ui.global::<HeadphoneCorrection>();
     g.set_enabled(read_or_default(state, "headphone correction").correction.correction_enabled);
     g.set_online(state.correction_online.get());
@@ -36,24 +36,24 @@ pub(crate) fn install(ui: &AppWindow, undo: &Rc<UndoWindow>, card: &Rc<Card>) {
         library::settings::set_correction_online,
     ));
 
-    let (c, undo) = (Rc::clone(card), Rc::clone(undo));
-    g.on_clear(move || clear(&c, &undo));
+    let (s, undo) = (Rc::clone(settings), Rc::clone(undo));
+    g.on_clear(move || clear(&s, &undo));
 
-    picker::install(ui, card);
-    import::install(ui, card);
+    picker::install(ui, settings);
+    import::install(ui, settings);
 }
 
 /// What Clear took, and the device it goes back to.
 pub struct ClearUndo {
-    card: Rc<Card>,
+    settings: Rc<DeviceSettings>,
     device: Option<String>,
     correction: Correction,
 }
 
 impl ClearUndo {
     pub fn restore(self) {
-        library::correction::restore(self.card.state(), self.device, self.correction);
-        self.card.paint();
+        library::correction::restore(self.settings.state(), self.device, self.correction);
+        self.settings.paint();
     }
 }
 
@@ -73,11 +73,15 @@ pub(crate) fn paint(ui: &AppWindow, state: &AppState, device: Option<&str>) {
     g.set_origin_source(source.into());
 }
 
-fn clear(card: &Rc<Card>, undo: &UndoWindow) {
-    let Some(DeviceTarget { device, .. }) = card.target() else { return };
-    let Some(correction) = library::correction::clear(card.state(), device.as_deref()) else {
+fn clear(settings: &Rc<DeviceSettings>, undo: &UndoWindow) {
+    let Some(DeviceTarget { device, .. }) = settings.target() else { return };
+    let Some(correction) = library::correction::clear(settings.state(), device.as_deref()) else {
         return;
     };
-    card.paint();
-    undo.offer(Removal::Correction(ClearUndo { card: Rc::clone(card), device, correction }));
+    settings.paint();
+    undo.offer(Removal::Correction(ClearUndo {
+        settings: Rc::clone(settings),
+        device,
+        correction,
+    }));
 }

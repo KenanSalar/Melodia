@@ -1,6 +1,6 @@
 # Equalizer per device, with a parametric mode (#190)
 
-**Status:** Phase 1 not started.
+**Status:** Phase 1 done; Phase 2 not started.
 
 ## What you see today, and after
 
@@ -187,11 +187,12 @@ players, only sonora's EQ is close to this design.
       the same write that drops them. Boot already runs `move_legacy_eq` there
       (`services/settings/eq.rs:61-70`).
 - **First sight copies the curve in use.**
-  - When a device with no entry is heard, the device heard before it lends it a copy.
-  - The copy is taken by one function, `EqCurves::own`, so a drag on a device that has no entry
-    yet takes the same path.
-  - The engine keeps playing what it plays for an aim with no entry, so nothing changes in sound
-    while the copy is written.
+  - The engine keeps playing what it plays for an aim with no entry, and answers it as
+    `playing_eq`. That curve is the copy a device with no entry is given, so nothing changes in
+    sound while it is written. A lender tracked in the app could copy the wrong curve when
+    `output_changed`, a coalescing tick, folds two quick picks into one.
+  - The copy is taken by one function, `library::equalizer`'s private `own`, so a drag on a device
+    that has no entry yet takes the same path as `follow_heard`.
   - Entries are never pruned, as with corrections and crossfeed: one per device ever picked.
 
 ### Parametric
@@ -250,7 +251,9 @@ players, only sonora's EQ is close to this design.
 - **Every write targets the device as named for the display.**
 - The naming leaves the Headphones card's module, because a second card reads it.
 - Each equalizer surface names the device on mount, as the Headphones card's first row does
-  (`headphones-section.slint:44-49`). Its controls wait while the name is pending.
+  (`headphones-section.slint:44-49`). Its controls wait while the name is pending. The preset
+  `Dropdown` has no disabled state, so a pick in that window writes nothing, and the naming's paint
+  puts the dropdown back.
 - A device with only an equalizer, unplugged, reads "Not connected" with no name. A crossfeed-only
   device does the same today.
 
@@ -299,18 +302,19 @@ players, only sonora's EQ is close to this design.
 | `melodia-playback/.../filters/{stage,shared,response}.rs` (P2) | The generic two-bank stage, its sequence-counted set, the response grid and headroom |
 | `melodia-playback/.../equalizer.rs` | `EqSource` with two stages, the gliding headroom, `EqShared` (switch, preamp, P3's self-levelling flag, the published set) |
 | `melodia-engine/.../backend/device_settings.rs` (renamed from `headphones.rs`, P1) | `DeviceSettings`: the heard device, and the correction, crossfeed and new `EqControl` it aims |
-| `melodia-engine/.../backend/equalizer.rs` (new, P1) | `EqControl`: every device's `EqSetting`, publishing the heard device's and keeping what plays for an aim with no entry |
+| `melodia-engine/.../backend/equalizer.rs` (new, P1) | `EqControl`: every device's `EqSetting`, publishing the heard device's and keeping what plays for an aim with no entry, which `playing_eq` answers |
 | `melodia-app/src/services/settings/eq.rs` | `EqData` (`curves`, `corrections`, the read-once legacy curve) and its boot move |
-| `melodia-app/src/library/equalizer.rs` (new, P1) | Modelled on `library::crossfeed`: `curve_for`, previews, commits, `follow_heard`, `EqCurves::own` |
+| `melodia-app/src/library/equalizer.rs` (new, P1) | Modelled on `library::crossfeed`: `curve_for`, previews, commits, `reset`/`restore`, `follow_heard`, and the private `own` over `DeviceMap::get_or_insert_with` |
 | `melodia-app/src/tasks/equalizer_follow.rs` (new, P1) | Follows `output_changed` into `library::equalizer::follow_heard`, as `queue_prune` follows `library_changed` |
 | `melodia-app/src/library/parametric.rs` (new, P2) | The parser and the file and paste reads, for both destinations |
 | `melodia-app/src/library/headphones.rs` → `heard_device.rs` (P1) | The heard device's naming. Nothing in it is about headphones |
-| `melodia-app/src/state/mod.rs` | `eq_curves: Arc<Shadowed<EqCurves>>` beside `corrections`/`crossfeed`, and the seed |
-| `melodia-views/src/ui/device_settings.rs` (new, P1) | The naming and paint fan-out from `ui/headphones.rs` |
-| `melodia-views/src/ui/equalizer/{mod,ten_band,parametric}.rs` (P1 / P3) | The global's wiring per mode; `CurveUndo { device, before }` |
+| `melodia-app/src/state/mod.rs` | `eq_curves: Arc<Shadowed<DeviceMap<EqSetting>>>` beside `corrections`/`crossfeed`, and the seed |
+| `melodia-views/src/ui/device_settings.rs` (new, P1) | `DeviceSettings`: the naming and paint fan-out from `ui/headphones.rs` |
+| `melodia-views/src/ui/equalizer.rs` (P1), split into `ui/equalizer/{mod,ten_band,parametric}.rs` (P3) | The global's wiring per mode; `CurveUndo { device, before }` |
 | `melodia-views/src/ui/parametric_import.rs` (P3) | The import dialog, for either destination |
 | `melodia-views/src/ui/undo/removal.rs` | `absorb` merging two equalizer holds only for one device |
-| `melodia-ui/ui/globals/audio.slint` | `Equalizer` gains the device label row's inputs (P1), and `mode`, `bands` and the band callbacks (P3) |
+| `melodia-ui/ui/globals/audio.slint` | `Headphones` becomes `HeardDeviceUi`, read by every per-device surface (P1); `Equalizer` gains `mode`, `bands` and the band callbacks (P3) |
+| `melodia-ui/ui/components/settings/heard-device-row.slint` (new, P1) | `HeardDeviceText` and `HeardDeviceRow`, the device row both cards mount |
 | `melodia-ui/ui/components/settings/parametric-bands.slint` (new, P3) | The band row and list, shared by the card and the dialog |
 | `views/settings/equalizer-section.slint`, `components/dialog/equalizer-body.slint` | The device row (P1); the mode chips and the band list (P3); the dialog joins `body-scrolls` with its own scroller |
 
@@ -330,7 +334,7 @@ phase. The gates follow the files edited:
 Hand checks are listed per phase. With the `melodia-ui` MCP tools loaded and `cargo mcp` running,
 they are done through MCP.
 
-### Phase 1: the equalizer per device
+### Phase 1: the equalizer per device (done)
 
 - **Deduplication first:** items 1 and 2 of the list above, and the two renames in the table.
 - **Data:**
@@ -344,12 +348,12 @@ they are done through MCP.
   - `set_eq_curves` replaces `set_eq_band`, `set_eq_gains` and `set_eq_preamp`, and the
     `player_set_eq_*` wrappers go with them.
   - Tests that drove those setters move to System default's entry: `common/effects.rs`,
-    `audio_thread_allocations.rs`, `bit_perfect.rs`.
+    `audio_thread_allocations.rs`, `bit_perfect.rs`, `crossfade.rs`.
   - Every fingerprint holds.
 - **UI:**
   - The card and the dialog show the device row and paint per device.
   - `CurveUndo` carries the device, and `absorb` gets a same-device guard.
-  - `HeadphonesText.device-desc` names the equalizer.
+  - The device row's description, now `HeardDeviceText.device-desc`, names the equalizer.
 - **Tests this phase breaks and fixes:**
   - `services/tests/eq_tests.rs` (it spells the old shape)
   - `library/settings/tests/playback_tests.rs` (the bit-perfect reset keeps the curve)

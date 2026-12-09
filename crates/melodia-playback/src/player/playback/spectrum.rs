@@ -29,7 +29,7 @@ const MIN_HZ: f32 = 50.0;
 /// The equalizer's top ISO band ([`BAND_FREQS`]), so the top bar answers the top slider. Every
 /// lossy codec lowpasses at or below it.
 ///
-/// [`BAND_FREQS`]: super::equalizer::BAND_FREQS
+/// [`BAND_FREQS`]: melodia_core::entities::equalizer::BAND_FREQS
 const MAX_HZ: f32 = 16_000.0;
 
 /// Empty-bar level. With [`CEILING_DB`] it sets how much quiet detail shows.

@@ -51,6 +51,6 @@ impl CrossfeedControl {
 impl PlaybackEngine {
     /// Every device's crossfeed; a change to the heard device's glides in.
     pub fn set_crossfeed(&self, settings: DeviceMap<CrossfeedSetting>) {
-        self.headphones.lock().set_crossfeed(settings);
+        self.device_settings.lock().set_crossfeed(settings);
     }
 }

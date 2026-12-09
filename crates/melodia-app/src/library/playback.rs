@@ -8,6 +8,7 @@ use melodia_audio::player::source::stream_source;
 use melodia_core::entities::correction::Correction;
 use melodia_core::entities::crossfeed::CrossfeedSetting;
 use melodia_core::entities::device_map::DeviceMap;
+use melodia_core::entities::equalizer::EqSetting;
 use melodia_core::error::AppError;
 use melodia_core::error::describe;
 use melodia_core::utils::event_bridge::EventBridge;
@@ -427,16 +428,13 @@ pub fn player_set_eq_enabled(ctx: &PlaybackContext, enabled: bool) {
     ctx.engine.set_eq_enabled(enabled);
 }
 
-pub fn player_set_eq_band(ctx: &PlaybackContext, index: usize, gain_db: f32) {
-    ctx.engine.set_eq_band(index, gain_db);
+pub fn player_set_eq_curves(ctx: &PlaybackContext, curves: DeviceMap<EqSetting>) {
+    ctx.engine.set_eq_curves(curves);
 }
 
-pub fn player_set_eq_gains(ctx: &PlaybackContext, gains: &[f32]) {
-    ctx.engine.set_eq_gains(gains);
-}
-
-pub fn player_set_eq_preamp(ctx: &PlaybackContext, preamp_db: f32) {
-    ctx.engine.set_eq_preamp(preamp_db);
+/// The heard device's curve, or for one with none yet, the curve it is heard with.
+pub fn player_playing_eq(ctx: &PlaybackContext) -> EqSetting {
+    ctx.engine.playing_eq()
 }
 
 pub fn player_set_corrections(ctx: &PlaybackContext, corrections: DeviceMap<Correction>) {
@@ -451,7 +449,7 @@ pub fn player_set_crossfeed(ctx: &PlaybackContext, crossfeed: DeviceMap<Crossfee
     ctx.engine.set_crossfeed(crossfeed);
 }
 
-/// The device whose headphone settings play, `None` naming System default.
+/// The device whose settings play, `None` naming System default.
 pub fn player_heard_device(ctx: &PlaybackContext) -> Option<String> {
     ctx.engine.heard_device()
 }

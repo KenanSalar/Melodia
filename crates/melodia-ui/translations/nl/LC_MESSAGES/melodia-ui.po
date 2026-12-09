@@ -1949,22 +1949,22 @@ msgstr "Opnieuw scannen"
 msgid "Headphones"
 msgstr "Hoofdtelefoon"
 
-#: ui/components/settings/headphones-controls.slint
-msgid "Correction and crossfeed are kept for each device"
-msgstr "Correctie en crossfeed worden per apparaat bewaard"
+#: ui/components/settings/heard-device-row.slint
+msgid "Each device keeps its own equalizer curve, correction and crossfeed"
+msgstr "Elk apparaat bewaart zijn eigen equalizercurve, correctie en crossfeed"
 
-#: ui/components/settings/headphones-controls.slint ui/settings.slint
+#: ui/components/settings/heard-device-row.slint ui/settings.slint
 msgid "System Default"
 msgstr "Systeemstandaard"
 
-#: ui/components/settings/headphones-controls.slint
+#: ui/components/settings/heard-device-row.slint
 #: ui/views/settings/output-section.slint
 #: ui/views/settings/scrobbling-section.slint
 msgid "Not connected"
 msgstr "Niet verbonden"
 
 #. Translators: {} is an output device's name.
-#: ui/components/settings/headphones-controls.slint
+#: ui/components/settings/heard-device-row.slint
 msgid "{} (not connected)"
 msgstr "{} (niet verbonden)"
 

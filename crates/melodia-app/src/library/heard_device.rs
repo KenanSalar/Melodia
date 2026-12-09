@@ -1,11 +1,11 @@
-//! The device the engine plays through, as the headphone card names it for the settings each
-//! device keeps.
+//! The device the engine plays through, as Settings ▸ Effects and the equalizer's dialog name it for
+//! the settings each device keeps.
 
 use crate::library;
 use crate::state::AppState;
 
-/// The device a write lands on, as the card named it when the user acted: a profile still
-/// downloading as the output moves lands where it was asked for.
+/// The device a write lands on, as it was named when the user acted: a profile still downloading
+/// as the output moves lands where it was asked for.
 #[derive(Clone, Debug)]
 pub struct DeviceTarget {
     /// `None` is System default.
@@ -14,7 +14,7 @@ pub struct DeviceTarget {
     pub device_name: Option<String>,
 }
 
-/// The device the engine plays through, as the card names it.
+/// The device the engine plays through, as the surfaces name it.
 #[derive(Clone, Debug)]
 pub struct Heard {
     pub target: DeviceTarget,

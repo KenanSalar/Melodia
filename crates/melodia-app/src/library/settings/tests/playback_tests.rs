@@ -12,6 +12,7 @@ use std::time::Duration;
 use crate::services;
 use crate::state::fixtures::{seeded_root, seeded_root_with};
 use melodia_core::config::Paths;
+use melodia_core::entities::equalizer::{EqSetting, NUM_BANDS, TenBandCurve};
 use melodia_core::error::AppError;
 use melodia_engine::player::engine::backend::OutputChoice;
 use melodia_engine::player::engine::state::{MAX_SPEED, MAX_VOLUME, MIN_SPEED};
@@ -170,16 +171,17 @@ fn the_bit_perfect_reset_keeps_how_each_stage_it_cleared_was_set() -> Result<(),
         settings.replaygain.rg_preamp = 3.0;
     })?;
     services::settings::mutate_eq(&paths, |eq| {
-        eq.band_gains.fill(6.0);
-        eq.preamp = -4.0;
+        let curve = TenBandCurve { gains: [6.0; NUM_BANDS], preamp: -4.0, ..TenBandCurve::flat() };
+        eq.curves.insert(None, EqSetting { ten_band: curve });
     })?;
     let tuning = |paths: &Paths| -> Result<_, AppError> {
-        let (s, eq) =
+        let (s, mut eq) =
             (services::settings::read_settings(paths)?, services::settings::read_eq(paths)?);
+        let curve = eq.curves.remove(None).map_or_default(|setting| setting.ten_band);
         Ok((
-            eq.band_gains,
-            eq.preamp.to_bits(),
-            eq.preset,
+            curve.gains,
+            curve.preamp.to_bits(),
+            curve.preset,
             s.replaygain.rg_preamp.to_bits(),
             s.replaygain.rg_mode,
         ))
