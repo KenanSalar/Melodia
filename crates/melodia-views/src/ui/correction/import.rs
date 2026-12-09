@@ -14,10 +14,11 @@ use crate::ui::dialog_landing::{DialogTicket, TicketedDialog};
 use crate::ui::file_dialog;
 use crate::ui::util::len_as_i32;
 use melodia_app::library;
-use melodia_app::library::correction::{ImportError, Imported};
+use melodia_app::library::parametric::{ImportError, Imported};
 use melodia_app::state::AppState;
-use melodia_core::entities::correction::{
-    CorrectionOrigin, FilterError, FilterSetError, ProfileRefusal, SkipReason, SkippedLine,
+use melodia_core::entities::correction::CorrectionOrigin;
+use melodia_core::entities::parametric::{
+    FilterError, FilterSetError, ProfileRefusal, SkipReason, SkippedLine,
 };
 use melodia_core::error::describe;
 use melodia_ui::{
@@ -59,7 +60,7 @@ impl Import {
     /// Parsed on the UI thread, a paste being capped small.
     fn review_paste(&self, text: &str) {
         let Some(ui) = self.ui.upgrade() else { return };
-        self.land(&ui, library::correction::import_paste(text));
+        self.land(&ui, library::parametric::import_paste(text));
     }
 
     /// The ticket is taken before the native dialog, so a file chosen after the dialog closed or
@@ -82,7 +83,7 @@ impl Import {
             let read = import
                 .state
                 .runtime
-                .spawn_blocking(move || library::correction::import_file(&path));
+                .spawn_blocking(move || library::parametric::import_file(&path));
             import.after_any_ticket("correction import", read, move |ui, import, read| {
                 ui.global::<CorrectionImport>().set_busy(false);
                 if !import.ticket.holds(ticket, ui) {
@@ -159,10 +160,10 @@ fn refusal(error: &ImportError) -> (ImportRefusal, usize) {
         ImportError::Refused(ProfileRefusal::Filters(FilterSetError::TooMany(count))) => {
             (ImportRefusal::TooMany, *count)
         }
-        // A filter out of range is a skipped line by then, so only an empty set reaches here.
-        ImportError::Refused(ProfileRefusal::Filters(
-            FilterSetError::Empty | FilterSetError::Filter { .. },
-        )) => (ImportRefusal::NoFilters, 0),
+        // A filter out of range is a skipped line by then, so it never reaches the set's check.
+        ImportError::Refused(
+            ProfileRefusal::NoFilters | ProfileRefusal::Filters(FilterSetError::Filter { .. }),
+        ) => (ImportRefusal::NoFilters, 0),
     }
 }
 

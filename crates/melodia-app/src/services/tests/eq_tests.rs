@@ -8,24 +8,23 @@ use super::{move_legacy_eq, mutate_eq, read_eq};
 use crate::services::settings::read_settings;
 use crate::state::fixtures::seeded_root;
 use melodia_core::config::Paths;
-use melodia_core::entities::correction::{
-    Correction, CorrectionFilter, CorrectionFilters, CorrectionOrigin, FilterKind,
-};
+use melodia_core::entities::correction::{Correction, CorrectionOrigin};
 use melodia_core::entities::equalizer::{EqSetting, TenBandCurve};
+use melodia_core::entities::parametric::{FilterKind, FilterSet, ParametricFilter};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-const PEAK: CorrectionFilter =
-    CorrectionFilter { kind: FilterKind::Peaking, freq_hz: 105.0, gain_db: 6.5, q: 0.7 };
-const LOW_SHELF: CorrectionFilter =
-    CorrectionFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 6.0, q: 0.7 };
-const HIGH_SHELF: CorrectionFilter =
-    CorrectionFilter { kind: FilterKind::HighShelf, freq_hz: 10_000.0, gain_db: -2.5, q: 0.7 };
+const PEAK: ParametricFilter =
+    ParametricFilter { kind: FilterKind::Peaking, freq_hz: 105.0, gain_db: 6.5, q: 0.7 };
+const LOW_SHELF: ParametricFilter =
+    ParametricFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 6.0, q: 0.7 };
+const HIGH_SHELF: ParametricFilter =
+    ParametricFilter { kind: FilterKind::HighShelf, freq_hz: 10_000.0, gain_db: -2.5, q: 0.7 };
 
 const CARD: &str = "hw:CARD=UMC22,DEV=0";
 
 /// A correction's origin, device name and filters, to compare two without `PartialEq`.
-type Shown = (String, Option<String>, Vec<CorrectionFilter>);
+type Shown = (String, Option<String>, Vec<ParametricFilter>);
 
 fn shown(correction: Option<&Correction>) -> Option<Shown> {
     let correction = correction?;
@@ -49,12 +48,12 @@ fn every_devices_correction_reads_back_from_eq_json() -> TestResult {
             source: "crinacle".to_owned(),
         },
         device_name: None,
-        filters: CorrectionFilters::try_from(vec![PEAK])?,
+        filters: FilterSet::try_from(vec![PEAK])?,
     };
     let card = Correction {
         origin: CorrectionOrigin::File { name: "Sundara ParametricEQ.txt".to_owned() },
         device_name: Some("UMC22".to_owned()),
-        filters: CorrectionFilters::try_from(vec![LOW_SHELF, HIGH_SHELF])?,
+        filters: FilterSet::try_from(vec![LOW_SHELF, HIGH_SHELF])?,
     };
     mutate_eq(&paths, move |eq| {
         eq.corrections.insert(None, headphones);

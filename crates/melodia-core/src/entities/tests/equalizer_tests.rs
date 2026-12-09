@@ -1,6 +1,6 @@
 use super::super::equalizer::{
     BAND_FREQS, CUSTOM_PRESET, MAX_GAIN_DB, MAX_PREAMP_DB, MIN_GAIN_DB, MIN_PREAMP_DB, NUM_BANDS,
-    PRESETS, clamp_gain, clamp_preamp, normalize_gains, preset_index,
+    PRESETS, TenBandCurve, clamp_gain, clamp_preamp, normalize_gains, preset_index,
 };
 use melodia_testkit::{array_body, strip_line_comments};
 
@@ -37,6 +37,21 @@ fn normalize_gains_pads_truncates_clamps() {
     let long = normalize_gains(&[99.0; NUM_BANDS + 5]);
     assert_eq!(long.len(), NUM_BANDS);
     assert!(long.iter().all(|g| approx(*g, MAX_GAIN_DB)));
+}
+
+/// The DSP plays the bands through their filters, so a gain a hand edit put past either end plays
+/// at that end.
+#[test]
+fn the_bands_filters_hold_each_gain_to_its_range() {
+    let mut gains = [4.0; NUM_BANDS];
+    gains[0] = 99.0;
+    gains[1] = -99.0;
+    let curve = TenBandCurve { gains, ..TenBandCurve::flat() };
+
+    let filters = curve.filters();
+
+    let held: Vec<f64> = filters.filters().iter().map(|band| band.gain_db).collect();
+    assert_eq!(held[..3], [f64::from(MAX_GAIN_DB), f64::from(MIN_GAIN_DB), 4.0]);
 }
 
 #[test]

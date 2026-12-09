@@ -2,21 +2,20 @@
 //! through a switch flipped off, a device switched away from, and back.
 
 use super::super::device_settings::DeviceSettings;
-use melodia_core::entities::correction::{
-    Correction, CorrectionFilter, CorrectionFilters, CorrectionOrigin, FilterKind, FilterSetError,
-};
+use melodia_core::entities::correction::{Correction, CorrectionOrigin};
 use melodia_core::entities::device_map::DeviceMap;
+use melodia_core::entities::parametric::{FilterKind, FilterSet, FilterSetError, ParametricFilter};
 
 const CARD: &str = "hw:CARD=UMC22,DEV=0";
 const OTHER_CARD: &str = "hw:CARD=PCH,DEV=0";
 
 fn correction() -> Result<Correction, FilterSetError> {
     let filter =
-        CorrectionFilter { kind: FilterKind::Peaking, freq_hz: 105.0, gain_db: 6.5, q: 0.7 };
+        ParametricFilter { kind: FilterKind::Peaking, freq_hz: 105.0, gain_db: 6.5, q: 0.7 };
     Ok(Correction {
         origin: CorrectionOrigin::Paste,
         device_name: None,
-        filters: CorrectionFilters::try_from(vec![filter])?,
+        filters: FilterSet::try_from(vec![filter])?,
     })
 }
 

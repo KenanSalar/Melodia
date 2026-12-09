@@ -1,6 +1,6 @@
 # Equalizer per device, with a parametric mode (#190)
 
-**Status:** Phase 1 done; Phase 2 not started.
+**Status:** Phases 1 and 2 done; Phase 3 not started.
 
 ## What you see today, and after
 
@@ -224,23 +224,34 @@ players, only sonora's EQ is close to this design.
   - The correction's two-bank stage (`correction/bank.rs`) becomes a generic `FilterStage`.
     `EqSource` runs one for the correction and one for the equalizer.
   - That deletes `EqSource`'s own ten-band bank (`equalizer.rs:261-267,426-474,593-599`).
-- **When the stage swaps in place, and when it crossfades.**
-  - It swaps in place when a new set keeps the old one's shape (the same count, the same kind in
-    each slot). That covers a drag, a typed value and a preset pick, as the ten bands work today.
+- **When the stage swaps in place, and when it crossfades.** Each mount says which it takes, as a
+  `Retune` given to its stage.
+  - The equalizer's swaps in place when a new set keeps the old one's shape (the same count, the
+    same kind in each slot). That covers a drag, a typed value and a preset pick, as the ten bands
+    worked before.
   - It crossfades any other change over the correction's 50 ms. That covers a mode switch, adding
     or removing a band, a change of type, an import, and a device change between unlike curves.
-  - The correction keeps crossfading every change, as it does today.
+  - The correction's crossfades every change.
 - **Slots and idling.**
-  - A slot within 0.05 dB of unity, or past Nyquist, sits out.
-  - A slot coming back starts from rest, as `rebuild_bands` does today (`equalizer.rs:459-467`).
-  - Ten-band mode always publishes all ten bands, so its shape never changes.
-- **Headroom becomes one gain per source.**
-  - It is computed over the correction and the equalizer together, while a correction plays or
-    the equalizer is in parametric mode.
-  - It glides to its new value over the swap time, so a crossfade's level moves with its curve.
-  - It is applied where the correction's banks apply it today, between the two cascades. So every
-    steady-state sample is the one today's code writes.
-- **The switch stays an instant gate**, as today.
+  - A slot within 0.05 dB of unity, or past Nyquist, sits out, a correction's filter included.
+  - A slot coming back starts from rest.
+  - Ten-band mode always publishes all ten bands, so its shape never changes. The engine publishes
+    them flat before any source reads them.
+  - A correction with no filters, which `eq.json` can now hold, plays as none.
+- **Headroom stays per bank, on the stage that crossfades.**
+  - Each bank's headroom is computed over its own curve and the other stage's together, while a
+    correction plays or the equalizer is in parametric mode.
+  - Through a crossfade each bank is weighted by its share times its own headroom, so the mix
+    never passes either curve's peak. Every sample, crossfades included, is the one `main` writes.
+  - One gain gliding across the swap was built first and failed the hand test. The output is a
+    blend of the two curves times a moving gain, which overshoots mid-fade at the boost: +0.5 dB at
+    a 6 dB correction's peak, growing with the boost.
+  - Phase 3: a mode switch crossfades the equalizer's stage, whose banks then carry the headroom.
+    Where both stages would fade at once (a device change between unlike curves), the equalizer's
+    swap waits for the correction's to land, so only one stage fades at a time.
+- **The switch stays an instant gate.**
+  - Phase 3: a crossfade on the equalizer's stage while the switch is off has to land at once,
+    since nothing steps it.
 - **Nothing new runs on the audio thread.**
   - A set is read onto the stack under the sequence count.
   - Banks and the response grid are built with the source, on the control thread.
@@ -282,7 +293,8 @@ players, only sonora's EQ is close to this design.
 4. **Phase 2: the parser and the import read become `library::parametric`.** That is
    `library/correction/parametric.rs`, with `import_file`, `import_paste` and the size cap from
    `apply.rs:17-99`.
-   - `library::correction` keeps four files, past `correction_facade.rs`'s floor of three.
+   - `library::correction` keeps three production files, so `correction_facade.rs`'s floor drops
+     to two to stay loose.
    - It keeps every `AutoEq` path.
 5. **Phase 2: `correction/{bank,shared,response}.rs` become `filters/{stage,shared,response}.rs`.**
    `CorrectionStage` becomes `FilterStage`, and `CorrectionWriter`/`CorrectionShared` become
@@ -297,10 +309,10 @@ players, only sonora's EQ is close to this design.
 
 | Where | Owns |
 |---|---|
-| `melodia-core/src/entities/equalizer.rs` (new, P1) | `TenBandCurve`, `EqSetting`, the ten-band constants and presets; P3 adds `EqMode` and `ParametricCurve` |
+| `melodia-core/src/entities/equalizer.rs` (new, P1) | `TenBandCurve`, `EqSetting`, the ten-band constants and presets; P2 adds `TenBandCurve::filters`, the ten peaks the engine publishes; P3 adds `EqMode` and `ParametricCurve` |
 | `melodia-core/src/entities/parametric.rs` (new, P2) | `ParametricFilter`, `FilterKind`, `FilterSet`, ranges, the parse result types |
-| `melodia-playback/.../filters/{stage,shared,response}.rs` (P2) | The generic two-bank stage, its sequence-counted set, the response grid and headroom |
-| `melodia-playback/.../equalizer.rs` | `EqSource` with two stages, the gliding headroom, `EqShared` (switch, preamp, P3's self-levelling flag, the published set) |
+| `melodia-playback/.../filters/{stage,shared,response}.rs` (P2) | The generic two-bank stage and each bank's headroom, its sequence-counted set, the response grid |
+| `melodia-playback/.../equalizer.rs` | `EqSource` with two stages, `EqShared` (switch, preamp, P3's self-levelling flag, the published set) |
 | `melodia-engine/.../backend/device_settings.rs` (renamed from `headphones.rs`, P1) | `DeviceSettings`: the heard device, and the correction, crossfeed and new `EqControl` it aims |
 | `melodia-engine/.../backend/equalizer.rs` (new, P1) | `EqControl`: every device's `EqSetting`, publishing the heard device's and keeping what plays for an aim with no entry, which `playing_eq` answers |
 | `melodia-app/src/services/settings/eq.rs` | `EqData` (`curves`, `corrections`, the read-once legacy curve) and its boot move |
@@ -318,8 +330,8 @@ players, only sonora's EQ is close to this design.
 | `melodia-ui/ui/components/settings/parametric-bands.slint` (new, P3) | The band row and list, shared by the card and the dialog |
 | `views/settings/equalizer-section.slint`, `components/dialog/equalizer-body.slint` | The device row (P1); the mode chips and the band list (P3); the dialog joins `body-scrolls` with its own scroller |
 
-`EqSource` shrinks from 679 lines in Phase 2. `app-window.slint` (753 lines) gains only export
-lines. Each new file stays well under 800.
+`equalizer.rs` shrinks from 602 to 530 lines in Phase 2, and `filters/stage.rs` is 300.
+`app-window.slint` (753 lines) gains only export lines. Each new file stays well under 800.
 
 ## Phases
 
@@ -372,7 +384,7 @@ Hand checks:
 - a restart keeps every device's curve
 - a 0.25.0 `eq.json` updated in place, its curve on the device that played it
 
-### Phase 2: one filter stage for the correction and the equalizer
+### Phase 2: one filter stage for the correction and the equalizer (done)
 
 Nothing anyone hears changes in this phase.
 
@@ -383,7 +395,7 @@ Nothing anyone hears changes in this phase.
   - per-slot idling
 - **The ten bands run through a second `FilterStage`.** The engine designs them as ten peaks at
   `BAND_FREQS`.
-- **Headroom becomes the one gliding gain** between the two cascades.
+- **Headroom stays per bank**, computed over both stages' curves.
 - **Proof that nothing changed:**
   - Every fingerprint holds unedited. A moved one means the sound changed, not a pin to re-take.
   - The allocation test passes.

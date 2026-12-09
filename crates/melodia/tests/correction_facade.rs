@@ -15,7 +15,7 @@ const FACADE_DIR: &str =
 
 /// Vacuity floor over the facade's production files, loose enough that folding two together does
 /// not trip it.
-const MIN_FACADE_FILES: usize = 3;
+const MIN_FACADE_FILES: usize = 2;
 
 /// The directory each of the facade's unit-test files sits in, matched as a whole segment.
 const FACADE_TESTS: &str = "tests";

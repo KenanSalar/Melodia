@@ -3,6 +3,11 @@
 
 use serde::{Deserialize, Deserializer, Serialize};
 
+use super::parametric::{
+    FREQUENCY_RANGE_HZ, FilterKind, FilterSet, GAIN_RANGE_DB, MAX_PARAMETRIC_FILTERS,
+    ParametricFilter, Q_RANGE,
+};
+
 pub const NUM_BANDS: usize = 10;
 
 /// ISO octave centres, in Hz.
@@ -19,6 +24,25 @@ pub const MAX_GAIN_DB: f32 = 12.0;
 /// headroom after boosting, a little boost for makeup gain. 0 dB is unity.
 pub const MIN_PREAMP_DB: f32 = -12.0;
 pub const MAX_PREAMP_DB: f32 = 6.0;
+
+// `TenBandCurve::filters` builds its set past `try_from`, so the bands' ranges are checked here.
+const _: () = {
+    let mut band = 0;
+    while band < NUM_BANDS {
+        let centre_hz = BAND_FREQS[band] as f64;
+        assert!(
+            *FREQUENCY_RANGE_HZ.start() <= centre_hz && centre_hz <= *FREQUENCY_RANGE_HZ.end(),
+            "every band centre must sit inside the parametric frequency range"
+        );
+        band += 1;
+    }
+    assert!(*Q_RANGE.start() <= BAND_Q && BAND_Q <= *Q_RANGE.end(), "the bands' Q is out of range");
+    assert!(
+        *GAIN_RANGE_DB.start() <= MIN_GAIN_DB as f64 && MAX_GAIN_DB as f64 <= *GAIN_RANGE_DB.end(),
+        "a band's gain range must sit inside the parametric one"
+    );
+    assert!(NUM_BANDS <= MAX_PARAMETRIC_FILTERS, "the bands must fit one filter set");
+};
 
 /// `PRESETS` order is load-bearing: the preset dropdown lists the names as inline `@tr` literals
 /// in this order and maps its index straight in.
@@ -123,6 +147,18 @@ impl TenBandCurve {
     pub fn pick(&mut self, preset: &EqPreset) {
         self.gains = preset.gains;
         preset.name.clone_into(&mut self.preset);
+    }
+
+    /// The bands as the filter stage plays them, a peak at each centre. A flat band stays in the
+    /// set, so a drag keeps its shape and retunes in place.
+    pub fn filters(&self) -> FilterSet {
+        let bands = BAND_FREQS.iter().zip(self.gains).map(|(&centre_hz, gain)| ParametricFilter {
+            kind: FilterKind::Peaking,
+            freq_hz: f64::from(centre_hz),
+            gain_db: f64::from(clamp_gain(gain)),
+            q: BAND_Q,
+        });
+        FilterSet::from_in_range(bands.collect())
     }
 }
 

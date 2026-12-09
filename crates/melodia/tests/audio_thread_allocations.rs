@@ -15,8 +15,8 @@ use std::time::Duration;
 
 use allocation_counter::AllocationInfo;
 use melodia_audio::player::source::audio::{Sample, SampleRate, Shape, frames_in};
-use melodia_core::entities::correction::{CorrectionFilter, FilterKind};
 use melodia_core::entities::crossfeed::CrossfeedStrength;
+use melodia_core::entities::parametric::{FilterKind, ParametricFilter};
 use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine, TrackStart};
 use melodia_engine::player::engine::fixtures::test_start;
 use melodia_playback::player::playback::output::convert::Resampler;
@@ -71,8 +71,8 @@ const SEEK_TO_MS: u64 = 600;
 
 const CROSSFADE_MS: u64 = 300;
 
-const OTHER_CORRECTION: [CorrectionFilter; 1] =
-    [CorrectionFilter { kind: FilterKind::HighShelf, freq_hz: 8_000.0, gain_db: -5.0, q: 0.7 }];
+const OTHER_CORRECTION: [ParametricFilter; 1] =
+    [ParametricFilter { kind: FilterKind::HighShelf, freq_hz: 8_000.0, gain_db: -5.0, q: 0.7 }];
 
 const OTHER_CROSSFEED_STRENGTH: f32 = 0.3;
 

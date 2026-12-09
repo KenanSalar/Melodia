@@ -28,6 +28,7 @@ pub mod import;
 pub mod keyset;
 pub mod lyrics;
 pub mod outside;
+pub mod parametric;
 pub mod playback;
 pub mod playlist_files;
 pub mod playlists;

@@ -6,21 +6,28 @@ use std::sync::Arc;
 use melodia_core::entities::device_map::DeviceMap;
 use melodia_core::entities::equalizer::EqSetting;
 use melodia_playback::player::playback::equalizer::EqShared;
+use melodia_playback::player::playback::filters::shared::FilterSetWriter;
 
 use super::PlaybackEngine;
 
 pub(super) struct EqControl {
     shared: Arc<EqShared>,
+    bands: FilterSetWriter,
     curves: DeviceMap<EqSetting>,
-    /// What `shared` holds.
+    /// What `shared` and `bands` hold.
     playing: EqSetting,
 }
 
+/// Publishes the flat bands at once, so every source reads a set of ten from its first sample and
+/// a drag retunes them in place.
 impl Default for EqControl {
     fn default() -> Self {
         let playing = EqSetting::default();
+        let mut bands = FilterSetWriter::default();
+        bands.publish(&playing.ten_band.filters());
         Self {
-            shared: EqShared::new(false, &playing.ten_band.gains),
+            shared: EqShared::new(false, bands.shared()),
+            bands,
             curves: DeviceMap::default(),
             playing,
         }
@@ -49,7 +56,7 @@ impl EqControl {
         }
         self.playing = setting.clone();
         let curve = &self.playing.ten_band;
-        self.shared.set_all_gains(&curve.gains);
+        self.bands.publish(&curve.filters());
         self.shared.set_preamp(curve.preamp);
     }
 }

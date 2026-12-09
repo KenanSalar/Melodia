@@ -7,9 +7,9 @@ use melodia_core::entities::correction::Correction;
 use melodia_core::entities::crossfeed::CrossfeedSetting;
 use melodia_core::entities::device_map::DeviceMap;
 use melodia_core::entities::equalizer::EqSetting;
-use melodia_playback::player::playback::correction::shared::CorrectionShared;
 use melodia_playback::player::playback::crossfeed::CrossfeedShared;
 use melodia_playback::player::playback::equalizer::EqShared;
+use melodia_playback::player::playback::filters::shared::FilterSetShared;
 
 use super::PlaybackEngine;
 use super::correction::CorrectionControl;
@@ -30,7 +30,7 @@ impl DeviceSettings {
         self.equalizer.shared()
     }
 
-    pub(super) fn correction_shared(&self) -> Arc<CorrectionShared> {
+    pub(super) fn correction_shared(&self) -> Arc<FilterSetShared> {
         self.correction.shared()
     }
 

@@ -5,13 +5,12 @@
 
 use std::io;
 
-use melodia_core::entities::correction::{
-    Correction, CorrectionFilter, CorrectionFilters, CorrectionOrigin, FilterKind,
-};
+use melodia_core::entities::correction::{Correction, CorrectionOrigin};
 use melodia_core::entities::crossfeed::{CrossfeedSetting, CrossfeedStrength};
 use melodia_core::entities::device_map::DeviceMap;
 use melodia_core::entities::equalizer::{CUSTOM_PRESET, EqSetting, NUM_BANDS, TenBandCurve};
 use melodia_core::entities::loudness::GainOrigin;
+use melodia_core::entities::parametric::{FilterKind, FilterSet, ParametricFilter};
 use melodia_engine::player::engine::backend::PlaybackEngine;
 use melodia_playback::player::playback::replaygain::{GainPair, RgMode, TrackReplayGain};
 
@@ -33,9 +32,9 @@ pub const BAKED_GAIN: TrackReplayGain = TrackReplayGain {
 };
 const RG_PREAMP_DB: f32 = 4.0;
 
-const CORRECTION: [CorrectionFilter; 2] = [
-    CorrectionFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 4.0, q: 0.7 },
-    CorrectionFilter { kind: FilterKind::Peaking, freq_hz: 3_000.0, gain_db: -3.5, q: 1.4 },
+const CORRECTION: [ParametricFilter; 2] = [
+    ParametricFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 4.0, q: 0.7 },
+    ParametricFilter { kind: FilterKind::Peaking, freq_hz: 3_000.0, gain_db: -3.5, q: 1.4 },
 ];
 
 /// The effects a listener chooses, all at once; the device and the speed are the caller's.
@@ -77,8 +76,8 @@ pub fn crossfeed(engine: &PlaybackEngine) {
     engine.set_crossfeed(crossfeed_at(CrossfeedStrength::default()));
 }
 
-pub fn corrections(filters: &[CorrectionFilter]) -> io::Result<DeviceMap<Correction>> {
-    let filters = CorrectionFilters::try_from(filters.to_vec()).map_err(io::Error::other)?;
+pub fn corrections(filters: &[ParametricFilter]) -> io::Result<DeviceMap<Correction>> {
+    let filters = FilterSet::try_from(filters.to_vec()).map_err(io::Error::other)?;
     Ok(system_default(Correction { origin: CorrectionOrigin::Paste, device_name: None, filters }))
 }
 

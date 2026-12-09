@@ -1,21 +1,19 @@
 //! The set a source reads off the cells, which has to be the set the engine wrote: each filter's
 //! kind travels as a code, and a set read twice would crossfade into itself.
 
-use super::CorrectionWriter;
-use melodia_core::entities::correction::{
-    CorrectionFilter, CorrectionFilters, FilterKind, FilterSetError,
-};
+use super::FilterSetWriter;
+use melodia_core::entities::parametric::{FilterKind, FilterSet, FilterSetError, ParametricFilter};
 
-const SET: [CorrectionFilter; 3] = [
-    CorrectionFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 6.0, q: 0.7 },
-    CorrectionFilter { kind: FilterKind::Peaking, freq_hz: 2_400.0, gain_db: -3.5, q: 2.1 },
-    CorrectionFilter { kind: FilterKind::HighShelf, freq_hz: 10_000.0, gain_db: 2.5, q: 0.7 },
+const SET: [ParametricFilter; 3] = [
+    ParametricFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 6.0, q: 0.7 },
+    ParametricFilter { kind: FilterKind::Peaking, freq_hz: 2_400.0, gain_db: -3.5, q: 2.1 },
+    ParametricFilter { kind: FilterKind::HighShelf, freq_hz: 10_000.0, gain_db: 2.5, q: 0.7 },
 ];
 
 #[test]
 fn a_published_set_reads_back_whole() -> Result<(), FilterSetError> {
-    let mut writer = CorrectionWriter::default();
-    writer.publish(&CorrectionFilters::try_from(SET.to_vec())?);
+    let mut writer = FilterSetWriter::default();
+    writer.publish(&FilterSet::try_from(SET.to_vec())?);
 
     let read = writer.shared().read_if_changed(None);
 
@@ -26,8 +24,8 @@ fn a_published_set_reads_back_whole() -> Result<(), FilterSetError> {
 /// A source polls every frame, and a set read again would be swapped in again.
 #[test]
 fn a_set_already_read_is_not_read_again() -> Result<(), FilterSetError> {
-    let mut writer = CorrectionWriter::default();
-    writer.publish(&CorrectionFilters::try_from(SET.to_vec())?);
+    let mut writer = FilterSetWriter::default();
+    writer.publish(&FilterSet::try_from(SET.to_vec())?);
     let shared = writer.shared();
     let seen = shared.read_if_changed(None).map(|(sequence, _)| sequence);
 
@@ -40,8 +38,8 @@ fn a_set_already_read_is_not_read_again() -> Result<(), FilterSetError> {
 /// Clearing is how the switch, a device without a correction and Clear reach every source.
 #[test]
 fn a_clear_reads_back_as_an_empty_set() -> Result<(), FilterSetError> {
-    let mut writer = CorrectionWriter::default();
-    writer.publish(&CorrectionFilters::try_from(SET.to_vec())?);
+    let mut writer = FilterSetWriter::default();
+    writer.publish(&FilterSet::try_from(SET.to_vec())?);
     let shared = writer.shared();
     let seen = shared.read_if_changed(None).map(|(sequence, _)| sequence);
     writer.clear();

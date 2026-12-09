@@ -10,9 +10,10 @@ the PR. Standard library only:
 
 The base defaults to where the branch left main, and has to carry the example: an older one is
 refused rather than patched. It is checked out in a detached worktree under target/, kept for the
-next run (git worktree remove deletes it), and both builds share the repo's target directory, so
-dependencies build once; the workspace's own crates rebuild for each side, whose artifacts replace
-the other's. Two identical binaries end the run, there being nothing to compare.
+next run (git worktree remove deletes it), and builds into a target directory of its own beside
+it. Cargo checks a workspace crate by its sources' paths inside the crate, which both trees share,
+so one shared directory hands a side the other's crate whenever its sources are the older. Two
+identical binaries end the run, there being nothing to compare.
 
 Each case plays the folder's audio files back to back, gapless, at the settings the effect
 fingerprints pin, each file decoding whole before it plays. Music at 44.1 kHz keeps the cases that
@@ -52,9 +53,9 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = "playback_cost"
 EXAMPLE_SOURCE = f"crates/melodia/examples/{EXAMPLE}.rs"
 TARGET_DIR = REPO_ROOT / "target"
-BUILT = TARGET_DIR / "release" / "examples" / EXAMPLE
 WORK_DIR = TARGET_DIR / "compare-playback"
 BASE_TREE = WORK_DIR / "base"
+BASE_TARGET_DIR = WORK_DIR / "base-target"
 BUILD = ["cargo", "build", "--release", "--locked", "-p", "melodia", "--example", EXAMPLE]
 MAIN_BRANCH = "main"
 DEFAULT_RUNS = 5
@@ -139,17 +140,17 @@ def build_base(revision: str) -> Build:
     else:
         git("worktree", "prune")
         git("worktree", "add", "--quiet", "--detach", str(BASE_TREE), revision)
-    return build("base", f"base {revision[:12]}", BASE_TREE)
+    return build("base", f"base {revision[:12]}", BASE_TREE, BASE_TARGET_DIR)
 
 
-def build(side: str, label: str, tree: Path) -> Build:
-    """Copied out of the shared target directory, which the other side's build overwrites."""
+def build(side: str, label: str, tree: Path, target_dir: Path) -> Build:
+    """Copied out of the target directory, which the next build of that side overwrites."""
     print(f"Building {label}", file=sys.stderr)
-    built = subprocess.run([*BUILD, "--target-dir", str(TARGET_DIR)], cwd=tree)
+    built = subprocess.run([*BUILD, "--target-dir", str(target_dir)], cwd=tree)
     if built.returncode != 0:
         raise Failure(f"The {label} build failed.")
     binary = WORK_DIR / f"{side}-{EXAMPLE}"
-    shutil.copy2(BUILT, binary)
+    shutil.copy2(target_dir / "release" / "examples" / EXAMPLE, binary)
     return Build(label, binary)
 
 
@@ -243,7 +244,10 @@ def main(argv: list[str] | None = None) -> int:
         settings = parse_settings(argv)
         started = time.monotonic()
         WORK_DIR.mkdir(parents=True, exist_ok=True)
-        builds = (build_base(settings.base), build("head", "head (working tree)", REPO_ROOT))
+        builds = (
+            build_base(settings.base),
+            build("head", "head (working tree)", REPO_ROOT, TARGET_DIR),
+        )
         built = time.monotonic()
         if filecmp.cmp(builds[0].binary, builds[1].binary, shallow=False):
             print(f"{builds[0].label} and head build identical binaries: nothing to compare.")

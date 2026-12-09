@@ -2,13 +2,12 @@
 //!
 //! **`autoeq_client` may not move.** It is the one read of `correction_online`, so a submodule
 //! reaching `state.http_client()` directly is traffic a user who left the switch off still pays.
-//! Import reads only what the user hands it, and works with the switch off.
+//! An import, read by `library::parametric`, works with the switch off.
 
 mod apply;
 mod list;
-mod parametric;
 
-pub use apply::{ImportError, Imported, apply, apply_from_list, import_file, import_paste};
+pub use apply::{apply, apply_from_list};
 pub use list::{CachedList, ListAnswer, ListCheck, cached_list, recheck_list};
 
 use std::sync::Arc;

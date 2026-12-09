@@ -16,6 +16,7 @@ pub mod integrations;
 pub mod locale;
 pub mod loudness;
 pub mod lyrics;
+pub mod parametric;
 pub mod playlist;
 pub mod radio;
 pub mod scan;

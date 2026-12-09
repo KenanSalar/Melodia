@@ -1,29 +1,28 @@
-//! The checks a correction passes on its way to the audio thread. A hand-edited `eq.json` and an
+//! The checks a filter set passes on its way to the audio thread. A hand-edited `eq.json` and an
 //! imported file both reach the DSP through these alone.
 
-use super::super::correction::{
-    CorrectionFilter, CorrectionFilters, FilterError, FilterKind, FilterSetError,
-    MAX_CORRECTION_FILTERS,
+use super::super::parametric::{
+    FilterError, FilterKind, FilterSet, FilterSetError, MAX_PARAMETRIC_FILTERS, ParametricFilter,
 };
 
-const IN_RANGE: CorrectionFilter =
-    CorrectionFilter { kind: FilterKind::Peaking, freq_hz: 1_000.0, gain_db: 3.0, q: 1.0 };
+const IN_RANGE: ParametricFilter =
+    ParametricFilter { kind: FilterKind::Peaking, freq_hz: 1_000.0, gain_db: 3.0, q: 1.0 };
 
-fn with_freq(freq_hz: f64) -> CorrectionFilter {
-    CorrectionFilter { freq_hz, ..IN_RANGE }
+fn with_freq(freq_hz: f64) -> ParametricFilter {
+    ParametricFilter { freq_hz, ..IN_RANGE }
 }
 
-fn with_gain(gain_db: f64) -> CorrectionFilter {
-    CorrectionFilter { gain_db, ..IN_RANGE }
+fn with_gain(gain_db: f64) -> ParametricFilter {
+    ParametricFilter { gain_db, ..IN_RANGE }
 }
 
-fn with_q(q: f64) -> CorrectionFilter {
-    CorrectionFilter { q, ..IN_RANGE }
+fn with_q(q: f64) -> ParametricFilter {
+    ParametricFilter { q, ..IN_RANGE }
 }
 
 /// Which range refused the filter, `None` for none. A token rather than the error, whose `f64`
 /// can be a NaN that equals nothing.
-fn refused_by(filter: CorrectionFilter) -> Option<&'static str> {
+fn refused_by(filter: ParametricFilter) -> Option<&'static str> {
     match filter.check() {
         Ok(()) => None,
         Err(FilterError::Frequency(_)) => Some("frequency"),
@@ -69,15 +68,15 @@ fn a_value_that_is_not_finite_is_refused_by_its_own_range() {
 }
 
 #[test]
-fn a_set_holds_one_to_twenty_filters() {
+fn a_set_holds_zero_to_twenty_filters() {
     let cases = [
-        (0, Err(FilterSetError::Empty)),
+        (0, Ok(0)),
         (1, Ok(1)),
-        (MAX_CORRECTION_FILTERS, Ok(20)),
-        (MAX_CORRECTION_FILTERS + 1, Err(FilterSetError::TooMany(21))),
+        (MAX_PARAMETRIC_FILTERS, Ok(20)),
+        (MAX_PARAMETRIC_FILTERS + 1, Err(FilterSetError::TooMany(21))),
     ];
     for (count, expected) in cases {
-        let built = CorrectionFilters::try_from(vec![IN_RANGE; count]);
+        let built = FilterSet::try_from(vec![IN_RANGE; count]);
 
         assert_eq!(built.map(|set| set.filters().len()), expected, "{count} filters");
     }
@@ -88,7 +87,7 @@ fn a_set_holds_one_to_twenty_filters() {
 fn a_set_names_the_filter_that_is_out_of_range() {
     let filters = vec![IN_RANGE, IN_RANGE, with_q(0.0), IN_RANGE];
 
-    let built = CorrectionFilters::try_from(filters);
+    let built = FilterSet::try_from(filters);
 
     assert_eq!(built, Err(FilterSetError::Filter { index: 2, source: FilterError::Q(0.0) }));
 }

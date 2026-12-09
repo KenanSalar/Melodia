@@ -6,12 +6,14 @@ use std::time::Duration;
 
 use super::{DspControls, EqShared, EqSource};
 use crate::player::playback::crossfade::FadeShared;
+use crate::player::playback::filters::shared::FilterSetWriter;
 use crate::player::playback::replaygain::{ReplayGainShared, RgMode, TrackReplayGain};
 use crate::player::playback::tests::helpers::{TestSource, approx_eq as approx, bits};
 use melodia_audio::player::source::audio::AudioSource;
 use melodia_core::entities::equalizer::{
-    BAND_FREQS, MAX_GAIN_DB, MAX_PREAMP_DB, MIN_GAIN_DB, NUM_BANDS,
+    BAND_FREQS, MAX_GAIN_DB, MAX_PREAMP_DB, NUM_BANDS, TenBandCurve, normalize_gains,
 };
+use melodia_core::entities::parametric::FilterSet;
 
 // --- helpers ---------------------------------------------------------------
 
@@ -22,8 +24,24 @@ fn ramp(len: usize) -> Vec<f32> {
     (0..len).map(|i| PATTERN[i % PATTERN.len()]).collect()
 }
 
+/// The bands as the engine publishes them, `gains` padded and clamped as a saved curve reads.
+fn ten_bands(gains: &[f32]) -> FilterSet {
+    TenBandCurve { gains: normalize_gains(gains), ..TenBandCurve::flat() }.filters()
+}
+
+/// An equalizer on `gains`, and the writer that moves them mid-stream.
+fn live_eq(enabled: bool, gains: &[f32]) -> (Arc<EqShared>, FilterSetWriter) {
+    let mut bands = FilterSetWriter::default();
+    bands.publish(&ten_bands(gains));
+    (EqShared::new(enabled, bands.shared()), bands)
+}
+
+fn eq_shared(enabled: bool, gains: &[f32]) -> Arc<EqShared> {
+    live_eq(enabled, gains).0
+}
+
 fn run_eq(gains: &[f32], enabled: bool, input: Vec<f32>, channels: u16) -> Vec<f32> {
-    let shared = EqShared::new(enabled, gains);
+    let shared = eq_shared(enabled, gains);
     // Inert ReplayGain (disabled, no baked tags) so these tests exercise the EQ
     // path alone.
     let rg = ReplayGainShared::new();
@@ -44,7 +62,7 @@ fn run_rg(
     baked: TrackReplayGain,
     input: Vec<f32>,
 ) -> Vec<f32> {
-    let shared = EqShared::new(eq_enabled, &[0.0; NUM_BANDS]);
+    let shared = eq_shared(eq_enabled, &[0.0; NUM_BANDS]);
     let controls = DspControls { eq: shared, rg, ..DspControls::default() };
     EqSource::new(TestSource::new(input, 1, 44_100), controls, baked, FadeShared::idle()).collect()
 }
@@ -87,7 +105,7 @@ fn band_outside_nyquist_is_skipped() {
     gains[top] = 12.0;
 
     let input = ramp(256);
-    let shared = EqShared::new(true, &gains);
+    let shared = eq_shared(true, &gains);
     let out: Vec<f32> = EqSource::new(
         TestSource::new(input.clone(), 1, 8_000),
         DspControls { eq: shared, ..DspControls::default() },
@@ -109,7 +127,7 @@ fn seek_resets_filter_state() {
 
     // Warm a source's delay lines on the first half, then seek back to 0 and
     // collect the full run. With state reset, it must match the fresh run.
-    let shared = EqShared::new(true, &gains);
+    let shared = eq_shared(true, &gains);
     let mut src = EqSource::new(
         TestSource::new(input.clone(), 1, 44_100),
         DspControls { eq: shared, ..DspControls::default() },
@@ -133,7 +151,7 @@ fn the_eq_is_ready_only_when_its_input_is() {
     let ready = Arc::new(AtomicBool::new(false));
     let eq = EqSource::new(
         TestSource::new(ramp(8), 1, 44_100).gated(ready),
-        DspControls { eq: EqShared::new(true, &[0.0; NUM_BANDS]), ..DspControls::default() },
+        DspControls { eq: eq_shared(true, &[0.0; NUM_BANDS]), ..DspControls::default() },
         TrackReplayGain::default(),
         FadeShared::idle(),
     );
@@ -143,7 +161,7 @@ fn the_eq_is_ready_only_when_its_input_is() {
 
 #[test]
 fn live_gain_change_is_observed_via_generation() {
-    let shared = EqShared::new(true, &[0.0; NUM_BANDS]);
+    let (shared, mut bands) = live_eq(true, &[0.0; NUM_BANDS]);
     let mut src = EqSource::new(
         TestSource::new(ramp(2048), 1, 44_100),
         DspControls { eq: shared.clone(), ..DspControls::default() },
@@ -157,7 +175,7 @@ fn live_gain_change_is_observed_via_generation() {
     assert_eq!(bits(&head), bits(&flat_input[..256]));
 
     // Apply a boost mid-stream; subsequent samples must diverge from the input.
-    shared.set_all_gains(&[0.0, 12.0]);
+    bands.publish(&ten_bands(&[0.0, 12.0]));
     let tail: Vec<f32> = src.collect();
     assert!(tail.iter().all(|s| s.is_finite()));
     assert_ne!(bits(&tail), bits(&flat_input[256..]), "a live gain change must take effect");
@@ -165,7 +183,7 @@ fn live_gain_change_is_observed_via_generation() {
 
 #[test]
 fn preamp_clamps_and_roundtrips() {
-    let shared = EqShared::new(true, &[0.0; NUM_BANDS]);
+    let shared = eq_shared(true, &[0.0; NUM_BANDS]);
     shared.set_preamp(99.0);
     assert!(approx(shared.preamp(), MAX_PREAMP_DB));
     shared.set_preamp(-3.0);
@@ -179,7 +197,7 @@ fn preamp_scales_a_flat_curve() {
     let input = ramp(512);
     let factor = 10.0_f32.powf(-6.0 / 20.0);
 
-    let shared = EqShared::new(true, &[0.0; NUM_BANDS]);
+    let shared = eq_shared(true, &[0.0; NUM_BANDS]);
     shared.set_preamp(-6.0);
     let out: Vec<f32> = EqSource::new(
         TestSource::new(input.clone(), 2, 44_100),
@@ -199,7 +217,7 @@ fn limiter_keeps_heavy_boost_within_full_scale() {
     // blow well past ±1.0 without protection; the preamp/limiter/clamp chain
     // must keep every output sample inside full scale.
     let input = ramp(4096);
-    let shared = EqShared::new(true, &[MAX_GAIN_DB; NUM_BANDS]);
+    let shared = eq_shared(true, &[MAX_GAIN_DB; NUM_BANDS]);
     shared.set_preamp(MAX_PREAMP_DB);
     let out: Vec<f32> = EqSource::new(
         TestSource::new(input, 2, 44_100),
@@ -225,7 +243,7 @@ fn limiter_timing_is_channel_count_independent() {
     // ~2× faster, so the frames diverge and this fails.
     const FRAMES: usize = 2048;
     let build = |channels: u16| {
-        let shared = EqShared::new(true, &[0.0; NUM_BANDS]);
+        let shared = eq_shared(true, &[0.0; NUM_BANDS]);
         // Boost preamp → peak well above full scale, so the limiter engages and
         // its gain envelope (the thing driven by the time constants) actually moves.
         shared.set_preamp(MAX_PREAMP_DB);
@@ -266,17 +284,8 @@ fn limiter_timing_is_channel_count_independent() {
 }
 
 #[test]
-fn shared_gain_setters_clamp_and_roundtrip() {
-    let shared = EqShared::new(false, &[0.0; NUM_BANDS]);
-    shared.set_all_gains(&[99.0, -99.0]);
-    let g = shared.gains();
-    assert!(approx(g[0], MAX_GAIN_DB));
-    assert!(approx(g[1], MIN_GAIN_DB));
-    assert!(approx(shared.gain(0), MAX_GAIN_DB));
-
-    shared.set_all_gains(&[4.0; NUM_BANDS]);
-    assert!(shared.gains().iter().all(|v| approx(*v, 4.0)));
-
+fn the_shared_switch_roundtrips() {
+    let shared = eq_shared(false, &[0.0; NUM_BANDS]);
     assert!(!shared.enabled());
     shared.set_enabled(true);
     assert!(shared.enabled());
@@ -323,7 +332,7 @@ fn live_replaygain_change_is_observed_via_generation() {
     let rg = ReplayGainShared::new(); // starts disabled
     let baked = TrackReplayGain { album_gain: Some(-6.020_6), ..Default::default() };
 
-    let shared = EqShared::new(true, &[0.0; NUM_BANDS]);
+    let shared = eq_shared(true, &[0.0; NUM_BANDS]);
     let mut src = EqSource::new(
         TestSource::new(input.clone(), 1, 44_100),
         DspControls { eq: shared, rg: rg.clone(), ..DspControls::default() },
@@ -500,7 +509,7 @@ fn enabling_the_eq_mid_frame_still_ends_the_source_on_a_frame_boundary() {
     // appended to it afterwards. The generation poll only fires at phase 0, so
     // the switch waits for the next real boundary.
     let fade = FadeShared::idle();
-    let eq = EqShared::new(false, &[0.0; NUM_BANDS]);
+    let (eq, mut bands) = live_eq(false, &[0.0; NUM_BANDS]);
     let mut src = EqSource::new(
         TestSource::new(ramp(2_048), 2, RATE),
         DspControls { eq: eq.clone(), ..DspControls::default() },
@@ -513,7 +522,7 @@ fn enabling_the_eq_mid_frame_still_ends_the_source_on_a_frame_boundary() {
 
     // Mid-frame: 65 samples of a stereo stream is half of frame 32.
     eq.set_enabled(true);
-    eq.set_all_gains(&[6.0]);
+    bands.publish(&ten_bands(&[6.0]));
 
     // A fade-out that ends its source once the ramp lands — the crossfade's
     // outgoing arm. 100 ms at 1 kHz is 200 interleaved samples, well inside the
@@ -586,7 +595,7 @@ fn dsp_engaged_reports_the_bypass_rather_than_the_settings() {
     let cases = [
         (
             "eq and rg off",
-            EqShared::new(false, &boosted),
+            eq_shared(false, &boosted),
             ReplayGainShared::new(),
             untagged,
             44_100,
@@ -594,7 +603,7 @@ fn dsp_engaged_reports_the_bypass_rather_than_the_settings() {
         ),
         (
             "eq on and flat",
-            EqShared::new(true, &[0.0; NUM_BANDS]),
+            eq_shared(true, &[0.0; NUM_BANDS]),
             ReplayGainShared::new(),
             untagged,
             44_100,
@@ -602,7 +611,7 @@ fn dsp_engaged_reports_the_bypass_rather_than_the_settings() {
         ),
         (
             "eq on with a band",
-            EqShared::new(true, &boosted),
+            eq_shared(true, &boosted),
             ReplayGainShared::new(),
             untagged,
             44_100,
@@ -610,14 +619,14 @@ fn dsp_engaged_reports_the_bypass_rather_than_the_settings() {
         ),
         (
             "eq band past nyquist",
-            EqShared::new(true, &past_nyquist),
+            eq_shared(true, &past_nyquist),
             ReplayGainShared::new(),
             untagged,
             8_000,
             false,
         ),
-        ("rg on, untagged", EqShared::new(false, &boosted), rg_on(), untagged, 44_100, false),
-        ("rg on, tagged", EqShared::new(false, &boosted), rg_on(), tagged, 44_100, true),
+        ("rg on, untagged", eq_shared(false, &boosted), rg_on(), untagged, 44_100, false),
+        ("rg on, tagged", eq_shared(false, &boosted), rg_on(), tagged, 44_100, true),
     ];
     for (what, eq, rg, baked, rate, expected) in cases {
         assert_eq!(engaged_after_first_sample(eq, rg, baked, rate), expected, "{what}");
@@ -628,17 +637,17 @@ fn dsp_engaged_reports_the_bypass_rather_than_the_settings() {
 /// toggle made while the track plays.
 #[test]
 fn dsp_engaged_follows_a_live_eq_change() {
-    let eq = EqShared::new(true, &[0.0; NUM_BANDS]);
+    let (eq, mut bands) = live_eq(true, &[0.0; NUM_BANDS]);
     let mut src = EqSource::new(
         TestSource::new(ramp(64), 1, 44_100),
-        DspControls { eq: eq.clone(), ..DspControls::default() },
+        DspControls { eq, ..DspControls::default() },
         TrackReplayGain::default(),
         FadeShared::idle(),
     );
     let _ = src.next();
     assert!(!src.dsp_engaged(), "a flat EQ must read as untouched");
 
-    eq.set_all_gains(&[6.0]);
+    bands.publish(&ten_bands(&[6.0]));
     let _ = src.next();
 
     assert!(src.dsp_engaged(), "the band raised mid-track must engage the chain");
