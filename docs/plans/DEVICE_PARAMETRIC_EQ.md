@@ -1,0 +1,440 @@
+# Equalizer per device, with a parametric mode (#190)
+
+**Status:** Phase 1 not started.
+
+## What you see today, and after
+
+**Today.** Settings ▸ Effects has three cards: Headphones, then Equalizer, then ReplayGain.
+
+- The Equalizer card has a switch, a preset dropdown with Reset, a preamp slider and ten band
+  sliders. The player bar's overflow menu opens the same controls in a dialog.
+- There is one curve. Picking another device in Settings ▸ Output leaves it as it is.
+- Headphone correction and crossfeed change with the device. The Headphones card's first row names
+  that device.
+
+**After Phase 1.** Each device picked in the Output card keeps its own curve.
+
+- The Equalizer card and the dialog name the device the curve belongs to, the same way the
+  Headphones card's first row does.
+- The first time a device is picked, it starts from the curve that was playing.
+- After the update, the curve you have now is where every device starts.
+- The switch stays one switch for every device.
+
+**After Phase 3.** A chip pair, **Ten bands** / **Parametric**, sits above the controls. Parametric
+replaces the preset row and the sliders with a list of bands:
+
+- Each band row has a type (peak, low shelf, high shelf), a frequency, a gain, a Q and a remove
+  button.
+- Below the list are **Add band** and **Import…**. Import takes the same file or paste the
+  headphone correction takes.
+- Switching modes keeps both curves.
+- A parametric curve turns the level down by its loudest boost, so a boost can't clip.
+
+**What keeps working:**
+
+- The ten bands, presets, Reset and its Undo, and the preamp.
+- The overflow menu's On/Off, and the signal path listing "Equalizer".
+- Make Bit-Perfect, headphone correction and crossfeed.
+- Bit-perfect output with every effect off.
+- Every fingerprint #185 pinned. Nothing in Phases 1 and 2 changes a sample.
+
+## Is the issue right?
+
+Mostly. Its claims hold, but the device limit is wider than it says, and it leaves some gaps.
+
+1. **"Ten bands at fixed frequencies and one fixed width": correct.** `BAND_FREQS` and `BAND_Q`
+   are constants (`melodia-playback/.../equalizer.rs:31-32,45`).
+2. **"Headphone correction already plays exactly these filters from a file": correct, for the
+   files it reads.**
+   - The correction runs the RBJ peak, low shelf and high shelf
+     (`entities/correction.rs:21-28`, `correction/bank.rs:228-235`).
+   - The parser takes `PK`/`PEQ`/`Modal`, `LSC` and `HSC` (`library/correction/parametric.rs:13,110-118`).
+   - Equalizer APO's corner-frequency `LS`/`HS` are skipped as unsupported. So "imports straight
+     in" means the files the correction already takes, and the equalizer reads with the same parser.
+3. **"Remembered per device as correction and crossfeed are, the equalizer isn't": correct.**
+   - The per-device settings sit in `HeadphoneControls` (`backend/headphones.rs:16-22`).
+   - The equalizer is the one `EqShared` cell `DspControls::default` builds (`equalizer.rs:200-208`).
+4. **"The level comes down by the curve's loudest boost, as it already does while a headphone
+   correction plays": correct, and narrower than the README implies.**
+   - The headroom is computed over the correction and the bands together, but only while a
+     correction runs. A correction bank with no filters keeps 1.0 (`correction/bank.rs:176-182`).
+   - So today a ten-band boost with no correction gets only the preamp and the limiter, which
+     README.md:129 doesn't say.
+   - The issue keeps the ten bands as they are. So the parametric curve levels itself, and the ten
+     bands level only beside a correction.
+5. **"The signal path lists it among the effects, as it does the ten bands": already true.**
+   - `eq_on` is the equalizer's switch (`backend/output.rs:258`), and both modes sit behind it.
+   - Nothing to build.
+6. **"On Linux under System default the equalizer stays one curve": the limit is wider.**
+   - **What picks the curve.** The device whose settings play is the one picked in the Output card,
+     not where the OS routes the sound (`OutputChoice::heard_device`, `backend/output.rs:54-61`).
+   - **Which outputs can name a device.** Shared output names one only on Windows
+     (`output/wasapi.rs:63`). Linux shared output (`output/alsa.rs:49`) and every output on macOS
+     (`output/unsupported.rs:16`) are always System default.
+   - **What nothing does.** Nothing listens for the OS default device changing. No
+     `OnDefaultDeviceChanged` appears in the tree, while the Windows audio code that would host it
+     (`IMMDeviceEnumerator`, `output/endpoint_volume.rs:21`) is there.
+   - **What that means.** Under System default, plugging headphones in keeps System default's
+     curve, on every OS. A per-device curve reaches:
+     - any device picked on Windows
+     - an exclusive claim on Linux
+     - nothing on macOS
+
+     Correction and crossfeed have the same limit. The issue's hand test "moving from speakers to
+     headphones" means picking the device in the Output card.
+7. **"This waits for #185": done.** #185 closed on 2026-11-29.
+   - Its fingerprints hash every output sample with blake3 (`melodia/tests/effect_fingerprints.rs:113-123`).
+   - That makes Phase 2 provable: every existing pin must hold, bit for bit.
+8. **"Settle `eq.json`'s shape once, before Phase 1": agreed.** The shape is settled below. Each
+   device keeps a struct from Phase 1 on, so Phase 3's fields arrive under `#[serde(default)]` with
+   no second migration.
+9. **"A device seen for the first time starts from the curve in use": nothing does this today.**
+   - An unknown device plays no correction and no crossfeed.
+   - This is new mechanism, decided below.
+10. **Gaps the issue leaves, each decided below:**
+    - whether the on/off switch is per device
+    - whether the preamp is per mode
+    - what Reset does in parametric mode
+    - Reset's Undo across devices: `absorb` merges any two equalizer holds
+      (`ui/undo/removal.rs:58-59`)
+    - which device a write lands on: nothing names one until the Headphones card mounts
+      (`ui/headphones.rs:23-42`), and the overflow dialog can open first
+    - the dialog's height: the equalizer isn't among the kinds whose body scrolls
+      (`components/dialog/dialog.slint:83-92`)
+    - band order
+    - typed numbers in every locale (`smart-playlist-editor-body.slint:76-77`)
+11. **GraphicEQ: left out.**
+    - A `GraphicEQ:` line is a dense curve, so it would need a fitting step to become twenty
+      filters or fewer.
+    - nori does it with a least-squares fit (`nori/crates/player/src/eqfit.rs:1-7`). That is an
+      optimizer in the tree for a format nobody has asked for.
+    - The import's review already lists the line as unreadable, so the user sees why.
+
+## Prior art
+
+Read in the sibling checkouts. Strawberry, fooyin and termusic have no parametric EQ. Of the
+players, only sonora's EQ is close to this design.
+
+**sonora**
+
+- Copy:
+  - **Twenty filters at most, in fixed atomic slots behind a sequence count** (`sound/src/equalizer/mod.rs:20`,
+    `shared.rs:1-3,171-210`). This is `CorrectionShared` already.
+  - **An unchanged filter keeps its slot**, so it keeps its state (`shared.rs:150-169`).
+  - **An automatic preamp from the curve's true peak** (`mod.rs:333-340`). This is
+    `ResponseGrid::headroom` already.
+  - **An unknown device leaves what plays alone** (`state/src/equalizer.rs:541-549`).
+- Don't copy:
+  - Its glide redesigns coefficients every frame (`stage.rs:317-335`).
+  - After a skipped `Channel: L` line, the next block still lands on both ears (`apo.rs:114-116`).
+    Melodia refuses a one-ear file whole.
+  - It has no limiter.
+
+**nori**
+
+- Copy: an edit crossfades from the old chain to the new (`crates/player/src/dsp.rs:938-954`).
+- Don't copy:
+  - The band list has no bound (`crates/settings/src/settings.rs:2147-2157`).
+  - The auto preamp is minus the largest gain, which misses overlapping boosts
+    (`player/src/dsp.rs:1261-1263`).
+  - Its import drops lines silently, and the last `Preamp` wins (`settings.rs:2970-3008`).
+
+**rox**
+
+- Ten bands whose frequency and Q move, retuned in place with no ramp
+  (`crates/rox-playback/src/eq.rs:229-245`).
+- Don't copy:
+  - Each field is its own atomic, so a band can be read half written.
+  - Its AutoEq import folds every filter onto the nearest octave band
+    (`crates/rox-net/src/sources/autoeq.rs:220-294`).
+
+**fooyin**
+
+- Keeps a DSP preset per output profile, and an unknown device falls back to the global chain
+  (`src/gui/output/outputprofilemanager.cpp:186-190`).
+- Don't copy: it rebuilds and allocates on the audio thread (`supereq/supereq.h:236-295`).
+
+## Decisions
+
+### Data
+
+- **The switch stays global.** The issue says "its mode and its curve", so that is what each device
+  keeps.
+  - A device that wants no EQ keeps a flat curve, which is bit-identical.
+  - Make Bit-Perfect, the overflow row and the signal path keep reading one switch.
+- **`eq.json`'s settled shape.** Phase 1 lands `ten_band`; Phase 3 adds `mode` and `parametric`.
+
+  ```json
+  {
+    "curves": {
+      "system_default": {
+        "mode": "ten_band",
+        "ten_band": { "gains": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], "preset": "Flat", "preamp": 0.0 },
+        "parametric": { "filters": [{ "kind": "low_shelf", "freq_hz": 105.0, "gain_db": 4.0, "q": 0.7 }], "preamp": 0.0 }
+      },
+      "devices": { "<OutputDevice id>": { } }
+    },
+    "corrections": { }
+  }
+  ```
+
+  - **`mode` is a key string**, and an unknown one reads as `ten_band`.
+  - **The preamp belongs to each mode.** A ten-band preamp set against boosts would otherwise cut a
+    parametric curve that already levels itself.
+  - **The old top-level `band_gains`, `preset` and `preamp` become a read-once legacy.**
+    - They are written only while set, as `LegacyEq` is (`services/settings/playback.rs:57-70`).
+    - Boot moves them into the entry of the device about to play, ahead of the engine's seed, in
+      the same write that drops them. Boot already runs `move_legacy_eq` there
+      (`services/settings/eq.rs:61-70`).
+- **First sight copies the curve in use.**
+  - When a device with no entry is heard, the device heard before it lends it a copy.
+  - The copy is taken by one function, `EqCurves::own`, so a drag on a device that has no entry
+    yet takes the same path.
+  - The engine keeps playing what it plays for an aim with no entry, so nothing changes in sound
+    while the copy is written.
+  - Entries are never pruned, as with corrections and crossfeed: one per device ever picked.
+
+### Parametric
+
+- **One range for the parametric curve: the correction's.** Up to 20 filters, 10 Hz–24 kHz,
+  ±30 dB, Q 0.05–20 (`entities/correction.rs:9-19`).
+  - An import must take whatever a correction takes.
+  - The ten bands keep ±12 dB.
+- **Typed values.** A typed value outside its range is held to the range's end. One that won't
+  parse puts the field back.
+- **Decimal mark.** Rust parses either `.` or `,` as the decimal mark, since `InputType.decimal`
+  takes the locale's.
+- **Bands keep the order they were added in.** A slot keeps its filter, so an edit can stay in
+  place.
+- **A new band** is a 1 kHz peak at 0 dB with the ten bands' Q, so it is silent until its gain
+  moves.
+- **Reset follows the mode.**
+  - Ten bands: Flat, as today.
+  - Parametric: no bands and a 0 dB preamp.
+  - Either offers Undo for the device it reset.
+- **Import fills the device's parametric curve and switches it to parametric.**
+  - The file's `Preamp:` is ignored, because the curve levels itself. The correction does the
+    same (`parametric.rs:43-55`).
+  - Replacing bands already there offers Undo, through the same restore as Reset.
+
+### DSP
+
+- **One filter stage, two mounts.**
+  - The correction's two-bank stage (`correction/bank.rs`) becomes a generic `FilterStage`.
+    `EqSource` runs one for the correction and one for the equalizer.
+  - That deletes `EqSource`'s own ten-band bank (`equalizer.rs:261-267,426-474,593-599`).
+- **When the stage swaps in place, and when it crossfades.**
+  - It swaps in place when a new set keeps the old one's shape (the same count, the same kind in
+    each slot). That covers a drag, a typed value and a preset pick, as the ten bands work today.
+  - It crossfades any other change over the correction's 50 ms. That covers a mode switch, adding
+    or removing a band, a change of type, an import, and a device change between unlike curves.
+  - The correction keeps crossfading every change, as it does today.
+- **Slots and idling.**
+  - A slot within 0.05 dB of unity, or past Nyquist, sits out.
+  - A slot coming back starts from rest, as `rebuild_bands` does today (`equalizer.rs:459-467`).
+  - Ten-band mode always publishes all ten bands, so its shape never changes.
+- **Headroom becomes one gain per source.**
+  - It is computed over the correction and the equalizer together, while a correction plays or
+    the equalizer is in parametric mode.
+  - It glides to its new value over the swap time, so a crossfade's level moves with its curve.
+  - It is applied where the correction's banks apply it today, between the two cascades. So every
+    steady-state sample is the one today's code writes.
+- **The switch stays an instant gate**, as today.
+- **Nothing new runs on the audio thread.**
+  - A set is read onto the stack under the sequence count.
+  - Banks and the response grid are built with the source, on the control thread.
+  - The ten-band path costs what it costs today.
+
+### Device naming
+
+- **Every write targets the device as named for the display.**
+- The naming leaves the Headphones card's module, because a second card reads it.
+- Each equalizer surface names the device on mount, as the Headphones card's first row does
+  (`headphones-section.slint:44-49`). Its controls wait while the name is pending.
+- A device with only an equalizer, unplugged, reads "Not connected" with no name. A crossfeed-only
+  device does the same today.
+
+## Structure
+
+### Duplication collapsed first, in the phase that brings the second mount
+
+1. **Phase 1: the device naming leaves the Headphones card.** `Card`'s naming and paint fan-out
+   (`melodia-views/src/ui/headphones.rs:44-103`) becomes `ui/device_settings.rs`. The correction,
+   crossfeed and equalizer each paint from it.
+2. **Phase 1: the ten-band constants move to `melodia-core`.** `NUM_BANDS`, `BAND_FREQS`, `BAND_Q`,
+   the gain and preamp ranges, the clamps and `PRESETS` go to a new `entities/equalizer.rs`.
+   - The engine's per-device map needs them, and the engine names `melodia-core`, not the DSP's
+     constants.
+   - `library::settings::EqCurve` collapses into the entity's `TenBandCurve`.
+3. **Phase 2: the filter types leave the correction.**
+   - These types move from `entities/correction.rs` to `entities/parametric.rs`:
+     - the filter as `ParametricFilter`, with `FilterKind`
+     - the set as `FilterSet`, holding 0–20 filters
+     - the ranges and their errors
+     - `ParsedProfile`, `SkippedLine`, `SkipReason` and `ProfileRefusal`
+   - The parser refuses an empty file itself, since an empty set is now valid (a parametric curve
+     with no bands).
+   - `Correction`, `CorrectionOrigin` and `AutoEqEntry` stay. On disk nothing moves, since serde
+     names fields, not types.
+4. **Phase 2: the parser and the import read become `library::parametric`.** That is
+   `library/correction/parametric.rs`, with `import_file`, `import_paste` and the size cap from
+   `apply.rs:17-99`.
+   - `library::correction` keeps four files, past `correction_facade.rs`'s floor of three.
+   - It keeps every `AutoEq` path.
+5. **Phase 2: `correction/{bank,shared,response}.rs` become `filters/{stage,shared,response}.rs`.**
+   `CorrectionStage` becomes `FilterStage`, and `CorrectionWriter`/`CorrectionShared` become
+   `FilterSetWriter`/`FilterSetShared`.
+6. **Phase 3: the import dialog takes a destination.**
+   - The `CorrectionImport` global, `correction-import-body.slint` and `ui/correction/import.rs`
+     become `ParametricImport`, `parametric-import-body.slint` and `ui/parametric_import.rs`.
+   - The dialog applies to the correction or the equalizer.
+   - The one-ear refusal's text drops "correction".
+
+### Which file owns what
+
+| Where | Owns |
+|---|---|
+| `melodia-core/src/entities/equalizer.rs` (new, P1) | `TenBandCurve`, `EqSetting`, the ten-band constants and presets; P3 adds `EqMode` and `ParametricCurve` |
+| `melodia-core/src/entities/parametric.rs` (new, P2) | `ParametricFilter`, `FilterKind`, `FilterSet`, ranges, the parse result types |
+| `melodia-playback/.../filters/{stage,shared,response}.rs` (P2) | The generic two-bank stage, its sequence-counted set, the response grid and headroom |
+| `melodia-playback/.../equalizer.rs` | `EqSource` with two stages, the gliding headroom, `EqShared` (switch, preamp, P3's self-levelling flag, the published set) |
+| `melodia-engine/.../backend/device_settings.rs` (renamed from `headphones.rs`, P1) | `DeviceSettings`: the heard device, and the correction, crossfeed and new `EqControl` it aims |
+| `melodia-engine/.../backend/equalizer.rs` (new, P1) | `EqControl`: every device's `EqSetting`, publishing the heard device's and keeping what plays for an aim with no entry |
+| `melodia-app/src/services/settings/eq.rs` | `EqData` (`curves`, `corrections`, the read-once legacy curve) and its boot move |
+| `melodia-app/src/library/equalizer.rs` (new, P1) | Modelled on `library::crossfeed`: `curve_for`, previews, commits, `follow_heard`, `EqCurves::own` |
+| `melodia-app/src/tasks/equalizer_follow.rs` (new, P1) | Follows `output_changed` into `library::equalizer::follow_heard`, as `queue_prune` follows `library_changed` |
+| `melodia-app/src/library/parametric.rs` (new, P2) | The parser and the file and paste reads, for both destinations |
+| `melodia-app/src/library/headphones.rs` → `heard_device.rs` (P1) | The heard device's naming. Nothing in it is about headphones |
+| `melodia-app/src/state/mod.rs` | `eq_curves: Arc<Shadowed<EqCurves>>` beside `corrections`/`crossfeed`, and the seed |
+| `melodia-views/src/ui/device_settings.rs` (new, P1) | The naming and paint fan-out from `ui/headphones.rs` |
+| `melodia-views/src/ui/equalizer/{mod,ten_band,parametric}.rs` (P1 / P3) | The global's wiring per mode; `CurveUndo { device, before }` |
+| `melodia-views/src/ui/parametric_import.rs` (P3) | The import dialog, for either destination |
+| `melodia-views/src/ui/undo/removal.rs` | `absorb` merging two equalizer holds only for one device |
+| `melodia-ui/ui/globals/audio.slint` | `Equalizer` gains the device label row's inputs (P1), and `mode`, `bands` and the band callbacks (P3) |
+| `melodia-ui/ui/components/settings/parametric-bands.slint` (new, P3) | The band row and list, shared by the card and the dialog |
+| `views/settings/equalizer-section.slint`, `components/dialog/equalizer-body.slint` | The device row (P1); the mode chips and the band list (P3); the dialog joins `body-scrolls` with its own scroller |
+
+`EqSource` shrinks from 679 lines in Phase 2. `app-window.slint` (753 lines) gains only export
+lines. Each new file stays well under 800.
+
+## Phases
+
+Each phase ticks itself done in its own change, and updates the docs it makes wrong in that same
+phase. The gates follow the files edited:
+
+- `cargo fmt --all` and `cargo clippy --all-targets --locked --workspace -- -D warnings`
+- `cargo test --locked --workspace`, fixing any test the phase broke
+- `scripts/update-translations.py` with all fifteen catalogs filled, for new strings
+- the comment audit in `code-style.md`
+
+Hand checks are listed per phase. With the `melodia-ui` MCP tools loaded and `cargo mcp` running,
+they are done through MCP.
+
+### Phase 1: the equalizer per device
+
+- **Deduplication first:** items 1 and 2 of the list above, and the two renames in the table.
+- **Data:**
+  - the `eq.json` shape with `ten_band` only
+  - the legacy move into the boot device's entry
+  - the `eq_curves` shadow
+  - `library::equalizer`
+  - `equalizer_follow`
+- **Engine:**
+  - `EqControl` publishes the heard device's ten gains and preamp through today's `EqShared`.
+  - `set_eq_curves` replaces `set_eq_band`, `set_eq_gains` and `set_eq_preamp`, and the
+    `player_set_eq_*` wrappers go with them.
+  - Tests that drove those setters move to System default's entry: `common/effects.rs`,
+    `audio_thread_allocations.rs`, `bit_perfect.rs`.
+  - Every fingerprint holds.
+- **UI:**
+  - The card and the dialog show the device row and paint per device.
+  - `CurveUndo` carries the device, and `absorb` gets a same-device guard.
+  - `HeadphonesText.device-desc` names the equalizer.
+- **Tests this phase breaks and fixes:**
+  - `services/tests/eq_tests.rs` (it spells the old shape)
+  - `library/settings/tests/playback_tests.rs` (the bit-perfect reset keeps the curve)
+  - the engine's `correction_tests.rs` (the rename)
+- **Docs:**
+  - README.md:17, :128 and :469: the equalizer per device, and the `eq.json` row
+  - the comments `HeadphoneControls` and `Card` carried, moved with them
+
+Hand checks:
+
+- device switches mid-track, picked in the Output card: on Windows, any device; on Linux, an
+  exclusive claim
+- a device picked for the first time keeps the curve playing, then diverges once edited
+- a preset change mid-track
+- Reset and Undo on two devices in turn
+- a restart keeps every device's curve
+- a 0.25.0 `eq.json` updated in place, its curve on the device that played it
+
+### Phase 2: one filter stage for the correction and the equalizer
+
+Nothing anyone hears changes in this phase.
+
+- **The moves:** items 3 to 5 of the list above.
+- **The stage:**
+  - in place for a set of the same shape
+  - crossfade for anything else
+  - per-slot idling
+- **The ten bands run through a second `FilterStage`.** The engine designs them as ten peaks at
+  `BAND_FREQS`.
+- **Headroom becomes the one gliding gain** between the two cascades.
+- **Proof that nothing changed:**
+  - Every fingerprint holds unedited. A moved one means the sound changed, not a pin to re-take.
+  - The allocation test passes.
+  - `scripts/compare-playback.py` against `main` reports identical output and CPU time within its
+    noise on every case.
+  - Wall time and what the comparison resolves are stated before it runs.
+- **Tests this phase breaks and fixes:**
+  - `correction/tests/bank_tests.rs`, which pins per-bank headroom
+  - `equalizer_tests.rs`, wherever it reaches the deleted bank
+- **Docs:**
+  - `.claude/rules/unsafe-rust.md:154` and `:164`: the cascades' shape and `next_active`'s loops
+  - ADR 0010, re-read: an ADR is never rewritten, and it states nothing this phase falsifies
+
+Hand checks:
+
+- a ten-band drag
+- a preset pick
+- correction on, off, and switched between devices
+- the switch flipped mid-track
+
+Each sounds as it does on `main`.
+
+### Phase 3: the parametric mode
+
+- **Deduplication first:** item 6 of the list above.
+- **Data:** `EqMode` and `ParametricCurve` join `EqSetting` under `#[serde(default)]`.
+- **Engine:** it publishes the mode's set, the mode's preamp and whether the curve levels itself.
+- **UI:**
+  - the mode chips
+  - `parametric-bands.slint`: a type `Dropdown` (`manual: true`), three text
+    `ControlledInput`s and a `RemoveRowButton`, following `SmartRuleRowView`'s row
+  - **Add band** and **Import…**
+  - the preset row hidden in parametric mode
+  - the dialog's scroller
+- **Import:** to either destination, with Undo when it replaces bands.
+- **Measure:** a twenty-band parametric curve against the ten bands with `playback_cost`, through a
+  scratch case Phase 4 keeps or drops.
+- **Docs:**
+  - README.md:17, :116, :128 and :129. :129 says where the level comes down, which now includes a
+    parametric curve
+  - `EqualizerText.enable-desc`
+  - `ui-patterns.md`'s catalogue: the band row, and the import dialog's two destinations
+
+Hand checks:
+
+- a narrow parametric cut on a resonance
+- a big low-shelf boost near clipping: the level comes down with no limiter pumping
+- an AutoEq profile imported, then undone
+- modes switched mid-track
+- a band added, removed, and its type changed mid-track
+- typed values out of range and in a comma locale
+- twenty bands in the dialog
+
+Listen for a click at each.
+
+### Phase 4: Tests
+
+Waits for the hand checks above and a go that names the tests.
