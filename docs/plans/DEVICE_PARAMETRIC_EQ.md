@@ -36,19 +36,20 @@ replaces the preset row and the sliders with a list of bands:
 - The overflow menu's On/Off, and the signal path listing "Equalizer".
 - Make Bit-Perfect, headphone correction and crossfeed.
 - Bit-perfect output with every effect off.
-- Every fingerprint #185 pinned. Nothing in Phases 1 and 2 changes a sample.
+- Every fingerprint #185 pinned. Nothing in Phases 1 and 2 changes a sample, except a correction
+  filter within 0.05 dB of flat, which now sits out.
 
 ## Is the issue right?
 
 Mostly. Its claims hold, but the device limit is wider than it says, and it leaves some gaps.
 
 1. **"Ten bands at fixed frequencies and one fixed width": correct.** `BAND_FREQS` and `BAND_Q`
-   are constants (`melodia-playback/.../equalizer.rs:31-32,45`).
+   are constants (`melodia-core/src/entities/equalizer.rs:14-18`).
 2. **"Headphone correction already plays exactly these filters from a file": correct, for the
    files it reads.**
    - The correction runs the RBJ peak, low shelf and high shelf
-     (`entities/correction.rs:21-28`, `correction/bank.rs:228-235`).
-   - The parser takes `PK`/`PEQ`/`Modal`, `LSC` and `HSC` (`library/correction/parametric.rs:13,110-118`).
+     (`entities/parametric.rs:24-28`, `filters/stage.rs:285-295`).
+   - The parser takes `PK`/`PEQ`/`Modal`, `LSC` and `HSC` (`library/parametric.rs:22,170-178`).
    - Equalizer APO's corner-frequency `LS`/`HS` are skipped as unsupported. So "imports straight
      in" means the files the correction already takes, and the equalizer reads with the same parser.
 3. **"Remembered per device as correction and crossfeed are, the equalizer isn't": correct.**
@@ -57,7 +58,7 @@ Mostly. Its claims hold, but the device limit is wider than it says, and it leav
 4. **"The level comes down by the curve's loudest boost, as it already does while a headphone
    correction plays": correct, and narrower than the README implies.**
    - The headroom is computed over the correction and the bands together, but only while a
-     correction runs. A correction bank with no filters keeps 1.0 (`correction/bank.rs:176-182`).
+     correction runs. A correction bank with no filters keeps 1.0 (`filters/stage.rs:249-253`).
    - So today a ten-band boost with no correction gets only the preamp and the limiter, which
      README.md:129 doesn't say.
    - The issue keeps the ten bands as they are. So the parametric curve levels itself, and the ten
@@ -119,7 +120,7 @@ players, only sonora's EQ is close to this design.
 
 - Copy:
   - **Twenty filters at most, in fixed atomic slots behind a sequence count** (`sound/src/equalizer/mod.rs:20`,
-    `shared.rs:1-3,171-210`). This is `CorrectionShared` already.
+    `shared.rs:1-3,171-210`). This is `FilterSetShared` already.
   - **An unchanged filter keeps its slot**, so it keeps its state (`shared.rs:150-169`).
   - **An automatic preamp from the curve's true peak** (`mod.rs:333-340`). This is
     `ResponseGrid::headroom` already.
@@ -198,7 +199,7 @@ players, only sonora's EQ is close to this design.
 ### Parametric
 
 - **One range for the parametric curve: the correction's.** Up to 20 filters, 10 Hz–24 kHz,
-  ±30 dB, Q 0.05–20 (`entities/correction.rs:9-19`).
+  ±30 dB, Q 0.05–20 (`entities/parametric.rs:9-19`).
   - An import must take whatever a correction takes.
   - The ten bands keep ±12 dB.
 - **Typed values.** A typed value outside its range is held to the range's end. One that won't
@@ -215,7 +216,7 @@ players, only sonora's EQ is close to this design.
   - Either offers Undo for the device it reset.
 - **Import fills the device's parametric curve and switches it to parametric.**
   - The file's `Preamp:` is ignored, because the curve levels itself. The correction does the
-    same (`parametric.rs:43-55`).
+    same (`library/parametric.rs:103-105`).
   - Replacing bands already there offers Undo, through the same restore as Reset.
 
 ### DSP
@@ -223,7 +224,7 @@ players, only sonora's EQ is close to this design.
 - **One filter stage, two mounts.**
   - The correction's two-bank stage (`correction/bank.rs`) becomes a generic `FilterStage`.
     `EqSource` runs one for the correction and one for the equalizer.
-  - That deletes `EqSource`'s own ten-band bank (`equalizer.rs:261-267,426-474,593-599`).
+  - That deletes `EqSource`'s own ten-band bank.
 - **When the stage swaps in place, and when it crossfades.** Each mount says which it takes, as a
   `Retune` given to its stage.
   - The equalizer's swaps in place when a new set keeps the old one's shape (the same count, the
@@ -242,7 +243,8 @@ players, only sonora's EQ is close to this design.
   - Each bank's headroom is computed over its own curve and the other stage's together, while a
     correction plays or the equalizer is in parametric mode.
   - Through a crossfade each bank is weighted by its share times its own headroom, so the mix
-    never passes either curve's peak. Every sample, crossfades included, is the one `main` writes.
+    never passes either curve's peak. Every sample, crossfades included, is the one `main` writes,
+    a correction filter within 0.05 dB of flat excepted.
   - One gain gliding across the swap was built first and failed the hand test. The output is a
     blend of the two curves times a moving gain, which overshoots mid-fade at the boost: +0.5 dB at
     a 6 dB correction's peak, growing with the boost.

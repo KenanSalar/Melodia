@@ -26,7 +26,6 @@ type Filters = [DirectForm1<f64>; MAX_PARAMETRIC_FILTERS];
 /// How a mount takes a new set.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Retune {
-    /// Every change crossfades.
     Crossfade,
     /// A set with the same kinds in the same slots moves each filter in place, so a drag doesn't
     /// fade; any other set crossfades.

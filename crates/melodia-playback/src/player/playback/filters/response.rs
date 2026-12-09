@@ -74,8 +74,8 @@ impl ResponseGrid {
     /// The linear gain bringing the cascade's loudest point to unity, never above it. Each
     /// filter's `|H|²` is divided out on its own, bounded by its gain, where a product of
     /// numerators over a product of denominators could underflow.
-    pub(crate) fn headroom(&self, correction: &[FilterResponse], bands: &[FilterResponse]) -> f64 {
-        let cascade = || correction.iter().chain(bands);
+    pub(crate) fn headroom(&self, curve: &[FilterResponse], others: &[FilterResponse]) -> f64 {
+        let cascade = || curve.iter().chain(others);
         let centres = cascade().filter_map(|filter| filter.centre);
         let peak_power = self
             .points

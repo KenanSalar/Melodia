@@ -160,7 +160,7 @@ fn the_eq_is_ready_only_when_its_input_is() {
 }
 
 #[test]
-fn live_gain_change_is_observed_via_generation() {
+fn a_live_band_change_takes_effect_mid_stream() {
     let (shared, mut bands) = live_eq(true, &[0.0; NUM_BANDS]);
     let mut src = EqSource::new(
         TestSource::new(ramp(2048), 1, 44_100),
