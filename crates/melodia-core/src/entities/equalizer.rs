@@ -5,15 +5,13 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 pub const NUM_BANDS: usize = 10;
 
-/// ISO octave centre frequencies (Hz) for the ten bands, low → high.
+/// ISO octave centres, in Hz.
 pub const BAND_FREQS: [f32; NUM_BANDS] =
     [31.0, 62.0, 125.0, 250.0, 500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0, 16_000.0];
 
-/// Quality factor for the peaking filters. ~1.4 gives musically sensible
-/// overlap for octave-spaced bands without ringing.
+/// Peaking-filter Q: wide enough that octave-spaced bands overlap, narrow enough not to ring.
 pub const BAND_Q: f64 = 1.41;
 
-/// Per-band gain range, in decibels.
 pub const MIN_GAIN_DB: f32 = -12.0;
 pub const MAX_GAIN_DB: f32 = 12.0;
 
@@ -29,8 +27,7 @@ pub struct EqPreset {
     pub gains: [f32; NUM_BANDS],
 }
 
-/// Built-in presets. `Flat` (index 0) is the neutral default; the UI appends a
-/// synthetic "Custom" entry after these for hand-tuned curves.
+/// Built-in presets; `Flat` (index 0) is the default.
 pub const PRESETS: [EqPreset; 9] = [
     EqPreset { name: "Flat", gains: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
     EqPreset { name: "Rock", gains: [4.0, 3.0, 2.0, 0.0, -1.0, -1.0, 1.0, 3.0, 4.0, 4.0] },
@@ -43,11 +40,9 @@ pub const PRESETS: [EqPreset; 9] = [
     EqPreset { name: "Electronic", gains: [5.0, 4.0, 1.0, 0.0, -2.0, 1.0, 0.0, 1.0, 3.0, 5.0] },
 ];
 
-/// Number of built-in presets, and so the index of the UI's synthetic "Custom"
-/// dropdown entry.
+/// The index of the UI's synthetic "Custom" entry.
 pub const PRESET_COUNT: usize = PRESETS.len();
 
-/// Default preset name persisted on first launch.
 pub const DEFAULT_PRESET: &str = "Flat";
 
 /// Sentinel persisted for a hand-tuned curve. Deliberately absent from

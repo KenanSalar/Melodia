@@ -140,7 +140,6 @@ fn released_root() -> Result<(tempfile::TempDir, Paths), Box<dyn std::error::Err
 /// A curve's gains, preset and preamp bits, to compare two without float equality.
 type Stored = (Vec<f32>, String, u32);
 
-/// The card's curve as `eq.json` holds it, `None` where it has none.
 fn curve(paths: &Paths) -> Result<Option<Stored>, Box<dyn std::error::Error>> {
     let mut eq = read_eq(paths)?;
     let setting = eq.curves.remove(Some(CARD));
@@ -150,7 +149,6 @@ fn curve(paths: &Paths) -> Result<Option<Stored>, Box<dyn std::error::Error>> {
     }))
 }
 
-/// Moves whatever older files kept into the card's entry, the card being the device about to play.
 fn move_to_card(paths: &Paths) -> Result<(), Box<dyn std::error::Error>> {
     Ok(move_legacy_eq(paths, &read_settings(paths)?, Some(CARD.to_owned()))?)
 }

@@ -1,7 +1,7 @@
 //! The device Settings ▸ Effects and the equalizer's dialog speak for, and the settings each
 //! device keeps painted for it.
 //!
-//! **They speak for the device the engine plays through**, read back from the engine on each
+//! They speak for the device the engine plays through, read back from the engine on each
 //! output change rather than from the Output card, which may not have listed a device this run.
 //! Every write names that device as they last showed it.
 
@@ -27,9 +27,10 @@ pub fn install(ui: &AppWindow, state: &AppState, undo: &Rc<UndoWindow>) {
         ui: ui.as_weak(),
         heard: RefCell::new(None),
         asked: Cell::new(0),
+        landed: Cell::new(0),
     });
     let s = Rc::clone(&settings);
-    ui.global::<HeardDeviceUi>().on_refresh(move || s.refresh());
+    ui.global::<HeardDeviceUi>().on_refresh(move || s.refresh_unless_running());
 
     correction::install(ui, undo, &settings);
     crossfeed::install(ui, &settings);
@@ -50,11 +51,21 @@ pub(crate) struct DeviceSettings {
     heard: RefCell<Option<Heard>>,
     /// Moved by each naming, so one landing late can't repaint over a newer.
     asked: Cell<u64>,
+    /// The newest naming that came back, so a surface mounting joins one still running rather
+    /// than listing every device again.
+    landed: Cell<u64>,
 }
 
 impl DeviceSettings {
     pub(crate) fn state(&self) -> &AppState {
         &self.state
+    }
+
+    /// A naming already running paints every surface when it lands, the one mounting included.
+    fn refresh_unless_running(self: &Rc<Self>) {
+        if self.landed.get() == self.asked.get() {
+            self.refresh();
+        }
     }
 
     /// Names the device heard off the UI thread, the listing that names it being blocking.
@@ -66,21 +77,24 @@ impl DeviceSettings {
             self.state.runtime.spawn_blocking(move || library::heard_device::heard(&state));
         let settings = Rc::downgrade(self);
         let spawned = slint::spawn_local(Compat::new(async move {
-            let heard = match naming.await {
-                Ok(heard) => heard,
-                Err(e) => {
-                    log::warn!("device settings: naming the device failed: {}", describe(&e));
-                    return;
-                }
-            };
+            let named = naming.await;
+            if let Err(e) = &named {
+                log::warn!("device settings: naming the device failed: {}", describe(e));
+            }
             let Some(settings) = settings.upgrade() else { return };
-            if settings.asked.get() == asked {
+            if settings.asked.get() != asked {
+                return;
+            }
+            // A failed naming lands too, or every later mount would wait on it.
+            settings.landed.set(asked);
+            if let Ok(heard) = named {
                 *settings.heard.borrow_mut() = Some(heard);
                 settings.paint();
             }
         }));
         if let Err(e) = spawned {
             log::warn!("device settings: naming not spawned: {}", describe(&e));
+            self.landed.set(asked);
         }
     }
 

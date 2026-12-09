@@ -51,9 +51,8 @@ pub(super) enum Absorbed {
 }
 
 impl Removal {
-    /// Takes `next` into this hold when both took from the same place. A hold of a whole state, a
-    /// device's curve or a replaced queue, keeps the older one: undoing a run newest first ends
-    /// there anyway.
+    /// Takes `next` into this hold when both took from the same place. A whole-state hold, a
+    /// device's curve or a replaced queue, keeps the older one: undoing newest first ends there.
     pub(super) fn absorb(&mut self, next: Removal) -> Absorbed {
         match (self, next) {
             (Removal::Equalizer(held), Removal::Equalizer(next)) if held.same_device(&next) => {

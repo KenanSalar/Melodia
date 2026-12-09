@@ -50,7 +50,7 @@ fn reset_display(weak: &slint::Weak<AppWindow>) {
     }
 }
 
-/// Wire both callbacks. Call once after constructing `AppWindow`, beside `install_replaygain`.
+/// Wires both callbacks. UI thread.
 pub fn install_sleep_timer(ui: &AppWindow, state: &AppState) {
     let player = ui.global::<Player>();
     // Cancel-and-replace store for the running countdown; UI thread only.

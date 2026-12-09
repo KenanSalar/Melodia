@@ -18,7 +18,7 @@ use melodia_app::state::AppState;
 use melodia_core::entities::equalizer::{self, TenBandCurve};
 use melodia_ui::{AppWindow, Equalizer};
 
-/// Seeds the switch and the sliders' ranges and wires every control onto `settings`. UI thread.
+/// Seeds the switch, the ranges and the curve playing, and wires every control. UI thread.
 pub(crate) fn install(ui: &AppWindow, undo: &Rc<UndoWindow>, settings: &Rc<DeviceSettings>) {
     let state = settings.state();
     let g = ui.global::<Equalizer>();
@@ -35,6 +35,10 @@ pub(crate) fn install(ui: &AppWindow, undo: &Rc<UndoWindow>, settings: &Rc<Devic
     g.set_max_gain(equalizer::MAX_GAIN_DB);
     g.set_min_preamp(equalizer::MIN_PREAMP_DB);
     g.set_max_preamp(equalizer::MAX_PREAMP_DB);
+
+    // Naming the device can wait on listing every output, so show the curve playing meanwhile.
+    let heard = library::playback::player_heard_device(&state.playback_ctx());
+    paint(ui, state, heard.as_deref());
 
     let s = Rc::clone(settings);
     g.on_set_band(move |band, db| {
@@ -114,7 +118,6 @@ fn preset_slot(name: &str) -> i32 {
         .unwrap_or_else(custom_preset_index)
 }
 
-/// The synthetic "Custom" entry's dropdown index, one past the last built-in preset.
 fn custom_preset_index() -> i32 {
     i32::try_from(equalizer::PRESET_COUNT).unwrap_or(0)
 }
