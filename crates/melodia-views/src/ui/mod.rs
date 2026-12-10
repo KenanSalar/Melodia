@@ -42,6 +42,7 @@ pub mod now_playing;
 pub mod now_playing_artwork;
 pub mod onboarding;
 pub mod paged_rows;
+pub mod parametric_import;
 pub mod playlists;
 pub mod queue_panel;
 pub mod radio;

@@ -1,7 +1,7 @@
 //! The set a source reads off the cells, which has to be the set the engine wrote: each filter's
 //! kind travels as a code, and a set read twice would crossfade into itself.
 
-use super::FilterSetWriter;
+use super::{FilterSetWriter, Levelling};
 use melodia_core::entities::parametric::{FilterKind, FilterSet, FilterSetError, ParametricFilter};
 
 const SET: [ParametricFilter; 3] = [
@@ -13,7 +13,7 @@ const SET: [ParametricFilter; 3] = [
 #[test]
 fn a_published_set_reads_back_whole() -> Result<(), FilterSetError> {
     let mut writer = FilterSetWriter::default();
-    writer.publish(&FilterSet::try_from(SET.to_vec())?);
+    writer.publish(&FilterSet::try_from(SET.to_vec())?, Levelling::Automatic);
 
     let read = writer.shared().read_if_changed(None);
 
@@ -25,7 +25,7 @@ fn a_published_set_reads_back_whole() -> Result<(), FilterSetError> {
 #[test]
 fn a_set_already_read_is_not_read_again() -> Result<(), FilterSetError> {
     let mut writer = FilterSetWriter::default();
-    writer.publish(&FilterSet::try_from(SET.to_vec())?);
+    writer.publish(&FilterSet::try_from(SET.to_vec())?, Levelling::Automatic);
     let shared = writer.shared();
     let seen = shared.read_if_changed(None).map(|(sequence, _)| sequence);
 
@@ -39,7 +39,7 @@ fn a_set_already_read_is_not_read_again() -> Result<(), FilterSetError> {
 #[test]
 fn a_clear_reads_back_as_an_empty_set() -> Result<(), FilterSetError> {
     let mut writer = FilterSetWriter::default();
-    writer.publish(&FilterSet::try_from(SET.to_vec())?);
+    writer.publish(&FilterSet::try_from(SET.to_vec())?, Levelling::Automatic);
     let shared = writer.shared();
     let seen = shared.read_if_changed(None).map(|(sequence, _)| sequence);
     writer.clear();

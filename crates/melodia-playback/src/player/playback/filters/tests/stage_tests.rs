@@ -10,7 +10,7 @@ use std::time::Duration;
 use super::SWAP_MS;
 use crate::player::playback::crossfade::FadeShared;
 use crate::player::playback::equalizer::{DspControls, EqShared, EqSource};
-use crate::player::playback::filters::shared::FilterSetWriter;
+use crate::player::playback::filters::shared::{FilterSetWriter, Levelling};
 use crate::player::playback::replaygain::TrackReplayGain;
 use crate::player::playback::tests::helpers::{TestSource, bits, fill_sine};
 use melodia_audio::player::source::audio::AudioSource;
@@ -37,7 +37,7 @@ fn swap_frames() -> Result<usize, std::num::TryFromIntError> {
 
 fn writer_with(filter: ParametricFilter) -> Result<FilterSetWriter, Box<dyn std::error::Error>> {
     let mut writer = FilterSetWriter::default();
-    writer.publish(&FilterSet::try_from(vec![filter])?);
+    writer.publish(&FilterSet::try_from(vec![filter])?, Levelling::Automatic);
     Ok(writer)
 }
 
@@ -112,7 +112,7 @@ fn a_swap_arriving_mid_ramp_waits_for_the_ramp_to_land() -> TestResult {
     let mut writer = FilterSetWriter::default();
     let mut source = corrected_source(&writer, quiet(512), SWAP_RATE);
     pull(&mut source, 1);
-    writer.publish(&FilterSet::try_from(vec![BOOST])?);
+    writer.publish(&FilterSet::try_from(vec![BOOST])?, Levelling::Automatic);
     let before = engaged_per_sample(&mut source, 10);
 
     writer.clear();
@@ -232,7 +232,7 @@ fn a_slider_moved_under_a_correction_counts_in_its_headroom() -> TestResult {
     let input = tone();
     let writer = writer_with(PEAK_AT_TONE)?;
     let mut bands = FilterSetWriter::default();
-    bands.publish(&TenBandCurve::flat().filters());
+    bands.publish(&TenBandCurve::flat().filters(), Levelling::Preamp);
     let eq = EqShared::new(true, bands.shared());
     let controls = DspControls { eq, correction: writer.shared(), ..DspControls::default() };
     let mut source = EqSource::new(
@@ -245,7 +245,7 @@ fn a_slider_moved_under_a_correction_counts_in_its_headroom() -> TestResult {
 
     let mut boosted = TenBandCurve::flat();
     boosted.set_band(ONE_KHZ_BAND, 6.0);
-    bands.publish(&boosted.filters());
+    bands.publish(&boosted.filters(), Levelling::Preamp);
     output.extend(source);
 
     let (played, came_in) = settled_tails(&output, &input);

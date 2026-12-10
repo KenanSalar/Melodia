@@ -143,87 +143,6 @@ msgstr "Az állomás nevét és adatfolyamát a katalógus adja. Amit üresen ha
 msgid "Checking the stream…"
 msgstr "Adatfolyam ellenőrzése…"
 
-#: ui/components/dialog/correction-import-body.slint
-msgid "Switched off"
-msgstr "Kikapcsolva"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "A filter type Melodia doesn't run"
-msgstr "Olyan szűrőtípus, amelyet a Melodia nem futtat"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Frequency out of range"
-msgstr "A frekvencia a tartományon kívül esik"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Gain out of range"
-msgstr "Az erősítés a tartományon kívül esik"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Q out of range"
-msgstr "A Q a tartományon kívül esik"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Not a line Melodia can read"
-msgstr "Nem olyan sor, amelyet a Melodia be tud olvasni"
-
-#. Translators: {} is the line's number in the file, then why it goes unused.
-#: ui/components/dialog/correction-import-body.slint
-msgid "Line {}: {}"
-msgstr "{}. sor: {}"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Paste a parametric EQ profile, as AutoEq writes it, or choose its file."
-msgstr "Illessz be egy parametrikus EQ-profilt úgy, ahogy az AutoEq írja, vagy válaszd ki a fájlját."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Choose File…"
-msgstr "Fájl kiválasztása…"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "The file couldn't be read."
-msgstr "A fájlt nem sikerült beolvasni."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "That's larger than a correction profile can be."
-msgstr "Ez nagyobb, mint amekkora egy korrekciós profil lehet."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "This profile sets each ear apart, and a correction applies to both."
-msgstr "Ez a profil külön állítja a két fület, a korrekció viszont mindkettőre vonatkozik."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "There's no filter here Melodia can run."
-msgstr "Nincs itt olyan szűrő, amelyet a Melodia futtatni tud."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "This profile holds {n} filter, more than a correction can."
-msgid_plural "This profile holds {n} filters, more than a correction can."
-msgstr[0] "Ez a profil {n} szűrőt tartalmaz, többet, mint amennyit egy korrekció elbír."
-msgstr[1] "Ez a profil {n} szűrőt tartalmaz, többet, mint amennyit egy korrekció elbír."
-
-#. Translators: {} is the imported file's name.
-#: ui/components/dialog/correction-import-body.slint
-#: ui/components/settings/correction-controls.slint
-msgid "From {}"
-msgstr "Forrás: {}"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "{n} filter will be applied."
-msgid_plural "{n} filters will be applied."
-msgstr[0] "{n} szűrő lesz alkalmazva."
-msgstr[1] "{n} szűrő lesz alkalmazva."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Every line will be used."
-msgstr "Minden sor fel lesz használva."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "{n} line won't be used:"
-msgid_plural "{n} lines won't be used:"
-msgstr[0] "{n} sor nem lesz felhasználva:"
-msgstr[1] "{n} sor nem lesz felhasználva:"
-
 #: ui/components/dialog/credit-editor.slint
 #: ui/components/dialog/name-list-editor.slint ui/globals/dialog.slint
 #: ui/views/radio/tab-pills.slint
@@ -634,6 +553,87 @@ msgstr "A szám címkéiben lévő időzített dalszöveg e választás előtt j
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "This track's tags hold lyrics, which are shown ahead of an untimed pick."
 msgstr "A szám címkéi dalszöveget tartalmaznak, amely egy időzítés nélküli választás előtt jelenik meg."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Switched off"
+msgstr "Kikapcsolva"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "A filter type Melodia doesn't run"
+msgstr "Olyan szűrőtípus, amelyet a Melodia nem futtat"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Frequency out of range"
+msgstr "A frekvencia a tartományon kívül esik"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Gain out of range"
+msgstr "Az erősítés a tartományon kívül esik"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Q out of range"
+msgstr "A Q a tartományon kívül esik"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Not a line Melodia can read"
+msgstr "Nem olyan sor, amelyet a Melodia be tud olvasni"
+
+#. Translators: {} is the line's number in the file, then why it goes unused.
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Line {}: {}"
+msgstr "{}. sor: {}"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Paste a parametric EQ profile, as AutoEq writes it, or choose its file."
+msgstr "Illessz be egy parametrikus EQ-profilt úgy, ahogy az AutoEq írja, vagy válaszd ki a fájlját."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Choose File…"
+msgstr "Fájl kiválasztása…"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "The file couldn't be read."
+msgstr "A fájlt nem sikerült beolvasni."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "That's larger than a parametric EQ profile can be."
+msgstr "Ez nagyobb, mint amekkora egy parametrikus EQ-profil lehet."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "This profile sets each ear apart, and Melodia applies one curve to both."
+msgstr "Ez a profil külön állítja a két fület, a Melodia viszont egy görbét alkalmaz mindkettőre."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "There's no filter here Melodia can run."
+msgstr "Nincs itt olyan szűrő, amelyet a Melodia futtatni tud."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "This profile holds {n} filter, more than Melodia can run."
+msgid_plural "This profile holds {n} filters, more than Melodia can run."
+msgstr[0] "Ez a profil {n} szűrőt tartalmaz, többet, mint amennyit a Melodia futtatni tud."
+msgstr[1] "Ez a profil {n} szűrőt tartalmaz, többet, mint amennyit a Melodia futtatni tud."
+
+#. Translators: {} is the imported file's name.
+#: ui/components/dialog/parametric-import-body.slint
+#: ui/components/settings/correction-controls.slint
+msgid "From {}"
+msgstr "Forrás: {}"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "{n} filter will be applied."
+msgid_plural "{n} filters will be applied."
+msgstr[0] "{n} szűrő lesz alkalmazva."
+msgstr[1] "{n} szűrő lesz alkalmazva."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Every line will be used."
+msgstr "Minden sor fel lesz használva."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "{n} line won't be used:"
+msgid_plural "{n} lines won't be used:"
+msgstr[0] "{n} sor nem lesz felhasználva:"
+msgstr[1] "{n} sor nem lesz felhasználva:"
 
 #: ui/components/dialog/playlist-mosaic-picker.slint
 msgid "No artwork"
@@ -1835,6 +1835,7 @@ msgid "Find Headphones"
 msgstr "Fejhallgató keresése"
 
 #: ui/components/settings/correction-controls.slint
+#: ui/components/settings/parametric-bands.slint
 #: ui/views/my-library/tab-pills.slint ui/views/radio/tab-pills.slint
 msgid "Import"
 msgstr "Importálás"
@@ -1891,13 +1892,26 @@ msgid "Enable equalizer"
 msgstr "Hangszínszabályzó bekapcsolása"
 
 #: ui/components/settings/equalizer-controls.slint
-msgid "Shape the sound with ten bands, from bass on the left to treble on the right"
-msgstr "Formáld a hangot tíz sávval, a bal oldali mélyektől a jobb oldali magasakig"
+msgid "Shape the sound with ten fixed bands, or with parametric filters of your own"
+msgstr "Formáld a hangot tíz rögzített sávval, vagy saját parametrikus szűrőkkel"
 
 #: ui/components/settings/equalizer-controls.slint
 #: ui/components/settings/replaygain-controls.slint
 msgid "Preamp"
 msgstr "Előerősítés"
+
+#. Translators: the equalizer's mode, ten fixed bands or parametric filters
+#: ui/components/settings/equalizer-controls.slint
+msgid "Mode"
+msgstr "Mód"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Parametric"
+msgstr "Parametrikus"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Ten bands"
+msgstr "Tíz sáv"
 
 #: ui/components/settings/equalizer-controls.slint
 msgid "Classical"
@@ -1940,6 +1954,7 @@ msgid "Custom"
 msgstr "Egyéni"
 
 #: ui/components/settings/equalizer-controls.slint
+#: ui/components/settings/parametric-bands.slint
 msgid "Reset"
 msgstr "Visszaállítás"
 
@@ -1969,6 +1984,26 @@ msgstr "Nincs csatlakoztatva"
 #: ui/components/settings/heard-device-row.slint
 msgid "{} (not connected)"
 msgstr "{} (nincs csatlakoztatva)"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "High shelf"
+msgstr "Magas polcszűrő"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Low shelf"
+msgstr "Mély polcszűrő"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Peak"
+msgstr "Csúcsszűrő"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "No bands yet. Add one, or import a parametric EQ file."
+msgstr "Még nincsenek sávok. Adj hozzá egyet, vagy importálj egy parametrikus EQ-fájlt."
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Add band"
+msgstr "Sáv hozzáadása"
 
 #: ui/components/settings/replaygain-controls.slint
 #: ui/views/settings/output-section.slint
@@ -2385,6 +2420,14 @@ msgstr "Dalszöveg keresése"
 msgid "lrclib.net's matches for this track, which runs {}."
 msgstr "Az lrclib.net találatai erre a számra, amely {} hosszú."
 
+#: ui/globals/dialog.slint
+msgid "Import a Correction"
+msgstr "Korrekció importálása"
+
+#: ui/globals/dialog.slint
+msgid "Import Bands"
+msgstr "Sávok importálása"
+
 #: ui/globals/duplicates.slint
 msgid "{n} copy removed from the library"
 msgid_plural "{n} copies removed from the library"
@@ -2524,6 +2567,10 @@ msgstr "Visszavonás"
 #: ui/globals/undo-text.slint
 msgid "Equalizer reset"
 msgstr "Hangszínszabályzó visszaállítva"
+
+#: ui/globals/undo-text.slint
+msgid "Equalizer bands replaced"
+msgstr "A hangszínszabályzó sávjai lecserélve"
 
 #: ui/globals/undo-text.slint
 msgid "Headphone correction cleared"
@@ -3677,10 +3724,6 @@ msgstr "Keresd meg a fejhallgatódat"
 #: ui/views/settings/headphones-section.slint
 msgid "AutoEq's corrections, one measurement for each model."
 msgstr "Az AutoEq korrekciói, modellenként egy mérés."
-
-#: ui/views/settings/headphones-section.slint
-msgid "Import a Correction"
-msgstr "Korrekció importálása"
 
 #: ui/views/settings/library-section.slint
 msgid "Manage Folders"

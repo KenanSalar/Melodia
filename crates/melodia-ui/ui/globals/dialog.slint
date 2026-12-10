@@ -1,7 +1,8 @@
 import { PlaylistPickRow, PlaylistExportPickRow, RadioStationRow } from "../models.slint";
 import { SmartEditor, TagEditor, ScrobbleUi, RadioForm } from "dialog-forms.slint";
 import { DuplicatesUi, KeptOutUi } from "duplicates.slint";
-import { CorrectionImport, HeadphonePicker, ImportStep } from "correction-dialogs.slint";
+import { HeadphonePicker } from "correction-dialogs.slint";
+import { ImportDestination, ImportStep, ParametricImport } from "parametric-import.slint";
 import { LyricsFinder, LyricsSearchPhase } from "lyrics-finder.slint";
 import { LyricsTiming } from "lyrics-timing.slint";
 import { Player } from "player.slint";
@@ -43,7 +44,7 @@ export enum DialogKind {
     duplicates,
     kept-out-files,
     headphone-picker,
-    correction-import,
+    parametric-import,
     lyrics-finder,
     drop-lyrics-timing,
 }
@@ -199,11 +200,11 @@ export global Dialog {
             }
         } else if (root.kind == DialogKind.headphone-picker) {
             HeadphonePicker.apply(HeadphonePicker.picked);
-        } else if (root.kind == DialogKind.correction-import) {
-            if (CorrectionImport.step == ImportStep.paste) {
-                CorrectionImport.review(CorrectionImport.text);
+        } else if (root.kind == DialogKind.parametric-import) {
+            if (ParametricImport.step == ImportStep.paste) {
+                ParametricImport.review(ParametricImport.text);
             } else {
-                CorrectionImport.apply();
+                ParametricImport.apply();
             }
         } else if (root.kind == DialogKind.lyrics-finder) {
             if (LyricsFinder.phase == LyricsSearchPhase.lookup-off) {
@@ -244,9 +245,9 @@ export global Dialog {
         HeadphonePicker.filter = "";
         HeadphonePicker.picked = -1;
         HeadphonePicker.released();
-        CorrectionImport.step = ImportStep.paste;
-        CorrectionImport.text = "";
-        CorrectionImport.released();
+        ParametricImport.step = ImportStep.paste;
+        ParametricImport.text = "";
+        ParametricImport.released();
         LyricsFinder.query = "";
         LyricsFinder.picked = -1;
         LyricsFinder.released();
@@ -497,5 +498,21 @@ export global Dialog {
         LyricsFinder.phase = LyricsSearchPhase.loading;
         root.open = true;
         LyricsFinder.load();
+    }
+
+    // The headphones card's and the equalizer's, the latter from the overflow menu's dialog too,
+    // which this replaces rather than stacking a second card over it.
+    public function open-parametric-import(destination: ImportDestination) {
+        root.claim-request();
+        root.title = destination == ImportDestination.correction
+            ? @tr("Import a Correction")
+            : @tr("Import Bands");
+        root.message = "";
+        root.cancel-label = @tr("Cancel");
+        root.destructive = false;
+        root.kind = DialogKind.parametric-import;
+        ParametricImport.destination = destination;
+        ParametricImport.step = ImportStep.paste;
+        root.open = true;
     }
 }

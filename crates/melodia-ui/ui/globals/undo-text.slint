@@ -11,6 +11,11 @@ export global UndoText {
         return @tr("Equalizer reset");
     }
 
+    pure callback equalizer-replaced() -> string;
+    equalizer-replaced() => {
+        return @tr("Equalizer bands replaced");
+    }
+
     pure callback correction-cleared() -> string;
     correction-cleared() => {
         return @tr("Headphone correction cleared");

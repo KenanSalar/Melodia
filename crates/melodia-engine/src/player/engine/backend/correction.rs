@@ -5,7 +5,9 @@ use std::sync::Arc;
 use melodia_core::entities::correction::Correction;
 use melodia_core::entities::device_map::DeviceMap;
 use melodia_core::entities::parametric::FilterSet;
-use melodia_playback::player::playback::filters::shared::{FilterSetShared, FilterSetWriter};
+use melodia_playback::player::playback::filters::shared::{
+    FilterSetShared, FilterSetWriter, Levelling,
+};
 
 use super::PlaybackEngine;
 
@@ -57,7 +59,7 @@ impl CorrectionControl {
             return;
         }
         match wanted {
-            Some(filters) => self.writer.publish(filters),
+            Some(filters) => self.writer.publish(filters, Levelling::Automatic),
             None => self.writer.clear(),
         }
         self.published = wanted.cloned();

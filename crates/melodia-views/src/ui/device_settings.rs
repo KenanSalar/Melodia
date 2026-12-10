@@ -13,7 +13,7 @@ use slint::ComponentHandle;
 
 use crate::ui::signal::on_signal;
 use crate::ui::undo::UndoWindow;
-use crate::ui::{correction, crossfeed, equalizer};
+use crate::ui::{correction, crossfeed, equalizer, parametric_import};
 use melodia_app::library;
 use melodia_app::library::heard_device::{DeviceTarget, Heard};
 use melodia_app::state::AppState;
@@ -35,6 +35,7 @@ pub fn install(ui: &AppWindow, state: &AppState, undo: &Rc<UndoWindow>) {
     correction::install(ui, undo, &settings);
     crossfeed::install(ui, &settings);
     equalizer::install(ui, undo, &settings);
+    parametric_import::install(ui, undo, &settings);
 
     let followed = on_signal(&state.output_changed, ui.as_weak(), "device settings", move |_| {
         settings.refresh();

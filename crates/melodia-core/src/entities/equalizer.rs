@@ -1,12 +1,14 @@
-//! The ten-band equalizer as each device keeps it: the bands, their ranges, the presets, and the
-//! curve read back through the same clamps the DSP applies, so a hand edit can't pin a bad value.
+//! The equalizer as each device keeps it: the ten bands with their ranges and presets, and a
+//! parametric curve, each read back through the checks the DSP applies, so a hand edit can't pin a
+//! bad value.
 
 use serde::{Deserialize, Deserializer, Serialize};
 
 use super::parametric::{
-    FREQUENCY_RANGE_HZ, FilterKind, FilterSet, GAIN_RANGE_DB, MAX_PARAMETRIC_FILTERS,
+    BandEdit, FREQUENCY_RANGE_HZ, FilterKind, FilterSet, GAIN_RANGE_DB, MAX_PARAMETRIC_FILTERS,
     ParametricFilter, Q_RANGE,
 };
+use crate::error::describe;
 
 pub const NUM_BANDS: usize = 10;
 
@@ -95,11 +97,129 @@ pub fn preset_index(name: &str) -> Option<usize> {
     PRESETS.iter().position(|p| p.name == name)
 }
 
-/// What a device keeps of the equalizer. The switch isn't here: one switch serves every device.
+/// A parametric curve's new band: silent until its gain moves.
+pub const NEW_BAND: ParametricFilter =
+    ParametricFilter { kind: FilterKind::Peaking, freq_hz: 1_000.0, gain_db: 0.0, q: BAND_Q };
+
+/// What a device keeps of the equalizer: both curves, and which of them plays. The switch isn't
+/// here: one switch serves every device.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct EqSetting {
+    pub mode: EqMode,
     pub ten_band: TenBandCurve,
+    pub parametric: ParametricCurve,
+}
+
+impl From<TenBandCurve> for EqSetting {
+    fn from(ten_band: TenBandCurve) -> Self {
+        Self { ten_band, ..Self::default() }
+    }
+}
+
+impl EqSetting {
+    /// The playing mode's. Each mode keeps its own, so one set against the ten bands' boosts
+    /// doesn't cut a parametric curve that already levels itself.
+    pub fn preamp(&self) -> f32 {
+        match self.mode {
+            EqMode::TenBand => self.ten_band.preamp,
+            EqMode::Parametric => self.parametric.preamp,
+        }
+    }
+
+    pub fn set_preamp(&mut self, db: f32) {
+        match self.mode {
+            EqMode::TenBand => self.ten_band.set_preamp(db),
+            EqMode::Parametric => self.parametric.set_preamp(db),
+        }
+    }
+
+    /// Whether [`Self::reset`] would leave the playing curve as it is.
+    pub fn is_flat(&self) -> bool {
+        match self.mode {
+            EqMode::TenBand => self.ten_band.is_flat(),
+            EqMode::Parametric => self.parametric.is_flat(),
+        }
+    }
+
+    /// Flattens the playing curve, leaving the other mode's.
+    pub fn reset(&mut self) {
+        match self.mode {
+            EqMode::TenBand => self.ten_band = TenBandCurve::flat(),
+            EqMode::Parametric => self.parametric = ParametricCurve::default(),
+        }
+    }
+
+    /// Plays `filters` as the parametric curve, its preamp kept: a file's own preamp goes unread.
+    pub fn import(&mut self, filters: FilterSet) {
+        self.parametric.filters = filters;
+        self.mode = EqMode::Parametric;
+    }
+}
+
+/// Stored as a key, one this build doesn't know reading as the ten bands.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum EqMode {
+    Parametric,
+    #[default]
+    #[serde(other)]
+    TenBand,
+}
+
+/// A device's own filters in the order they were added, a band keeping its slot so an edit can
+/// retune it in place.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ParametricCurve {
+    /// A set out of range loads as no bands, so a hand edit costs this curve alone rather than
+    /// every device's.
+    #[serde(deserialize_with = "set_or_none")]
+    pub filters: FilterSet,
+    /// Master gain in dB.
+    #[serde(deserialize_with = "clamped_preamp")]
+    pub preamp: f32,
+}
+
+impl ParametricCurve {
+    pub fn is_flat(&self) -> bool {
+        self.preamp == 0.0 && self.filters.filters().is_empty()
+    }
+
+    pub fn set_preamp(&mut self, db: f32) {
+        self.preamp = clamp_preamp(db);
+    }
+
+    /// Appends [`NEW_BAND`]; a full set takes nothing.
+    pub fn add_band(&mut self) {
+        if self.filters.filters().len() < MAX_PARAMETRIC_FILTERS {
+            self.edit(|bands| bands.push(NEW_BAND));
+        }
+    }
+
+    /// A band past the last changes nothing.
+    pub fn remove_band(&mut self, band: usize) {
+        if band < self.filters.filters().len() {
+            self.edit(|bands| {
+                bands.remove(band);
+            });
+        }
+    }
+
+    /// A band past the last changes nothing.
+    pub fn edit_band(&mut self, band: usize, edit: BandEdit) {
+        self.edit(|bands| {
+            if let Some(filter) = bands.get_mut(band) {
+                *filter = filter.edited(edit);
+            }
+        });
+    }
+
+    fn edit(&mut self, edit: impl FnOnce(&mut Vec<ParametricFilter>)) {
+        let mut bands = self.filters.filters().to_vec();
+        edit(&mut bands);
+        self.filters = FilterSet::from_in_range(bands.into_boxed_slice());
+    }
 }
 
 /// Everything the dropdown, the bands and the preamp say at once. The preset is stored by name,
@@ -170,6 +290,14 @@ fn normalized_gains<'de, D: Deserializer<'de>>(
 
 fn clamped_preamp<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f32, D::Error> {
     f32::deserialize(deserializer).map(clamp_preamp)
+}
+
+fn set_or_none<'de, D: Deserializer<'de>>(deserializer: D) -> Result<FilterSet, D::Error> {
+    let filters = Vec::<ParametricFilter>::deserialize(deserializer)?;
+    Ok(FilterSet::try_from(filters).unwrap_or_else(|e| {
+        log::warn!("A parametric curve in eq.json was refused: {}", describe(&e));
+        FilterSet::default()
+    }))
 }
 
 #[cfg(test)]

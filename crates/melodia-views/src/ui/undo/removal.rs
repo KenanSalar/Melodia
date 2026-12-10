@@ -5,7 +5,7 @@ use slint::{ComponentHandle, SharedString};
 
 use crate::ui::callbacks::FavoriteRemovalUndo;
 use crate::ui::correction::ClearUndo;
-use crate::ui::equalizer::CurveUndo;
+use crate::ui::equalizer::{CurveChange, CurveUndo};
 use crate::ui::now_playing::TimingUndo;
 use crate::ui::playlists::{PlaylistConvertUndo, PlaylistCutUndo, PlaylistDeleteUndo};
 use crate::ui::queue_panel::{QueueClearUndo, QueueCutUndo, QueueReplaceUndo};
@@ -147,7 +147,12 @@ impl Removal {
 
     pub(super) fn recipe(&self) -> Recipe {
         match self {
-            Removal::Equalizer(_) => titled(|ui| ui.global::<UndoText>().invoke_equalizer_reset()),
+            Removal::Equalizer(taken) => match taken.change() {
+                CurveChange::Reset => titled(|ui| ui.global::<UndoText>().invoke_equalizer_reset()),
+                CurveChange::Import => {
+                    titled(|ui| ui.global::<UndoText>().invoke_equalizer_replaced())
+                }
+            },
             Removal::Correction(_) => {
                 titled(|ui| ui.global::<UndoText>().invoke_correction_cleared())
             }

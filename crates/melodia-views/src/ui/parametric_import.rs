@@ -1,6 +1,6 @@
 //! The Import dialog: a paste or a file read into a profile, the lines it won't use listed, then
-//! its filters set for the card's device. The profile under review is held here until Apply or
-//! the close.
+//! its filters set for the device named, as its correction or as its equalizer's bands. The profile
+//! under review is held here until Apply or the close.
 
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -11,7 +11,9 @@ use tokio::runtime::Handle;
 
 use crate::ui::device_settings::DeviceSettings;
 use crate::ui::dialog_landing::{DialogTicket, TicketedDialog};
+use crate::ui::equalizer;
 use crate::ui::file_dialog;
+use crate::ui::undo::UndoWindow;
 use crate::ui::util::len_as_i32;
 use melodia_app::library;
 use melodia_app::library::parametric::{ImportError, Imported};
@@ -22,20 +24,21 @@ use melodia_core::entities::parametric::{
 };
 use melodia_core::error::describe;
 use melodia_ui::{
-    AppWindow, CorrectionImport, Dialog, DialogKind, ImportRefusal, ImportStep, SkipWhy,
-    SkippedLineRow,
+    AppWindow, Dialog, DialogKind, ImportDestination, ImportRefusal, ImportStep, ParametricImport,
+    SkipWhy, SkippedLineRow,
 };
 
-pub(super) fn install(ui: &AppWindow, settings: &Rc<DeviceSettings>) {
+pub(crate) fn install(ui: &AppWindow, undo: &Rc<UndoWindow>, settings: &Rc<DeviceSettings>) {
     let import = Rc::new(Import {
         ui: ui.as_weak(),
         state: settings.state().clone(),
         settings: Rc::clone(settings),
-        ticket: DialogTicket::new(DialogKind::CorrectionImport),
+        undo: Rc::clone(undo),
+        ticket: DialogTicket::new(DialogKind::ParametricImport),
         skipped: Rc::new(VecModel::default()),
         reviewed: RefCell::new(None),
     });
-    let g = ui.global::<CorrectionImport>();
+    let g = ui.global::<ParametricImport>();
     g.set_skipped(ModelRc::from(import.skipped.clone()));
 
     let i = Rc::clone(&import);
@@ -51,6 +54,7 @@ struct Import {
     ui: slint::Weak<AppWindow>,
     state: AppState,
     settings: Rc<DeviceSettings>,
+    undo: Rc<UndoWindow>,
     ticket: DialogTicket,
     skipped: Rc<VecModel<SkippedLineRow>>,
     reviewed: RefCell<Option<Imported>>,
@@ -66,8 +70,13 @@ impl Import {
     /// The ticket is taken before the native dialog, so a file chosen after the dialog closed or
     /// reopened lands nowhere.
     fn choose_file(self: &Rc<Self>) {
+        let Some(ui) = self.ui.upgrade() else { return };
         let ticket = self.ticket.get();
-        let picking = file_dialog::parented(&self.ui, "Import a Correction")
+        let title = match ui.global::<ParametricImport>().get_destination() {
+            ImportDestination::Correction => "Import a Correction",
+            ImportDestination::Equalizer => "Import Bands",
+        };
+        let picking = file_dialog::parented(&self.ui, title)
             .add_filter("Parametric EQ", &["txt"])
             .pick_file();
         let import = Rc::downgrade(self);
@@ -78,36 +87,36 @@ impl Import {
             if !import.ticket.holds(ticket, &ui) {
                 return;
             }
-            ui.global::<CorrectionImport>().set_busy(true);
+            ui.global::<ParametricImport>().set_busy(true);
             let path = file.path().to_path_buf();
             let read = import
                 .state
                 .runtime
                 .spawn_blocking(move || library::parametric::import_file(&path));
-            import.after_any_ticket("correction import", read, move |ui, import, read| {
-                ui.global::<CorrectionImport>().set_busy(false);
+            import.after_any_ticket("parametric import", read, move |ui, import, read| {
+                ui.global::<ParametricImport>().set_busy(false);
                 if !import.ticket.holds(ticket, ui) {
                     return;
                 }
                 match read {
                     Some(Ok(read)) => import.land(ui, read),
-                    Some(Err(e)) => log::warn!("correction import task failed: {}", describe(&e)),
+                    Some(Err(e)) => log::warn!("parametric import task failed: {}", describe(&e)),
                     None => {}
                 }
             });
         }));
         if let Err(e) = spawned {
-            log::warn!("correction import: file dialog not spawned: {}", describe(&e));
+            log::warn!("parametric import: file dialog not spawned: {}", describe(&e));
         }
     }
 
     /// A read profile goes to the review; a refused one stays on the paste step saying why.
     fn land(&self, ui: &AppWindow, read: Result<Imported, ImportError>) {
-        let g = ui.global::<CorrectionImport>();
+        let g = ui.global::<ParametricImport>();
         let imported = match read {
             Ok(imported) => imported,
             Err(e) => {
-                log::info!("correction import refused: {}", describe(&e));
+                log::info!("parametric import refused: {}", describe(&e));
                 let (refusal, count) = refusal(&e);
                 g.set_refusal(refusal);
                 g.set_refused_count(len_as_i32(count));
@@ -127,14 +136,21 @@ impl Import {
     }
 
     fn apply(&self) {
+        let Some(ui) = self.ui.upgrade() else { return };
         let (Some(imported), Some(target)) = (self.reviewed.take(), self.settings.target()) else {
             return;
         };
-        library::correction::apply(&self.state, target, imported);
-        self.settings.paint();
-        if let Some(ui) = self.ui.upgrade() {
-            ui.global::<Dialog>().set_open(false);
+        match ui.global::<ParametricImport>().get_destination() {
+            ImportDestination::Correction => {
+                library::correction::apply(&self.state, target, imported);
+                self.settings.paint();
+            }
+            ImportDestination::Equalizer => {
+                let filters = imported.profile.filters;
+                equalizer::import(&self.settings, &self.undo, target.device, filters);
+            }
         }
+        ui.global::<Dialog>().set_open(false);
     }
 
     fn release(&self) {
@@ -142,7 +158,7 @@ impl Import {
         self.reviewed.take();
         self.skipped.set_vec(Vec::new());
         let Some(ui) = self.ui.upgrade() else { return };
-        let g = ui.global::<CorrectionImport>();
+        let g = ui.global::<ParametricImport>();
         g.set_busy(false);
         g.set_refusal(ImportRefusal::None);
         g.set_refused_count(0);
@@ -187,7 +203,7 @@ fn skip_why(reason: SkipReason) -> SkipWhy {
 }
 
 impl TicketedDialog for Import {
-    const LABEL: &'static str = "correction import";
+    const LABEL: &'static str = "parametric import";
 
     fn window(&self) -> &slint::Weak<AppWindow> {
         &self.ui

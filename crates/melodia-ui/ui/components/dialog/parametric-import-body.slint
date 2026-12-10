@@ -1,12 +1,12 @@
 import { ListView } from "std-widgets.slint";
 import { Theme } from "../../theme.slint";
-import { CorrectionImport, ImportRefusal, ImportStep } from "../../globals/correction-dialogs.slint";
+import { ParametricImport, ImportRefusal, ImportStep } from "../../globals/parametric-import.slint";
 import { SkippedLineRow, SkipWhy } from "../../models.slint";
 import { MultilineInput } from "../multiline-input.slint";
 import { OverlayScrollbar } from "../overlay-scrollbar.slint";
 import { ToolbarChip } from "toolbar-chip.slint";
 
-// A line the correction won't use: where it is, why, and the line as written.
+// A line the import won't use: where it is, why, and the line as written.
 component SkippedLineItem inherits Rectangle {
     in property <SkippedLineRow> row-data;
     in property <length> inset-left;
@@ -45,14 +45,15 @@ component SkippedLineItem inherits Rectangle {
     }
 }
 
-// Paste a profile or choose a file, then see what of it the correction will run before Apply.
+// Paste a profile or choose a file, then see what of it will run before Apply. The same for a
+// correction and for the equalizer's bands, whose sets share one range.
 // The kind is one of `body-scrolls`: the paste box and the review's list each scroll.
-export component CorrectionImportBody inherits VerticalLayout {
+export component ParametricImportBody inherits VerticalLayout {
     spacing: Theme.pad-md;
 
     property <length> bar-inset: Theme.pad-xs;
     property <length> bar-gutter: Theme.scrollbar-slot + 2 * root.bar-inset;
-    property <bool> pasting: CorrectionImport.step == ImportStep.paste;
+    property <bool> pasting: ParametricImport.step == ImportStep.paste;
 
     if root.pasting: HorizontalLayout {
         spacing: Theme.pad-sm;
@@ -65,10 +66,10 @@ export component CorrectionImportBody inherits VerticalLayout {
             vertical-alignment: center;
             wrap: word-wrap;
         }
-        if !CorrectionImport.busy: ToolbarChip {
+        if !ParametricImport.busy: ToolbarChip {
             icon: "folder_open";
             label: @tr("Choose File…");
-            clicked => { CorrectionImport.choose-file(); }
+            clicked => { ParametricImport.choose-file(); }
         }
     }
 
@@ -77,18 +78,18 @@ export component CorrectionImportBody inherits VerticalLayout {
         preferred-height: 280px;
         vertical-stretch: 1;
         placeholder: "Filter 1: ON PK Fc 105 Hz Gain 6.5 dB Q 0.70";
-        text <=> CorrectionImport.text;
+        text <=> ParametricImport.text;
     }
 
-    if root.pasting && CorrectionImport.refusal != ImportRefusal.none: Text {
-        text: CorrectionImport.refusal == ImportRefusal.unread ? @tr("The file couldn't be read.")
-            : CorrectionImport.refusal == ImportRefusal.too-large
-            ? @tr("That's larger than a correction profile can be.")
-            : CorrectionImport.refusal == ImportRefusal.one-ear
-            ? @tr("This profile sets each ear apart, and a correction applies to both.")
-            : CorrectionImport.refusal == ImportRefusal.no-filters
+    if root.pasting && ParametricImport.refusal != ImportRefusal.none: Text {
+        text: ParametricImport.refusal == ImportRefusal.unread ? @tr("The file couldn't be read.")
+            : ParametricImport.refusal == ImportRefusal.too-large
+            ? @tr("That's larger than a parametric EQ profile can be.")
+            : ParametricImport.refusal == ImportRefusal.one-ear
+            ? @tr("This profile sets each ear apart, and Melodia applies one curve to both.")
+            : ParametricImport.refusal == ImportRefusal.no-filters
             ? @tr("There's no filter here Melodia can run.")
-            : @tr("This profile holds {n} filter, more than a correction can." | "This profile holds {n} filters, more than a correction can." % CorrectionImport.refused-count);
+            : @tr("This profile holds {n} filter, more than Melodia can run." | "This profile holds {n} filters, more than Melodia can run." % ParametricImport.refused-count);
         color: Theme.danger;
         font-size: Theme.font-size-sm;
         wrap: word-wrap;
@@ -97,29 +98,29 @@ export component CorrectionImportBody inherits VerticalLayout {
     if !root.pasting: VerticalLayout {
         spacing: Theme.pad-xs;
 
-        if CorrectionImport.file-name != "": Text {
+        if ParametricImport.file-name != "": Text {
             // Translators: {} is the imported file's name.
-            text: @tr("From {}", CorrectionImport.file-name);
+            text: @tr("From {}", ParametricImport.file-name);
             color: Theme.subtext0;
             font-size: Theme.font-size-sm;
             overflow: elide;
         }
         Text {
-            text: @tr("{n} filter will be applied." | "{n} filters will be applied." % CorrectionImport.filter-count);
+            text: @tr("{n} filter will be applied." | "{n} filters will be applied." % ParametricImport.filter-count);
             color: Theme.text;
             font-size: Theme.font-size-md;
         }
         Text {
-            text: CorrectionImport.skipped.length == 0
+            text: ParametricImport.skipped.length == 0
                 ? @tr("Every line will be used.")
-                : @tr("{n} line won't be used:" | "{n} lines won't be used:" % CorrectionImport.skipped.length);
+                : @tr("{n} line won't be used:" | "{n} lines won't be used:" % ParametricImport.skipped.length);
             color: Theme.subtext0;
             font-size: Theme.font-size-sm;
         }
     }
 
     // No `clip`, for the duplicates finder's well's reason.
-    if !root.pasting && CorrectionImport.skipped.length > 0: Rectangle {
+    if !root.pasting && ParametricImport.skipped.length > 0: Rectangle {
         min-height: 120px;
         preferred-height: 280px;
         vertical-stretch: 1;
@@ -135,7 +136,7 @@ export component CorrectionImportBody inherits VerticalLayout {
             horizontal-scrollbar-policy: always-off;
             mouse-drag-pan-enabled: false;
 
-            for row in CorrectionImport.skipped: SkippedLineItem {
+            for row in ParametricImport.skipped: SkippedLineItem {
                 row-data: row;
                 inset-left: Theme.pad-md;
                 inset-right: root.bar-gutter;

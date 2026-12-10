@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use super::{DspControls, EqShared, EqSource};
 use crate::player::playback::crossfade::FadeShared;
-use crate::player::playback::filters::shared::FilterSetWriter;
+use crate::player::playback::filters::shared::{FilterSetWriter, Levelling};
 use crate::player::playback::replaygain::{ReplayGainShared, RgMode, TrackReplayGain};
 use crate::player::playback::tests::helpers::{TestSource, approx_eq as approx, bits};
 use melodia_audio::player::source::audio::AudioSource;
@@ -32,7 +32,7 @@ fn ten_bands(gains: &[f32]) -> FilterSet {
 /// An equalizer on `gains`, and the writer that moves them mid-stream.
 fn live_eq(enabled: bool, gains: &[f32]) -> (Arc<EqShared>, FilterSetWriter) {
     let mut bands = FilterSetWriter::default();
-    bands.publish(&ten_bands(gains));
+    bands.publish(&ten_bands(gains), Levelling::Preamp);
     (EqShared::new(enabled, bands.shared()), bands)
 }
 
@@ -175,7 +175,7 @@ fn a_live_band_change_takes_effect_mid_stream() {
     assert_eq!(bits(&head), bits(&flat_input[..256]));
 
     // Apply a boost mid-stream; subsequent samples must diverge from the input.
-    bands.publish(&ten_bands(&[0.0, 12.0]));
+    bands.publish(&ten_bands(&[0.0, 12.0]), Levelling::Preamp);
     let tail: Vec<f32> = src.collect();
     assert!(tail.iter().all(|s| s.is_finite()));
     assert_ne!(bits(&tail), bits(&flat_input[256..]), "a live gain change must take effect");
@@ -522,7 +522,7 @@ fn enabling_the_eq_mid_frame_still_ends_the_source_on_a_frame_boundary() {
 
     // Mid-frame: 65 samples of a stereo stream is half of frame 32.
     eq.set_enabled(true);
-    bands.publish(&ten_bands(&[6.0]));
+    bands.publish(&ten_bands(&[6.0]), Levelling::Preamp);
 
     // A fade-out that ends its source once the ramp lands — the crossfade's
     // outgoing arm. 100 ms at 1 kHz is 200 interleaved samples, well inside the
@@ -647,7 +647,7 @@ fn dsp_engaged_follows_a_live_eq_change() {
     let _ = src.next();
     assert!(!src.dsp_engaged(), "a flat EQ must read as untouched");
 
-    bands.publish(&ten_bands(&[6.0]));
+    bands.publish(&ten_bands(&[6.0]), Levelling::Preamp);
     let _ = src.next();
 
     assert!(src.dsp_engaged(), "the band raised mid-track must engage the chain");

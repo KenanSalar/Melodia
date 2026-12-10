@@ -1,15 +1,17 @@
 import { SettingsPage } from "../../globals/settings-page.slint";
-import { Equalizer } from "../../globals/audio.slint";
+import { Equalizer, EqualizerMode } from "../../globals/audio.slint";
 import { SectionCard } from "../../components/settings/section-card.slint";
 import { SettingRow } from "../../components/settings/setting-row.slint";
 import { SettingRowStacked } from "../../components/settings/setting-row-stacked.slint";
 import { ToggleSwitch } from "../../components/settings/toggle-switch.slint";
-import { EqualizerText, EqPresetPicker, EqPreampSlider, EqBandStrip } from "../../components/settings/equalizer-controls.slint";
+import { EqualizerText, EqModeChips, EqPresetPicker, EqPreampSlider, EqBandStrip } from "../../components/settings/equalizer-controls.slint";
+import { ParametricBands } from "../../components/settings/parametric-bands.slint";
 import { HeardDeviceRow, HeardDeviceText } from "../../components/settings/heard-device-row.slint";
 
-// The graphic equalizer, headed by the device its curve is kept for. One cluster on crossfade's
-// shape in `playback-section.slint`: the preset, preamp and bands mount only while the switch is
-// on. The controls are `equalizer-controls.slint`'s, shared with the overflow menu's dialog.
+// The equalizer, headed by the device its curves are kept for. One cluster on crossfade's shape in
+// `playback-section.slint`: the mode, preset, preamp and bands mount only while the switch is on,
+// the mode picking the ten bands' rows or the parametric list. The controls are shared with the
+// overflow menu's dialog.
 export component EqualizerSection inherits Rectangle {
     horizontal-stretch: 1;
     vertical-stretch: 0;
@@ -30,11 +32,13 @@ export component EqualizerSection inherits Rectangle {
     // The whole card is one cluster, so every row's label is a term of the switch's visibility.
     out property <bool> has-matches: row-visible(HeardDeviceText.device-desc, "")
         || row-visible(EqualizerText.enable-label, EqualizerText.enable-desc)
+        || row-visible(EqualizerText.mode-label, "")
         || row-visible(preset-label, "")
         || row-visible(EqualizerText.preamp-label, "")
         || row-visible(bands-label, "");
 
     property <bool> show-details: root.has-matches && Equalizer.enabled;
+    property <bool> ten-band: Equalizer.mode == EqualizerMode.ten-band;
 
     if has-matches: SectionCard {
         title: EqualizerText.title;
@@ -51,8 +55,14 @@ export component EqualizerSection inherits Rectangle {
             }
         }
 
-        // Stacked so the dropdown and Reset never contend with the label for the row's width.
         if root.show-details: SettingRowStacked {
+            icon: "tune";
+            label: EqualizerText.mode-label;
+            EqModeChips { }
+        }
+
+        // Stacked so the dropdown and Reset never contend with the label for the row's width.
+        if root.show-details && root.ten-band: SettingRowStacked {
             icon: "music_note";
             label: root.preset-label;
             EqPresetPicker { }
@@ -64,10 +74,16 @@ export component EqualizerSection inherits Rectangle {
             EqPreampSlider { }
         }
 
-        if root.show-details: SettingRowStacked {
+        if root.show-details && root.ten-band: SettingRowStacked {
             icon: "bar_chart";
             label: root.bands-label;
             EqBandStrip { }
+        }
+
+        if root.show-details && !root.ten-band: SettingRowStacked {
+            icon: "bar_chart";
+            label: root.bands-label;
+            ParametricBands { }
         }
     }
 }

@@ -143,90 +143,6 @@ msgstr "Назву й потік цієї станції визначає кат
 msgid "Checking the stream…"
 msgstr "Перевірка потоку…"
 
-#: ui/components/dialog/correction-import-body.slint
-msgid "Switched off"
-msgstr "Вимкнено"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "A filter type Melodia doesn't run"
-msgstr "Тип фільтра, який Melodia не виконує"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Frequency out of range"
-msgstr "Частота поза діапазоном"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Gain out of range"
-msgstr "Підсилення поза діапазоном"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Q out of range"
-msgstr "Q поза діапазоном"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Not a line Melodia can read"
-msgstr "Рядок, який Melodia не може прочитати"
-
-#. Translators: {} is the line's number in the file, then why it goes unused.
-#: ui/components/dialog/correction-import-body.slint
-msgid "Line {}: {}"
-msgstr "Рядок {}: {}"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Paste a parametric EQ profile, as AutoEq writes it, or choose its file."
-msgstr "Вставте профіль параметричного еквалайзера у вигляді, в якому його пише AutoEq, або виберіть його файл."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Choose File…"
-msgstr "Вибрати файл…"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "The file couldn't be read."
-msgstr "Не вдалося прочитати файл."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "That's larger than a correction profile can be."
-msgstr "Це більше, ніж може бути профіль корекції."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "This profile sets each ear apart, and a correction applies to both."
-msgstr "Цей профіль налаштовує кожне вухо окремо, а корекція застосовується до обох."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "There's no filter here Melodia can run."
-msgstr "Тут немає фільтра, який Melodia може виконати."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "This profile holds {n} filter, more than a correction can."
-msgid_plural "This profile holds {n} filters, more than a correction can."
-msgstr[0] "У цьому профілі {n} фільтр, більше, ніж уміщує корекція."
-msgstr[1] "У цьому профілі {n} фільтри, більше, ніж уміщує корекція."
-msgstr[2] "У цьому профілі {n} фільтрів, більше, ніж уміщує корекція."
-
-#. Translators: {} is the imported file's name.
-#: ui/components/dialog/correction-import-body.slint
-#: ui/components/settings/correction-controls.slint
-msgid "From {}"
-msgstr "З файлу {}"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "{n} filter will be applied."
-msgid_plural "{n} filters will be applied."
-msgstr[0] "Буде застосовано {n} фільтр."
-msgstr[1] "Буде застосовано {n} фільтри."
-msgstr[2] "Буде застосовано {n} фільтрів."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Every line will be used."
-msgstr "Буде використано всі рядки."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "{n} line won't be used:"
-msgid_plural "{n} lines won't be used:"
-msgstr[0] "{n} рядок не буде використано:"
-msgstr[1] "{n} рядки не буде використано:"
-msgstr[2] "{n} рядків не буде використано:"
-
 #: ui/components/dialog/credit-editor.slint
 #: ui/components/dialog/name-list-editor.slint ui/globals/dialog.slint
 #: ui/views/radio/tab-pills.slint
@@ -644,6 +560,90 @@ msgstr "Синхронізований текст у тегах цього тр�
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "This track's tags hold lyrics, which are shown ahead of an untimed pick."
 msgstr "Теги цього треку містять текст, який показується раніше за несинхронізований вибір."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Switched off"
+msgstr "Вимкнено"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "A filter type Melodia doesn't run"
+msgstr "Тип фільтра, який Melodia не виконує"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Frequency out of range"
+msgstr "Частота поза діапазоном"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Gain out of range"
+msgstr "Підсилення поза діапазоном"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Q out of range"
+msgstr "Q поза діапазоном"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Not a line Melodia can read"
+msgstr "Рядок, який Melodia не може прочитати"
+
+#. Translators: {} is the line's number in the file, then why it goes unused.
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Line {}: {}"
+msgstr "Рядок {}: {}"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Paste a parametric EQ profile, as AutoEq writes it, or choose its file."
+msgstr "Вставте профіль параметричного еквалайзера у вигляді, в якому його пише AutoEq, або виберіть його файл."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Choose File…"
+msgstr "Вибрати файл…"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "The file couldn't be read."
+msgstr "Не вдалося прочитати файл."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "That's larger than a parametric EQ profile can be."
+msgstr "Це більше, ніж може бути профіль параметричного еквалайзера."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "This profile sets each ear apart, and Melodia applies one curve to both."
+msgstr "Цей профіль налаштовує кожне вухо окремо, а Melodia застосовує одну криву до обох."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "There's no filter here Melodia can run."
+msgstr "Тут немає фільтра, який Melodia може виконати."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "This profile holds {n} filter, more than Melodia can run."
+msgid_plural "This profile holds {n} filters, more than Melodia can run."
+msgstr[0] "У цьому профілі {n} фільтр, більше, ніж може обробити Melodia."
+msgstr[1] "У цьому профілі {n} фільтри, більше, ніж може обробити Melodia."
+msgstr[2] "У цьому профілі {n} фільтрів, більше, ніж може обробити Melodia."
+
+#. Translators: {} is the imported file's name.
+#: ui/components/dialog/parametric-import-body.slint
+#: ui/components/settings/correction-controls.slint
+msgid "From {}"
+msgstr "З файлу {}"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "{n} filter will be applied."
+msgid_plural "{n} filters will be applied."
+msgstr[0] "Буде застосовано {n} фільтр."
+msgstr[1] "Буде застосовано {n} фільтри."
+msgstr[2] "Буде застосовано {n} фільтрів."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Every line will be used."
+msgstr "Буде використано всі рядки."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "{n} line won't be used:"
+msgid_plural "{n} lines won't be used:"
+msgstr[0] "{n} рядок не буде використано:"
+msgstr[1] "{n} рядки не буде використано:"
+msgstr[2] "{n} рядків не буде використано:"
 
 #: ui/components/dialog/playlist-mosaic-picker.slint
 msgid "No artwork"
@@ -1848,6 +1848,7 @@ msgid "Find Headphones"
 msgstr "Знайти навушники"
 
 #: ui/components/settings/correction-controls.slint
+#: ui/components/settings/parametric-bands.slint
 #: ui/views/my-library/tab-pills.slint ui/views/radio/tab-pills.slint
 msgid "Import"
 msgstr "Імпорт"
@@ -1904,13 +1905,26 @@ msgid "Enable equalizer"
 msgstr "Увімкнути еквалайзер"
 
 #: ui/components/settings/equalizer-controls.slint
-msgid "Shape the sound with ten bands, from bass on the left to treble on the right"
-msgstr "Налаштуйте звучання за десятьма смугами, від басів ліворуч до високих частот праворуч"
+msgid "Shape the sound with ten fixed bands, or with parametric filters of your own"
+msgstr "Налаштуйте звучання за десятьма фіксованими смугами або власними параметричними фільтрами"
 
 #: ui/components/settings/equalizer-controls.slint
 #: ui/components/settings/replaygain-controls.slint
 msgid "Preamp"
 msgstr "Передпідсилення"
+
+#. Translators: the equalizer's mode, ten fixed bands or parametric filters
+#: ui/components/settings/equalizer-controls.slint
+msgid "Mode"
+msgstr "Режим"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Parametric"
+msgstr "Параметричний"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Ten bands"
+msgstr "Десять смуг"
 
 #: ui/components/settings/equalizer-controls.slint
 msgid "Classical"
@@ -1953,6 +1967,7 @@ msgid "Custom"
 msgstr "Власний"
 
 #: ui/components/settings/equalizer-controls.slint
+#: ui/components/settings/parametric-bands.slint
 msgid "Reset"
 msgstr "Скинути"
 
@@ -1982,6 +1997,26 @@ msgstr "Не підключено"
 #: ui/components/settings/heard-device-row.slint
 msgid "{} (not connected)"
 msgstr "{} (не підключено)"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "High shelf"
+msgstr "Полиця ВЧ"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Low shelf"
+msgstr "Полиця НЧ"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Peak"
+msgstr "Дзвін"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "No bands yet. Add one, or import a parametric EQ file."
+msgstr "Смуг поки немає. Додайте смугу або імпортуйте файл параметричного еквалайзера."
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Add band"
+msgstr "Додати смугу"
 
 #: ui/components/settings/replaygain-controls.slint
 #: ui/views/settings/output-section.slint
@@ -2408,6 +2443,14 @@ msgstr "Знайти текст"
 msgid "lrclib.net's matches for this track, which runs {}."
 msgstr "Результати lrclib.net для цього треку тривалістю {}."
 
+#: ui/globals/dialog.slint
+msgid "Import a Correction"
+msgstr "Імпорт корекції"
+
+#: ui/globals/dialog.slint
+msgid "Import Bands"
+msgstr "Імпорт смуг"
+
 #: ui/globals/duplicates.slint
 msgid "{n} copy removed from the library"
 msgid_plural "{n} copies removed from the library"
@@ -2554,6 +2597,10 @@ msgstr "Скасувати"
 #: ui/globals/undo-text.slint
 msgid "Equalizer reset"
 msgstr "Еквалайзер скинуто"
+
+#: ui/globals/undo-text.slint
+msgid "Equalizer bands replaced"
+msgstr "Смуги еквалайзера замінено"
 
 #: ui/globals/undo-text.slint
 msgid "Headphone correction cleared"
@@ -3735,10 +3782,6 @@ msgstr "Знайдіть свої навушники"
 #: ui/views/settings/headphones-section.slint
 msgid "AutoEq's corrections, one measurement for each model."
 msgstr "Корекції AutoEq, по одному вимірюванню на модель."
-
-#: ui/views/settings/headphones-section.slint
-msgid "Import a Correction"
-msgstr "Імпорт корекції"
 
 #: ui/views/settings/library-section.slint
 msgid "Manage Folders"

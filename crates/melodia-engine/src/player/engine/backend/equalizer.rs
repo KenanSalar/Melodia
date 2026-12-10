@@ -4,9 +4,9 @@
 use std::sync::Arc;
 
 use melodia_core::entities::device_map::DeviceMap;
-use melodia_core::entities::equalizer::EqSetting;
+use melodia_core::entities::equalizer::{EqMode, EqSetting};
 use melodia_playback::player::playback::equalizer::EqShared;
-use melodia_playback::player::playback::filters::shared::FilterSetWriter;
+use melodia_playback::player::playback::filters::shared::{FilterSetWriter, Levelling};
 
 use super::PlaybackEngine;
 
@@ -22,15 +22,15 @@ pub(super) struct EqControl {
 /// a drag retunes them in place.
 impl Default for EqControl {
     fn default() -> Self {
-        let playing = EqSetting::default();
-        let mut bands = FilterSetWriter::default();
-        bands.publish(&playing.ten_band.filters());
-        Self {
+        let bands = FilterSetWriter::default();
+        let mut control = Self {
             shared: EqShared::new(false, bands.shared()),
             bands,
             curves: DeviceMap::default(),
-            playing,
-        }
+            playing: EqSetting::default(),
+        };
+        control.publish();
+        control
     }
 }
 
@@ -55,9 +55,21 @@ impl EqControl {
             return;
         }
         self.playing = setting.clone();
-        let curve = &self.playing.ten_band;
-        self.bands.publish(&curve.filters());
-        self.shared.set_preamp(curve.preamp);
+        self.publish();
+    }
+
+    /// The playing mode's set and preamp. Only a parametric curve levels itself; the ten bands are
+    /// levelled only beside a correction.
+    fn publish(&mut self) {
+        match self.playing.mode {
+            EqMode::TenBand => {
+                self.bands.publish(&self.playing.ten_band.filters(), Levelling::Preamp);
+            }
+            EqMode::Parametric => {
+                self.bands.publish(&self.playing.parametric.filters, Levelling::Automatic);
+            }
+        }
+        self.shared.set_preamp(self.playing.preamp());
     }
 }
 

@@ -1,0 +1,49 @@
+import { Theme } from "../../theme.slint";
+import { FieldFrame } from "../field-frame.slint";
+import { SingleLineInput } from "../single-line-input.slint";
+
+// A number the host owns, sent once typed in, on Enter or when the focus leaves, so a value half
+// typed is never acted on. The field then shows the host's value again, which is how a value the
+// host refused goes back: the first keystroke detached the field's own copy of `text`.
+export component NumberInput inherits FieldFrame {
+    in property <string> text;
+    callback committed(string);
+
+    property <bool> typed;
+
+    focused: field.has-focus;
+
+    function commit() {
+        if (!root.typed) {
+            return;
+        }
+        root.typed = false;
+        root.committed(field.text);
+        field.text = root.text;
+    }
+
+    changed text => {
+        field.text = root.text;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.pad-sm;
+        padding-right: Theme.pad-sm;
+        field := SingleLineInput {
+            horizontal-stretch: 1;
+            text: root.text;
+            input-type: InputType.decimal;
+            edited => {
+                root.typed = true;
+            }
+            accepted => {
+                root.commit();
+            }
+            changed has-focus => {
+                if (!self.has-focus) {
+                    root.commit();
+                }
+            }
+        }
+    }
+}

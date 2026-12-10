@@ -1,16 +1,17 @@
 import { Theme } from "../../theme.slint";
-import { Equalizer, HeardDeviceUi } from "../../globals/audio.slint";
+import { Equalizer, EqualizerMode, HeardDeviceUi } from "../../globals/audio.slint";
+import { ChipGroup } from "chip-group.slint";
 import { Dropdown } from "dropdown.slint";
 import { SectionButton } from "section-button.slint";
 import { PreampSlider } from "preamp-slider.slint";
 import { EqBandSlider } from "eq-band-slider.slint";
 
 // The equalizer's controls, mounted by its Settings ▸ Effects card and by the overflow menu's
-// dialog. Each surface lays them out in its own chrome; what a control sets, and which callback a
-// drag or a release fires, is stated here once. Rust applies every change to the live player and
-// persists it.
+// dialog, the parametric bands beside them in `parametric-bands.slint`. Each surface lays them out
+// in its own chrome; what a control sets, and which callback a drag or a release fires, is stated
+// here once. Rust applies every change to the live player and persists it.
 //
-// The preamp and the bands dim while the equalizer is off. Only the dialog shows it: the card
+// The preamp and the ten bands dim while the equalizer is off. Only the dialog shows it: the card
 // unmounts them instead, where the dialog keeps them on screen so it holds still under the switch.
 // Reset, the preamp and the bands also wait for the device to be named, which every write targets.
 
@@ -18,8 +19,20 @@ import { EqBandSlider } from "eq-band-slider.slint";
 export global EqualizerText {
     out property <string> title: @tr("Equalizer");
     out property <string> enable-label: @tr("Enable equalizer");
-    out property <string> enable-desc: @tr("Shape the sound with ten bands, from bass on the left to treble on the right");
+    out property <string> enable-desc: @tr("Shape the sound with ten fixed bands, or with parametric filters of your own");
     out property <string> preamp-label: @tr("Preamp");
+    // Translators: the equalizer's mode, ten fixed bands or parametric filters
+    out property <string> mode-label: @tr("Mode");
+}
+
+// Order-matched to `EqualizerMode`. A pick only asks: the chips follow the mode Rust paints.
+export component EqModeChips inherits ChipGroup {
+    options: [@tr("Ten bands"), @tr("Parametric")];
+    manual: true;
+    selected-index: Equalizer.mode == EqualizerMode.parametric ? 1 : 0;
+    selected(mode) => {
+        Equalizer.set-mode(mode == 1 ? EqualizerMode.parametric : EqualizerMode.ten-band);
+    }
 }
 
 export component EqPresetPicker inherits HorizontalLayout {

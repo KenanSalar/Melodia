@@ -1,5 +1,5 @@
-//! The graphic equalizer. [`EqShared`] is the lock-free control state and [`EqSource`] reads it,
-//! its bands a `FilterStage` that retunes in place, so a slider drag injects no transient.
+//! The equalizer. [`EqShared`] is the lock-free control state and [`EqSource`] reads it, its bands
+//! a `FilterStage` that takes a drag's step in place, so a drag injects no transient.
 //!
 //! [`EqSource`] also carries four stages the EQ toggle doesn't gate, each polled on its own and
 //! each arguing its place in its own module: the track's `ReplayGain` and the headphone correction
@@ -15,7 +15,7 @@ use super::crossfeed::{CrossfeedShared, CrossfeedStage};
 use super::dsp::{AtomicF32, Generation, db_to_linear};
 use super::filters::response::ResponseGrid;
 use super::filters::shared::{FilterSetShared, FilterSetWriter};
-use super::filters::stage::{FilterStage, Retune};
+use super::filters::stage::{FilterStage, PlayingCurve, Retune};
 use super::limiter::Limiter;
 use super::replaygain::{self, ReplayGainShared, TrackReplayGain};
 use melodia_audio::player::source::audio::{
@@ -109,6 +109,11 @@ impl Default for DspControls {
 #[inline]
 fn narrow_sample(sample: f64) -> f32 {
     sample as f32
+}
+
+/// The factor a gain moved by. One that was zero left no state to carry.
+fn gain_step(before: f64, after: f64) -> f64 {
+    if before > 0.0 { after / before } else { 1.0 }
 }
 
 /// The EQ, `ReplayGain` and fade over one decoded track. The master state is shared, so a change
@@ -220,7 +225,7 @@ impl<S: AudioSource> EqSource<S> {
             channels: u64::try_from(channels).unwrap_or(1),
             grid: ResponseGrid::new(f64::from(rate.get())),
             correction: FilterStage::new(channels, rate, Retune::Crossfade),
-            equalizer: FilterStage::new(channels, rate, Retune::InPlaceWhenAlike),
+            equalizer: FilterStage::new(channels, rate, Retune::GlideInPlace),
             eq_on: false,
             crossfeed,
             preamp_gain: 1.0,
@@ -293,6 +298,8 @@ impl<S: AudioSource> EqSource<S> {
     /// `ReplayGain`, the correction and the crossfeed apply whether or not the EQ is on, so they
     /// join the bands in deciding whether this is a passthrough.
     fn rebuild(&mut self) {
+        let ahead = self.gain_ahead();
+        let into_bands = self.correction.level_gain();
         let rg_gain = if self.controls.rg.enabled() {
             replaygain::compute_linear_gain(self.baked_rg, self.controls.rg.controls())
         } else {
@@ -300,13 +307,37 @@ impl<S: AudioSource> EqSource<S> {
         };
         self.rg_gain = rg_gain;
         let eq_engaged = self.rebuild_eq();
-        // After the switch, whose bands the correction's headroom counts.
-        let bands = if self.eq_on { self.equalizer.responses() } else { &[] };
-        self.correction.update_headroom(&self.grid, bands);
+        // After the switch, whose bands the headroom counts.
+        self.level();
+        // A gain stepping ahead of a stage's filters would ring through the state the old one
+        // left; carried into that state, it only steps their output.
+        let ahead_step = gain_step(ahead, self.gain_ahead());
+        self.correction.scale_state(ahead_step);
+        let into_bands_step = gain_step(into_bands, self.correction.level_gain());
+        self.equalizer.scale_state(ahead_step * into_bands_step);
         self.bypass = !eq_engaged
             && replaygain::is_unity_gain(rg_gain)
             && !self.correction.engaged()
             && !self.crossfeed.engaged();
+    }
+
+    /// The input gains, which `read_frame` applies ahead of every filter.
+    fn gain_ahead(&self) -> f64 {
+        f64::from(self.preamp_gain * self.rg_gain)
+    }
+
+    /// One stage carries the level for both: the one fading, so each of its banks keeps its own
+    /// through the fade, and at rest the correction while it plays. Both compute the same level at
+    /// a handover, which `rebuild` carries into the bands' state, so moving it is silent.
+    fn level(&mut self) {
+        if self.eq_on && (self.equalizer.fading() || !self.correction.engaged()) {
+            self.equalizer.level(&self.grid, self.correction.curve());
+            self.correction.unlevel();
+        } else {
+            let bands = if self.eq_on { self.equalizer.curve() } else { PlayingCurve::NONE };
+            self.correction.level(&self.grid, bands);
+            self.equalizer.unlevel();
+        }
     }
 
     /// Returns whether a band or the preamp is engaged.
@@ -318,6 +349,8 @@ impl<S: AudioSource> EqSource<S> {
         }
         self.eq_on = eq_on;
         if !eq_on {
+            // Nothing runs the bands while the switch is off, so nothing would step a fade.
+            self.equalizer.land();
             self.preamp_gain = 1.0;
             return false;
         }
@@ -335,8 +368,11 @@ impl<S: AudioSource> EqSource<S> {
     fn poll_generations(&mut self) {
         let generation = self.controls.eq.generation();
         let rg_generation = self.controls.rg.generation();
-        let correction_reshaped = self.correction.poll(&self.controls.correction, &self.grid);
-        let bands_reshaped = self.equalizer.poll(&self.controls.eq.bands, &self.grid);
+        // A set waits out the other stage's fade, so only one stage ever carries the level.
+        let correction_reshaped =
+            !self.equalizer.fading() && self.correction.poll(&self.controls.correction, &self.grid);
+        let bands_reshaped =
+            !self.correction.fading() && self.equalizer.poll(&self.controls.eq.bands, &self.grid);
         let crossfeed_flipped = self.crossfeed.poll(&self.controls.crossfeed);
         if correction_reshaped
             || bands_reshaped

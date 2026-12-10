@@ -186,7 +186,7 @@ fn a_moved_curve_leaves_settings_json() -> TestResult {
 fn an_eq_json_already_there_wins_over_an_older_curve() -> TestResult {
     let (_tmp, paths) = released_root()?;
     let kept = TenBandCurve { gains: [1.0; 10], preset: "Custom".to_owned(), preamp: -1.0 };
-    mutate_eq(&paths, |eq| eq.curves.insert(Some(CARD.to_owned()), EqSetting { ten_band: kept }))?;
+    mutate_eq(&paths, |eq| eq.curves.insert(Some(CARD.to_owned()), EqSetting::from(kept)))?;
 
     move_to_card(&paths)?;
 

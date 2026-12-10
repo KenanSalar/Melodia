@@ -17,6 +17,11 @@ use std::time::Duration;
 
 use melodia_audio::player::source::audio::{AudioSource, Sample, Shape};
 use melodia_audio::player::source::file_decode::FileDecoder;
+use melodia_core::entities::device_map::DeviceMap;
+use melodia_core::entities::equalizer::{BAND_Q, EqMode, EqSetting, ParametricCurve};
+use melodia_core::entities::parametric::{
+    FilterKind, FilterSet, MAX_PARAMETRIC_FILTERS, ParametricFilter,
+};
 use melodia_core::entities::track::TrackAudio;
 use melodia_core::error::describe;
 use melodia_core::utils::audio_ext::is_audio_extension;
@@ -45,9 +50,15 @@ static ALLOCATOR: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 const EFFECTS_OFF: Case =
     Case { name: "every effect off", device: MATCHING, speed: 1.0, settings: |_| Ok(()) };
 
-const CASES: [&Case; 11] = [
+/// A parametric curve as long as a set holds, weighed against the ten bands. Measured here alone
+/// until the fingerprints pin one.
+const PARAMETRIC: Case =
+    Case { name: "a parametric curve", device: MATCHING, speed: 1.0, settings: parametric };
+
+const CASES: [&Case; 12] = [
     &EFFECTS_OFF,
     &cases::EQUALIZER,
+    &PARAMETRIC,
     &cases::LIMITER,
     &cases::REPLAYGAIN,
     &cases::CORRECTION,
@@ -100,6 +111,27 @@ fn case_named(name: &str) -> io::Result<&'static Case> {
         let message = format!("no case named {name:?}, `--list` names them");
         io::Error::new(io::ErrorKind::InvalidInput, message)
     })
+}
+
+/// Peaks spread over the audible range, alternately up and down, so every slot runs.
+fn parametric(engine: &PlaybackEngine) -> io::Result<()> {
+    let bands = (0_i32..).take(MAX_PARAMETRIC_FILTERS).map(|step| ParametricFilter {
+        kind: FilterKind::Peaking,
+        freq_hz: 30.0 * 1.4_f64.powi(step),
+        gain_db: if step % 2 == 0 { 3.0 } else { -2.0 },
+        q: BAND_Q,
+    });
+    let filters = FilterSet::try_from(bands.collect::<Vec<_>>()).map_err(io::Error::other)?;
+    let setting = EqSetting {
+        mode: EqMode::Parametric,
+        parametric: ParametricCurve { filters, preamp: 0.0 },
+        ..EqSetting::default()
+    };
+    let mut curves = DeviceMap::default();
+    curves.insert(None, setting);
+    engine.set_eq_enabled(true);
+    engine.set_eq_curves(curves);
+    Ok(())
 }
 
 fn measure(case: &Case, folder: &Path) -> io::Result<()> {

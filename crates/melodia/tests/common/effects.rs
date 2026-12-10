@@ -56,7 +56,7 @@ pub fn eq_curves(edit: impl FnOnce(&mut TenBandCurve)) -> DeviceMap<EqSetting> {
     let mut curve =
         TenBandCurve { gains: EQ_GAINS, preset: CUSTOM_PRESET.to_owned(), preamp: EQ_PREAMP_DB };
     edit(&mut curve);
-    system_default(EqSetting { ten_band: curve })
+    system_default(EqSetting::from(curve))
 }
 
 pub fn replaygain(engine: &PlaybackEngine) {

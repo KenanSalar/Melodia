@@ -1,6 +1,6 @@
 # Equalizer per device, with a parametric mode (#190)
 
-**Status:** Phases 1 and 2 done; Phase 3 not started.
+**Status:** Phases 1, 2 and 3 done; Phase 4 not started.
 
 ## What you see today, and after
 
@@ -25,8 +25,8 @@ replaces the preset row and the sliders with a list of bands:
 
 - Each band row has a type (peak, low shelf, high shelf), a frequency, a gain, a Q and a remove
   button.
-- Below the list are **Add band** and **Import…**. Import takes the same file or paste the
-  headphone correction takes.
+- Below the list are **Add band**, **Import** and **Reset**. Import takes the same file or paste
+  the headphone correction takes.
 - Switching modes keeps both curves.
 - A parametric curve turns the level down by its loudest boost, so a boost can't clip.
 
@@ -227,11 +227,14 @@ players, only sonora's EQ is close to this design.
   - That deletes `EqSource`'s own ten-band bank.
 - **When the stage swaps in place, and when it crossfades.** Each mount says which it takes, as a
   `Retune` given to its stage.
-  - The equalizer's swaps in place when a new set keeps the old one's shape (the same count, the
-    same kind in each slot). That covers a drag, a typed value and a preset pick, as the ten bands
-    worked before.
-  - It crossfades any other change over the correction's 50 ms. That covers a mode switch, adding
-    or removing a band, a change of type, an import, and a device change between unlike curves.
+  - The equalizer's swaps in place only for a glide: the same count and levelling, each slot
+    keeping its kind, frequency and Q, and no gain moving more than 1 dB. That covers a drag.
+  - It crossfades any other change over the correction's 50 ms. That covers a typed value, a
+    preset pick, a mode switch, adding or removing a band, a change of type, an import, and a
+    device change between unlike curves.
+  - Phase 3's hand test is why. A typed value or a preset retuned in place clicked (−19 to
+    −31 dBFS remainders on a two-tone test), a slot coming back from rest at full gain or a filter
+    leaving at once stepping the signal. The preset click predates this branch.
   - The correction's crossfades every change.
 - **Slots and idling.**
   - A slot within 0.05 dB of unity, or past Nyquist, sits out, a correction's filter included.
@@ -239,21 +242,39 @@ players, only sonora's EQ is close to this design.
   - Ten-band mode always publishes all ten bands, so its shape never changes. The engine publishes
     them flat before any source reads them.
   - A correction with no filters, which `eq.json` can now hold, plays as none.
-- **Headroom stays per bank, on the stage that crossfades.**
-  - Each bank's headroom is computed over its own curve and the other stage's together, while a
-    correction plays or the equalizer is in parametric mode.
+- **Headroom stays per bank, on one stage at a time.**
+  - A published set carries its `Levelling` under the sequence count: a correction and a parametric
+    curve level themselves, the ten bands don't. It rides the set rather than `EqShared`, since a
+    mode switch's two banks differ in it and a cell outside the count can be read a frame apart
+    from its set.
+  - A bank's headroom is computed over its own curve and the other stage's playing curve together,
+    wherever either one runs and levels itself; otherwise it is 1.0.
+  - One stage carries it: the one crossfading, and at rest the correction while it plays,
+    otherwise the equalizer. The other plays at unity. Both compute the same level at a handover,
+    and every path Phase 2 pinned computes what it did.
+  - **A gain that steps ahead of a stage is carried into that stage's filter state.** A recursive
+    filter's state holds its past input; a gain stepping in front of it leaves that state at the
+    old level, and the filter rings. Phase 3's hand test caught it: moving the level from after the
+    equalizer to the correction ahead of it spiked a +12 dB shelf's 100 Hz tone from −11.5 to
+    +4.9 dBFS for 5 ms. Scaling the state by the same step makes the filter behave as if the new
+    gain had always been there, so the step reaches the output as a level change and nothing
+    rings. That covers a handover, the correction's level moving under an equalizer edit, the
+    preamp and `ReplayGain`.
+    - The stage runs its own Direct Form 1, `biquad`'s arithmetic in `biquad`'s order, since
+      `biquad` keeps its state private. Every pinned sample holds.
+    - One gain ramped in one place, with fades sequenced around it, was the other way considered.
+      It would still step the equalizer's input, only slower, and it costs a fade's length again.
   - Through a crossfade each bank is weighted by its share times its own headroom, so the mix
     never passes either curve's peak. Every sample, crossfades included, is the one `main` writes,
     a correction filter within 0.05 dB of flat excepted.
   - One gain gliding across the swap was built first and failed the hand test. The output is a
     blend of the two curves times a moving gain, which overshoots mid-fade at the boost: +0.5 dB at
     a 6 dB correction's peak, growing with the boost.
-  - Phase 3: a mode switch crossfades the equalizer's stage, whose banks then carry the headroom.
-    Where both stages would fade at once (a device change between unlike curves), the equalizer's
-    swap waits for the correction's to land, so only one stage fades at a time.
+  - Only one stage fades at a time: each stage's poll waits out the other's fade, so a device
+    change between unlike curves fades the correction, then the equalizer.
 - **The switch stays an instant gate.**
-  - Phase 3: a crossfade on the equalizer's stage while the switch is off has to land at once,
-    since nothing steps it.
+  - A crossfade on the equalizer's stage while the switch is off lands at once, since nothing steps
+    it.
 - **Nothing new runs on the audio thread.**
   - A set is read onto the stack under the sequence count.
   - Banks and the response grid are built with the source, on the control thread.
@@ -313,8 +334,8 @@ players, only sonora's EQ is close to this design.
 |---|---|
 | `melodia-core/src/entities/equalizer.rs` (new, P1) | `TenBandCurve`, `EqSetting`, the ten-band constants and presets; P2 adds `TenBandCurve::filters`, the ten peaks the engine publishes; P3 adds `EqMode` and `ParametricCurve` |
 | `melodia-core/src/entities/parametric.rs` (new, P2) | `ParametricFilter`, `FilterKind`, `FilterSet`, ranges, the parse result types |
-| `melodia-playback/.../filters/{stage,shared,response}.rs` (P2) | The generic two-bank stage and each bank's headroom, its sequence-counted set, the response grid |
-| `melodia-playback/.../equalizer.rs` | `EqSource` with two stages, `EqShared` (switch, preamp, P3's self-levelling flag, the published set) |
+| `melodia-playback/.../filters/{stage,shared,response}.rs` (P2) | The generic two-bank stage and each bank's headroom, its sequence-counted set, the response grid; P3 adds `direct_form.rs`, the Direct Form 1 whose state a gain step is carried into |
+| `melodia-playback/.../equalizer.rs` | `EqSource` with two stages and the headroom's carrier, `EqShared` (switch, preamp, the published set and its `Levelling`) |
 | `melodia-engine/.../backend/device_settings.rs` (renamed from `headphones.rs`, P1) | `DeviceSettings`: the heard device, and the correction, crossfeed and new `EqControl` it aims |
 | `melodia-engine/.../backend/equalizer.rs` (new, P1) | `EqControl`: every device's `EqSetting`, publishing the heard device's and keeping what plays for an aim with no entry, which `playing_eq` answers |
 | `melodia-app/src/services/settings/eq.rs` | `EqData` (`curves`, `corrections`, the read-once legacy curve) and its boot move |
@@ -420,16 +441,18 @@ Hand checks:
 
 Each sounds as it does on `main`.
 
-### Phase 3: the parametric mode
+### Phase 3: the parametric mode (done)
 
 - **Deduplication first:** item 6 of the list above.
 - **Data:** `EqMode` and `ParametricCurve` join `EqSetting` under `#[serde(default)]`.
 - **Engine:** it publishes the mode's set, the mode's preamp and whether the curve levels itself.
 - **UI:**
   - the mode chips
-  - `parametric-bands.slint`: a type `Dropdown` (`manual: true`), three text
-    `ControlledInput`s and a `RemoveRowButton`, following `SmartRuleRowView`'s row
-  - **Add band** and **Import…**
+  - `parametric-bands.slint`: a type `Dropdown` (`manual: true`), three `NumberInput`s and a
+    `RemoveRowButton`, following `SmartRuleRowView`'s row. A `NumberInput` sends its value on
+    Enter or focus loss, so a half-typed number is never heard, and shows Rust's value again
+    after, which is how a refused one goes back.
+  - **Add band**, **Import** and **Reset**
   - the preset row hidden in parametric mode
   - the dialog's scroller
 - **Import:** to either destination, with Undo when it replaces bands.

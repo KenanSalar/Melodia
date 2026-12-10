@@ -1,4 +1,4 @@
-//! The equalizer's library API, each device keeping its own curve. Each write changes one field
+//! The equalizer's library API, each device keeping its own curves. Each write changes one field
 //! inside the shadow's lock, as `library::crossfeed`'s do, then hands the engine and the file the
 //! map as it stands.
 
@@ -7,52 +7,83 @@ use std::sync::Arc;
 use crate::library;
 use crate::state::AppState;
 use melodia_core::entities::device_map::DeviceMap;
-use melodia_core::entities::equalizer::{EqPreset, EqSetting, TenBandCurve};
+use melodia_core::entities::equalizer::{EqMode, EqPreset, EqSetting};
+use melodia_core::entities::parametric::{BandEdit, FilterSet};
 
-/// `device`'s curve, `None` naming System default, or where it has none yet, the one it is heard
+/// `device`'s curves, `None` naming System default, or where it has none yet, the ones it is heard
 /// with.
-pub fn curve_for(state: &AppState, device: Option<&str>) -> TenBandCurve {
+pub fn setting_for(state: &AppState, device: Option<&str>) -> EqSetting {
     if let Some(setting) = state.eq_curves.picked().for_device(device) {
-        return setting.ten_band.clone();
+        return setting.clone();
     }
-    library::playback::player_playing_eq(&state.playback_ctx()).ten_band
+    library::playback::player_playing_eq(&state.playback_ctx())
 }
 
 /// A band drag, heard at once and written by the release's [`set_band`].
 pub fn preview_band(state: &AppState, device: Option<String>, band: usize, db: f32) {
-    preview(state, device, |curve| curve.set_band(band, db));
+    preview(state, device, |setting| setting.ten_band.set_band(band, db));
 }
 
 pub fn set_band(state: &AppState, device: Option<String>, band: usize, db: f32) {
-    commit(state, device, |curve| curve.set_band(band, db));
+    commit(state, device, |setting| setting.ten_band.set_band(band, db));
 }
 
-/// A preamp drag, heard at once and written by the release's [`set_preamp`].
+/// A drag of the playing mode's preamp, heard at once and written by the release's [`set_preamp`].
 pub fn preview_preamp(state: &AppState, device: Option<String>, db: f32) {
-    preview(state, device, |curve| curve.set_preamp(db));
+    preview(state, device, |setting| setting.set_preamp(db));
 }
 
 pub fn set_preamp(state: &AppState, device: Option<String>, db: f32) {
-    commit(state, device, |curve| curve.set_preamp(db));
+    commit(state, device, |setting| setting.set_preamp(db));
 }
 
 pub fn pick_preset(state: &AppState, device: Option<String>, preset: &EqPreset) {
-    commit(state, device, |curve| curve.pick(preset));
+    commit(state, device, |setting| setting.ten_band.pick(preset));
 }
 
-/// Flattens `device`'s curve and hands back what it took, `None` where it was flat already and
-/// left nothing to undo.
-pub fn reset(state: &AppState, device: Option<String>) -> Option<TenBandCurve> {
-    let before = commit(state, device, |curve| std::mem::replace(curve, TenBandCurve::flat()));
-    (!before.is_flat()).then_some(before)
+pub fn set_mode(state: &AppState, device: Option<String>, mode: EqMode) {
+    commit(state, device, |setting| setting.mode = mode);
 }
 
-/// Puts back a curve [`reset`] took.
-pub fn restore(state: &AppState, device: Option<String>, curve: TenBandCurve) {
-    commit(state, device, |held| *held = curve);
+pub fn add_band(state: &AppState, device: Option<String>) {
+    commit(state, device, |setting| setting.parametric.add_band());
 }
 
-/// Gives the heard device a curve of its own where it has none, copied from the one it is heard
+pub fn remove_band(state: &AppState, device: Option<String>, band: usize) {
+    commit(state, device, |setting| setting.parametric.remove_band(band));
+}
+
+pub fn edit_band(state: &AppState, device: Option<String>, band: usize, edit: BandEdit) {
+    commit(state, device, |setting| setting.parametric.edit_band(band, edit));
+}
+
+/// Plays `filters` as `device`'s parametric curve and hands back what it held, `None` where that
+/// curve had no bands for the import to replace.
+pub fn import(state: &AppState, device: Option<String>, filters: FilterSet) -> Option<EqSetting> {
+    commit(state, device, |setting| {
+        let replaces = !setting.parametric.filters.filters().is_empty();
+        let before = replaces.then(|| setting.clone());
+        setting.import(filters);
+        before
+    })
+}
+
+/// Flattens `device`'s playing curve and hands back what it held, `None` where that curve was flat
+/// already and left nothing to undo.
+pub fn reset(state: &AppState, device: Option<String>) -> Option<EqSetting> {
+    commit(state, device, |setting| {
+        let before = (!setting.is_flat()).then(|| setting.clone());
+        setting.reset();
+        before
+    })
+}
+
+/// Puts back what [`reset`] or [`import`] took.
+pub fn restore(state: &AppState, device: Option<String>, setting: EqSetting) {
+    commit(state, device, |held| *held = setting);
+}
+
+/// Gives the heard device curves of its own where it has none, copied from the ones it is heard
 /// with, so what plays doesn't change.
 pub fn follow_heard(state: &AppState) {
     let heard = library::playback::player_heard_device(&state.playback_ctx());
@@ -62,10 +93,10 @@ pub fn follow_heard(state: &AppState) {
     commit(state, heard, |_| {});
 }
 
-fn preview(state: &AppState, device: Option<String>, edit: impl FnOnce(&mut TenBandCurve)) {
+fn preview(state: &AppState, device: Option<String>, edit: impl FnOnce(&mut EqSetting)) {
     let curves = {
         let mut curves = state.eq_curves.picked();
-        edit(&mut own(state, &mut curves, device).ten_band);
+        edit(own(state, &mut curves, device));
         curves.clone()
     };
     library::playback::player_set_eq_curves(&state.playback_ctx(), curves);
@@ -74,9 +105,9 @@ fn preview(state: &AppState, device: Option<String>, edit: impl FnOnce(&mut TenB
 fn commit<R>(
     state: &AppState,
     device: Option<String>,
-    edit: impl FnOnce(&mut TenBandCurve) -> R,
+    edit: impl FnOnce(&mut EqSetting) -> R,
 ) -> R {
-    let edited = edit(&mut own(state, &mut state.eq_curves.picked(), device).ten_band);
+    let edited = edit(own(state, &mut state.eq_curves.picked(), device));
     let ctx = state.playback_ctx();
     let shadow = Arc::clone(&state.eq_curves);
     state.persist_blocking("persist equalizer curves", move |paths| {

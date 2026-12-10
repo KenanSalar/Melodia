@@ -1,65 +1,98 @@
 import { Theme } from "../../theme.slint";
-import { Equalizer, HeardDeviceUi } from "../../globals/audio.slint";
-import { EqualizerText, EqPresetPicker, EqPreampSlider, EqBandStrip } from "../settings/equalizer-controls.slint";
+import { Equalizer, EqualizerMode, HeardDeviceUi } from "../../globals/audio.slint";
+import { EqualizerText, EqModeChips, EqPresetPicker, EqPreampSlider, EqBandStrip } from "../settings/equalizer-controls.slint";
 import { HeardDeviceText } from "../settings/heard-device-row.slint";
+import { ParametricBands } from "../settings/parametric-bands.slint";
 import { MaterialIcon } from "../material-icon.slint";
+import { DialogScrollPane } from "dialog-scroll-pane.slint";
 import { DialogToggleRow } from "dialog-toggle-row.slint";
 import { DialogLabeledRow } from "dialog-labeled-row.slint";
 
 // The overflow menu's equalizer: the Settings ▸ Effects card's controls in a dialog's form. Every
 // row stays mounted while the equalizer is off, dimmed by the controls themselves, so the card
-// holds its size under the switch.
+// holds its size under the switch. The kind is one of `body-scrolls`, a parametric curve's bands
+// outgrowing a short window.
 export component EqualizerBody inherits VerticalLayout {
-    spacing: Theme.pad-lg;
+    property <bool> ten-band: Equalizer.mode == EqualizerMode.ten-band;
+    // Raised by Add band, lowered once the new row has been scrolled to.
+    property <bool> reveal-end;
 
     // Opening the dialog reaches no Rust, so the mount is what names the device.
     init => { HeardDeviceUi.refresh(); }
 
-    // The device the curve is kept for, as the card's first row names it.
-    HorizontalLayout {
-        spacing: Theme.pad-md;
+    pane := DialogScrollPane {
+        min-height: 96px;
+        preferred-height: pane.content-height;
+        vertical-stretch: 1;
+        content-spacing: Theme.pad-lg;
 
-        MaterialIcon {
-            cross-axis-self-alignment: center;
-            name: "volume_up";
-        }
-        VerticalLayout {
-            alignment: center;
-            spacing: Theme.pad-xs;
-            horizontal-stretch: 1;
+        // The device the curves are kept for, as the card's first row names it.
+        HorizontalLayout {
+            spacing: Theme.pad-md;
 
-            Text {
-                text: HeardDeviceText.device;
-                color: Theme.text;
-                font-size: Theme.font-size-md;
-                wrap: word-wrap;
+            MaterialIcon {
+                cross-axis-self-alignment: center;
+                name: "volume_up";
             }
-            Text {
-                text: HeardDeviceText.device-desc;
-                color: Theme.text-muted;
-                font-size: Theme.font-size-sm;
-                wrap: word-wrap;
+            VerticalLayout {
+                alignment: center;
+                spacing: Theme.pad-xs;
+                horizontal-stretch: 1;
+
+                Text {
+                    text: HeardDeviceText.device;
+                    color: Theme.text;
+                    font-size: Theme.font-size-md;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: HeardDeviceText.device-desc;
+                    color: Theme.text-muted;
+                    font-size: Theme.font-size-sm;
+                    wrap: word-wrap;
+                }
             }
         }
-    }
 
-    // The preset docks into the toggle row's trailing slot.
-    DialogToggleRow {
-        label: EqualizerText.enable-label;
-        checked <=> Equalizer.enabled;
-        toggled(v) => { Equalizer.set-enabled(v); }
+        // The preset docks into the toggle row's trailing slot.
+        DialogToggleRow {
+            label: EqualizerText.enable-label;
+            checked <=> Equalizer.enabled;
+            toggled(v) => { Equalizer.set-enabled(v); }
 
-        EqPresetPicker {
-            horizontal-stretch: 0;
+            if root.ten-band: EqPresetPicker {
+                horizontal-stretch: 0;
+            }
+        }
+
+        DialogLabeledRow {
+            label: EqualizerText.mode-label;
+            EqModeChips {
+                horizontal-stretch: 1;
+            }
+        }
+
+        DialogLabeledRow {
+            label: EqualizerText.preamp-label;
+            EqPreampSlider {
+                horizontal-stretch: 1;
+            }
+        }
+
+        if root.ten-band: EqBandStrip { }
+
+        if !root.ten-band: ParametricBands {
+            added => { root.reveal-end = true; }
         }
     }
 
-    DialogLabeledRow {
-        label: EqualizerText.preamp-label;
-        EqPreampSlider {
-            horizontal-stretch: 1;
+    // The next tick: the new row has to lay out before there is an end to scroll to.
+    Timer {
+        interval: 1ms;
+        running: root.reveal-end;
+        triggered() => {
+            root.reveal-end = false;
+            pane.scroll-to-end();
         }
     }
-
-    EqBandStrip { }
 }

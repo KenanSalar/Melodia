@@ -1,14 +1,26 @@
+import { ParametricBandRow } from "../models.slint";
+
 // Every setter on `Equalizer` and `ReplayGain` applies to the live player *and* persists, the drag
 // pairs on release as `set-volume` and `commit-volume` split it.
 
+// Which of a device's two curves plays.
+export enum EqualizerMode { ten-band, parametric }
+
+// A parametric band's typed values.
+export enum ParametricField { frequency, gain, q }
+
 // `band-gains` is dB per band, low to high. `preset-idx`'s last entry is the synthetic "Custom" a
 // hand-edited band shows. **Every bound is seeded from the Rust consts**, so nothing can drift.
+// The preamp and Reset are the playing mode's.
 export global Equalizer {
     in-out property <bool> enabled;
+    in property <EqualizerMode> mode;
     in-out property <[float]> band-gains;
     in-out property <int> preset-idx;
     in property <float> min-gain;
     in property <float> max-gain;
+    in property <[ParametricBandRow]> bands;
+    in property <int> max-bands;
 
     // dB of headroom for boosting without clipping.
     in-out property <float> preamp;
@@ -16,12 +28,18 @@ export global Equalizer {
     in property <float> max-preamp;
 
     callback set-enabled(bool);
+    callback set-mode(EqualizerMode);
     callback set-band(int /*band index*/, float /*gain dB*/);
     callback commit-band(int /*band index*/, float /*gain dB*/);
     callback select-preset(int /*dropdown index*/);
     callback reset();
     callback set-preamp(float /*dB*/);
     callback commit-preamp(float /*dB*/);
+    callback add-band();
+    callback remove-band(int /*band index*/);
+    callback set-band-kind(int /*band index*/, int /*type dropdown index*/);
+    // As typed, in the locale's decimal mark, which Rust reads.
+    callback set-band-value(int /*band index*/, ParametricField, string /*typed*/);
 }
 
 // Mirrors `state::MeasurePhase`.

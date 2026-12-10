@@ -1,7 +1,6 @@
-//! The headphone correction's rows on the headphone card, and its two dialogs: `picker` sets a
-//! model from `AutoEq`'s list, `import` a file or a paste.
+//! The headphone correction's rows on the headphone card, and `picker`, which sets a model from
+//! `AutoEq`'s list. A file or a paste comes in through `ui::parametric_import`.
 
-mod import;
 mod picker;
 
 use std::rc::Rc;
@@ -40,7 +39,6 @@ pub(crate) fn install(ui: &AppWindow, undo: &Rc<UndoWindow>, settings: &Rc<Devic
     g.on_clear(move || clear(&s, &undo));
 
     picker::install(ui, settings);
-    import::install(ui, settings);
 }
 
 /// What Clear took, and the device it goes back to.

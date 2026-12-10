@@ -143,84 +143,6 @@ msgstr "Nama dan stream stasiun ini dikelola oleh direktori. Kolom yang dibiarka
 msgid "Checking the stream…"
 msgstr "Memeriksa stream…"
 
-#: ui/components/dialog/correction-import-body.slint
-msgid "Switched off"
-msgstr "Dimatikan"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "A filter type Melodia doesn't run"
-msgstr "Jenis filter yang tidak dijalankan Melodia"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Frequency out of range"
-msgstr "Frekuensi di luar rentang"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Gain out of range"
-msgstr "Gain di luar rentang"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Q out of range"
-msgstr "Q di luar rentang"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Not a line Melodia can read"
-msgstr "Bukan baris yang dapat dibaca Melodia"
-
-#. Translators: {} is the line's number in the file, then why it goes unused.
-#: ui/components/dialog/correction-import-body.slint
-msgid "Line {}: {}"
-msgstr "Baris {}: {}"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Paste a parametric EQ profile, as AutoEq writes it, or choose its file."
-msgstr "Tempel profil EQ parametrik, seperti yang ditulis AutoEq, atau pilih berkasnya."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Choose File…"
-msgstr "Pilih berkas…"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "The file couldn't be read."
-msgstr "Berkas tidak dapat dibaca."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "That's larger than a correction profile can be."
-msgstr "Ukurannya lebih besar daripada yang dapat dimiliki profil koreksi."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "This profile sets each ear apart, and a correction applies to both."
-msgstr "Profil ini mengatur tiap telinga secara terpisah, sedangkan koreksi berlaku untuk keduanya."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "There's no filter here Melodia can run."
-msgstr "Tidak ada filter di sini yang dapat dijalankan Melodia."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "This profile holds {n} filter, more than a correction can."
-msgid_plural "This profile holds {n} filters, more than a correction can."
-msgstr[0] "Profil ini berisi {n} filter, lebih banyak daripada yang dapat ditampung koreksi."
-
-#. Translators: {} is the imported file's name.
-#: ui/components/dialog/correction-import-body.slint
-#: ui/components/settings/correction-controls.slint
-msgid "From {}"
-msgstr "Dari {}"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "{n} filter will be applied."
-msgid_plural "{n} filters will be applied."
-msgstr[0] "{n} filter akan diterapkan."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Every line will be used."
-msgstr "Setiap baris akan digunakan."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "{n} line won't be used:"
-msgid_plural "{n} lines won't be used:"
-msgstr[0] "{n} baris tidak akan digunakan:"
-
 #: ui/components/dialog/credit-editor.slint
 #: ui/components/dialog/name-list-editor.slint ui/globals/dialog.slint
 #: ui/views/radio/tab-pills.slint
@@ -620,6 +542,84 @@ msgstr "Lirik bertanda waktu di tag lagu ini ditampilkan lebih dulu daripada pil
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "This track's tags hold lyrics, which are shown ahead of an untimed pick."
 msgstr "Tag lagu ini berisi lirik, yang ditampilkan lebih dulu daripada pilihan tanpa tanda waktu."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Switched off"
+msgstr "Dimatikan"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "A filter type Melodia doesn't run"
+msgstr "Jenis filter yang tidak dijalankan Melodia"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Frequency out of range"
+msgstr "Frekuensi di luar rentang"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Gain out of range"
+msgstr "Gain di luar rentang"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Q out of range"
+msgstr "Q di luar rentang"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Not a line Melodia can read"
+msgstr "Bukan baris yang dapat dibaca Melodia"
+
+#. Translators: {} is the line's number in the file, then why it goes unused.
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Line {}: {}"
+msgstr "Baris {}: {}"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Paste a parametric EQ profile, as AutoEq writes it, or choose its file."
+msgstr "Tempel profil EQ parametrik, seperti yang ditulis AutoEq, atau pilih berkasnya."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Choose File…"
+msgstr "Pilih berkas…"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "The file couldn't be read."
+msgstr "Berkas tidak dapat dibaca."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "That's larger than a parametric EQ profile can be."
+msgstr "Ukurannya lebih besar daripada yang dapat dimiliki profil EQ parametrik."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "This profile sets each ear apart, and Melodia applies one curve to both."
+msgstr "Profil ini mengatur tiap telinga secara terpisah, sedangkan Melodia menerapkan satu kurva untuk keduanya."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "There's no filter here Melodia can run."
+msgstr "Tidak ada filter di sini yang dapat dijalankan Melodia."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "This profile holds {n} filter, more than Melodia can run."
+msgid_plural "This profile holds {n} filters, more than Melodia can run."
+msgstr[0] "Profil ini berisi {n} filter, lebih banyak daripada yang dapat dijalankan Melodia."
+
+#. Translators: {} is the imported file's name.
+#: ui/components/dialog/parametric-import-body.slint
+#: ui/components/settings/correction-controls.slint
+msgid "From {}"
+msgstr "Dari {}"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "{n} filter will be applied."
+msgid_plural "{n} filters will be applied."
+msgstr[0] "{n} filter akan diterapkan."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Every line will be used."
+msgstr "Setiap baris akan digunakan."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "{n} line won't be used:"
+msgid_plural "{n} lines won't be used:"
+msgstr[0] "{n} baris tidak akan digunakan:"
 
 #: ui/components/dialog/playlist-mosaic-picker.slint
 msgid "No artwork"
@@ -1818,6 +1818,7 @@ msgid "Find Headphones"
 msgstr "Cari headphone"
 
 #: ui/components/settings/correction-controls.slint
+#: ui/components/settings/parametric-bands.slint
 #: ui/views/my-library/tab-pills.slint ui/views/radio/tab-pills.slint
 msgid "Import"
 msgstr "Impor"
@@ -1874,13 +1875,26 @@ msgid "Enable equalizer"
 msgstr "Aktifkan equalizer"
 
 #: ui/components/settings/equalizer-controls.slint
-msgid "Shape the sound with ten bands, from bass on the left to treble on the right"
-msgstr "Bentuk suara dengan sepuluh pita frekuensi, dari bass di kiri hingga treble di kanan"
+msgid "Shape the sound with ten fixed bands, or with parametric filters of your own"
+msgstr "Bentuk suara dengan sepuluh pita frekuensi tetap, atau dengan filter parametrik Anda sendiri"
 
 #: ui/components/settings/equalizer-controls.slint
 #: ui/components/settings/replaygain-controls.slint
 msgid "Preamp"
 msgstr "Preamp"
+
+#. Translators: the equalizer's mode, ten fixed bands or parametric filters
+#: ui/components/settings/equalizer-controls.slint
+msgid "Mode"
+msgstr "Mode"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Parametric"
+msgstr "Parametrik"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Ten bands"
+msgstr "Sepuluh pita"
 
 #: ui/components/settings/equalizer-controls.slint
 msgid "Classical"
@@ -1923,6 +1937,7 @@ msgid "Custom"
 msgstr "Kustom"
 
 #: ui/components/settings/equalizer-controls.slint
+#: ui/components/settings/parametric-bands.slint
 msgid "Reset"
 msgstr "Atur ulang"
 
@@ -1952,6 +1967,26 @@ msgstr "Tidak terhubung"
 #: ui/components/settings/heard-device-row.slint
 msgid "{} (not connected)"
 msgstr "{} (tidak terhubung)"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "High shelf"
+msgstr "Shelf tinggi"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Low shelf"
+msgstr "Shelf rendah"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Peak"
+msgstr "Puncak"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "No bands yet. Add one, or import a parametric EQ file."
+msgstr "Belum ada pita. Tambahkan satu, atau impor berkas EQ parametrik."
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Add band"
+msgstr "Tambah pita"
 
 #: ui/components/settings/replaygain-controls.slint
 #: ui/views/settings/output-section.slint
@@ -2358,6 +2393,14 @@ msgstr "Temukan Lirik"
 msgid "lrclib.net's matches for this track, which runs {}."
 msgstr "Hasil lrclib.net untuk lagu ini, yang berdurasi {}."
 
+#: ui/globals/dialog.slint
+msgid "Import a Correction"
+msgstr "Impor koreksi"
+
+#: ui/globals/dialog.slint
+msgid "Import Bands"
+msgstr "Impor pita"
+
 #: ui/globals/duplicates.slint
 msgid "{n} copy removed from the library"
 msgid_plural "{n} copies removed from the library"
@@ -2490,6 +2533,10 @@ msgstr "Urungkan"
 #: ui/globals/undo-text.slint
 msgid "Equalizer reset"
 msgstr "Equalizer diatur ulang"
+
+#: ui/globals/undo-text.slint
+msgid "Equalizer bands replaced"
+msgstr "Pita equalizer diganti"
 
 #: ui/globals/undo-text.slint
 msgid "Headphone correction cleared"
@@ -3615,10 +3662,6 @@ msgstr "Temukan headphone Anda"
 #: ui/views/settings/headphones-section.slint
 msgid "AutoEq's corrections, one measurement for each model."
 msgstr "Koreksi dari AutoEq, satu pengukuran untuk tiap model."
-
-#: ui/views/settings/headphones-section.slint
-msgid "Import a Correction"
-msgstr "Impor koreksi"
 
 #: ui/views/settings/library-section.slint
 msgid "Manage Folders"

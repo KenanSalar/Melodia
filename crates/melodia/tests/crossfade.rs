@@ -403,7 +403,7 @@ fn assert_seeking_keeps_the_image(eq_on: bool) -> std::io::Result<()> {
         let mut curve = TenBandCurve::flat();
         curve.set_band(BAND, 6.0);
         let mut curves = DeviceMap::default();
-        curves.insert(None, EqSetting { ten_band: curve });
+        curves.insert(None, EqSetting::from(curve));
         engine.set_eq_enabled(true);
         engine.set_eq_curves(curves);
     }

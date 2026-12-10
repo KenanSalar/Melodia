@@ -143,87 +143,6 @@ msgstr "La directory possiede il nome e lo stream di questa stazione. Ciò che h
 msgid "Checking the stream…"
 msgstr "Verifica dello stream…"
 
-#: ui/components/dialog/correction-import-body.slint
-msgid "Switched off"
-msgstr "Disattivato"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "A filter type Melodia doesn't run"
-msgstr "Un tipo di filtro che Melodia non esegue"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Frequency out of range"
-msgstr "Frequenza fuori intervallo"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Gain out of range"
-msgstr "Guadagno fuori intervallo"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Q out of range"
-msgstr "Q fuori intervallo"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Not a line Melodia can read"
-msgstr "Non è una riga che Melodia sa leggere"
-
-#. Translators: {} is the line's number in the file, then why it goes unused.
-#: ui/components/dialog/correction-import-body.slint
-msgid "Line {}: {}"
-msgstr "Riga {}: {}"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Paste a parametric EQ profile, as AutoEq writes it, or choose its file."
-msgstr "Incolla un profilo EQ parametrico, come lo scrive AutoEq, o scegli il suo file."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Choose File…"
-msgstr "Scegli file…"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "The file couldn't be read."
-msgstr "Impossibile leggere il file."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "That's larger than a correction profile can be."
-msgstr "È più grande di quanto possa essere un profilo di correzione."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "This profile sets each ear apart, and a correction applies to both."
-msgstr "Questo profilo regola ogni orecchio a parte, mentre una correzione vale per entrambi."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "There's no filter here Melodia can run."
-msgstr "Qui non c'è nessun filtro che Melodia possa eseguire."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "This profile holds {n} filter, more than a correction can."
-msgid_plural "This profile holds {n} filters, more than a correction can."
-msgstr[0] "Questo profilo contiene {n} filtro, più di quanti ne regga una correzione."
-msgstr[1] "Questo profilo contiene {n} filtri, più di quanti ne regga una correzione."
-
-#. Translators: {} is the imported file's name.
-#: ui/components/dialog/correction-import-body.slint
-#: ui/components/settings/correction-controls.slint
-msgid "From {}"
-msgstr "Da {}"
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "{n} filter will be applied."
-msgid_plural "{n} filters will be applied."
-msgstr[0] "Verrà applicato {n} filtro."
-msgstr[1] "Verranno applicati {n} filtri."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "Every line will be used."
-msgstr "Verranno usate tutte le righe."
-
-#: ui/components/dialog/correction-import-body.slint
-msgid "{n} line won't be used:"
-msgid_plural "{n} lines won't be used:"
-msgstr[0] "{n} riga non verrà usata:"
-msgstr[1] "{n} righe non verranno usate:"
-
 #: ui/components/dialog/credit-editor.slint
 #: ui/components/dialog/name-list-editor.slint ui/globals/dialog.slint
 #: ui/views/radio/tab-pills.slint
@@ -632,6 +551,87 @@ msgstr "Il testo sincronizzato nei tag di questo brano viene mostrato prima di q
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "This track's tags hold lyrics, which are shown ahead of an untimed pick."
 msgstr "I tag di questo brano contengono un testo, mostrato prima di una scelta non sincronizzata."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Switched off"
+msgstr "Disattivato"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "A filter type Melodia doesn't run"
+msgstr "Un tipo di filtro che Melodia non esegue"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Frequency out of range"
+msgstr "Frequenza fuori intervallo"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Gain out of range"
+msgstr "Guadagno fuori intervallo"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Q out of range"
+msgstr "Q fuori intervallo"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Not a line Melodia can read"
+msgstr "Non è una riga che Melodia sa leggere"
+
+#. Translators: {} is the line's number in the file, then why it goes unused.
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Line {}: {}"
+msgstr "Riga {}: {}"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Paste a parametric EQ profile, as AutoEq writes it, or choose its file."
+msgstr "Incolla un profilo EQ parametrico, come lo scrive AutoEq, o scegli il suo file."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Choose File…"
+msgstr "Scegli file…"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "The file couldn't be read."
+msgstr "Impossibile leggere il file."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "That's larger than a parametric EQ profile can be."
+msgstr "È più grande di quanto possa essere un profilo EQ parametrico."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "This profile sets each ear apart, and Melodia applies one curve to both."
+msgstr "Questo profilo regola ogni orecchio a parte, mentre Melodia applica una sola curva a entrambi."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "There's no filter here Melodia can run."
+msgstr "Qui non c'è nessun filtro che Melodia possa eseguire."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "This profile holds {n} filter, more than Melodia can run."
+msgid_plural "This profile holds {n} filters, more than Melodia can run."
+msgstr[0] "Questo profilo contiene {n} filtro, più di quanti Melodia ne possa eseguire."
+msgstr[1] "Questo profilo contiene {n} filtri, più di quanti Melodia ne possa eseguire."
+
+#. Translators: {} is the imported file's name.
+#: ui/components/dialog/parametric-import-body.slint
+#: ui/components/settings/correction-controls.slint
+msgid "From {}"
+msgstr "Da {}"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "{n} filter will be applied."
+msgid_plural "{n} filters will be applied."
+msgstr[0] "Verrà applicato {n} filtro."
+msgstr[1] "Verranno applicati {n} filtri."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Every line will be used."
+msgstr "Verranno usate tutte le righe."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "{n} line won't be used:"
+msgid_plural "{n} lines won't be used:"
+msgstr[0] "{n} riga non verrà usata:"
+msgstr[1] "{n} righe non verranno usate:"
 
 #: ui/components/dialog/playlist-mosaic-picker.slint
 msgid "No artwork"
@@ -1833,6 +1833,7 @@ msgid "Find Headphones"
 msgstr "Trova cuffie"
 
 #: ui/components/settings/correction-controls.slint
+#: ui/components/settings/parametric-bands.slint
 #: ui/views/my-library/tab-pills.slint ui/views/radio/tab-pills.slint
 msgid "Import"
 msgstr "Importa"
@@ -1889,13 +1890,26 @@ msgid "Enable equalizer"
 msgstr "Attiva equalizzatore"
 
 #: ui/components/settings/equalizer-controls.slint
-msgid "Shape the sound with ten bands, from bass on the left to treble on the right"
-msgstr "Modella il suono con dieci bande, dai bassi a sinistra agli alti a destra"
+msgid "Shape the sound with ten fixed bands, or with parametric filters of your own"
+msgstr "Modella il suono con dieci bande fisse, o con filtri parametrici tuoi"
 
 #: ui/components/settings/equalizer-controls.slint
 #: ui/components/settings/replaygain-controls.slint
 msgid "Preamp"
 msgstr "Preamplificazione"
+
+#. Translators: the equalizer's mode, ten fixed bands or parametric filters
+#: ui/components/settings/equalizer-controls.slint
+msgid "Mode"
+msgstr "Modalità"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Parametric"
+msgstr "Parametrico"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Ten bands"
+msgstr "Dieci bande"
 
 #: ui/components/settings/equalizer-controls.slint
 msgid "Classical"
@@ -1938,6 +1952,7 @@ msgid "Custom"
 msgstr "Personalizzato"
 
 #: ui/components/settings/equalizer-controls.slint
+#: ui/components/settings/parametric-bands.slint
 msgid "Reset"
 msgstr "Reimposta"
 
@@ -1967,6 +1982,26 @@ msgstr "Non connesso"
 #: ui/components/settings/heard-device-row.slint
 msgid "{} (not connected)"
 msgstr "{} (non connesso)"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "High shelf"
+msgstr "Shelving alti"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Low shelf"
+msgstr "Shelving bassi"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Peak"
+msgstr "Campana"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "No bands yet. Add one, or import a parametric EQ file."
+msgstr "Ancora nessuna banda. Aggiungine una, o importa un file EQ parametrico."
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Add band"
+msgstr "Aggiungi banda"
 
 #: ui/components/settings/replaygain-controls.slint
 #: ui/views/settings/output-section.slint
@@ -2383,6 +2418,14 @@ msgstr "Trova il testo"
 msgid "lrclib.net's matches for this track, which runs {}."
 msgstr "I risultati di lrclib.net per questo brano, che dura {}."
 
+#: ui/globals/dialog.slint
+msgid "Import a Correction"
+msgstr "Importa una correzione"
+
+#: ui/globals/dialog.slint
+msgid "Import Bands"
+msgstr "Importa bande"
+
 #: ui/globals/duplicates.slint
 msgid "{n} copy removed from the library"
 msgid_plural "{n} copies removed from the library"
@@ -2522,6 +2565,10 @@ msgstr "Annulla"
 #: ui/globals/undo-text.slint
 msgid "Equalizer reset"
 msgstr "Equalizzatore reimpostato"
+
+#: ui/globals/undo-text.slint
+msgid "Equalizer bands replaced"
+msgstr "Bande dell'equalizzatore sostituite"
 
 #: ui/globals/undo-text.slint
 msgid "Headphone correction cleared"
@@ -3675,10 +3722,6 @@ msgstr "Trova le tue cuffie"
 #: ui/views/settings/headphones-section.slint
 msgid "AutoEq's corrections, one measurement for each model."
 msgstr "Le correzioni di AutoEq, una misurazione per ogni modello."
-
-#: ui/views/settings/headphones-section.slint
-msgid "Import a Correction"
-msgstr "Importa una correzione"
 
 #: ui/views/settings/library-section.slint
 msgid "Manage Folders"

@@ -27,7 +27,8 @@ Paths are under `crates/melodia-ui/ui/components/` unless stated.
 - **Pills and chips.** `ActionPill` holding `PillButton`s and `PillDivider`s, `IconButton` outside
   a chip, `SortPillRow` for a row of sort pills. `MetaChip`/`MetaChipStrip` state a fact,
   `FilledChip` is the clickable pill, `QualityChip` the bar's verdict over `GradeDot`.
-- **Inputs.** `FieldFrame` under `LabeledInput`, `ControlledInput` and `MultilineInput`;
+- **Inputs.** `FieldFrame` under `LabeledInput`, `ControlledInput` and `MultilineInput`, and
+  `NumberInput` for a number sent on Enter or focus loss, never per keystroke;
   `RemoveRowButton` closes an editor's row; `dialog/selectable-picker.slint` is the toolkit both
   picker dialogs wire up, `dialog/pick-list.slint`'s `PickList` a single pick behind a search box
   (Find Headphones, Find Lyrics), and `dialog/toolbar-chip.slint` an action over a dialog's list.
@@ -58,7 +59,9 @@ Paths are under `crates/melodia-ui/ui/components/` unless stated.
   job's bar, status and one action (`ScanProgress` and `RgMeasureProgress` bind it),
   `HeardDeviceRow` heading a card whose settings each device keeps (`HeardDeviceText` for a
   dialog's own row), and per effect a `settings/*-controls.slint` plus a `*Text` global shared by
-  its card and its dialog.
+  its card and its dialog. `ParametricBands` is the equalizer's band list, card and dialog alike,
+  and `Dialog.open-parametric-import` the one import of a parametric file, its destination the
+  headphone correction or those bands.
 
 ## Contracts
 

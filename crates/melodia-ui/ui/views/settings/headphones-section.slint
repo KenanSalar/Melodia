@@ -1,7 +1,8 @@
 import { Theme } from "../../theme.slint";
 import { SettingsPage } from "../../globals/settings-page.slint";
 import { CorrectionFrom, Crossfeed, HeadphoneCorrection, HeardDeviceUi } from "../../globals/audio.slint";
-import { CorrectionImport, HeadphonePicker, ImportStep, PickerPhase } from "../../globals/correction-dialogs.slint";
+import { HeadphonePicker, PickerPhase } from "../../globals/correction-dialogs.slint";
+import { ImportDestination } from "../../globals/parametric-import.slint";
 import { Dialog, DialogKind } from "../../globals/dialog.slint";
 import { SectionButton } from "../../components/settings/section-button.slint";
 import { SectionCard } from "../../components/settings/section-card.slint";
@@ -83,15 +84,7 @@ export component HeadphonesSection inherits Rectangle {
                     icon: "upload";
                     primary: false;
                     button-enabled: HeardDeviceUi.named;
-                    clicked => {
-                        Dialog.title = @tr("Import a Correction");
-                        Dialog.message = "";
-                        Dialog.cancel-label = @tr("Cancel");
-                        Dialog.destructive = false;
-                        Dialog.kind = DialogKind.correction-import;
-                        CorrectionImport.step = ImportStep.paste;
-                        Dialog.open = true;
-                    }
+                    clicked => { Dialog.open-parametric-import(ImportDestination.correction); }
                 }
                 SectionButton {
                     label: @tr("Clear");

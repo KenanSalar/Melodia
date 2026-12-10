@@ -78,7 +78,7 @@ fn play_through(path: &Path, case: &Case, eq_on: bool) -> std::io::Result<Vec<u8
         let mut curve = TenBandCurve::flat();
         curve.set_band(3, 6.0);
         let mut curves = DeviceMap::default();
-        curves.insert(None, EqSetting { ten_band: curve });
+        curves.insert(None, EqSetting::from(curve));
         engine.set_eq_enabled(true);
         engine.set_eq_curves(curves);
     }

@@ -1,0 +1,150 @@
+import { Theme } from "../../theme.slint";
+import { Equalizer, HeardDeviceUi, ParametricField } from "../../globals/audio.slint";
+import { Dialog } from "../../globals/dialog.slint";
+import { ImportDestination } from "../../globals/parametric-import.slint";
+import { ParametricBandRow } from "../../models.slint";
+import { NumberInput } from "../dialog/number-input.slint";
+import { RemoveRowButton } from "../dialog/remove-row-button.slint";
+import { Dropdown } from "dropdown.slint";
+import { SectionButton } from "section-button.slint";
+
+component UnitLabel inherits Text {
+    color: Theme.subtext0;
+    font-size: Theme.font-size-sm;
+    vertical-alignment: center;
+}
+
+// A number with its unit, which wraps as one so a unit never lands apart from its field. Units
+// are symbols, so untranslated.
+component BandValue inherits HorizontalLayout {
+    in property <string> text;
+    in property <string> before;
+    in property <string> after;
+    in property <length> field-width;
+    callback committed(string);
+
+    // A layout stretches by default, which would hand the row's spare width to the unit label.
+    horizontal-stretch: 0;
+    spacing: Theme.pad-xs;
+
+    if root.before != "": UnitLabel {
+        text: root.before;
+    }
+    NumberInput {
+        width: root.field-width;
+        height: Theme.dropdown-h;
+        text: root.text;
+        committed(typed) => { root.committed(typed); }
+    }
+    if root.after != "": UnitLabel {
+        text: root.after;
+    }
+}
+
+// One band. A flex on the smart-playlist rule row's shape, so a narrow card wraps the numbers onto
+// a line of their own rather than pushing the remove button out.
+component BandRow inherits Rectangle {
+    in property <ParametricBandRow> band;
+    in property <int> index;
+
+    // Order-matched to `ui::equalizer::parametric::KINDS`. Inline literals, since a Rust-seeded
+    // `[string]` renders untranslated.
+    property <[string]> kinds: [@tr("Peak"), @tr("Low shelf"), @tr("High shelf")];
+
+    // The flex reports no maximum and would spread its lines over any surplus.
+    height: flow.preferred-height;
+
+    flow := FlexboxLayout {
+        spacing: Theme.pad-sm;
+        alignment: stretch;
+        cross-axis-alignment: center;
+
+        Dropdown {
+            trigger-width: 128px;
+            options: root.kinds;
+            // `manual`, so no self-write detaches the index from the band's type Rust repaints.
+            manual: true;
+            selected-index: root.band.kind-idx;
+            selected(kind) => { Equalizer.set-band-kind(root.index, kind); }
+        }
+        BandValue {
+            text: root.band.freq-hz;
+            after: "Hz";
+            field-width: 84px;
+            committed(typed) => {
+                Equalizer.set-band-value(root.index, ParametricField.frequency, typed);
+            }
+        }
+        BandValue {
+            text: root.band.gain-db;
+            after: "dB";
+            field-width: 64px;
+            committed(typed) => { Equalizer.set-band-value(root.index, ParametricField.gain, typed); }
+        }
+        BandValue {
+            text: root.band.q;
+            before: "Q";
+            field-width: 56px;
+            committed(typed) => { Equalizer.set-band-value(root.index, ParametricField.q, typed); }
+        }
+        // Keeps the remove button flush right on whichever line it lands.
+        Rectangle { horizontal-stretch: 1; }
+
+        RemoveRowButton {
+            clicked => { Equalizer.remove-band(root.index); }
+        }
+    }
+}
+
+// The parametric curve's bands in the order they were added, then what extends, replaces or clears
+// them. Mounted by the equalizer's card and by its dialog, where they stay live with the switch off
+// so a curve can be built before it is heard. The buttons wait for the device to be named, which
+// every write targets.
+export component ParametricBands inherits VerticalLayout {
+    // From Add band, so a scrolling host can bring the new row into view.
+    callback added();
+
+    spacing: Theme.pad-sm;
+
+    if Equalizer.bands.length == 0: Text {
+        text: @tr("No bands yet. Add one, or import a parametric EQ file.");
+        color: Theme.subtext0;
+        font-size: Theme.font-size-sm;
+        wrap: word-wrap;
+    }
+
+    for band[i] in Equalizer.bands: BandRow {
+        band: band;
+        index: i;
+    }
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: Theme.pad-sm;
+
+        SectionButton {
+            label: @tr("Add band");
+            icon: "add";
+            primary: false;
+            button-enabled: HeardDeviceUi.named && Equalizer.bands.length < Equalizer.max-bands;
+            clicked => {
+                Equalizer.add-band();
+                root.added();
+            }
+        }
+        SectionButton {
+            label: @tr("Import");
+            icon: "upload";
+            primary: false;
+            button-enabled: HeardDeviceUi.named;
+            clicked => { Dialog.open-parametric-import(ImportDestination.equalizer); }
+        }
+        SectionButton {
+            label: @tr("Reset");
+            icon: "";
+            primary: false;
+            button-enabled: HeardDeviceUi.named;
+            clicked => { Equalizer.reset(); }
+        }
+    }
+}

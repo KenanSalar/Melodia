@@ -172,7 +172,7 @@ fn the_bit_perfect_reset_keeps_how_each_stage_it_cleared_was_set() -> Result<(),
     })?;
     services::settings::mutate_eq(&paths, |eq| {
         let curve = TenBandCurve { gains: [6.0; NUM_BANDS], preamp: -4.0, ..TenBandCurve::flat() };
-        eq.curves.insert(None, EqSetting { ten_band: curve });
+        eq.curves.insert(None, EqSetting::from(curve));
     })?;
     let tuning = |paths: &Paths| -> Result<_, AppError> {
         let (s, mut eq) =

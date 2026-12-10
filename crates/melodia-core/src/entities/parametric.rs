@@ -50,6 +50,33 @@ impl ParametricFilter {
         }
         Ok(())
     }
+
+    /// With `edit` applied, a value outside its range held to the range's end. A NaN changes
+    /// nothing, having no end to be held to.
+    #[must_use]
+    pub fn edited(self, edit: BandEdit) -> Self {
+        match edit {
+            BandEdit::Kind(kind) => Self { kind, ..self },
+            BandEdit::Frequency(hz) => {
+                Self { freq_hz: hold(hz, self.freq_hz, &FREQUENCY_RANGE_HZ), ..self }
+            }
+            BandEdit::Gain(db) => Self { gain_db: hold(db, self.gain_db, &GAIN_RANGE_DB), ..self },
+            BandEdit::Q(q) => Self { q: hold(q, self.q, &Q_RANGE), ..self },
+        }
+    }
+}
+
+/// One value of a filter, as a typed edit changes it.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum BandEdit {
+    Kind(FilterKind),
+    Frequency(f64),
+    Gain(f64),
+    Q(f64),
+}
+
+fn hold(value: f64, current: f64, range: &RangeInclusive<f64>) -> f64 {
+    if value.is_nan() { current } else { value.clamp(*range.start(), *range.end()) }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, thiserror::Error)]
@@ -74,7 +101,7 @@ pub enum FilterError {
 
 /// Up to [`MAX_PARAMETRIC_FILTERS`] filters, each in range: the only form the DSP accepts. Empty
 /// is a curve that does nothing.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(try_from = "Vec<ParametricFilter>")]
 pub struct FilterSet(Box<[ParametricFilter]>);
 

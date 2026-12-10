@@ -14,7 +14,7 @@
 ## Highlights
 
 - **Bit-perfect exclusive output** on Linux and Windows, with a Signal Path panel that grades every stage from the file to the device
-- **Gapless playback and crossfade**, a 10-band equalizer, headphone correction and crossfeed, each kept apart for every output device, ReplayGain that can measure untagged tracks itself, and playback speed from 0.25× to 2.0×
+- **Gapless playback and crossfade**, an equalizer with ten bands or parametric filters of your own, headphone correction and crossfeed, each kept apart for every output device, ReplayGain that can measure untagged tracks itself, and playback speed from 0.25× to 2.0×
 - **Timed lyrics**, lit word by word where a sheet times its words, from LRC or Apple Music's TTML in a file beside the track or its tags, or an opt-in online lookup, romanized for around a hundred scripts
 - **Internet radio** from a worldwide directory or your own stream URLs, off until you switch it on
 - **Six theme families** in light and dark, and Material You colors drawn from the playing artwork
@@ -113,7 +113,7 @@ Shrink the window and the full UI collapses into a mini-player that grows with i
 - Star ratings, play and skip counts, natural sort, resizable and toggleable columns
 - Multi-selection on every list and card grid: tick one to start, click to add, shift-click for a range, and right-click to queue, rate or tag the whole set. `Esc` clears it
 - Copy from any right-click menu: a song's title, artist, album, "Artist - Title" or file path, an album's name, or a station's name, stream URL or website, one line per selected item
-- Undo for removals: tracks taken out of a playlist or the queue, deleted playlists, a smart playlist's rules once it is converted, Clear queue, a play that replaces a queue you built, favorites, radio stations, the equalizer's Reset, a device's headphone correction, and recent searches' Clear all. A notice names what went and offers Undo, or `Ctrl+Z` while it is up, and waits while the pointer is over it or Melodia is in the background; a line traced round its Undo button counts down the time left. Settings ▸ Accessibility turns undo off altogether, per kind, or for single items, and sets how long the notice stays
+- Undo for removals: tracks taken out of a playlist or the queue, deleted playlists, a smart playlist's rules once it is converted, Clear queue, a play that replaces a queue you built, favorites, radio stations, the equalizer's Reset and the bands an import replaces, a device's headphone correction, and recent searches' Clear all. A notice names what went and offers Undo, or `Ctrl+Z` while it is up, and waits while the pointer is over it or Melodia is in the background; a line traced round its Undo button counts down the time left. Settings ▸ Accessibility turns undo off altogether, per kind, or for single items, and sets how long the notice stays
 - Tag editing for one track or many, cover art included, written straight back to the files. Artists, genres and the ten studio credits are each an editable list, beside work and movement, key, mood, ISRC, label, catalog number, barcode and medium
 - Manual and smart playlists, the latter rule-based and resolved live until you convert one to a regular playlist that keeps the tracks it holds; `.m3u8` import and export, several at once as one `.zip` that imports back without extracting, drag-and-drop import, and reordering that moves a whole selection
 - A database backup before every schema migration, three kept
@@ -125,8 +125,8 @@ Shrink the window and the full UI collapses into a mini-player that grows with i
 
 - Gapless, including the AAC encoder delay and padding read back from `iTunSMPB` or the MP4 edit list, and the trailing padding a Matroska file states
 - Crossfade (1–12 s) across two decks with a clip-safe ramp, fading from where one track's music ends into where the next one's begins so the silence between goes unheard, optionally skipped between same-album tracks, and under exclusive output too wherever the next track needs no change of device format
-- 10-band equalizer (31 Hz – 16 kHz) with preamp, presets, and a soft-knee limiter, from the player bar's overflow menu or Settings ▸ Effects. Each output device keeps its own curve, a device picked for the first time starting from the one that was playing
-- Headphone correction under Settings ▸ Effects: pick your model from AutoEq's measured corrections, or import a parametric EQ file, and each output device keeps its own. The level comes down by the loudest boost of the correction and the equalizer together, so a boost doesn't clip. Looking models up online is off until you switch it on, nothing contacting **github.com** until you do, and importing a file works without it
+- Equalizer from the player bar's overflow menu or Settings ▸ Effects, with a preamp and a soft-knee limiter: ten bands (31 Hz – 16 kHz) with presets, or up to twenty parametric filters (peak, low shelf, high shelf) typed in or imported from a parametric EQ file. Each output device keeps its own curves, a device picked for the first time starting from the ones that were playing
+- Headphone correction under Settings ▸ Effects: pick your model from AutoEq's measured corrections, or import a parametric EQ file, and each output device keeps its own. The level comes down by the loudest boost of the correction and the equalizer together, or of a parametric curve alone, so a boost doesn't clip. Looking models up online is off until you switch it on, nothing contacting **github.com** until you do, and importing a file works without it
 - Crossfeed for headphones under Settings ▸ Effects, from subtle to strong: each ear hears a little of the other channel, as it would from speakers, so a hard-panned instrument reaches both ears. Each output device keeps its own, sound panned to the center passes through at its level, and mono and surround files are left as they are
 - ReplayGain in track, album or automatic mode, automatic keeping album levels while an album plays in order and track levels for everything else, with preamp and peak-based clip prevention, reached the same two ways. Tracks without loudness tags can be measured in the background, opt-in under Settings ▸ Effects, with albums measured as a whole and the files left unchanged
 - A queue with shuffle and repeat in a resizable side panel, which floats over the page once the window is too narrow to dock it. Playing from any list queues that list behind your pick
@@ -466,7 +466,7 @@ Everything lives under the OS application-data directory, `~/.local/share/Melodi
 |---------------|---------|
 | `melodia.db` | The music library (SQLite, WAL + FTS5) |
 | `settings.json`, `views.json`, `queue.json` | Preferences, per-view UI state, and the queue with the station tuned over it |
-| `eq.json` | Each output device's equalizer curve (bands, preset and preamp) and headphone correction |
+| `eq.json` | Each output device's equalizer curves (the ten bands with their preset, the parametric filters, each mode's preamp, and which mode plays) and headphone correction |
 | `scrobble_*.json` | Last.fm session key and ListenBrainz token (`0600` on Unix), plus the offline queue |
 | `artwork/`, `artists/`, `radio-logos/` | Cached album, artist, and station images. A deleted cover is put back from your music files on the next scan |
 | `lyrics/` | Sheets the online lookup found, and a marker for the tracks it found none for |

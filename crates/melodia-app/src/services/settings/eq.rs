@@ -102,7 +102,7 @@ fn move_into_curves(paths: &Paths, device: Option<String>) -> AppResult<()> {
             return false;
         }
         let curve = std::mem::take(&mut eq.legacy).into_curve();
-        eq.curves.insert(device, EqSetting { ten_band: curve });
+        eq.curves.insert(device, EqSetting::from(curve));
         true
     })
 }

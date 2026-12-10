@@ -1,14 +1,16 @@
 //! One source's filter set, held in two banks so a change of set crossfades them rather than
 //! moving coefficients: two sets differ in count and shape, and a path between unrelated
-//! coefficients passes through curves neither asked for. A mount whose sets only retune the same
-//! filters swaps in place instead, Direct Form 1 keeping its delay line valid across the swap.
+//! coefficients passes through curves neither asked for. A mount whose sets only glide the same
+//! filters, a drag's step at a time, swaps in place instead, Direct Form 1 keeping its delay line
+//! valid across a step that small.
 
 use std::mem;
 
-use biquad::{Biquad, Coefficients, DirectForm1, Type};
+use biquad::{Coefficients, Type};
 
+use super::direct_form::DirectForm1;
 use super::response::{FilterResponse, ResponseGrid};
-use super::shared::{FilterSetShared, PublishedSet};
+use super::shared::{FilterSetShared, Levelling, PublishedSet};
 use crate::player::playback::dsp::{self, FrameRamp, PASSTHROUGH};
 use melodia_audio::player::source::audio::SampleRate;
 use melodia_core::entities::parametric::{FilterKind, MAX_PARAMETRIC_FILTERS, ParametricFilter};
@@ -19,17 +21,33 @@ pub(crate) const SWAP_MS: u64 = 50;
 /// A filter this close to flat sits out, so a near-flat curve stays close to free.
 const IDLE_GAIN_DB: f64 = 0.05;
 
+/// The furthest a filter's gain moves in place. A bigger step rings through the state the old
+/// gain left, as a typed value, a preset or a slot starting from rest at full gain would.
+const GLIDE_DB: f64 = 1.0;
+
 /// In f64: a low filter at a high rate puts its poles near z = 1, where f32 coefficients and state
 /// stop holding the curve.
-type Filters = [DirectForm1<f64>; MAX_PARAMETRIC_FILTERS];
+type Filters = [DirectForm1; MAX_PARAMETRIC_FILTERS];
 
 /// How a mount takes a new set.
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Retune {
     Crossfade,
-    /// A set with the same kinds in the same slots moves each filter in place, so a drag doesn't
+    /// A set that only glides the one before it moves each filter in place, so a drag doesn't
     /// fade; any other set crossfades.
-    InPlaceWhenAlike,
+    GlideInPlace,
+}
+
+/// What a stage plays, as the other stage's headroom counts it.
+#[derive(Clone, Copy)]
+pub(crate) struct PlayingCurve<'a> {
+    responses: &'a [FilterResponse],
+    /// Running, and levelled by its own boost.
+    levels: bool,
+}
+
+impl PlayingCurve<'_> {
+    pub(crate) const NONE: Self = Self { responses: &[], levels: false };
 }
 
 pub(crate) struct FilterStage {
@@ -86,7 +104,7 @@ impl FilterStage {
             let first_read = self.last_sequence.is_none();
             if first_read {
                 self.design_current(&set, grid);
-            } else if self.retune == Retune::InPlaceWhenAlike && self.current.is_shaped_like(&set) {
+            } else if self.retune == Retune::GlideInPlace && self.current.glides_to(&set) {
                 self.retune_current(&set, grid);
             } else {
                 self.swap_to(&set, grid);
@@ -101,16 +119,50 @@ impl FilterStage {
         self.current.running() || self.ramp.is_some()
     }
 
-    /// The set playing's responses in slot order, a slot sitting out reading flat.
-    pub(crate) fn responses(&self) -> &[FilterResponse] {
-        &self.current.responses[..self.current.len]
+    pub(crate) fn fading(&self) -> bool {
+        self.ramp.is_some()
     }
 
-    /// Each bank by its own curve's loudest point, `others` counted beside it. Through a fade each
-    /// bank keeps its own level, so the mix never passes either curve's peak.
-    pub(crate) fn update_headroom(&mut self, grid: &ResponseGrid, others: &[FilterResponse]) {
-        self.current.update_headroom(grid, others);
-        self.outgoing.update_headroom(grid, others);
+    /// The set playing, a slot sitting out reading flat.
+    pub(crate) fn curve(&self) -> PlayingCurve<'_> {
+        PlayingCurve {
+            responses: &self.current.responses[..self.current.len],
+            levels: self.current.levels(),
+        }
+    }
+
+    /// Each bank by the loudest point of its curve and `other` together, wherever either levels
+    /// itself. Through a fade each bank keeps its own level, so the mix never passes either peak.
+    pub(crate) fn level(&mut self, grid: &ResponseGrid, other: PlayingCurve<'_>) {
+        self.current.update_headroom(grid, other);
+        self.outgoing.update_headroom(grid, other);
+    }
+
+    /// At unity, for the stage the other one carries the level for.
+    pub(crate) fn unlevel(&mut self) {
+        self.current.headroom = 1.0;
+        self.outgoing.headroom = 1.0;
+    }
+
+    /// The level the next frame leaves at the output, each bank's at its share of a fade.
+    pub(crate) fn level_gain(&self) -> f64 {
+        match self.ramp {
+            Some(ramp) => {
+                let incoming = ramp.value();
+                incoming * self.current.headroom + (1.0 - incoming) * self.outgoing.headroom
+            }
+            None => self.current.headroom,
+        }
+    }
+
+    /// Carries a gain step that lands ahead of these filters into their state, so it steps
+    /// their output rather than ringing through them.
+    pub(crate) fn scale_state(&mut self, step: f64) {
+        for channel in &mut self.channels {
+            for filter in channel.current.iter_mut().chain(&mut channel.outgoing) {
+                filter.scale_state(step);
+            }
+        }
     }
 
     /// One frame, a sample per channel, each bank at its headroom. Zipping the channels' state
@@ -145,6 +197,11 @@ impl FilterStage {
     /// A seek lands a ramp at once, the outgoing bank's state belonging to the audio left behind.
     pub(crate) fn reset(&mut self) {
         self.reset_state();
+        self.land();
+    }
+
+    /// Ends a ramp where it stands, for a stage nothing runs to step it.
+    pub(crate) fn land(&mut self) {
         if self.ramp.is_some() {
             self.end_ramp();
         }
@@ -210,31 +267,34 @@ impl FilterStage {
 /// What every channel's filters share. Each filter of the set keeps its slot, so a retune moves
 /// it under its own state.
 struct Bank {
-    kinds: [FilterKind; MAX_PARAMETRIC_FILTERS],
+    filters: [ParametricFilter; MAX_PARAMETRIC_FILTERS],
     /// `None` for a slot sitting out: near flat, or at or past Nyquist.
     designs: [Option<Coefficients<f64>>; MAX_PARAMETRIC_FILTERS],
     responses: [FilterResponse; MAX_PARAMETRIC_FILTERS],
     len: usize,
     /// Every slot runs, as a correction's usually does, so the cascade needn't ask each.
     dense: bool,
+    levelling: Levelling,
     headroom: f64,
 }
 
 impl Bank {
     const EMPTY: Self = Self {
-        kinds: [FilterKind::Peaking; MAX_PARAMETRIC_FILTERS],
+        filters: [UNSET; MAX_PARAMETRIC_FILTERS],
         designs: [None; MAX_PARAMETRIC_FILTERS],
         responses: [FilterResponse::FLAT; MAX_PARAMETRIC_FILTERS],
         len: 0,
         dense: true,
+        levelling: Levelling::Preamp,
         headroom: 1.0,
     };
 
     fn take(&mut self, set: &PublishedSet, sample_rate: f64, grid: &ResponseGrid) {
         self.len = set.filters().len();
+        self.levelling = set.levelling();
         for (slot, filter) in set.filters().iter().enumerate() {
             let design = design(filter, sample_rate);
-            self.kinds[slot] = filter.kind;
+            self.filters[slot] = *filter;
             self.responses[slot] = design
                 .map_or(FilterResponse::FLAT, |coeffs| grid.response(&coeffs, filter.freq_hz));
             self.designs[slot] = design;
@@ -246,17 +306,40 @@ impl Bank {
         self.designs[..self.len].iter().any(Option::is_some)
     }
 
-    /// Nothing is added with nothing running, so a path with the other stage alone keeps its level.
-    fn update_headroom(&mut self, grid: &ResponseGrid, others: &[FilterResponse]) {
-        self.headroom =
-            if self.running() { grid.headroom(&self.responses[..self.len], others) } else { 1.0 };
+    fn levels(&self) -> bool {
+        self.levelling == Levelling::Automatic && self.running()
     }
 
-    fn is_shaped_like(&self, set: &PublishedSet) -> bool {
+    /// Left at unity where neither curve levels itself, so the ten bands alone keep the level the
+    /// preamp sets. An empty bank beside a curve that levels carries that curve's level, so a fade
+    /// to nothing ends where the other stage takes the level over.
+    fn update_headroom(&mut self, grid: &ResponseGrid, other: PlayingCurve<'_>) {
+        self.headroom = if self.levels() || other.levels {
+            grid.headroom(&self.responses[..self.len], other.responses)
+        } else {
+            1.0
+        };
+    }
+
+    /// Every slot keeps its filter but for a gain step no bigger than a drag takes.
+    fn glides_to(&self, set: &PublishedSet) -> bool {
         let filters = set.filters();
         filters.len() == self.len
-            && filters.iter().zip(&self.kinds).all(|(filter, &kind)| filter.kind == kind)
+            && set.levelling() == self.levelling
+            && filters.iter().zip(&self.filters).all(|(to, from)| glides(from, to))
     }
+}
+
+/// What a slot holds before its bank takes a set; a slot past the bank's length is never read.
+const UNSET: ParametricFilter =
+    ParametricFilter { kind: FilterKind::Peaking, freq_hz: 0.0, gain_db: 0.0, q: 0.0 };
+
+/// Bitwise on the frequency and Q, which a drag leaves exactly as they were.
+fn glides(from: &ParametricFilter, to: &ParametricFilter) -> bool {
+    from.kind == to.kind
+        && from.freq_hz.to_bits() == to.freq_hz.to_bits()
+        && from.q.to_bits() == to.q.to_bits()
+        && (to.gain_db - from.gain_db).abs() <= GLIDE_DB
 }
 
 struct ChannelFilters {
