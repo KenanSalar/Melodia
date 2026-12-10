@@ -1,10 +1,12 @@
 //! Which curve every source plays: the heard device's, or where it has none, the one already
 //! playing, which the app then gives that device as its own.
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use melodia_core::entities::device_map::DeviceMap;
 use melodia_core::entities::equalizer::{EqMode, EqSetting};
+use melodia_core::entities::parametric::FilterSet;
 use melodia_playback::player::playback::equalizer::EqShared;
 use melodia_playback::player::playback::filters::shared::{FilterSetWriter, Levelling};
 
@@ -22,15 +24,16 @@ pub(super) struct EqControl {
 /// a drag retunes them in place.
 impl Default for EqControl {
     fn default() -> Self {
-        let bands = FilterSetWriter::default();
-        let mut control = Self {
+        let playing = EqSetting::default();
+        let mut bands = FilterSetWriter::default();
+        let (set, levelling) = playing_bands(&playing);
+        bands.publish(&set, levelling);
+        Self {
             shared: EqShared::new(false, bands.shared()),
             bands,
             curves: DeviceMap::default(),
-            playing: EqSetting::default(),
-        };
-        control.publish();
-        control
+            playing,
+        }
     }
 }
 
@@ -48,28 +51,30 @@ impl EqControl {
         self.select(heard);
     }
 
-    /// Publishes only a curve that differs, each publish rebuilding every source's bands.
+    /// Publishes the bands only where the set they play differs: each publish rebuilds every
+    /// source's bands, and a parametric set crossfades even into itself. A preamp alone moves
+    /// through `shared`.
     pub(super) fn select(&mut self, heard: Option<&str>) {
         let Some(setting) = self.curves.for_device(heard) else { return };
         if *setting == self.playing {
             return;
         }
-        self.playing = setting.clone();
-        self.publish();
-    }
-
-    /// The playing mode's set and preamp. Only a parametric curve levels itself; the ten bands are
-    /// levelled only beside a correction.
-    fn publish(&mut self) {
-        match self.playing.mode {
-            EqMode::TenBand => {
-                self.bands.publish(&self.playing.ten_band.filters(), Levelling::Preamp);
-            }
-            EqMode::Parametric => {
-                self.bands.publish(&self.playing.parametric.filters, Levelling::Automatic);
-            }
+        let bands = playing_bands(setting);
+        if bands != playing_bands(&self.playing) {
+            let (set, levelling) = bands;
+            self.bands.publish(&set, levelling);
         }
-        self.shared.set_preamp(self.playing.preamp());
+        self.shared.set_preamp(setting.preamp());
+        self.playing = setting.clone();
+    }
+}
+
+/// The set the playing mode plays. Only a parametric curve levels itself; the ten bands are
+/// levelled only beside a correction.
+fn playing_bands(setting: &EqSetting) -> (Cow<'_, FilterSet>, Levelling) {
+    match setting.mode {
+        EqMode::TenBand => (Cow::Owned(setting.ten_band.filters()), Levelling::Preamp),
+        EqMode::Parametric => (Cow::Borrowed(&setting.parametric.filters), Levelling::Automatic),
     }
 }
 

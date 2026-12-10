@@ -137,15 +137,13 @@ impl TryFrom<Vec<ParametricFilter>> for FilterSet {
     }
 }
 
-/// A set `eq.json` keeps, read as no filters where one won't read or the set won't pass its
-/// checks: failing, it would take every device's entries with it.
+/// Reads a stored set as no filters when it, or a filter in it, won't read, or when it fails its
+/// checks: an error here would drop every device's entries.
 pub(super) fn set_or_none<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<FilterSet, D::Error> {
-    let stored = Vec::<StoredFilter>::deserialize(deserializer)?;
-    let Some(filters) = stored.into_iter().map(StoredFilter::read).collect::<Option<Vec<_>>>()
-    else {
-        log::warn!("A parametric set in eq.json holds a filter that won't read; it plays as none");
+    let Some(filters) = StoredSet::deserialize(deserializer)?.read() else {
+        log::warn!("A parametric set in eq.json won't read; it plays as none");
         return Ok(FilterSet::default());
     };
     Ok(FilterSet::try_from(filters).unwrap_or_else(|e| {
@@ -154,7 +152,23 @@ pub(super) fn set_or_none<'de, D: Deserializer<'de>>(
     }))
 }
 
-/// A hand-edited kind, or one a newer build writes, reads as `Unread` rather than as an error.
+/// A hand edit, or a kind a newer build writes, reads as `Unread` rather than as an error.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum StoredSet {
+    List(Vec<StoredFilter>),
+    Unread(IgnoredAny),
+}
+
+impl StoredSet {
+    fn read(self) -> Option<Vec<ParametricFilter>> {
+        match self {
+            Self::List(stored) => stored.into_iter().map(StoredFilter::read).collect(),
+            Self::Unread(_) => None,
+        }
+    }
+}
+
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum StoredFilter {
