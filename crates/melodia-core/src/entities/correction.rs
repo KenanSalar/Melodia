@@ -2,7 +2,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::parametric::FilterSet;
+use super::parametric::{FilterSet, set_or_none};
 
 /// One device's correction.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -11,6 +11,7 @@ pub struct Correction {
     /// The name the device was listed under when this was set, to name it by while it's unplugged.
     /// `None` for System default.
     pub device_name: Option<String>,
+    #[serde(deserialize_with = "set_or_none")]
     pub filters: FilterSet,
 }
 

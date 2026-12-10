@@ -22,7 +22,7 @@ pub(crate) const SWAP_MS: u64 = 50;
 const IDLE_GAIN_DB: f64 = 0.05;
 
 /// The furthest a filter's gain moves in place. A bigger step rings through the state the old
-/// gain left, as a typed value, a preset or a slot starting from rest at full gain would.
+/// gain left, as a preset or a slot starting from rest at full gain would.
 const GLIDE_DB: f64 = 1.0;
 
 /// In f64: a low filter at a high rate puts its poles near z = 1, where f32 coefficients and state
@@ -321,11 +321,13 @@ impl Bank {
         };
     }
 
-    /// Every slot keeps its filter but for a gain step no bigger than a drag takes.
+    /// Every slot keeps its filter but for a gain step no bigger than a drag takes. A curve that
+    /// levels itself crossfades instead: in place its headroom would step the output.
     fn glides_to(&self, set: &PublishedSet) -> bool {
         let filters = set.filters();
         filters.len() == self.len
-            && set.levelling() == self.levelling
+            && self.levelling == Levelling::Preamp
+            && set.levelling() == Levelling::Preamp
             && filters.iter().zip(&self.filters).all(|(to, from)| glides(from, to))
     }
 }

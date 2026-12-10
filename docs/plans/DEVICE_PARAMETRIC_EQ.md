@@ -227,11 +227,13 @@ players, only sonora's EQ is close to this design.
   - That deletes `EqSource`'s own ten-band bank.
 - **When the stage swaps in place, and when it crossfades.** Each mount says which it takes, as a
   `Retune` given to its stage.
-  - The equalizer's swaps in place only for a glide: the same count and levelling, each slot
+  - The equalizer's swaps in place only for a glide of the ten bands: the same count, each slot
     keeping its kind, frequency and Q, and no gain moving more than 1 dB. That covers a drag.
-  - It crossfades any other change over the correction's 50 ms. That covers a typed value, a
+  - It crossfades any other change over the correction's 50 ms. That covers every typed value, a
     preset pick, a mode switch, adding or removing a band, a change of type, an import, and a
     device change between unlike curves.
+  - A parametric curve never glides. It levels itself, so in place its headroom would step the
+    output; a crossfade eases each bank's level instead.
   - Phase 3's hand test is why. A typed value or a preset retuned in place clicked (−19 to
     −31 dBFS remainders on a two-tone test), a slot coming back from rest at full gain or a filter
     leaving at once stepping the signal. The preset click predates this branch.
@@ -333,13 +335,13 @@ players, only sonora's EQ is close to this design.
 | Where | Owns |
 |---|---|
 | `melodia-core/src/entities/equalizer.rs` (new, P1) | `TenBandCurve`, `EqSetting`, the ten-band constants and presets; P2 adds `TenBandCurve::filters`, the ten peaks the engine publishes; P3 adds `EqMode` and `ParametricCurve` |
-| `melodia-core/src/entities/parametric.rs` (new, P2) | `ParametricFilter`, `FilterKind`, `FilterSet`, ranges, the parse result types |
+| `melodia-core/src/entities/parametric.rs` (new, P2) | `ParametricFilter`, `FilterKind`, `FilterSet`, ranges, the parse result types; P3 adds `set_or_none`, how `eq.json` reads a curve's or a correction's set |
 | `melodia-playback/.../filters/{stage,shared,response}.rs` (P2) | The generic two-bank stage and each bank's headroom, its sequence-counted set, the response grid; P3 adds `direct_form.rs`, the Direct Form 1 whose state a gain step is carried into |
 | `melodia-playback/.../equalizer.rs` | `EqSource` with two stages and the headroom's carrier, `EqShared` (switch, preamp, the published set and its `Levelling`) |
 | `melodia-engine/.../backend/device_settings.rs` (renamed from `headphones.rs`, P1) | `DeviceSettings`: the heard device, and the correction, crossfeed and new `EqControl` it aims |
 | `melodia-engine/.../backend/equalizer.rs` (new, P1) | `EqControl`: every device's `EqSetting`, publishing the heard device's and keeping what plays for an aim with no entry, which `playing_eq` answers |
 | `melodia-app/src/services/settings/eq.rs` | `EqData` (`curves`, `corrections`, the read-once legacy curve) and its boot move |
-| `melodia-app/src/library/equalizer.rs` (new, P1) | Modelled on `library::crossfeed`: `curve_for`, previews, commits, `reset`/`restore`, `follow_heard`, and the private `own` over `DeviceMap::get_or_insert_with` |
+| `melodia-app/src/library/equalizer.rs` (new, P1) | Modelled on `library::crossfeed`: `setting_for`, previews, commits, `reset`/`restore`, `follow_heard`, and the private `own` over `DeviceMap::get_or_insert_with` |
 | `melodia-app/src/tasks/equalizer_follow.rs` (new, P1) | Follows `output_changed` into `library::equalizer::follow_heard`, as `queue_prune` follows `library_changed` |
 | `melodia-app/src/library/parametric.rs` (new, P2) | The parser and the file and paste reads, for both destinations |
 | `melodia-app/src/library/headphones.rs` → `heard_device.rs` (P1) | The heard device's naming. Nothing in it is about headphones |

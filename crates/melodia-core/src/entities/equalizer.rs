@@ -6,9 +6,8 @@ use serde::{Deserialize, Deserializer, Serialize};
 
 use super::parametric::{
     BandEdit, FREQUENCY_RANGE_HZ, FilterKind, FilterSet, GAIN_RANGE_DB, MAX_PARAMETRIC_FILTERS,
-    ParametricFilter, Q_RANGE,
+    ParametricFilter, Q_RANGE, set_or_none,
 };
-use crate::error::describe;
 
 pub const NUM_BANDS: usize = 10;
 
@@ -172,8 +171,6 @@ pub enum EqMode {
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct ParametricCurve {
-    /// A set out of range loads as no bands, so a hand edit costs this curve alone rather than
-    /// every device's.
     #[serde(deserialize_with = "set_or_none")]
     pub filters: FilterSet,
     /// Master gain in dB.
@@ -290,14 +287,6 @@ fn normalized_gains<'de, D: Deserializer<'de>>(
 
 fn clamped_preamp<'de, D: Deserializer<'de>>(deserializer: D) -> Result<f32, D::Error> {
     f32::deserialize(deserializer).map(clamp_preamp)
-}
-
-fn set_or_none<'de, D: Deserializer<'de>>(deserializer: D) -> Result<FilterSet, D::Error> {
-    let filters = Vec::<ParametricFilter>::deserialize(deserializer)?;
-    Ok(FilterSet::try_from(filters).unwrap_or_else(|e| {
-        log::warn!("A parametric curve in eq.json was refused: {}", describe(&e));
-        FilterSet::default()
-    }))
 }
 
 #[cfg(test)]

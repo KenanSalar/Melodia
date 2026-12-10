@@ -97,9 +97,8 @@ component BandRow inherits Rectangle {
 }
 
 // The parametric curve's bands in the order they were added, then what extends, replaces or clears
-// them. Mounted by the equalizer's card and by its dialog, where they stay live with the switch off
-// so a curve can be built before it is heard. The buttons wait for the device to be named, which
-// every write targets.
+// them. In the dialog they stay live with the switch off, so a curve can be built before it is
+// heard. The buttons wait for the device to be named, which every write targets.
 export component ParametricBands inherits VerticalLayout {
     // From Add band, so a scrolling host can bring the new row into view.
     callback added();

@@ -7,9 +7,9 @@ import { PreampSlider } from "preamp-slider.slint";
 import { EqBandSlider } from "eq-band-slider.slint";
 
 // The equalizer's controls, mounted by its Settings ▸ Effects card and by the overflow menu's
-// dialog, the parametric bands beside them in `parametric-bands.slint`. Each surface lays them out
-// in its own chrome; what a control sets, and which callback a drag or a release fires, is stated
-// here once. Rust applies every change to the live player and persists it.
+// dialog. Each surface lays them out in its own chrome; what a control sets, and which callback a
+// drag or a release fires, is stated here once. Rust applies every change to the live player and
+// persists it.
 //
 // The preamp and the ten bands dim while the equalizer is off. Only the dialog shows it: the card
 // unmounts them instead, where the dialog keeps them on screen so it holds still under the switch.

@@ -3,7 +3,10 @@
 
 use std::ops::RangeInclusive;
 
-use serde::{Deserialize, Serialize};
+use serde::de::IgnoredAny;
+use serde::{Deserialize, Deserializer, Serialize};
+
+use crate::error::describe;
 
 /// The most filters one set holds; a set with more is refused, never cut.
 pub const MAX_PARAMETRIC_FILTERS: usize = 20;
@@ -131,6 +134,40 @@ impl TryFrom<Vec<ParametricFilter>> for FilterSet {
             filter.check().map_err(|source| FilterSetError::Filter { index, source })?;
         }
         Ok(Self(filters.into_boxed_slice()))
+    }
+}
+
+/// A set `eq.json` keeps, read as no filters where one won't read or the set won't pass its
+/// checks: failing, it would take every device's entries with it.
+pub(super) fn set_or_none<'de, D: Deserializer<'de>>(
+    deserializer: D,
+) -> Result<FilterSet, D::Error> {
+    let stored = Vec::<StoredFilter>::deserialize(deserializer)?;
+    let Some(filters) = stored.into_iter().map(StoredFilter::read).collect::<Option<Vec<_>>>()
+    else {
+        log::warn!("A parametric set in eq.json holds a filter that won't read; it plays as none");
+        return Ok(FilterSet::default());
+    };
+    Ok(FilterSet::try_from(filters).unwrap_or_else(|e| {
+        log::warn!("A parametric set in eq.json was refused: {}", describe(&e));
+        FilterSet::default()
+    }))
+}
+
+/// A hand-edited kind, or one a newer build writes, reads as `Unread` rather than as an error.
+#[derive(Deserialize)]
+#[serde(untagged)]
+enum StoredFilter {
+    Read(ParametricFilter),
+    Unread(IgnoredAny),
+}
+
+impl StoredFilter {
+    fn read(self) -> Option<ParametricFilter> {
+        match self {
+            Self::Read(filter) => Some(filter),
+            Self::Unread(_) => None,
+        }
     }
 }
 

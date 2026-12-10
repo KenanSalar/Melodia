@@ -4256,8 +4256,8 @@ msgid "Stations removed from Favorites or Recently Played."
 msgstr "Đài bị xóa khỏi Yêu thích hoặc Đã phát gần đây."
 
 #: ui/views/settings/undo-section.slint
-msgid "Resetting the equalizer."
-msgstr "Đặt lại bộ chỉnh âm."
+msgid "Resetting the equalizer, or the bands an import replaces."
+msgstr "Đặt lại bộ chỉnh âm, hoặc thay thế các dải tần của nó bằng một lần nhập."
 
 #: ui/views/settings/undo-section.slint
 msgid "Clearing a device's headphone correction."

@@ -199,8 +199,8 @@ impl Removal {
         ui: &slint::Weak<AppWindow>,
     ) -> Result<(), AppError> {
         match self {
-            Removal::Equalizer(reset) => {
-                reset.restore();
+            Removal::Equalizer(taken) => {
+                taken.restore();
                 Ok(())
             }
             Removal::Correction(cleared) => {

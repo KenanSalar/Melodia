@@ -1,9 +1,7 @@
 //! The equalizer's wiring: the Equalizer card on Settings ▸ Effects and the overflow menu's dialog
 //! both drive the one `Equalizer` global, painted for the device `DeviceSettings` names and
-//! writing to it. The switch, the mode, the preamp and Reset serve both of a device's curves;
-//! `ten_band` and `parametric` wire the rest. A drag is heard at once and written on release, the
-//! `set-volume` / `commit-volume` split. Reset and an import that replaces bands raise the undo
-//! notice, which puts the device's curves back.
+//! writing to it. A drag is heard at once and written on release, the `set-volume` /
+//! `commit-volume` split.
 
 mod parametric;
 mod ten_band;
@@ -71,23 +69,12 @@ pub(crate) fn paint(ui: &AppWindow, state: &AppState, device: Option<&str>) {
     parametric::paint(&g, &setting.parametric);
 }
 
-/// Plays `filters` as `device`'s parametric curve, offering to undo it where it replaced bands.
-pub(crate) fn import(
-    settings: &Rc<DeviceSettings>,
-    undo: &UndoWindow,
-    device: Option<String>,
-    filters: FilterSet,
-) {
-    let before = library::equalizer::import(settings.state(), device.clone(), filters);
-    settings.paint();
-    let Some(before) = before else { return };
-    let change = CurveChange::Import;
-    undo.offer(Removal::Equalizer(CurveUndo {
-        settings: Rc::clone(settings),
-        device,
-        before,
-        change,
-    }));
+/// Plays `filters` as the named device's parametric curve, offering to undo it where it replaced
+/// bands.
+pub(crate) fn import(settings: &Rc<DeviceSettings>, undo: &UndoWindow, filters: FilterSet) {
+    write_undoable(settings, undo, CurveChange::Import, |state, device| {
+        library::equalizer::import(state, device, filters)
+    });
 }
 
 /// What took a device's curves, which names the notice.
@@ -127,19 +114,23 @@ fn write(settings: &DeviceSettings, edit: impl FnOnce(&AppState, Option<String>)
     settings.paint();
 }
 
-/// A curve that was already flat had nothing to take, so it raises no notice.
-fn reset(settings: &Rc<DeviceSettings>, undo: &UndoWindow) {
+/// [`write`], offering to undo what `take` took; one that took nothing raises no notice.
+fn write_undoable(
+    settings: &Rc<DeviceSettings>,
+    undo: &UndoWindow,
+    change: CurveChange,
+    take: impl FnOnce(&AppState, Option<String>) -> Option<EqSetting>,
+) {
     let Some(DeviceTarget { device, .. }) = settings.target() else { return };
-    let before = library::equalizer::reset(settings.state(), device.clone());
+    let before = take(settings.state(), device.clone());
     settings.paint();
     let Some(before) = before else { return };
-    let change = CurveChange::Reset;
-    undo.offer(Removal::Equalizer(CurveUndo {
-        settings: Rc::clone(settings),
-        device,
-        before,
-        change,
-    }));
+    let settings = Rc::clone(settings);
+    undo.offer(Removal::Equalizer(CurveUndo { settings, device, before, change }));
+}
+
+fn reset(settings: &Rc<DeviceSettings>, undo: &UndoWindow) {
+    write_undoable(settings, undo, CurveChange::Reset, library::equalizer::reset);
 }
 
 fn eq_mode(mode: EqualizerMode) -> EqMode {

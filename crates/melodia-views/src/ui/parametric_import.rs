@@ -72,11 +72,9 @@ impl Import {
     fn choose_file(self: &Rc<Self>) {
         let Some(ui) = self.ui.upgrade() else { return };
         let ticket = self.ticket.get();
-        let title = match ui.global::<ParametricImport>().get_destination() {
-            ImportDestination::Correction => "Import a Correction",
-            ImportDestination::Equalizer => "Import Bands",
-        };
-        let picking = file_dialog::parented(&self.ui, title)
+        // The dialog's own title, which Slint has translated.
+        let title = ui.global::<Dialog>().get_title();
+        let picking = file_dialog::parented(&self.ui, &title)
             .add_filter("Parametric EQ", &["txt"])
             .pick_file();
         let import = Rc::downgrade(self);
@@ -137,17 +135,15 @@ impl Import {
 
     fn apply(&self) {
         let Some(ui) = self.ui.upgrade() else { return };
-        let (Some(imported), Some(target)) = (self.reviewed.take(), self.settings.target()) else {
-            return;
-        };
+        let Some(imported) = self.reviewed.take() else { return };
         match ui.global::<ParametricImport>().get_destination() {
             ImportDestination::Correction => {
+                let Some(target) = self.settings.target() else { return };
                 library::correction::apply(&self.state, target, imported);
                 self.settings.paint();
             }
             ImportDestination::Equalizer => {
-                let filters = imported.profile.filters;
-                equalizer::import(&self.settings, &self.undo, target.device, filters);
+                equalizer::import(&self.settings, &self.undo, imported.profile.filters);
             }
         }
         ui.global::<Dialog>().set_open(false);

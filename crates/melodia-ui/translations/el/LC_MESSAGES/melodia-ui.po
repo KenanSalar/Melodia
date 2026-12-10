@@ -4320,8 +4320,8 @@ msgid "Stations removed from Favorites or Recently Played."
 msgstr "Σταθμοί που αφαιρέθηκαν από τα αγαπημένα ή τα πρόσφατα αναπαραγόμενα."
 
 #: ui/views/settings/undo-section.slint
-msgid "Resetting the equalizer."
-msgstr "Επαναφορά του ισοσταθμιστή."
+msgid "Resetting the equalizer, or the bands an import replaces."
+msgstr "Επαναφορά του ισοσταθμιστή ή αντικατάσταση των ζωνών του από μια εισαγωγή."
 
 #: ui/views/settings/undo-section.slint
 msgid "Clearing a device's headphone correction."

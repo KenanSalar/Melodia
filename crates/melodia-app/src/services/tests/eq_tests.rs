@@ -74,10 +74,10 @@ fn every_devices_correction_reads_back_from_eq_json() -> TestResult {
     Ok(())
 }
 
-/// A hand edit can write a filter out of range, a Q of zero here. Only that key resets, so the
-/// equalizer's curve beside it survives the edit.
+/// A hand edit can write a filter out of range, a Q of zero here. Only that set reads as none, so
+/// the correction stays, playing nothing, and the equalizer's curve beside it survives the edit.
 #[test]
-fn a_correction_the_dsp_cannot_run_resets_alone_in_eq_json() -> TestResult {
+fn a_correction_the_dsp_cannot_run_plays_as_none_from_eq_json() -> TestResult {
     let tmp = tempfile::tempdir()?;
     let paths = Paths::rooted_at(tmp.path().to_path_buf());
     let hand_edited = json!({
@@ -106,11 +106,11 @@ fn a_correction_the_dsp_cannot_run_resets_alone_in_eq_json() -> TestResult {
 
     let curve = eq.curves.for_device(None).map(|setting| &setting.ten_band);
     let read = (
-        eq.corrections.for_device(None).is_some(),
+        eq.corrections.for_device(None).map(|correction| correction.filters.filters().to_vec()),
         curve.map(|curve| (curve.preset.as_str(), curve.preamp.to_bits())),
     );
-    let expected = (false, Some(("Custom", (-2.0_f32).to_bits())));
-    assert_eq!(read, expected, "(correction kept, the curve's preset and preamp)");
+    let expected = (Some(Vec::<ParametricFilter>::new()), Some(("Custom", (-2.0_f32).to_bits())));
+    assert_eq!(read, expected, "(the correction's filters, the curve's preset and preamp)");
     Ok(())
 }
 

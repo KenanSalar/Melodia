@@ -4316,8 +4316,8 @@ msgid "Stations removed from Favorites or Recently Played."
 msgstr "Estações removidas dos favoritos ou de Ouvidas recentemente."
 
 #: ui/views/settings/undo-section.slint
-msgid "Resetting the equalizer."
-msgstr "Repor o equalizador."
+msgid "Resetting the equalizer, or the bands an import replaces."
+msgstr "Repor o equalizador ou substituir as suas bandas por uma importação."
 
 #: ui/views/settings/undo-section.slint
 msgid "Clearing a device's headphone correction."
