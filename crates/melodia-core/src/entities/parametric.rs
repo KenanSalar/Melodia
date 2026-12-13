@@ -142,7 +142,7 @@ impl TryFrom<Vec<ParametricFilter>> for FilterSet {
 pub(super) fn set_or_none<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<FilterSet, D::Error> {
-    let Some(filters) = StoredSet::deserialize(deserializer)?.read() else {
+    let StoredSet::List(filters) = StoredSet::deserialize(deserializer)? else {
         log::warn!("A parametric set in eq.json won't read; it plays as none");
         return Ok(FilterSet::default());
     };
@@ -158,15 +158,6 @@ pub(super) fn set_or_none<'de, D: Deserializer<'de>>(
 enum StoredSet {
     List(Vec<ParametricFilter>),
     Unread(IgnoredAny),
-}
-
-impl StoredSet {
-    fn read(self) -> Option<Vec<ParametricFilter>> {
-        match self {
-            Self::List(filters) => Some(filters),
-            Self::Unread(_) => None,
-        }
-    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, thiserror::Error)]
