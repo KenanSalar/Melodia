@@ -90,7 +90,7 @@ Its three causes hold. The second and third reach further than it says.
      on any port, and macOS lists no devices. Recognition matters on Windows only and does nothing
      elsewhere.
 4. **The issue's paths check out on this branch**, and 0.25.0 builds the per-track source at
-   `backend/mod.rs:431`.
+   `backend/mod.rs:429`.
 
 ## Prior art
 
@@ -123,7 +123,7 @@ None of the sibling checkouts recognizes a device under a new id.
   - Two defaulted methods: one hands out a source's carried state as `&mut dyn Any`, and one takes
     over from a predecessor.
   - `VisualizerTap` forwards both, and `EqSource` downcasts to `DspChain`.
-  - This is how `release_claims` already works (`audio.rs:144-148`).
+  - This is how `release_claims` already works (`audio.rs:145-149`).
 - **Not a per-deck cell beside `fade`** (`decks.rs:25`). Every end path would have to publish to it,
   and a cut would have to clear what a source left behind. The seam already knows which source
   follows which.
