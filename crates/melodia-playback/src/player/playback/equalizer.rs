@@ -115,10 +115,6 @@ pub(crate) struct ControlGenerations {
 /// The EQ, `ReplayGain` and fade over one decoded track. The master state is shared, so a change
 /// reaches the staged track too; the per-track gain is baked per source, a staged track having its
 /// own tags.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "audio-thread hot state: each flag gates a distinct branch in `next()` and is read per sample; packing them into bitflags would add masking to the hot path"
-)]
 pub struct EqSource<S> {
     input: S,
     baked_rg: TrackReplayGain,
@@ -155,7 +151,6 @@ pub struct EqSource<S> {
     frame: Vec<f32>,
     frame_len: usize,
     frame_pos: usize,
-    bypass: bool,
 }
 
 impl<S: AudioSource> EqSource<S> {
@@ -194,7 +189,6 @@ impl<S: AudioSource> EqSource<S> {
             frame: vec![0.0; usize::from(channels.get())],
             frame_len: 0,
             frame_pos: 0,
-            bypass: true,
         }
     }
 
@@ -252,7 +246,7 @@ impl<S: AudioSource> EqSource<S> {
         g
     }
 
-    /// Only ever on a frame boundary, and not as an optimization: a rebuild can flip `bypass` off,
+    /// Only ever on a frame boundary, and not as an optimization: a rebuild can engage the chain,
     /// and [`Self::next_active`] framing from mid-frame would let `fade_ended` end the source on a
     /// half frame, flipping that deck's mixer channel parity for good.
     #[inline]
@@ -260,7 +254,7 @@ impl<S: AudioSource> EqSource<S> {
         let generations = Some(self.chain.generations());
         let reshaped = self.chain.poll_stages();
         if reshaped || generations != self.seen_generations {
-            self.bypass = self.chain.rebuild(self.baked_rg);
+            self.chain.rebuild(self.baked_rg);
             self.seen_generations = generations;
         }
         let fade_generation = self.fade.generation();
@@ -333,7 +327,7 @@ impl<S: AudioSource> Iterator for EqSource<S> {
             self.poll_generations();
         }
 
-        match (self.bypass, self.fade_engaged) {
+        match (self.chain.passthrough(), self.fade_engaged) {
             (true, false) => self.next_bypass(),
             (true, true) => self.next_bypass_faded(),
             (false, _) => self.next_active(),
@@ -361,10 +355,10 @@ impl<S: AudioSource> AudioSource for EqSource<S> {
         self.input.format()
     }
 
-    /// The bypass flag rather than the settings, so an EQ with nothing to do reads as untouched;
-    /// the fade is the transport's to report.
+    /// The chain's passthrough rather than the settings, so an EQ with nothing to do reads as
+    /// untouched; the fade is the transport's to report.
     fn dsp_engaged(&self) -> bool {
-        !self.bypass || self.input.dsp_engaged()
+        !self.chain.passthrough() || self.input.dsp_engaged()
     }
 
     #[inline]

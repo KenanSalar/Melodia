@@ -1,4 +1,4 @@
-//! One source's effects state, from the gains ahead of the filters to the limiter. Apart from
+//! One source's effects state, from the gains ahead of the filters to the limiter. Kept out of
 //! `EqSource` and non-generic, so a gapless successor of the same shape takes its predecessor's
 //! over and the seam filters as one stream rather than restarting a boost from rest.
 
@@ -31,6 +31,9 @@ pub(crate) struct DspChain {
     crossfeed: CrossfeedStage,
     preamp_gain: f32,
     rg_gain: f32,
+    /// Whether the chain hands its input on untouched. `ReplayGain`, the correction and the
+    /// crossfeed apply with the EQ off, so they join the bands in deciding it.
+    passthrough: bool,
     limiter: Limiter,
     /// The frame in f64 before it narrows, a slot a channel, the crossfeed needing both at once.
     wide: Vec<f64>,
@@ -57,6 +60,7 @@ impl DspChain {
             crossfeed: CrossfeedStage::new(channels, rate, &controls.crossfeed),
             preamp_gain: 1.0,
             rg_gain: 1.0,
+            passthrough: true,
             limiter: Limiter::new(frame_rate),
             wide: vec![0.0; width],
             silent_frames: 0,
@@ -65,8 +69,8 @@ impl DspChain {
         }
     }
 
-    /// Continues from `predecessor`, leaving it this chain at rest for the source that retires it,
-    /// so the seam neither allocates nor frees.
+    /// Continues from `predecessor`, handing it this chain at rest to retire, so the seam neither
+    /// allocates nor frees.
     pub(crate) fn take_over(&mut self, predecessor: &mut Self) {
         mem::swap(self, predecessor);
     }
@@ -87,9 +91,7 @@ impl DspChain {
         correction_reshaped || bands_reshaped || crossfeed_flipped
     }
 
-    /// `ReplayGain`, the correction and the crossfeed apply whether or not the EQ is on, so they
-    /// join the bands in deciding whether the chain is a passthrough, which it returns.
-    pub(crate) fn rebuild(&mut self, track: TrackReplayGain) -> bool {
+    pub(crate) fn rebuild(&mut self, track: TrackReplayGain) {
         let ahead = self.gain_ahead();
         let into_bands = self.correction.level_gain();
         let into_crossfeed = self.level_into_crossfeed();
@@ -110,10 +112,15 @@ impl DspChain {
         self.equalizer.scale_state(ahead_step * into_bands_step);
         let into_crossfeed_step = gain_step(into_crossfeed, self.level_into_crossfeed());
         self.crossfeed.scale_state(ahead_step * into_crossfeed_step);
-        !eq_engaged
+        self.passthrough = !eq_engaged
             && replaygain::is_unity_gain(rg_gain)
             && !self.correction.engaged()
-            && !self.crossfeed.engaged()
+            && !self.crossfeed.engaged();
+    }
+
+    #[inline]
+    pub(crate) fn passthrough(&self) -> bool {
+        self.passthrough
     }
 
     /// The input gains, which `read_frame` applies ahead of every filter.

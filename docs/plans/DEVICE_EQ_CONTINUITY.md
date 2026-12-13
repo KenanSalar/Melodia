@@ -45,19 +45,19 @@ Its three causes hold. The second and third reach further than it says.
 
 1. **The thump: correct, and wider.**
    - A gapless successor is a new `EqSource` (`backend/mod.rs:640`, built at `:431`). Its correction
-     and equalizer stages start at rest (`equalizer.rs:227-228`, `filters/stage.rs:67-80`).
-   - The crossfeed's one-pole state and the limiter's gain restart too (`equalizer.rs:195`, `:233`;
-     `crossfeed.rs:72-81`, `limiter.rs:13-16`). The issue measured with crossfeed off.
+     and equalizer stages start at rest (`dsp_chain.rs:57-58`, `filters/stage.rs:67-80`).
+   - The crossfeed's one-pole state and the limiter's gain restart too (`dsp_chain.rs:60`, `:64`;
+     `crossfeed.rs:73-82`, `limiter.rs:13-16`). The issue measured with crossfeed off.
    - **The seam to fix it at already exists.** The voice hands a same-shape successor the outgoing
-     converter, so the seam converts as one stream (`voice.rs:499-515`). Every source end passes
+     converter, so the seam converts as one stream (`voice.rs:499-516`). Every source end passes
      through it, since a converter starves before it can be done (`convert.rs:299-304`). A cut, a
      seek and a crossfade never reach it, so they keep starting from rest with nothing added.
    - **"Where both play the same curve" holds by construction.** Both sources poll the same shared
      sets (`backend/mod.rs:431`). A set published while the successor waits reaches the carried
      stage through its sequence count, as it would reach one source.
-   - **A ReplayGain change between tracks needs nothing new.** `rebuild` carries a gain step ahead
-     of the filters into their state (`equalizer.rs:312-317`), so carried state takes the new
-     track's gain as a clean step.
+   - **A ReplayGain change between tracks takes the step a change within one does.** `rebuild`
+     carries a gain step ahead of the filters into their state (`dsp_chain.rs:107-114`), so carried
+     state takes the new track's gain as a clean step. The crossfeed's state joined in Phase 1.
 2. **The device row: correct about the cause, too narrow about where.**
    - The row is named on mount (`heard-device-row.slint:26`, `equalizer-body.slint:21`) and on
      `output_changed` (`device_settings.rs:40-42`), which only the choice bumps
@@ -90,7 +90,7 @@ Its three causes hold. The second and third reach further than it says.
      on any port, and macOS lists no devices. Recognition matters on Windows only and does nothing
      elsewhere.
 4. **The issue's paths check out on this branch**, and 0.25.0 builds the per-track source at
-   `backend/mod.rs:429`.
+   `backend/mod.rs:431`.
 
 ## Prior art
 
@@ -117,7 +117,8 @@ None of the sibling checkouts recognizes a device under a new id.
   converter swap does. The outgoing source leaves with the rested chain and is retired off the
   callback, as now, so the seam allocates and frees nothing.
 - **The successor still rebuilds on its first read.** Its own ReplayGain lands as a step carried
-  into the state. Its fade, its generation polls and its bypass stay its own.
+  into the state. Its fade and its generation polls stay its own, and its bypass reads the chain's
+  passthrough, which the rebuild sets.
 - **The voice reaches the chain through `AudioSource`.**
   - Two defaulted methods: one hands out a source's carried state as `&mut dyn Any`, and one takes
     over from a predecessor.
@@ -203,8 +204,8 @@ None of the sibling checkouts recognizes a device under a new id.
 | Where | Owns |
 |---|---|
 | `melodia-audio/src/player/source/audio.rs` | `AudioSource`'s two defaulted methods for carried state (P1) |
-| `melodia-playback/.../dsp_chain.rs` (new, P1) | `DspChain`: the stages, crossfeed, limiter, gains ahead, silence settle and controls; the rebuild, a frame's run, a seek's reset, the takeover |
-| `melodia-playback/.../equalizer.rs` | `EqShared`, `DspControls`, and `EqSource` over the chain: input, track gain, generation polls, fade, framing, bypass |
+| `melodia-playback/.../dsp_chain.rs` (new, P1) | `DspChain`: the stages, crossfeed, limiter, gains ahead, silence settle and controls; the rebuild and the passthrough it sets, a frame's run, a seek's reset, the takeover |
+| `melodia-playback/.../equalizer.rs` | `EqShared`, `DspControls`, and `EqSource` over the chain: input, track gain, generation polls, fade, framing, the bypass paths |
 | `melodia-playback/.../visualizer.rs` | `VisualizerTap` forwarding both methods (P1) |
 | `melodia-playback/.../output/voice.rs` | The seam handing the chain over beside the converter (P1) |
 | `melodia-app/src/tasks/audio_health.rs` | The flag watch and its bump (P2); the reclaim under a new id (P4) |
@@ -243,7 +244,7 @@ list says.
 - **The seam:**
   - the two `AudioSource` methods, with `VisualizerTap` forwarding them
   - `EqSource` taking over a predecessor's chain
-  - `hand_over_or_drain` (`voice.rs:501-515`) calling it in its same-shape branch
+  - `hand_over_or_drain` (`voice.rs:501-516`) calling it in its same-shape branch
 - `audio_thread_allocations.rs` passes: the swap moves the chain, and the rested chain is retired
   with its source.
 - **Found by the hand checks:** a gain step ahead of the filters is carried into the crossfeed's
@@ -254,7 +255,7 @@ list says.
     `EqSource::next_active`, which move with the chain.
   - README.md:138 says the conversion carries across a gapless change. The effects now do too, and
     README.md:126 or :138 says so.
-  - Re-read `CrossfeedStage::new`'s doc (`crossfeed.rs:84`) on a gapless successor: one of the same
+  - Re-read `CrossfeedStage::new`'s doc (`crossfeed.rs:85`) on a gapless successor: one of the same
     shape now takes the carried stage instead.
 
 Hand checks, on Linux and on Windows. Linux passed, against a `main` build; Windows is still to
