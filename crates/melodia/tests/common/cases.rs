@@ -5,13 +5,20 @@ use std::io;
 use std::sync::Arc;
 use std::time::Duration;
 
+use melodia_core::entities::device_map::DeviceMap;
+use melodia_core::entities::equalizer::{BAND_Q, EqMode, EqSetting, ParametricCurve};
+use melodia_core::entities::parametric::{
+    FilterKind, FilterSet, MAX_PARAMETRIC_FILTERS, ParametricFilter,
+};
 use melodia_engine::player::engine::backend::PlaybackEngine;
 use melodia_playback::player::playback::output::convert::Resampler;
 use melodia_playback::player::playback::output::mixer::MixerPull;
 use melodia_playback::player::playback::replaygain::RgMode;
 
 use crate::device::{CONVERTING, Device, MATCHING};
-use crate::effects::{FASTER, SLOWER, correction, crossfeed, equalizer, every_effect, replaygain};
+use crate::effects::{
+    FASTER, SLOWER, correction, crossfeed, equalizer, every_effect, replaygain, system_default,
+};
 
 pub struct Case {
     pub name: &'static str,
@@ -46,6 +53,38 @@ pub const EQUALIZER: Case = Case {
         Ok(())
     },
 };
+
+/// A curve as long as a set holds, so every slot runs, levelling itself with no correction beside
+/// it.
+pub const PARAMETRIC: Case = Case {
+    name: "a parametric curve",
+    device: MATCHING,
+    speed: 1.0,
+    settings: |engine| {
+        engine.set_eq_enabled(true);
+        engine.set_eq_curves(parametric_curves(|_| {})?);
+        Ok(())
+    },
+};
+
+/// [`PARAMETRIC`]'s curve as `edit` leaves it: peaks spread over the audible range, alternately up
+/// and down.
+pub fn parametric_curves(edit: impl FnOnce(&mut EqSetting)) -> io::Result<DeviceMap<EqSetting>> {
+    let bands = (0_i32..).take(MAX_PARAMETRIC_FILTERS).map(|step| ParametricFilter {
+        kind: FilterKind::Peaking,
+        freq_hz: 30.0 * 1.4_f64.powi(step),
+        gain_db: if step % 2 == 0 { 3.0 } else { -2.0 },
+        q: BAND_Q,
+    });
+    let filters = FilterSet::try_from(bands.collect::<Vec<_>>()).map_err(io::Error::other)?;
+    let mut setting = EqSetting {
+        mode: EqMode::Parametric,
+        parametric: ParametricCurve { filters, preamp: 0.0 },
+        ..EqSetting::default()
+    };
+    edit(&mut setting);
+    Ok(system_default(setting))
+}
 
 /// `ReplayGain`'s boost with nothing capping it, a plain gain ahead of the limiter. The equalizer's
 /// preamp clamps short of the knee's top.

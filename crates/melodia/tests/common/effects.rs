@@ -86,7 +86,7 @@ pub fn crossfeed_at(strength: CrossfeedStrength) -> DeviceMap<CrossfeedSetting> 
 }
 
 /// System default's entry alone, the one a device-free engine plays.
-fn system_default<T>(value: T) -> DeviceMap<T> {
+pub fn system_default<T>(value: T) -> DeviceMap<T> {
     let mut map = DeviceMap::default();
     map.insert(None, value);
     map

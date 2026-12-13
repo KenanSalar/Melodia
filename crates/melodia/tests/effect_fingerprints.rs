@@ -45,6 +45,11 @@ mod pinned {
         peak: -11.30,
         hash: "a8ae16d7c85b9e94ad25e5fc34f36c8ba027d3f40d51bf652663cc67819cfc28",
     };
+    pub const PARAMETRIC: Fingerprint<'static> = Fingerprint {
+        level: -20.20,
+        peak: -8.22,
+        hash: "e3bc6d75bd7c4484806fb42dd4576aa09d7a1de5ebb83477a8fe3e463e66de05",
+    };
     pub const LIMITER: Fingerprint<'static> = Fingerprint {
         level: -9.80,
         peak: 0.00,
@@ -177,13 +182,18 @@ impl Run {
         Ok(())
     }
 
-    fn assert_pinned(&self, pinned: &Fingerprint<'_>) {
-        let name = self.name;
+    fn assert_held_nothing(&self) {
         assert_eq!(
             self.engine.held_steps(),
             [0; DECK_COUNT],
-            "{name}: a deck held, so the output timed the feeder rather than the chain"
+            "{}: a deck held, so the output timed the feeder rather than the chain",
+            self.name
         );
+    }
+
+    fn assert_pinned(&self, pinned: &Fingerprint<'_>) {
+        let name = self.name;
+        self.assert_held_nothing();
         let (level, peak) = level_and_peak(&self.output);
         let hash = hash_of(&self.output).to_hex();
         let heard = Fingerprint { level, peak, hash: hash.as_str() };
@@ -225,6 +235,40 @@ fn dbfs(linear: f64) -> f64 {
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn the_equalizer_plays_as_pinned() -> io::Result<()> {
     plays_as_pinned(&cases::EQUALIZER, &pinned::EQUALIZER)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn a_parametric_curve_plays_as_pinned() -> io::Result<()> {
+    plays_as_pinned(&cases::PARAMETRIC, &pinned::PARAMETRIC)
+}
+
+/// Mid-track, where an edit lands on a curve already playing.
+const EDIT_AT: Duration = Duration::from_millis(400);
+
+/// A parametric curve crossfades every set it takes, into a bank starting from rest, so bands sent
+/// again unchanged, as each step of a preamp drag would, fade the curve into itself. An edit to the
+/// ten bands it doesn't play reaches the same choice with nothing else to hear.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn an_edit_leaving_the_playing_bands_alone_plays_as_untouched() -> io::Result<()> {
+    tokio::task::block_in_place(|| {
+        let mut untouched = Run::start(&cases::PARAMETRIC)?;
+        untouched.play_to(SPAN)?;
+        let mut edited = Run::start(&cases::PARAMETRIC)?;
+        edited.play_to(EDIT_AT)?;
+
+        let curves = cases::parametric_curves(|setting| setting.ten_band.set_band(0, 6.0))?;
+        edited.engine.set_eq_curves(curves);
+        edited.play_to(SPAN)?;
+
+        untouched.assert_held_nothing();
+        edited.assert_held_nothing();
+        assert_eq!(
+            hash_of(&edited.output),
+            hash_of(&untouched.output),
+            "an edit to the ten bands retuned the parametric curve playing"
+        );
+        Ok(())
+    })
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

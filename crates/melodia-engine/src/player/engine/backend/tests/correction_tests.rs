@@ -26,6 +26,18 @@ fn one_for(card: Option<&str>) -> Result<DeviceMap<Correction>, FilterSetError> 
     Ok(corrections)
 }
 
+/// The card's correction with no filters, as `eq.json` reads one whose set won't.
+fn none_running_for_card() -> DeviceMap<Correction> {
+    let mut corrections = DeviceMap::default();
+    let empty = Correction {
+        origin: CorrectionOrigin::Paste,
+        device_name: None,
+        filters: FilterSet::default(),
+    };
+    corrections.insert(Some(CARD.to_owned()), empty);
+    corrections
+}
+
 fn control_for(
     enabled: bool,
     corrections: DeviceMap<Correction>,
@@ -48,6 +60,7 @@ fn a_correction_plays_only_for_the_heard_device_while_switched_on() -> Result<()
         ("on, System default's heard on a card", true, one_for(None)?, Some(CARD), false),
         ("on, a card's heard on System default", true, one_for(Some(CARD))?, None, false),
         ("on, none set", true, DeviceMap::default(), Some(CARD), false),
+        ("on, the card's with no filters", true, none_running_for_card(), Some(CARD), false),
     ];
     for (what, enabled, corrections, heard, plays) in cases {
         assert_eq!(control_for(enabled, corrections, heard).correction_engaged(), plays, "{what}");

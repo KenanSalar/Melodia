@@ -89,3 +89,7 @@ impl PlaybackEngine {
         self.device_settings.lock().playing_eq()
     }
 }
+
+#[cfg(test)]
+#[path = "tests/equalizer_tests.rs"]
+mod tests;

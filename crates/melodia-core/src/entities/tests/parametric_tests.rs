@@ -1,8 +1,9 @@
 //! The checks a filter set passes on its way to the audio thread. A hand-edited `eq.json` and an
-//! imported file both reach the DSP through these alone.
+//! imported file both reach the DSP through these alone, and a typed value is held inside them.
 
 use super::super::parametric::{
-    FilterError, FilterKind, FilterSet, FilterSetError, MAX_PARAMETRIC_FILTERS, ParametricFilter,
+    BandEdit, FilterError, FilterKind, FilterSet, FilterSetError, MAX_PARAMETRIC_FILTERS,
+    ParametricFilter,
 };
 
 const IN_RANGE: ParametricFilter =
@@ -90,4 +91,31 @@ fn a_set_names_the_filter_that_is_out_of_range() {
     let built = FilterSet::try_from(filters);
 
     assert_eq!(built, Err(FilterSetError::Filter { index: 2, source: FilterError::Q(0.0) }));
+}
+
+/// A typed value left past its range is written to `eq.json` and refused when it reads back,
+/// taking the device's every band with it.
+#[test]
+fn an_edit_holds_a_value_past_its_range_to_the_end() {
+    let cases = [
+        ("a frequency in range", BandEdit::Frequency(2_400.0), with_freq(2_400.0)),
+        ("a frequency over the top", BandEdit::Frequency(50_000.0), with_freq(24_000.0)),
+        ("a frequency under the bottom", BandEdit::Frequency(1.0), with_freq(10.0)),
+        ("a cut past the deepest", BandEdit::Gain(-99.0), with_gain(-30.0)),
+        ("a boost past the largest", BandEdit::Gain(99.0), with_gain(30.0)),
+        ("a Q of zero", BandEdit::Q(0.0), with_q(0.05)),
+        ("a Q past the narrowest", BandEdit::Q(99.0), with_q(20.0)),
+    ];
+    for (what, edit, expected) in cases {
+        assert_eq!(IN_RANGE.edited(edit), expected, "{what}");
+    }
+}
+
+/// `clamp` passes a NaN through, which `eq.json` would then refuse on read.
+#[test]
+fn an_edit_that_is_not_a_number_keeps_the_value() {
+    let edits = [BandEdit::Frequency(f64::NAN), BandEdit::Gain(f64::NAN), BandEdit::Q(f64::NAN)];
+    for edit in edits {
+        assert_eq!(IN_RANGE.edited(edit), IN_RANGE, "{edit:?}");
+    }
 }

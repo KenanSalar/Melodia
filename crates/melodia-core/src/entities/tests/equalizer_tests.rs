@@ -1,7 +1,9 @@
 use super::super::equalizer::{
-    BAND_FREQS, CUSTOM_PRESET, MAX_GAIN_DB, MAX_PREAMP_DB, MIN_GAIN_DB, MIN_PREAMP_DB, NUM_BANDS,
-    PRESETS, TenBandCurve, clamp_gain, clamp_preamp, normalize_gains, preset_index,
+    BAND_FREQS, CUSTOM_PRESET, MAX_GAIN_DB, MAX_PREAMP_DB, MIN_GAIN_DB, MIN_PREAMP_DB, NEW_BAND,
+    NUM_BANDS, PRESETS, ParametricCurve, TenBandCurve, clamp_gain, clamp_preamp, normalize_gains,
+    preset_index,
 };
+use super::super::parametric::{FilterSet, FilterSetError, MAX_PARAMETRIC_FILTERS};
 use melodia_testkit::{array_body, strip_line_comments};
 
 const EQUALIZER_CONTROLS: &str =
@@ -85,4 +87,19 @@ fn the_preset_picker_lists_every_preset_in_order_then_custom() {
     let expected: Vec<&str> = PRESETS.iter().map(|p| p.name).chain([CUSTOM_PRESET]).collect();
 
     assert_eq!(picker_preset_names(), expected);
+}
+
+/// Past twenty, the set fits neither the cells every source reads it from nor `eq.json`'s read.
+#[test]
+fn a_parametric_curve_takes_bands_up_to_a_full_set() -> Result<(), FilterSetError> {
+    let cases = [(MAX_PARAMETRIC_FILTERS - 1, 20), (MAX_PARAMETRIC_FILTERS, 20)];
+    for (held, expected) in cases {
+        let filters = FilterSet::try_from(vec![NEW_BAND; held])?;
+        let mut curve = ParametricCurve { filters, preamp: 0.0 };
+
+        curve.add_band();
+
+        assert_eq!(curve.filters.filters().len(), expected, "{held} bands held");
+    }
+    Ok(())
 }

@@ -1,18 +1,21 @@
-//! The correction as a source plays it: a change of set crossfades rather than snapping, the
-//! bit-identical bypass comes back once nothing is left running, and the level comes down by
-//! exactly the curve's loudest point.
+//! The filter stage as a source plays it: a change of set crossfades rather than snapping unless
+//! it only glides the equalizer's bands, the bit-identical bypass comes back once nothing is left
+//! running, the level comes down by exactly the curve's loudest point, and a gain stepping ahead of
+//! the filters steps their output without ringing.
 //!
 //! Read through `dsp_engaged`, which reports the source's bypass, one mono sample at a time. At
 //! [`SWAP_RATE`] a frame is a millisecond, so a swap's ramp is [`SWAP_MS`] samples.
 
+use std::sync::Arc;
 use std::time::Duration;
 
-use super::SWAP_MS;
+use super::{FilterStage, Retune, SWAP_MS};
 use crate::player::playback::crossfade::FadeShared;
 use crate::player::playback::equalizer::{DspControls, EqShared, EqSource};
+use crate::player::playback::filters::response::ResponseGrid;
 use crate::player::playback::filters::shared::{FilterSetWriter, Levelling};
 use crate::player::playback::replaygain::TrackReplayGain;
-use crate::player::playback::tests::helpers::{TestSource, bits, fill_sine};
+use crate::player::playback::tests::helpers::{TestSource, bits, fill_sine, nz_u32};
 use melodia_audio::player::source::audio::AudioSource;
 use melodia_core::entities::equalizer::TenBandCurve;
 use melodia_core::entities::parametric::{FilterKind, FilterSet, ParametricFilter};
@@ -253,5 +256,182 @@ fn a_slider_moved_under_a_correction_counts_in_its_headroom() -> TestResult {
         played.iter().zip(came_in).all(|(o, i)| (o - i).abs() < TONE_TOLERANCE),
         "the 1 kHz tone left a +6 dB band over the +6 dB correction at another level"
     );
+    Ok(())
+}
+
+/// A mono source on `eq` and `correction`, at the tones' rate.
+fn source_on(
+    eq: Arc<EqShared>,
+    correction: &FilterSetWriter,
+    input: Vec<f32>,
+) -> EqSource<TestSource> {
+    EqSource::new(
+        TestSource::new(input, 1, TONE_RATE),
+        DspControls { eq, correction: correction.shared(), ..DspControls::default() },
+        TrackReplayGain::default(),
+        FadeShared::idle(),
+    )
+}
+
+/// A parametric curve's boost comes down with no correction beside it, so it can't clip.
+#[test]
+fn a_tone_at_a_parametric_curves_peak_plays_at_its_own_level() -> TestResult {
+    let input = tone();
+    let mut bands = FilterSetWriter::default();
+    bands.publish(&FilterSet::try_from(vec![PEAK_AT_TONE])?, Levelling::Automatic);
+    let eq = EqShared::new(true, bands.shared());
+
+    let output: Vec<f32> = source_on(eq, &FilterSetWriter::default(), input.clone()).collect();
+
+    let (played, came_in) = settled_tails(&output, &input);
+    assert!(
+        played.iter().zip(came_in).all(|(o, i)| (o - i).abs() < TONE_TOLERANCE),
+        "the 1 kHz tone left the +6 dB parametric peak at another level"
+    );
+    Ok(())
+}
+
+const GLIDING: ParametricFilter =
+    ParametricFilter { kind: FilterKind::Peaking, freq_hz: 1_000.0, gain_db: 3.0, q: 1.41 };
+
+/// Whether a stage taking a new set on `retune` crossfades from [`GLIDING`] to `to`, both sets
+/// published with `levelling`.
+fn crossfades_to(
+    retune: Retune,
+    levelling: Levelling,
+    to: Vec<ParametricFilter>,
+) -> Result<bool, Box<dyn std::error::Error>> {
+    let grid = ResponseGrid::new(f64::from(TONE_RATE));
+    let mut writer = FilterSetWriter::default();
+    let shared = writer.shared();
+    let mut stage = FilterStage::new(1, nz_u32(TONE_RATE), retune);
+    writer.publish(&FilterSet::try_from(vec![GLIDING])?, levelling);
+    stage.poll(&shared, &grid);
+    writer.publish(&FilterSet::try_from(to)?, levelling);
+
+    stage.poll(&shared, &grid);
+
+    Ok(stage.fading())
+}
+
+fn gliding_with(edit: impl FnOnce(&mut ParametricFilter)) -> Vec<ParametricFilter> {
+    let mut filter = GLIDING;
+    edit(&mut filter);
+    vec![filter]
+}
+
+/// Retuned in place, any change past a drag's step clicks.
+#[test]
+fn only_a_glide_of_the_same_filters_retunes_in_place() -> TestResult {
+    let (glide, fade) = (Retune::GlideInPlace, Retune::Crossfade);
+    let preamp = Levelling::Preamp;
+    let cases = [
+        (
+            "a gain just inside a glide",
+            glide,
+            preamp,
+            gliding_with(|f| f.gain_db = 4.0_f64.next_down()),
+            false,
+        ),
+        ("a gain a whole glide away", glide, preamp, gliding_with(|f| f.gain_db = 4.0), false),
+        (
+            "a gain just past a glide",
+            glide,
+            preamp,
+            gliding_with(|f| f.gain_db = 4.0_f64.next_up()),
+            true,
+        ),
+        ("a frequency moved", glide, preamp, gliding_with(|f| f.freq_hz = 1_100.0), true),
+        ("a Q moved", glide, preamp, gliding_with(|f| f.q = 2.0), true),
+        ("another kind", glide, preamp, gliding_with(|f| f.kind = FilterKind::LowShelf), true),
+        ("a band added", glide, preamp, vec![GLIDING, GLIDING], true),
+        (
+            "a curve levelling itself",
+            glide,
+            Levelling::Automatic,
+            gliding_with(|f| f.gain_db = 3.5),
+            true,
+        ),
+        ("a mount that always crossfades", fade, preamp, gliding_with(|f| f.gain_db = 3.5), true),
+    ];
+    for (what, retune, levelling, to, expected) in cases {
+        assert_eq!(crossfades_to(retune, levelling, to)?, expected, "{what}");
+    }
+    Ok(())
+}
+
+/// Where each step below lands, well inside either tone.
+const STEP_AT: usize = 2_400;
+
+/// Far over f32 rounding and [`FAR_CUT`]'s trace on a 100 Hz tone, far under the ring a step left
+/// in the filters' state sets off.
+const STEP_TOLERANCE: f32 = 1e-4;
+
+/// What `source` plays, with `step` made once [`STEP_AT`] samples have played.
+fn played_across(mut source: EqSource<TestSource>, step: impl FnOnce()) -> Vec<f32> {
+    let mut output: Vec<f32> = source.by_ref().take(STEP_AT).collect();
+    step();
+    output.extend(source);
+    output
+}
+
+/// Whether two outputs agree from [`STEP_AT`] on, within [`STEP_TOLERANCE`].
+fn agree_after_the_step(output: &[f32], reference: &[f32]) -> bool {
+    let (after, reference_after) = (&output[STEP_AT..], &reference[STEP_AT..]);
+    after.len() == reference_after.len()
+        && after.iter().zip(reference_after).all(|(o, r)| (o - r).abs() < STEP_TOLERANCE)
+}
+
+/// The preamp acts ahead of the bands, so their state holds the old level the moment it steps.
+#[test]
+fn a_preamp_step_plays_as_if_the_preamp_had_always_been_there() {
+    const ONE_KHZ_BAND: usize = 5;
+    const STEPPED_DB: f32 = -6.0;
+    let mut boosted = TenBandCurve::flat();
+    boosted.set_band(ONE_KHZ_BAND, 12.0);
+    let mut bands = FilterSetWriter::default();
+    bands.publish(&boosted.filters(), Levelling::Preamp);
+    let always = EqShared::new(true, bands.shared());
+    always.set_preamp(STEPPED_DB);
+    let reference: Vec<f32> = source_on(always, &FilterSetWriter::default(), tone()).collect();
+    let stepped = EqShared::new(true, bands.shared());
+    let source = source_on(Arc::clone(&stepped), &FilterSetWriter::default(), tone());
+
+    let output = played_across(source, || stepped.set_preamp(STEPPED_DB));
+
+    assert!(agree_after_the_step(&output, &reference), "the bands rang after the preamp's step");
+}
+
+/// A tone [`SHELF`] boosts, long enough to outlast the correction's crossfade.
+fn low_tone() -> Vec<f32> {
+    let mut samples = vec![0.0; 9_600];
+    fill_sine(&mut samples, 100.0, TONE_RATE_HZ, 0.5);
+    samples
+}
+
+/// Low and large, levelled by its plateau, so a step left in its state rings loudest.
+const SHELF: ParametricFilter =
+    ParametricFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 12.0, q: 0.7 };
+
+/// A peaking filter is unity at DC, so this leaves the shelf's plateau the curve's loudest point;
+/// narrow and near Nyquist, it all but leaves a 100 Hz tone alone.
+const FAR_CUT: ParametricFilter =
+    ParametricFilter { kind: FilterKind::Peaking, freq_hz: 20_000.0, gain_db: -1.0, q: 10.0 };
+
+/// The level moves from after the bands to the correction ahead of them, so their state holds the
+/// signal at its old level the moment the correction comes in.
+#[test]
+fn a_correction_coming_in_under_a_levelling_curve_rings_nothing_through_it() -> TestResult {
+    let mut bands = FilterSetWriter::default();
+    bands.publish(&FilterSet::try_from(vec![SHELF])?, Levelling::Automatic);
+    let eq = || EqShared::new(true, bands.shared());
+    let reference: Vec<f32> = source_on(eq(), &FilterSetWriter::default(), low_tone()).collect();
+    let mut correction = FilterSetWriter::default();
+    let source = source_on(eq(), &correction, low_tone());
+    let far_cut = FilterSet::try_from(vec![FAR_CUT])?;
+
+    let output = played_across(source, || correction.publish(&far_cut, Levelling::Automatic));
+
+    assert!(agree_after_the_step(&output, &reference), "the bands rang as the level handed over");
     Ok(())
 }
