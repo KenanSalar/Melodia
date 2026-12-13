@@ -1,6 +1,6 @@
 # Equalizer per device, with a parametric mode (#190)
 
-**Status:** Phases 1, 2 and 3 done; Phase 4 not started.
+**Status:** Phases 1, 2 and 3 done and hand-checked on Linux and Windows; Phase 4 not started.
 
 ## What you see today, and after
 
@@ -370,6 +370,10 @@ phase. The gates follow the files edited:
 
 Hand checks are listed per phase. With the `melodia-ui` MCP tools loaded and `cargo mcp` running,
 they are done through MCP.
+
+On Windows all three phases' hand checks ran, the shared device switches among them. A click was
+read off a loopback capture of a two-tone file rather than heard, and "sounds as on `main`" rests
+on the effect fingerprints holding there.
 
 ### Phase 1: the equalizer per device (done)
 
