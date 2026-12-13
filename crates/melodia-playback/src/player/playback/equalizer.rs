@@ -4,31 +4,24 @@
 //! [`EqSource`] also carries four stages the EQ toggle doesn't gate, each polled on its own and
 //! each arguing its place in its own module: the track's `ReplayGain` and the headphone correction
 //! before the bands, the crossfeed after them, and the deck's crossfade ramp after the clamp. With
-//! all five inert it is a bit-identical passthrough.
+//! all five inert it is a bit-identical passthrough. All but the ramp keep their state in a
+//! `DspChain`, which a gapless successor continues.
 
+use std::any::Any;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use super::crossfade::{self, FadeShared};
-use super::crossfeed::{CrossfeedShared, CrossfeedStage};
-use super::dsp::{AtomicF32, Generation, db_to_linear};
-use super::filters::response::ResponseGrid;
+use super::crossfeed::CrossfeedShared;
+use super::dsp::{AtomicF32, Generation};
+use super::dsp_chain::DspChain;
 use super::filters::shared::{FilterSetShared, FilterSetWriter};
-use super::filters::stage::{FilterStage, PlayingCurve, Retune};
-use super::limiter::Limiter;
-use super::replaygain::{self, ReplayGainShared, TrackReplayGain};
+use super::replaygain::{ReplayGainShared, TrackReplayGain};
 use melodia_audio::player::source::audio::{
     AudioSource, ChannelCount, Sample, SampleRate, SeekError, SourceFormat,
 };
 use melodia_core::entities::equalizer::clamp_preamp;
-
-/// A preamp within this many dB of unity is treated as 0 dB (no gain stage), so
-/// a flat EQ with no preamp can still take the bit-identical bypass path.
-const PREAMP_EPSILON_DB: f32 = 0.01;
-
-/// How long the output reads exactly zero before the filters' state is cleared.
-const SILENCE_SETTLE_MS: u64 = 10;
 
 /// Lock-free equalizer state: the control layer writes, the audio thread reads. The switch and the
 /// preamp bump the [`Generation`]; the bands are a set read under its own sequence count.
@@ -75,6 +68,10 @@ impl EqShared {
         self.preamp.load()
     }
 
+    pub(crate) fn bands(&self) -> &FilterSetShared {
+        &self.bands
+    }
+
     #[must_use]
     fn generation(&self) -> u64 {
         self.generation.get()
@@ -102,18 +99,17 @@ impl Default for DspControls {
     }
 }
 
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "the cascade's output is an audio sample, far inside f32's range, and rounding it back to the sample width is the point"
-)]
-#[inline]
-fn narrow_sample(sample: f64) -> f32 {
-    sample as f32
+impl DspControls {
+    pub(crate) fn generations(&self) -> ControlGenerations {
+        ControlGenerations { eq: self.eq.generation(), rg: self.rg.generation() }
+    }
 }
 
-/// The factor a gain moved by. One that was zero left no state to carry.
-fn gain_step(before: f64, after: f64) -> f64 {
-    if before > 0.0 { after / before } else { 1.0 }
+/// The switch's and the preamp's count beside `ReplayGain`'s, so an RG-only change still rebuilds.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ControlGenerations {
+    eq: u64,
+    rg: u64,
 }
 
 /// The EQ, `ReplayGain` and fade over one decoded track. The master state is shared, so a change
@@ -125,11 +121,10 @@ fn gain_step(before: f64, after: f64) -> f64 {
 )]
 pub struct EqSource<S> {
     input: S,
-    controls: DspControls,
     baked_rg: TrackReplayGain,
-    /// RG polled apart, so an RG-only change still rebuilds.
-    last_generation: u64,
-    last_rg_generation: u64,
+    /// The source's rather than the chain's, so a successor that takes the chain over still
+    /// rebuilds on its first read, its own `ReplayGain` landing as a step.
+    seen_generations: Option<ControlGenerations>,
     /// Shared with a gapless successor on this deck but never with the other deck, so a fade armed
     /// here moves only this voice.
     fade: Arc<FadeShared>,
@@ -155,25 +150,11 @@ pub struct EqSource<S> {
     fade_end_on_complete: bool,
     sample_rate_hz: u64,
     channels: u64,
-    /// Shared by both stages' responses and the headroom read over them.
-    grid: ResponseGrid,
-    correction: FilterStage,
-    equalizer: FilterStage,
-    /// The switch as the last rebuild read it, so the bands come back on from rest.
-    eq_on: bool,
-    crossfeed: CrossfeedStage,
-    preamp_gain: f32,
-    rg_gain: f32,
-    limiter: Limiter,
-    /// The frame in f64 before it narrows, a slot a channel, the crossfeed needing both at once.
-    wide: Vec<f64>,
+    chain: DspChain,
     /// The active path's buffered frame, so the limiter acts per frame.
     frame: Vec<f32>,
     frame_len: usize,
     frame_pos: usize,
-    /// Frames in a row whose narrowed output was exactly zero, not merely quiet.
-    silent_frames: u64,
-    silence_settle_frames: u64,
     bypass: bool,
 }
 
@@ -184,30 +165,16 @@ impl<S: AudioSource> EqSource<S> {
         baked_rg: TrackReplayGain,
         fade: Arc<FadeShared>,
     ) -> Self {
-        let channels = usize::from(input.channels().get());
+        let channels = input.channels();
         let rate = input.sample_rate();
-        let sample_rate_hz = u64::from(rate.get());
-        #[expect(
-            clippy::cast_precision_loss,
-            reason = "audio sample rates are well below 2^24 Hz and convert to f32 exactly"
-        )]
-        let sample_rate = rate.get() as f32;
-        let crossfeed = CrossfeedStage::new(input.channels(), rate, &controls.crossfeed);
-        // Already per channel: dividing by the channel count runs the limiter that many times too
-        // fast against the biquads.
-        let frame_rate = sample_rate;
-        // One behind the live values, so the first `next()` rebuilds and a gapless successor picks
-        // up a ramp already armed on its deck.
-        let last_generation = controls.eq.generation().wrapping_sub(1);
-        let last_rg_generation = controls.rg.generation().wrapping_sub(1);
+        // One behind the live value, so a gapless successor's first `next()` picks up a ramp
+        // already armed on its deck.
         let fade_generation_at_build = fade.generation();
         let last_fade_generation = fade_generation_at_build.wrapping_sub(1);
         Self {
             input,
-            controls,
             baked_rg,
-            last_generation,
-            last_rg_generation,
+            seen_generations: None,
             fade,
             last_fade_generation,
             fade_generation_at_build,
@@ -221,22 +188,12 @@ impl<S: AudioSource> EqSource<S> {
             frame_phase: 0,
             frame_fade_gain: 1.0,
             fade_end_on_complete: false,
-            sample_rate_hz,
-            channels: u64::try_from(channels).unwrap_or(1),
-            grid: ResponseGrid::new(f64::from(rate.get())),
-            correction: FilterStage::new(channels, rate, Retune::Crossfade),
-            equalizer: FilterStage::new(channels, rate, Retune::GlideInPlace),
-            eq_on: false,
-            crossfeed,
-            preamp_gain: 1.0,
-            rg_gain: 1.0,
-            limiter: Limiter::new(frame_rate),
-            wide: vec![0.0; channels],
-            frame: vec![0.0; channels],
+            sample_rate_hz: u64::from(rate.get()),
+            channels: u64::from(channels.get()),
+            chain: DspChain::new(channels, rate, controls),
+            frame: vec![0.0; usize::from(channels.get())],
             frame_len: 0,
             frame_pos: 0,
-            silent_frames: 0,
-            silence_settle_frames: SILENCE_SETTLE_MS * sample_rate_hz / 1000,
             bypass: true,
         }
     }
@@ -270,7 +227,7 @@ impl<S: AudioSource> EqSource<S> {
     #[inline]
     fn advance_frame_phase(&mut self) {
         self.frame_phase += 1;
-        if self.frame_phase >= self.wide.len() {
+        if self.frame_phase >= self.frame.len() {
             self.frame_phase = 0;
         }
     }
@@ -295,94 +252,16 @@ impl<S: AudioSource> EqSource<S> {
         g
     }
 
-    /// `ReplayGain`, the correction and the crossfeed apply whether or not the EQ is on, so they
-    /// join the bands in deciding whether this is a passthrough.
-    fn rebuild(&mut self) {
-        let ahead = self.gain_ahead();
-        let into_bands = self.correction.level_gain();
-        let rg_gain = if self.controls.rg.enabled() {
-            replaygain::compute_linear_gain(self.baked_rg, self.controls.rg.controls())
-        } else {
-            1.0
-        };
-        self.rg_gain = rg_gain;
-        let eq_engaged = self.rebuild_eq();
-        // After the switch, whose bands the headroom counts.
-        self.level();
-        // A gain stepping ahead of a stage's filters would ring through the state the old one
-        // left; carried into that state, it only steps their output.
-        let ahead_step = gain_step(ahead, self.gain_ahead());
-        self.correction.scale_state(ahead_step);
-        let into_bands_step = gain_step(into_bands, self.correction.level_gain());
-        self.equalizer.scale_state(ahead_step * into_bands_step);
-        self.bypass = !eq_engaged
-            && replaygain::is_unity_gain(rg_gain)
-            && !self.correction.engaged()
-            && !self.crossfeed.engaged();
-    }
-
-    /// The input gains, which `read_frame` applies ahead of every filter.
-    fn gain_ahead(&self) -> f64 {
-        f64::from(self.preamp_gain * self.rg_gain)
-    }
-
-    /// One stage carries the level for both: the one fading, so each of its banks keeps its own
-    /// through the fade, and at rest the correction while it plays. Both compute the same level at
-    /// a handover, which `rebuild` carries into the bands' state, so moving it is silent.
-    fn level(&mut self) {
-        if self.eq_on && (self.equalizer.fading() || !self.correction.engaged()) {
-            self.equalizer.level(&self.grid, self.correction.curve());
-            self.correction.unlevel();
-        } else {
-            let bands = if self.eq_on { self.equalizer.curve() } else { PlayingCurve::NONE };
-            self.correction.level(&self.grid, bands);
-            self.equalizer.unlevel();
-        }
-    }
-
-    /// Returns whether a band or the preamp is engaged.
-    fn rebuild_eq(&mut self) -> bool {
-        let eq_on = self.controls.eq.enabled();
-        // The state the bands stopped with belongs to audio they no longer follow.
-        if eq_on && !self.eq_on {
-            self.equalizer.reset_state();
-        }
-        self.eq_on = eq_on;
-        if !eq_on {
-            // Nothing runs the bands while the switch is off, so nothing would step a fade.
-            self.equalizer.land();
-            self.preamp_gain = 1.0;
-            return false;
-        }
-
-        let preamp_db = self.controls.eq.preamp();
-        self.preamp_gain = db_to_linear(preamp_db);
-        let preamp_is_unity = preamp_db.abs() < PREAMP_EPSILON_DB;
-        self.equalizer.engaged() || !preamp_is_unity
-    }
-
     /// Only ever on a frame boundary, and not as an optimization: a rebuild can flip `bypass` off,
     /// and [`Self::next_active`] framing from mid-frame would let `fade_ended` end the source on a
     /// half frame, flipping that deck's mixer channel parity for good.
     #[inline]
     fn poll_generations(&mut self) {
-        let generation = self.controls.eq.generation();
-        let rg_generation = self.controls.rg.generation();
-        // A set waits out the other stage's fade, so only one stage ever carries the level.
-        let correction_reshaped =
-            !self.equalizer.fading() && self.correction.poll(&self.controls.correction, &self.grid);
-        let bands_reshaped =
-            !self.correction.fading() && self.equalizer.poll(&self.controls.eq.bands, &self.grid);
-        let crossfeed_flipped = self.crossfeed.poll(&self.controls.crossfeed);
-        if correction_reshaped
-            || bands_reshaped
-            || crossfeed_flipped
-            || generation != self.last_generation
-            || rg_generation != self.last_rg_generation
-        {
-            self.rebuild();
-            self.last_generation = generation;
-            self.last_rg_generation = rg_generation;
+        let generations = Some(self.chain.generations());
+        let reshaped = self.chain.poll_stages();
+        if reshaped || generations != self.seen_generations {
+            self.bypass = self.chain.rebuild(self.baked_rg);
+            self.seen_generations = generations;
         }
         let fade_generation = self.fade.generation();
         if fade_generation != self.last_fade_generation {
@@ -423,66 +302,20 @@ impl<S: AudioSource> EqSource<S> {
             return None;
         }
 
-        let frame_len = self.read_frame();
+        let frame_len = self.chain.read_frame(&mut self.input);
         self.frame_len = frame_len;
         if frame_len == 0 {
             return None;
         }
-        let wide = &mut self.wide[..frame_len];
-        self.correction.run(wide);
-        if self.eq_on {
-            self.equalizer.run(wide);
-        }
-        self.crossfeed.run(wide);
-
-        let mut peak = 0.0_f32;
-        for (slot, &wide) in self.frame.iter_mut().zip(&self.wide[..frame_len]) {
-            *slot = narrow_sample(wide);
-            peak = peak.max(slot.abs());
-        }
-        self.settle_on_silence(peak);
-        let gain = self.limiter.process(peak);
         let fade_g = if self.fade_engaged {
             self.step_fade(u64::try_from(frame_len).unwrap_or(1))
         } else {
             1.0
         };
-        for s in &mut self.frame[..self.frame_len] {
-            // The clamp catches the feed-forward overshoot; the ramp after it bounds two decks'
-            // sum at unity.
-            *s = (*s * gain).clamp(-1.0, 1.0) * fade_g;
-        }
+        self.chain.run(&mut self.frame[..frame_len], fade_g);
 
         self.frame_pos = 1;
         Some(self.frame[0])
-    }
-
-    /// Up to a frame into `wide`, returning how many samples it took. Widened after the gains, so
-    /// a path with no filter engaged round-trips exactly.
-    #[inline]
-    fn read_frame(&mut self) -> usize {
-        let mut frame_len = 0;
-        for slot in &mut self.wide {
-            let Some(x) = self.input.next() else { break };
-            *slot = f64::from(x * self.preamp_gain * self.rg_gain);
-            frame_len += 1;
-        }
-        frame_len
-    }
-
-    /// The narrowed output reads zero long before the slowest filter's f64 state goes subnormal,
-    /// so clearing every filter is inaudible and cuts the silence's subnormal arithmetic short.
-    fn settle_on_silence(&mut self, peak: f32) {
-        if peak > 0.0 {
-            self.silent_frames = 0;
-            return;
-        }
-        self.silent_frames = self.silent_frames.saturating_add(1);
-        if self.silent_frames == self.silence_settle_frames {
-            self.correction.reset_state();
-            self.equalizer.reset_state();
-            self.crossfeed.reset_state();
-        }
     }
 }
 
@@ -543,10 +376,7 @@ impl<S: AudioSource> AudioSource for EqSource<S> {
         self.input.try_seek(pos)?;
         // Clears the filter and limiter state so the destination doesn't pop, and leaves the fade
         // fields alone, so a ramp in flight carries across rather than restarting from silence.
-        self.correction.reset();
-        self.equalizer.reset();
-        self.crossfeed.reset();
-        self.limiter.reset();
+        self.chain.reset();
         // The rest of the frame in hand drains and `frame_phase` stays: dropping owed samples
         // leaves every later frame a channel out of step.
         Ok(())
@@ -558,6 +388,22 @@ impl<S: AudioSource> AudioSource for EqSource<S> {
 
     fn release_claims(&mut self) {
         self.input.release_claims();
+    }
+
+    fn carried_state(&mut self) -> Option<&mut dyn Any> {
+        Some(&mut self.chain)
+    }
+
+    /// A chain is sized for its shape, so one of another shape is left where it is.
+    fn take_over(&mut self, predecessor: &mut dyn AudioSource) {
+        if predecessor.shape() != self.shape() {
+            return;
+        }
+        let carried =
+            predecessor.carried_state().and_then(|state| state.downcast_mut::<DspChain>());
+        if let Some(chain) = carried {
+            self.chain.take_over(chain);
+        }
     }
 }
 

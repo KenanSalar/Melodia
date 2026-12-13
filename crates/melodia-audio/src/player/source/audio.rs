@@ -1,6 +1,7 @@
 //! The sample vocabulary the DSP chain is written against, so an [`AudioSource`] is something
 //! `playback::output` can pull rather than something a dependency happens to accept.
 
+use std::any::Any;
 use std::fmt;
 use std::sync::Arc;
 use std::time::Duration;
@@ -146,4 +147,14 @@ pub trait AudioSource: Iterator<Item = Sample> + Send {
     /// claimed ring, so a claim held until collection leaves a finished track's tail in the window.
     /// The default releases nothing; a wrapper forwards.
     fn release_claims(&mut self) {}
+
+    /// What a gapless successor of this source's shape continues from, so the seam plays as one
+    /// stream. The default carries nothing; a wrapper forwards.
+    fn carried_state(&mut self) -> Option<&mut dyn Any> {
+        None
+    }
+
+    /// Continues from `predecessor`'s [`Self::carried_state`], before this source's first read. The
+    /// default starts from rest; a wrapper forwards.
+    fn take_over(&mut self, _predecessor: &mut dyn AudioSource) {}
 }

@@ -496,8 +496,8 @@ impl VoicePull {
         self.shared.sources.fetch_sub(1, Ordering::SeqCst);
     }
 
-    /// A successor of the same shape takes the starved converter, so the seam converts as one
-    /// stream; otherwise the window drains first.
+    /// A successor of the same shape takes the starved converter and the effects' state, so the
+    /// seam converts and filters as one stream; otherwise the window drains first.
     fn hand_over_or_drain(&mut self) {
         let Some(current) = self.current.as_mut() else {
             return;
@@ -505,6 +505,7 @@ impl VoicePull {
         let shape = current.source.shape();
         if let Some(next) = self.staged.front_mut().filter(|next| next.source.shape() == shape) {
             std::mem::swap(&mut current.converter, &mut next.converter);
+            next.source.take_over(&mut *current.source);
         } else {
             current.converter.drain();
             if !current.converter.is_done() {

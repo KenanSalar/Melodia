@@ -6,6 +6,7 @@
 //!
 //! [`EqSource`]: super::equalizer::EqSource
 
+use std::any::Any;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -382,6 +383,14 @@ impl<S: AudioSource> AudioSource for VisualizerTap<S> {
     fn release_claims(&mut self) {
         self.run.release();
         self.input.release_claims();
+    }
+
+    fn carried_state(&mut self) -> Option<&mut dyn Any> {
+        self.input.carried_state()
+    }
+
+    fn take_over(&mut self, predecessor: &mut dyn AudioSource) {
+        self.input.take_over(predecessor);
     }
 }
 

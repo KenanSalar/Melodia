@@ -1,6 +1,7 @@
 # Gapless continuity through the effects, a live device row, and a re-registered device keeping its settings (#220)
 
-**Status:** Phase 1 not started.
+**Status:** Phase 1 done and hand-checked on Linux; its Windows hand checks are still to make.
+Phase 2 next.
 
 ## What you hear and see today, and after
 
@@ -110,7 +111,7 @@ None of the sibling checkouts recognizes a device under a new id.
   - the two filter stages, and the equalizer switch as last read
   - the crossfeed stage and the limiter
   - the gains applied ahead of the filters, and the silence counter
-  - the frame buffer, and the `DspControls` the state follows
+  - the f64 frame the stages run on, and the `DspControls` the state follows
 
   At the seam the successor swaps its chain, still at rest, for the outgoing source's, as the
   converter swap does. The outgoing source leaves with the rested chain and is retired off the
@@ -245,6 +246,9 @@ list says.
   - `hand_over_or_drain` (`voice.rs:501-515`) calling it in its same-shape branch
 - `audio_thread_allocations.rs` passes: the swap moves the chain, and the rested chain is retired
   with its source.
+- **Found by the hand checks:** a gain step ahead of the filters is carried into the crossfeed's
+  state too, as into the correction's and the bands'. Without it, a ReplayGain step under the
+  crossfeed left a few milliseconds' blip, at a seam and within a track alike.
 - **Docs:**
   - `.claude/rules/unsafe-rust.md:155` and `:164` name `EqSource::settle_on_silence` and
     `EqSource::next_active`, which move with the chain.
@@ -253,7 +257,8 @@ list says.
   - Re-read `CrossfeedStage::new`'s doc (`crossfeed.rs:84`) on a gapless successor: one of the same
     shape now takes the carried stage instead.
 
-Hand checks, on Linux and on Windows:
+Hand checks, on Linux and on Windows. Linux passed, against a `main` build; Windows is still to
+make:
 
 - Loop a seamless 100 Hz + 1 kHz file gaplessly under a bass-heavy correction, then Bass Boost,
   then both, then with crossfeed: no burst at the seam. On Windows, repeat the issue's loopback
