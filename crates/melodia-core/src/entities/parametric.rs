@@ -156,30 +156,14 @@ pub(super) fn set_or_none<'de, D: Deserializer<'de>>(
 #[derive(Deserialize)]
 #[serde(untagged)]
 enum StoredSet {
-    List(Vec<StoredFilter>),
+    List(Vec<ParametricFilter>),
     Unread(IgnoredAny),
 }
 
 impl StoredSet {
     fn read(self) -> Option<Vec<ParametricFilter>> {
         match self {
-            Self::List(stored) => stored.into_iter().map(StoredFilter::read).collect(),
-            Self::Unread(_) => None,
-        }
-    }
-}
-
-#[derive(Deserialize)]
-#[serde(untagged)]
-enum StoredFilter {
-    Read(ParametricFilter),
-    Unread(IgnoredAny),
-}
-
-impl StoredFilter {
-    fn read(self) -> Option<ParametricFilter> {
-        match self {
-            Self::Read(filter) => Some(filter),
+            Self::List(filters) => Some(filters),
             Self::Unread(_) => None,
         }
     }
