@@ -80,13 +80,13 @@ impl LegacyEq {
     /// Each key it holds over `eq`'s, the rest left as they were.
     pub(super) fn move_into(self, eq: &mut EqData) {
         if let Some(gains) = self.eq_band_gains {
-            eq.band_gains = gains;
+            eq.legacy.band_gains = Some(gains);
         }
         if let Some(preset) = self.eq_selected_preset {
-            eq.preset = preset;
+            eq.legacy.preset = Some(preset);
         }
         if let Some(preamp) = self.eq_preamp {
-            eq.preamp = preamp;
+            eq.legacy.preamp = Some(preamp);
         }
         if let Some(corrections) = self.corrections {
             eq.corrections = corrections;

@@ -167,11 +167,17 @@ const COVER_FILENAMES: &[&str] = &[
     "AlbumArt.png",
 ];
 
+/// The name is the content's hash, so a writer that lost the race to it stored the same bytes. No
+/// clobber rather than a replace, which Windows refuses while the winner's file is still open.
 fn persist_unless_exists(tmp: tempfile::NamedTempFile, file_path: &Path) -> io::Result<()> {
     if file_path.exists() {
         return Ok(());
     }
-    tmp.persist(file_path).map(drop).map_err(|e| e.error)
+    match tmp.persist_noclobber(file_path) {
+        Ok(_) => Ok(()),
+        Err(e) if e.error.kind() == io::ErrorKind::AlreadyExists => Ok(()),
+        Err(e) => Err(e.error),
+    }
 }
 
 /// Recreates `dir` if it has gone. Boot creates every store directory, so this only catches one

@@ -1,0 +1,33 @@
+import { SkippedLineRow } from "../models.slint";
+
+// The import's two steps, one dialog kind: the paste box, then the lines that won't be used.
+export enum ImportStep { paste, review }
+
+// Why an import was refused whole, shown at the paste step.
+export enum ImportRefusal { none, unread, too-large, one-ear, no-filters, too-many }
+
+// What Apply sets: the device's headphone correction, or its equalizer's parametric bands.
+export enum ImportDestination { correction, equalizer }
+
+// The Import dialog, owned by `ui::parametric_import` and opened through
+// `Dialog.open-parametric-import`. A file chosen at the paste step lands straight on the review, as
+// a paste does once Rust has read it.
+export global ParametricImport {
+    in-out property <ImportDestination> destination;
+    in-out property <ImportStep> step;
+    in-out property <string> text;
+    in property <[SkippedLineRow]> skipped;
+    in property <int> filter-count;
+    // While a chosen file is read, so a second choice can't race the first.
+    in property <bool> busy;
+    in property <ImportRefusal> refusal;
+    // How many filters a `too-many` file held.
+    in property <int> refused-count;
+    // The file under review, empty for a paste.
+    in property <string> file-name;
+
+    callback choose-file();
+    callback review(string /*text*/);
+    callback apply();
+    callback released();
+}

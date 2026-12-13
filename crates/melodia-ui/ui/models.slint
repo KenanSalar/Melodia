@@ -251,6 +251,15 @@ export struct SkippedLineRow {
     reason: SkipWhy,
 }
 
+// A band of the equalizer's parametric curve. `kind-idx` is the type dropdown's index, which
+// `ui::equalizer::parametric::KINDS` maps.
+export struct ParametricBandRow {
+    kind-idx: int,
+    freq-hz: float,
+    gain-db: float,
+    q: float,
+}
+
 // `join-index` points into Rust's `TagEditor.join-phrases`, so a mistyped separator can't reach
 // the file from here. The last row's is ignored.
 export struct ArtistCreditRow {

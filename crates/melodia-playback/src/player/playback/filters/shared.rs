@@ -1,23 +1,37 @@
-//! The set every source plays, written by one [`CorrectionWriter`] and read lock-free on the audio
+//! The set every source plays, written by one [`FilterSetWriter`] and read lock-free on the audio
 //! thread under a sequence count. A set spans many cells, so a reader landing mid-write would
-//! otherwise build a curve that is half one headphone's and half another's.
+//! otherwise build a curve that is half one set and half another.
 
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU8, AtomicU64, AtomicUsize, Ordering, fence};
+use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU64, AtomicUsize, Ordering, fence};
 
 use crate::player::playback::dsp::AtomicF64;
-use melodia_core::entities::correction::{
-    CorrectionFilter, CorrectionFilters, FilterKind, MAX_CORRECTION_FILTERS,
+use melodia_core::entities::parametric::{
+    FilterKind, FilterSet, MAX_PARAMETRIC_FILTERS, ParametricFilter,
 };
 
-/// An even sequence is a settled set and an odd one a write under way.
-pub struct CorrectionShared {
-    sequence: AtomicU64,
-    len: AtomicUsize,
-    cells: [FilterCell; MAX_CORRECTION_FILTERS],
+/// Whether a set brings the level down by its own loudest boost, or leaves that to the preamp.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Levelling {
+    Automatic,
+    Preamp,
 }
 
-impl CorrectionShared {
+/// An even sequence is a settled set and an odd one a write under way.
+pub struct FilterSetShared {
+    sequence: AtomicU64,
+    len: AtomicUsize,
+    /// Written under the sequence with the cells, so a set is never read with another's.
+    automatic: AtomicBool,
+    cells: [FilterCell; MAX_PARAMETRIC_FILTERS],
+}
+
+impl FilterSetShared {
+    /// Whether the count moved past `last`, a hint only: [`Self::read_if_changed`] reads the set.
+    pub(crate) fn moved_since(&self, last: Option<u64>) -> bool {
+        Some(self.sequence.load(Ordering::Relaxed)) != last
+    }
+
     /// A set newer than `last`, or `None` while a write is under way, which the caller retries at
     /// its next frame rather than spinning on the audio thread.
     pub(crate) fn read_if_changed(&self, last: Option<u64>) -> Option<(u64, PublishedSet)> {
@@ -26,47 +40,53 @@ impl CorrectionShared {
             return None;
         }
         let len = self.len.load(Ordering::Relaxed);
+        let levelling = if self.automatic.load(Ordering::Relaxed) {
+            Levelling::Automatic
+        } else {
+            Levelling::Preamp
+        };
         let filters = self.cells.each_ref().map(FilterCell::load);
         // Holds the cell loads above the recheck, so a write that overlapped them moves the count.
         fence(Ordering::Acquire);
         let after = self.sequence.load(Ordering::Relaxed);
-        (after == before).then_some((before, PublishedSet { filters, len }))
+        (after == before).then_some((before, PublishedSet { filters, len, levelling }))
     }
 }
 
 /// The only handle that changes the set. It isn't `Clone` and writes through `&mut self`, since
 /// two writers interleaving could each leave the count even mid-write.
-pub struct CorrectionWriter {
-    shared: Arc<CorrectionShared>,
+pub struct FilterSetWriter {
+    shared: Arc<FilterSetShared>,
 }
 
-/// Starts empty, every source playing uncorrected until the first publish.
-impl Default for CorrectionWriter {
+/// Starts empty, every source playing it flat until the first publish.
+impl Default for FilterSetWriter {
     fn default() -> Self {
-        let shared = CorrectionShared {
+        let shared = FilterSetShared {
             sequence: AtomicU64::new(0),
             len: AtomicUsize::new(0),
+            automatic: AtomicBool::new(false),
             cells: std::array::from_fn(|_| FilterCell::new()),
         };
         Self { shared: Arc::new(shared) }
     }
 }
 
-impl CorrectionWriter {
-    pub fn shared(&self) -> Arc<CorrectionShared> {
+impl FilterSetWriter {
+    pub fn shared(&self) -> Arc<FilterSetShared> {
         Arc::clone(&self.shared)
     }
 
-    pub fn publish(&mut self, filters: &CorrectionFilters) {
-        self.write(filters.filters());
+    pub fn publish(&mut self, filters: &FilterSet, levelling: Levelling) {
+        self.write(filters.filters(), levelling);
     }
 
-    /// Every source fades to uncorrected.
+    /// Every source fades to flat. An empty set has no boost to level.
     pub fn clear(&mut self) {
-        self.write(&[]);
+        self.write(&[], Levelling::Preamp);
     }
 
-    fn write(&mut self, filters: &[CorrectionFilter]) {
+    fn write(&mut self, filters: &[ParametricFilter], levelling: Levelling) {
         let shared = &*self.shared;
         let settled = shared.sequence.load(Ordering::Relaxed);
         shared.sequence.store(settled + 1, Ordering::Relaxed);
@@ -76,19 +96,25 @@ impl CorrectionWriter {
             cell.store(filter);
         }
         shared.len.store(filters.len(), Ordering::Relaxed);
+        shared.automatic.store(levelling == Levelling::Automatic, Ordering::Relaxed);
         shared.sequence.store(settled + 2, Ordering::Release);
     }
 }
 
 /// A settled copy of the set, on the reader's stack.
 pub(crate) struct PublishedSet {
-    filters: [CorrectionFilter; MAX_CORRECTION_FILTERS],
+    filters: [ParametricFilter; MAX_PARAMETRIC_FILTERS],
     len: usize,
+    levelling: Levelling,
 }
 
 impl PublishedSet {
-    pub(crate) fn filters(&self) -> &[CorrectionFilter] {
+    pub(crate) fn filters(&self) -> &[ParametricFilter] {
         &self.filters[..self.len]
+    }
+
+    pub(crate) fn levelling(&self) -> Levelling {
+        self.levelling
     }
 }
 
@@ -109,15 +135,15 @@ impl FilterCell {
         }
     }
 
-    fn store(&self, filter: &CorrectionFilter) {
+    fn store(&self, filter: &ParametricFilter) {
         self.kind.store(kind_to_cell(filter.kind), Ordering::Relaxed);
         self.freq_hz.store(filter.freq_hz);
         self.gain_db.store(filter.gain_db);
         self.q.store(filter.q);
     }
 
-    fn load(&self) -> CorrectionFilter {
-        CorrectionFilter {
+    fn load(&self) -> ParametricFilter {
+        ParametricFilter {
             kind: kind_from_cell(self.kind.load(Ordering::Relaxed)),
             freq_hz: self.freq_hz.load(),
             gain_db: self.gain_db.load(),

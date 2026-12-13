@@ -9,7 +9,8 @@
 mod controls;
 mod correction;
 mod crossfeed;
-mod headphones;
+mod device_settings;
+mod equalizer;
 mod output;
 mod player_backend;
 mod reads;
@@ -18,7 +19,7 @@ pub use output::OutputChoice;
 pub use player_backend::{PlayerBackend, TrackStart};
 pub use reads::DeckClock;
 
-use headphones::HeadphoneControls;
+use device_settings::DeviceSettings;
 use output::EngineOutput;
 
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -91,7 +92,7 @@ pub struct PlaybackEngine {
     dsp: DspControls,
     // What each per-device stage in `dsp` plays. Taken with the decks and output locks dropped,
     // and only the output choice's is taken under it.
-    headphones: Mutex<HeadphoneControls>,
+    device_settings: Mutex<DeviceSettings>,
     // Read by the control layer only, so no generation counter.
     xf: Arc<CrossfadeShared>,
     // One ring per deck, read as their sum; disarmed until Now Playing is on screen.
@@ -123,10 +124,11 @@ impl PlaybackEngine {
         runtime: tokio::runtime::Handle,
         decode_ahead: Duration,
     ) -> Result<Self, AppError> {
-        let headphones = HeadphoneControls::default();
+        let device_settings = DeviceSettings::default();
         let dsp = DspControls {
-            correction: headphones.correction_shared(),
-            crossfeed: headphones.crossfeed_shared(),
+            eq: device_settings.eq_shared(),
+            correction: device_settings.correction_shared(),
+            crossfeed: device_settings.crossfeed_shared(),
             ..DspControls::default()
         };
         Ok(Self {
@@ -136,7 +138,7 @@ impl PlaybackEngine {
             crossfade_armed: AtomicBool::new(false),
             deck_epoch: Arc::new(AtomicU64::new(0)),
             dsp,
-            headphones: Mutex::new(headphones),
+            device_settings: Mutex::new(device_settings),
             xf: CrossfadeShared::new(),
             viz: VisualizerShared::new(false),
             staged_stream: Mutex::new(None),

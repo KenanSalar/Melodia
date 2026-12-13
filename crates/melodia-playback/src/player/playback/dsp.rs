@@ -49,11 +49,12 @@ impl FrameRamp {
         value
     }
 
+    /// This frame's value, staying on it.
     #[expect(
         clippy::cast_precision_loss,
         reason = "a ramp's frame counts sit far inside f64's exact-integer range"
     )]
-    fn value(self) -> f64 {
+    pub(crate) fn value(self) -> f64 {
         if self.done() {
             return self.target;
         }

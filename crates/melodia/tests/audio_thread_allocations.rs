@@ -15,8 +15,8 @@ use std::time::Duration;
 
 use allocation_counter::AllocationInfo;
 use melodia_audio::player::source::audio::{Sample, SampleRate, Shape, frames_in};
-use melodia_core::entities::correction::{CorrectionFilter, FilterKind};
 use melodia_core::entities::crossfeed::CrossfeedStrength;
+use melodia_core::entities::parametric::{FilterKind, ParametricFilter};
 use melodia_engine::player::engine::backend::{PlaybackCheck, PlaybackEngine, TrackStart};
 use melodia_engine::player::engine::fixtures::test_start;
 use melodia_playback::player::playback::output::convert::Resampler;
@@ -38,8 +38,8 @@ mod wav;
 
 use device::{CONVERTING, Device, MATCHING};
 use effects::{
-    BAKED_GAIN, FASTER, SLOWER, correction, corrections, crossfeed, crossfeed_at, equalizer,
-    every_effect, replaygain,
+    BAKED_GAIN, FASTER, SLOWER, correction, corrections, crossfeed, crossfeed_at, eq_curves,
+    equalizer, every_effect, replaygain,
 };
 use signal::{DECODE_AHEAD, FIXTURE, Fixture};
 
@@ -71,8 +71,8 @@ const SEEK_TO_MS: u64 = 600;
 
 const CROSSFADE_MS: u64 = 300;
 
-const OTHER_CORRECTION: [CorrectionFilter; 1] =
-    [CorrectionFilter { kind: FilterKind::HighShelf, freq_hz: 8_000.0, gain_db: -5.0, q: 0.7 }];
+const OTHER_CORRECTION: [ParametricFilter; 1] =
+    [ParametricFilter { kind: FilterKind::HighShelf, freq_hz: 8_000.0, gain_db: -5.0, q: 0.7 }];
 
 const OTHER_CROSSFEED_STRENGTH: f32 = 0.3;
 
@@ -341,7 +341,7 @@ async fn an_eq_band_change_never_reaches_the_allocator() -> io::Result<()> {
         equalizer(&rig.engine);
         rig.start()?;
         rig.thread.play(LEAD_IN);
-        rig.engine.set_eq_band(3, 4.0);
+        rig.engine.set_eq_curves(eq_curves(|curve| curve.set_band(3, 4.0)));
         rig.thread.play(SETTLE);
 
         rig.assert_still_playing();
@@ -355,7 +355,7 @@ async fn a_preamp_change_never_reaches_the_allocator() -> io::Result<()> {
         equalizer(&rig.engine);
         rig.start()?;
         rig.thread.play(LEAD_IN);
-        rig.engine.set_eq_preamp(-3.0);
+        rig.engine.set_eq_curves(eq_curves(|curve| curve.set_preamp(-3.0)));
         rig.thread.play(SETTLE);
 
         rig.assert_still_playing();

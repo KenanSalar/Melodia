@@ -49,9 +49,17 @@ impl<T> DeviceMap<T> {
     where
         T: Default,
     {
+        self.get_or_insert_with(device, T::default)
+    }
+
+    pub fn get_or_insert_with(
+        &mut self,
+        device: Option<String>,
+        value: impl FnOnce() -> T,
+    ) -> &mut T {
         match device {
-            Some(id) => self.devices.entry(id).or_default(),
-            None => self.system_default.get_or_insert_default(),
+            Some(id) => self.devices.entry(id).or_insert_with(value),
+            None => self.system_default.get_or_insert_with(value),
         }
     }
 }

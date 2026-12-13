@@ -2,23 +2,26 @@
 
 use std::sync::Arc;
 
-use melodia_core::entities::correction::{Correction, CorrectionFilters};
+use melodia_core::entities::correction::Correction;
 use melodia_core::entities::device_map::DeviceMap;
-use melodia_playback::player::playback::correction::shared::{CorrectionShared, CorrectionWriter};
+use melodia_core::entities::parametric::FilterSet;
+use melodia_playback::player::playback::filters::shared::{
+    FilterSetShared, FilterSetWriter, Levelling,
+};
 
 use super::PlaybackEngine;
 
 #[derive(Default)]
 pub(super) struct CorrectionControl {
-    writer: CorrectionWriter,
+    writer: FilterSetWriter,
     corrections: DeviceMap<Correction>,
     enabled: bool,
     /// `None` while the writer's set is empty.
-    published: Option<CorrectionFilters>,
+    published: Option<FilterSet>,
 }
 
 impl CorrectionControl {
-    pub(super) fn shared(&self) -> Arc<CorrectionShared> {
+    pub(super) fn shared(&self) -> Arc<FilterSetShared> {
         self.writer.shared()
     }
 
@@ -42,10 +45,13 @@ impl CorrectionControl {
     }
 
     /// Publishes only a change: the same set again would still crossfade, into a bank starting
-    /// from rest.
+    /// from rest. A correction with no filters plays as none, so it isn't reported engaged.
     pub(super) fn select(&mut self, heard: Option<&str>) {
         let wanted = if self.enabled {
-            self.corrections.for_device(heard).map(|correction| &correction.filters)
+            self.corrections
+                .for_device(heard)
+                .map(|correction| &correction.filters)
+                .filter(|filters| !filters.filters().is_empty())
         } else {
             None
         };
@@ -53,7 +59,7 @@ impl CorrectionControl {
             return;
         }
         match wanted {
-            Some(filters) => self.writer.publish(filters),
+            Some(filters) => self.writer.publish(filters, Levelling::Automatic),
             None => self.writer.clear(),
         }
         self.published = wanted.cloned();
@@ -63,12 +69,12 @@ impl CorrectionControl {
 impl PlaybackEngine {
     /// Every device's correction; a change to the heard device's swaps in through a short ramp.
     pub fn set_corrections(&self, corrections: DeviceMap<Correction>) {
-        self.headphones.lock().set_corrections(corrections);
+        self.device_settings.lock().set_corrections(corrections);
     }
 
     /// Off plays every source uncorrected and keeps each device's correction.
     pub fn set_correction_enabled(&self, enabled: bool) {
-        self.headphones.lock().set_correction_enabled(enabled);
+        self.device_settings.lock().set_correction_enabled(enabled);
     }
 }
 

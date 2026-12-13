@@ -5,14 +5,13 @@
 
 use std::io;
 
-use melodia_core::entities::correction::{
-    Correction, CorrectionFilter, CorrectionFilters, CorrectionOrigin, FilterKind,
-};
+use melodia_core::entities::correction::{Correction, CorrectionOrigin};
 use melodia_core::entities::crossfeed::{CrossfeedSetting, CrossfeedStrength};
 use melodia_core::entities::device_map::DeviceMap;
+use melodia_core::entities::equalizer::{CUSTOM_PRESET, EqSetting, NUM_BANDS, TenBandCurve};
 use melodia_core::entities::loudness::GainOrigin;
+use melodia_core::entities::parametric::{FilterKind, FilterSet, ParametricFilter};
 use melodia_engine::player::engine::backend::PlaybackEngine;
-use melodia_playback::player::playback::equalizer::NUM_BANDS;
 use melodia_playback::player::playback::replaygain::{GainPair, RgMode, TrackReplayGain};
 
 pub const FASTER: f64 = 1.25;
@@ -33,9 +32,9 @@ pub const BAKED_GAIN: TrackReplayGain = TrackReplayGain {
 };
 const RG_PREAMP_DB: f32 = 4.0;
 
-const CORRECTION: [CorrectionFilter; 2] = [
-    CorrectionFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 4.0, q: 0.7 },
-    CorrectionFilter { kind: FilterKind::Peaking, freq_hz: 3_000.0, gain_db: -3.5, q: 1.4 },
+const CORRECTION: [ParametricFilter; 2] = [
+    ParametricFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 4.0, q: 0.7 },
+    ParametricFilter { kind: FilterKind::Peaking, freq_hz: 3_000.0, gain_db: -3.5, q: 1.4 },
 ];
 
 /// The effects a listener chooses, all at once; the device and the speed are the caller's.
@@ -49,8 +48,15 @@ pub fn every_effect(engine: &PlaybackEngine) -> io::Result<()> {
 
 pub fn equalizer(engine: &PlaybackEngine) {
     engine.set_eq_enabled(true);
-    engine.set_eq_gains(&EQ_GAINS);
-    engine.set_eq_preamp(EQ_PREAMP_DB);
+    engine.set_eq_curves(eq_curves(|_| {}));
+}
+
+/// [`equalizer`]'s curve as `edit` leaves it, for System default.
+pub fn eq_curves(edit: impl FnOnce(&mut TenBandCurve)) -> DeviceMap<EqSetting> {
+    let mut curve =
+        TenBandCurve { gains: EQ_GAINS, preset: CUSTOM_PRESET.to_owned(), preamp: EQ_PREAMP_DB };
+    edit(&mut curve);
+    system_default(EqSetting::from(curve))
 }
 
 pub fn replaygain(engine: &PlaybackEngine) {
@@ -70,8 +76,8 @@ pub fn crossfeed(engine: &PlaybackEngine) {
     engine.set_crossfeed(crossfeed_at(CrossfeedStrength::default()));
 }
 
-pub fn corrections(filters: &[CorrectionFilter]) -> io::Result<DeviceMap<Correction>> {
-    let filters = CorrectionFilters::try_from(filters.to_vec()).map_err(io::Error::other)?;
+pub fn corrections(filters: &[ParametricFilter]) -> io::Result<DeviceMap<Correction>> {
+    let filters = FilterSet::try_from(filters.to_vec()).map_err(io::Error::other)?;
     Ok(system_default(Correction { origin: CorrectionOrigin::Paste, device_name: None, filters }))
 }
 
@@ -80,7 +86,7 @@ pub fn crossfeed_at(strength: CrossfeedStrength) -> DeviceMap<CrossfeedSetting> 
 }
 
 /// System default's entry alone, the one a device-free engine plays.
-fn system_default<T>(value: T) -> DeviceMap<T> {
+pub fn system_default<T>(value: T) -> DeviceMap<T> {
     let mut map = DeviceMap::default();
     map.insert(None, value);
     map

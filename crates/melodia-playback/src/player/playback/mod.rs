@@ -8,12 +8,12 @@
 //! Each module argues its own place in that order and its own numbers. A stage that shapes the
 //! sound has a case in `crates/melodia/tests/effect_fingerprints.rs`.
 
-pub mod correction;
 pub mod crossfade;
 pub mod crossfeed;
 pub mod decks;
 pub mod dsp;
 pub mod equalizer;
+pub mod filters;
 mod limiter;
 pub mod output;
 pub mod replaygain;

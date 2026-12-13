@@ -45,9 +45,10 @@ static ALLOCATOR: &StatsAlloc<System> = &INSTRUMENTED_SYSTEM;
 const EFFECTS_OFF: Case =
     Case { name: "every effect off", device: MATCHING, speed: 1.0, settings: |_| Ok(()) };
 
-const CASES: [&Case; 11] = [
+const CASES: [&Case; 12] = [
     &EFFECTS_OFF,
     &cases::EQUALIZER,
+    &cases::PARAMETRIC,
     &cases::LIMITER,
     &cases::REPLAYGAIN,
     &cases::CORRECTION,

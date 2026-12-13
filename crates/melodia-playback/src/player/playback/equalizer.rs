@@ -1,6 +1,5 @@
-//! The graphic equalizer. [`EqShared`] is the lock-free control state and [`EqSource`] reads it,
-//! one [`DirectForm1`] per band per channel, Form 1 because its delay line stays valid across a
-//! live coefficient swap, so a slider drag injects no transient.
+//! The equalizer. [`EqShared`] is the lock-free control state and [`EqSource`] reads it, its bands
+//! a `FilterStage` that takes a drag's step in place, so a drag injects no transient.
 //!
 //! [`EqSource`] also carries four stages the EQ toggle doesn't gate, each polled on its own and
 //! each arguing its place in its own module: the track's `ReplayGain` and the headphone correction
@@ -11,42 +10,18 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
-use biquad::{Biquad, DirectForm1, Type};
-
-use super::correction::bank::CorrectionStage;
-use super::correction::response::FilterResponse;
-use super::correction::shared::{CorrectionShared, CorrectionWriter};
 use super::crossfade::{self, FadeShared};
 use super::crossfeed::{CrossfeedShared, CrossfeedStage};
-use super::dsp::{self, AtomicF32, Generation, PASSTHROUGH, db_to_linear};
+use super::dsp::{AtomicF32, Generation, db_to_linear};
+use super::filters::response::ResponseGrid;
+use super::filters::shared::{FilterSetShared, FilterSetWriter};
+use super::filters::stage::{FilterStage, PlayingCurve, Retune};
 use super::limiter::Limiter;
 use super::replaygain::{self, ReplayGainShared, TrackReplayGain};
 use melodia_audio::player::source::audio::{
     AudioSource, ChannelCount, Sample, SampleRate, SeekError, SourceFormat,
 };
-
-pub const NUM_BANDS: usize = 10;
-
-/// ISO octave centre frequencies (Hz) for the ten bands, low → high.
-pub const BAND_FREQS: [f32; NUM_BANDS] =
-    [31.0, 62.0, 125.0, 250.0, 500.0, 1_000.0, 2_000.0, 4_000.0, 8_000.0, 16_000.0];
-
-/// Per-band gain range, in decibels.
-pub const MIN_GAIN_DB: f32 = -12.0;
-pub const MAX_GAIN_DB: f32 = 12.0;
-
-/// Preamp (master input gain) range, in decibels. Asymmetric: generous cut for
-/// headroom after boosting, a little boost for makeup gain. 0 dB is unity.
-pub const MIN_PREAMP_DB: f32 = -12.0;
-pub const MAX_PREAMP_DB: f32 = 6.0;
-
-/// Quality factor for the peaking filters. ~1.4 gives musically sensible
-/// overlap for octave-spaced bands without ringing.
-const BAND_Q: f64 = 1.41;
-
-/// Bands within this many dB of unity are treated as off (skipped in the
-/// filter chain) so a near-flat EQ stays close to free.
-const GAIN_EPSILON_DB: f32 = 0.05;
+use melodia_core::entities::equalizer::clamp_preamp;
 
 /// A preamp within this many dB of unity is treated as 0 dB (no gain stage), so
 /// a flat EQ with no preamp can still take the bit-identical bypass path.
@@ -55,79 +30,23 @@ const PREAMP_EPSILON_DB: f32 = 0.01;
 /// How long the output reads exactly zero before the filters' state is cleared.
 const SILENCE_SETTLE_MS: u64 = 10;
 
-/// `PRESETS` order is load-bearing: the preset dropdown lists the names as inline `@tr` literals
-/// in this order and maps its index straight in.
-pub struct EqPreset {
-    pub name: &'static str,
-    pub gains: [f32; NUM_BANDS],
-}
-
-/// Built-in presets. `Flat` (index 0) is the neutral default; the UI appends a
-/// synthetic "Custom" entry after these for hand-tuned curves.
-pub const PRESETS: [EqPreset; 9] = [
-    EqPreset { name: "Flat", gains: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
-    EqPreset { name: "Rock", gains: [4.0, 3.0, 2.0, 0.0, -1.0, -1.0, 1.0, 3.0, 4.0, 4.0] },
-    EqPreset { name: "Pop", gains: [-1.0, 0.0, 1.0, 2.0, 3.0, 3.0, 2.0, 1.0, 0.0, -1.0] },
-    EqPreset { name: "Jazz", gains: [3.0, 2.0, 1.0, 2.0, -1.0, -1.0, 0.0, 1.0, 2.0, 3.0] },
-    EqPreset { name: "Classical", gains: [4.0, 3.0, 2.0, 1.0, -1.0, -1.0, 0.0, 2.0, 3.0, 4.0] },
-    EqPreset { name: "Bass Boost", gains: [6.0, 5.0, 4.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0] },
-    EqPreset { name: "Treble Boost", gains: [0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 2.0, 4.0, 5.0, 6.0] },
-    EqPreset { name: "Vocal", gains: [-2.0, -1.0, 0.0, 2.0, 4.0, 4.0, 3.0, 1.0, 0.0, -1.0] },
-    EqPreset { name: "Electronic", gains: [5.0, 4.0, 1.0, 0.0, -2.0, 1.0, 0.0, 1.0, 3.0, 5.0] },
-];
-
-/// Number of built-in presets — also the index of the UI's synthetic "Custom"
-/// dropdown entry.
-pub const PRESET_COUNT: usize = PRESETS.len();
-
-/// Default preset name persisted on first launch.
-pub const DEFAULT_PRESET: &str = "Flat";
-
-/// Sentinel persisted for a hand-tuned curve. Deliberately absent from
-/// [`PRESETS`], so [`preset_index`] returns `None` and the UI falls through to
-/// the synthetic slot at [`PRESET_COUNT`].
-pub const CUSTOM_PRESET: &str = "Custom";
-
-#[must_use]
-pub fn clamp_gain(db: f32) -> f32 {
-    if db.is_nan() { 0.0 } else { db.clamp(MIN_GAIN_DB, MAX_GAIN_DB) }
-}
-
-#[must_use]
-pub fn clamp_preamp(db: f32) -> f32 {
-    if db.is_nan() { 0.0 } else { db.clamp(MIN_PREAMP_DB, MAX_PREAMP_DB) }
-}
-
-/// Coerces a hand-edited or wrong-length list: pads with 0, drops extras, clamps.
-#[must_use]
-pub fn normalize_gains(gains: &[f32]) -> [f32; NUM_BANDS] {
-    std::array::from_fn(|i| clamp_gain(gains.get(i).copied().unwrap_or(0.0)))
-}
-
-#[must_use]
-pub fn preset_index(name: &str) -> Option<usize> {
-    PRESETS.iter().position(|p| p.name == name)
-}
-
-/// Lock-free equalizer state: the control layer writes, the audio thread reads.
-/// Every mutation bumps the [`Generation`] so [`EqSource`] knows to recompute.
+/// Lock-free equalizer state: the control layer writes, the audio thread reads. The switch and the
+/// preamp bump the [`Generation`]; the bands are a set read under its own sequence count.
 pub struct EqShared {
     enabled: AtomicBool,
-    gains: [AtomicF32; NUM_BANDS],
     preamp: AtomicF32,
+    bands: Arc<FilterSetShared>,
     generation: Generation,
 }
 
 impl EqShared {
-    /// Build shared state seeded from persisted settings. The preamp starts at
-    /// unity (0 dB); seed it separately via [`set_preamp`](Self::set_preamp).
+    /// The preamp starts at unity (0 dB); seed it separately via [`set_preamp`](Self::set_preamp).
     #[must_use]
-    pub fn new(enabled: bool, gains: &[f32]) -> Arc<Self> {
-        let norm = normalize_gains(gains);
+    pub fn new(enabled: bool, bands: Arc<FilterSetShared>) -> Arc<Self> {
         Arc::new(Self {
             enabled: AtomicBool::new(enabled),
-            gains: std::array::from_fn(|i| AtomicF32::new(norm[i])),
             preamp: AtomicF32::new(0.0),
+            bands,
             generation: Generation::new(),
         })
     }
@@ -141,21 +60,6 @@ impl EqShared {
         self.bump();
     }
 
-    pub fn set_gain(&self, index: usize, db: f32) {
-        if let Some(cell) = self.gains.get(index) {
-            cell.store(clamp_gain(db));
-            self.bump();
-        }
-    }
-
-    pub fn set_all_gains(&self, gains: &[f32]) {
-        let norm = normalize_gains(gains);
-        for (cell, g) in self.gains.iter().zip(norm) {
-            cell.store(g);
-        }
-        self.bump();
-    }
-
     pub fn set_preamp(&self, db: f32) {
         self.preamp.store(clamp_preamp(db));
         self.bump();
@@ -164,16 +68,6 @@ impl EqShared {
     #[must_use]
     pub fn enabled(&self) -> bool {
         self.enabled.load(Ordering::Relaxed)
-    }
-
-    #[must_use]
-    pub fn gain(&self, index: usize) -> f32 {
-        self.gains.get(index).map_or(0.0, AtomicF32::load)
-    }
-
-    #[must_use]
-    pub fn gains(&self) -> [f32; NUM_BANDS] {
-        std::array::from_fn(|i| self.gains[i].load())
     }
 
     #[must_use]
@@ -192,17 +86,17 @@ impl EqShared {
 pub struct DspControls {
     pub eq: Arc<EqShared>,
     pub rg: Arc<ReplayGainShared>,
-    pub correction: Arc<CorrectionShared>,
+    pub correction: Arc<FilterSetShared>,
     pub crossfeed: Arc<CrossfeedShared>,
 }
 
-/// Its writer dropped, the correction stays empty for these sources' lives.
+/// Their writers dropped, the correction and the bands stay empty for these sources' lives.
 impl Default for DspControls {
     fn default() -> Self {
         Self {
-            eq: EqShared::new(false, &[0.0; NUM_BANDS]),
+            eq: EqShared::new(false, FilterSetWriter::default().shared()),
             rg: ReplayGainShared::new(),
-            correction: CorrectionWriter::default().shared(),
+            correction: FilterSetWriter::default().shared(),
             crossfeed: CrossfeedShared::new(),
         }
     }
@@ -215,6 +109,11 @@ impl Default for DspControls {
 #[inline]
 fn narrow_sample(sample: f64) -> f32 {
     sample as f32
+}
+
+/// The factor a gain moved by. One that was zero left no state to carry.
+fn gain_step(before: f64, after: f64) -> f64 {
+    if before > 0.0 { after / before } else { 1.0 }
 }
 
 /// The EQ, `ReplayGain` and fade over one decoded track. The master state is shared, so a change
@@ -254,23 +153,19 @@ pub struct EqSource<S> {
     frame_phase: usize,
     frame_fade_gain: f32,
     fade_end_on_complete: bool,
-    /// Constant per decoded file, so coefficients built from it hold for the source's life.
-    sample_rate: f32,
     sample_rate_hz: u64,
     channels: u64,
-    /// `[channel][band]`, its length the channel count. In f64: a low band at a high rate puts its
-    /// poles near z = 1, where f32 coefficients and state stop holding the curve.
-    banks: Vec<[DirectForm1<f64>; NUM_BANDS]>,
-    /// A band is inactive at unity gain or outside Nyquist.
-    band_active: [bool; NUM_BANDS],
-    /// For the correction's headroom, the banks' own coefficients being private to `biquad`.
-    band_responses: [FilterResponse; NUM_BANDS],
-    correction: CorrectionStage,
+    /// Shared by both stages' responses and the headroom read over them.
+    grid: ResponseGrid,
+    correction: FilterStage,
+    equalizer: FilterStage,
+    /// The switch as the last rebuild read it, so the bands come back on from rest.
+    eq_on: bool,
     crossfeed: CrossfeedStage,
     preamp_gain: f32,
     rg_gain: f32,
     limiter: Limiter,
-    /// The frame in f64 before it narrows, the crossfeed needing both channels at once.
+    /// The frame in f64 before it narrows, a slot a channel, the crossfeed needing both at once.
     wide: Vec<f64>,
     /// The active path's buffered frame, so the limiter acts per frame.
     frame: Vec<f32>,
@@ -290,18 +185,14 @@ impl<S: AudioSource> EqSource<S> {
         fade: Arc<FadeShared>,
     ) -> Self {
         let channels = usize::from(input.channels().get());
-        let sample_rate_hz = u64::from(input.sample_rate().get());
+        let rate = input.sample_rate();
+        let sample_rate_hz = u64::from(rate.get());
         #[expect(
             clippy::cast_precision_loss,
             reason = "audio sample rates are well below 2^24 Hz and convert to f32 exactly"
         )]
-        let sample_rate = input.sample_rate().get() as f32;
-        let banks = (0..channels)
-            .map(|_| std::array::from_fn(|_| DirectForm1::<f64>::new(PASSTHROUGH)))
-            .collect();
-        let correction = CorrectionStage::new(channels, input.sample_rate());
-        let crossfeed =
-            CrossfeedStage::new(input.channels(), input.sample_rate(), &controls.crossfeed);
+        let sample_rate = rate.get() as f32;
+        let crossfeed = CrossfeedStage::new(input.channels(), rate, &controls.crossfeed);
         // Already per channel: dividing by the channel count runs the limiter that many times too
         // fast against the biquads.
         let frame_rate = sample_rate;
@@ -330,13 +221,12 @@ impl<S: AudioSource> EqSource<S> {
             frame_phase: 0,
             frame_fade_gain: 1.0,
             fade_end_on_complete: false,
-            sample_rate,
             sample_rate_hz,
             channels: u64::try_from(channels).unwrap_or(1),
-            banks,
-            band_active: [false; NUM_BANDS],
-            band_responses: [FilterResponse::FLAT; NUM_BANDS],
-            correction,
+            grid: ResponseGrid::new(f64::from(rate.get())),
+            correction: FilterStage::new(channels, rate, Retune::Crossfade),
+            equalizer: FilterStage::new(channels, rate, Retune::GlideInPlace),
+            eq_on: false,
             crossfeed,
             preamp_gain: 1.0,
             rg_gain: 1.0,
@@ -380,7 +270,7 @@ impl<S: AudioSource> EqSource<S> {
     #[inline]
     fn advance_frame_phase(&mut self) {
         self.frame_phase += 1;
-        if self.frame_phase >= self.banks.len() {
+        if self.frame_phase >= self.wide.len() {
             self.frame_phase = 0;
         }
     }
@@ -408,69 +298,67 @@ impl<S: AudioSource> EqSource<S> {
     /// `ReplayGain`, the correction and the crossfeed apply whether or not the EQ is on, so they
     /// join the bands in deciding whether this is a passthrough.
     fn rebuild(&mut self) {
+        let ahead = self.gain_ahead();
+        let into_bands = self.correction.level_gain();
         let rg_gain = if self.controls.rg.enabled() {
             replaygain::compute_linear_gain(self.baked_rg, self.controls.rg.controls())
         } else {
             1.0
         };
         self.rg_gain = rg_gain;
-        let bands_engaged = self.rebuild_bands();
-        // After the bands, whose curve the correction's headroom counts.
-        self.correction.update_headroom(&self.band_responses);
-        self.bypass = !bands_engaged
+        let eq_engaged = self.rebuild_eq();
+        // After the switch, whose bands the headroom counts.
+        self.level();
+        // A gain stepping ahead of a stage's filters would ring through the state the old one
+        // left; carried into that state, it only steps their output.
+        let ahead_step = gain_step(ahead, self.gain_ahead());
+        self.correction.scale_state(ahead_step);
+        let into_bands_step = gain_step(into_bands, self.correction.level_gain());
+        self.equalizer.scale_state(ahead_step * into_bands_step);
+        self.bypass = !eq_engaged
             && replaygain::is_unity_gain(rg_gain)
             && !self.correction.engaged()
             && !self.crossfeed.engaged();
     }
 
-    fn disable_bands(&mut self) {
-        self.preamp_gain = 1.0;
-        self.band_active = [false; NUM_BANDS];
-        self.band_responses = [FilterResponse::FLAT; NUM_BANDS];
+    /// The input gains, which `read_frame` applies ahead of every filter.
+    fn gain_ahead(&self) -> f64 {
+        f64::from(self.preamp_gain * self.rg_gain)
+    }
+
+    /// One stage carries the level for both: the one fading, so each of its banks keeps its own
+    /// through the fade, and at rest the correction while it plays. Both compute the same level at
+    /// a handover, which `rebuild` carries into the bands' state, so moving it is silent.
+    fn level(&mut self) {
+        if self.eq_on && (self.equalizer.fading() || !self.correction.engaged()) {
+            self.equalizer.level(&self.grid, self.correction.curve());
+            self.correction.unlevel();
+        } else {
+            let bands = if self.eq_on { self.equalizer.curve() } else { PlayingCurve::NONE };
+            self.correction.level(&self.grid, bands);
+            self.equalizer.unlevel();
+        }
     }
 
     /// Returns whether a band or the preamp is engaged.
-    fn rebuild_bands(&mut self) -> bool {
-        if !self.controls.eq.enabled() {
-            self.disable_bands();
+    fn rebuild_eq(&mut self) -> bool {
+        let eq_on = self.controls.eq.enabled();
+        // The state the bands stopped with belongs to audio they no longer follow.
+        if eq_on && !self.eq_on {
+            self.equalizer.reset_state();
+        }
+        self.eq_on = eq_on;
+        if !eq_on {
+            // Nothing runs the bands while the switch is off, so nothing would step a fade.
+            self.equalizer.land();
+            self.preamp_gain = 1.0;
             return false;
         }
 
         let preamp_db = self.controls.eq.preamp();
         self.preamp_gain = db_to_linear(preamp_db);
         let preamp_is_unity = preamp_db.abs() < PREAMP_EPSILON_DB;
-
-        let mut any_active = false;
-        for band in 0..NUM_BANDS {
-            let gain = self.controls.eq.gain(band);
-            let centre_hz = f64::from(BAND_FREQS[band]);
-            let coeffs = if gain.abs() < GAIN_EPSILON_DB {
-                None
-            } else {
-                let peaking = Type::PeakingEQ(f64::from(gain));
-                dsp::design(peaking, f64::from(self.sample_rate), centre_hz, BAND_Q)
-            };
-
-            let Some(c) = coeffs else {
-                self.band_active[band] = false;
-                self.band_responses[band] = FilterResponse::FLAT;
-                continue;
-            };
-            let was_active = self.band_active[band];
-            for bank in &mut self.banks {
-                // A band coming on starts clean so stale state can't pop; an active one keeps its
-                // state across the swap, which DF1 allows.
-                if !was_active {
-                    bank[band].reset_state();
-                }
-                bank[band].update_coefficients(c);
-            }
-            self.band_active[band] = true;
-            self.band_responses[band] = self.correction.response(&c, centre_hz);
-            any_active = true;
-        }
-
-        any_active || !preamp_is_unity
+        self.equalizer.engaged() || !preamp_is_unity
     }
 
     /// Only ever on a frame boundary, and not as an optimization: a rebuild can flip `bypass` off,
@@ -480,9 +368,14 @@ impl<S: AudioSource> EqSource<S> {
     fn poll_generations(&mut self) {
         let generation = self.controls.eq.generation();
         let rg_generation = self.controls.rg.generation();
-        let reshaped = self.correction.poll(&self.controls.correction);
+        // A set waits out the other stage's fade, so only one stage ever carries the level.
+        let correction_reshaped =
+            !self.equalizer.fading() && self.correction.poll(&self.controls.correction, &self.grid);
+        let bands_reshaped =
+            !self.correction.fading() && self.equalizer.poll(&self.controls.eq.bands, &self.grid);
         let crossfeed_flipped = self.crossfeed.poll(&self.controls.crossfeed);
-        if reshaped
+        if correction_reshaped
+            || bands_reshaped
             || crossfeed_flipped
             || generation != self.last_generation
             || rg_generation != self.last_rg_generation
@@ -530,28 +423,17 @@ impl<S: AudioSource> EqSource<S> {
             return None;
         }
 
-        let mix = self.correction.frame_mix();
-        // Zipping the channels' state with `wide` rather than indexing keeps the inner work free
-        // of bounds checks.
-        let channels = self.banks.iter_mut().zip(self.correction.channels_mut());
-        let mut frame_len = 0;
-        for ((bank, correction), slot) in channels.zip(self.wide.iter_mut()) {
-            let Some(x) = self.input.next() else { break };
-            // Widened after the gains, so a path with no filter engaged round-trips exactly.
-            let mut out = correction.run(f64::from(x * self.preamp_gain * self.rg_gain), mix);
-            for (filter, &active) in bank.iter_mut().zip(self.band_active.iter()) {
-                if active {
-                    out = filter.run(out);
-                }
-            }
-            *slot = out;
-            frame_len += 1;
-        }
+        let frame_len = self.read_frame();
         self.frame_len = frame_len;
         if frame_len == 0 {
             return None;
         }
-        self.crossfeed.run(&mut self.wide[..frame_len]);
+        let wide = &mut self.wide[..frame_len];
+        self.correction.run(wide);
+        if self.eq_on {
+            self.equalizer.run(wide);
+        }
+        self.crossfeed.run(wide);
 
         let mut peak = 0.0_f32;
         for (slot, &wide) in self.frame.iter_mut().zip(&self.wide[..frame_len]) {
@@ -575,6 +457,19 @@ impl<S: AudioSource> EqSource<S> {
         Some(self.frame[0])
     }
 
+    /// Up to a frame into `wide`, returning how many samples it took. Widened after the gains, so
+    /// a path with no filter engaged round-trips exactly.
+    #[inline]
+    fn read_frame(&mut self) -> usize {
+        let mut frame_len = 0;
+        for slot in &mut self.wide {
+            let Some(x) = self.input.next() else { break };
+            *slot = f64::from(x * self.preamp_gain * self.rg_gain);
+            frame_len += 1;
+        }
+        frame_len
+    }
+
     /// The narrowed output reads zero long before the slowest filter's f64 state goes subnormal,
     /// so clearing every filter is inaudible and cuts the silence's subnormal arithmetic short.
     fn settle_on_silence(&mut self, peak: f32) {
@@ -584,17 +479,9 @@ impl<S: AudioSource> EqSource<S> {
         }
         self.silent_frames = self.silent_frames.saturating_add(1);
         if self.silent_frames == self.silence_settle_frames {
-            self.reset_bands();
             self.correction.reset_state();
+            self.equalizer.reset_state();
             self.crossfeed.reset_state();
-        }
-    }
-
-    fn reset_bands(&mut self) {
-        for bank in &mut self.banks {
-            for filter in bank.iter_mut() {
-                filter.reset_state();
-            }
         }
     }
 }
@@ -656,8 +543,8 @@ impl<S: AudioSource> AudioSource for EqSource<S> {
         self.input.try_seek(pos)?;
         // Clears the filter and limiter state so the destination doesn't pop, and leaves the fade
         // fields alone, so a ramp in flight carries across rather than restarting from silence.
-        self.reset_bands();
         self.correction.reset();
+        self.equalizer.reset();
         self.crossfeed.reset();
         self.limiter.reset();
         // The rest of the frame in hand drains and `frame_phase` stays: dropping owed samples

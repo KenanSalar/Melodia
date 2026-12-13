@@ -23,6 +23,7 @@ pub fn spawn_background_tasks(
     tasks::playback_monitor::spawn(spawner, state);
     tasks::file_event_processor::spawn(spawner, state, channels.file_event_rx);
     tasks::queue_prune::spawn(spawner, state);
+    tasks::equalizer_follow::spawn(spawner, state);
     // Before the restore, whose first window change it has to see.
     tasks::queue_window::spawn(spawner, state);
     tasks::loudness::spawn(spawner, state);
