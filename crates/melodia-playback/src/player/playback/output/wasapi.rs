@@ -63,6 +63,8 @@ pub(super) const RATE_FALLBACK: bool = true;
 /// An endpoint's id is the one cpal opens it by, so the picker's list serves shared output too.
 pub(super) const SHARED_DEVICE: bool = true;
 
+pub(super) const DEVICE_HARDWARE: bool = true;
+
 /// Intel HD Audio controllers take buffers only in multiples of this many bytes, and in exclusive
 /// mode the buffer is the controller's own.
 const HDA_ALIGN_BYTES: u32 = 128;

@@ -15,7 +15,7 @@ hit, so this table finds them. A rule missed where needed gets a wider glob, nev
 | `.claude/rules/desktop-shell.md` | window chrome + winit, caption styles, restart-gated settings, the unfocused tint, tray, the volume conversion |
 | `.claude/rules/updater.md` | the polkit helper's four spellings, the three platform-key tables |
 | `.claude/rules/radio.md` | a new way onto nav 10, stream URLs in logs, the `id == 0` sentinel |
-| `.claude/rules/ci-packaging.md` | action pinning, the shared composites, adding a workspace member |
+| `.claude/rules/ci-packaging.md` | read before touching `.github/`: action pinning, the shared composites, adding a workspace member |
 | `.claude/rules/testing.md` | testing practice, not this tree's inventory: the ISTQB principles, how to pick cases, what a corpus walk owes, the Rust attribute and determinism rules, assertion discipline |
 | `.claude/rules/*.md` (rest) | per-crate best practices (tokio, rusqlite, slint, symphonia, lofty, rayon, serde, blake3, rust-performance) plus `rust` (Rust-only signatures, language idioms), `slint-pitfalls`, `unsafe-rust` and `code-style` |
 
@@ -31,9 +31,11 @@ hit, so this table finds them. A rule missed where needed gets a wider glob, nev
   `/compact`. Explain why, never what; be terse; never narrate or write a changelog.
 - **A shipped plan doc owes no ADR by itself**: what it built is argued at its anchors before it is
   deleted, and the deletion is the last check that no significant decision went unrecorded.
+- **Call a big file, object or function monolithic**, never a synonym.
 
 ## Commands
 
+`rust-toolchain.toml` argues its pin and what a bump moves; `README.md` lists the system packages.
 ```bash
 cargo run -p melodia                       # debug
 cargo mcp                                  # debug (preferred), with Slint's MCP server on 127.0.0.1:9315
@@ -44,8 +46,6 @@ cargo test --locked --workspace            # no doctests: `[lib] doctest = false
 cargo llvm-cov --workspace --html          # coverage → target/llvm-cov/html/
 /usr/bin/time -v target/release/Melodia    # peak RSS (release only)
 ```
-
-`rust-toolchain.toml` argues its pin and what a bump moves; `README.md` lists the system packages.
 
 ## Prohibitions violable from anywhere
 
@@ -77,11 +77,10 @@ cargo llvm-cov --workspace --html          # coverage → target/llvm-cov/html/
   `str::bytes()` and `RequestBuilder::json` sharing their spellings.
 - **An image decodes, resizes and encodes through `image_decode`'s primitives**; `resampler.rs`
   and `bounded_decode.rs` hold the two exceptions.
-- **Only `services::platform::allocator` names `libc`.**
+- **Only `services::platform::allocator` names `libc`, and only `ui::file_dialog::parented` names
+  `rfd`**, every native dialog going through it (`file_dialog.rs`).
 - **`open::that_detached`, never `open::that`**, which waits on the launcher, on Linux for the
   browser's whole lifetime (`launcher.rs`).
-- **Native dialogs go through `ui::file_dialog::parented`**, the only place `rfd` is named
-  (`file_dialog.rs`).
 - **`utils::exe::current_exe`, never `std::env::current_exe()`**, for a path you execute, install
   to or write down, Linux appending `" (deleted)"` once an upgrade unlinks it (`binary_path.rs`).
 
@@ -113,9 +112,8 @@ cargo llvm-cov --workspace --html          # coverage → target/llvm-cov/html/
   spawned, and a `views.json` index goes through `IndexPersist` (`index_persist.rs`).
 - **A once-per-install sweep is `one_shot::spawn`**, never a hand-rolled copy of its shape.
 - **A dev build never shares the installed data root** (`config::Paths::data_root`). Prefs go in
-  `settings.json`, the equalizer's and the headphone corrections' curves in `eq.json` (the switches
-  over them staying prefs), per-view state in `views.json`, and a map in any JSON state file is a
-  `BTreeMap`.
+  `settings.json`, the equalizer's and corrections' curves and the device records they move by in
+  `eq.json` (their switches staying prefs), per-view state in `views.json`; each map a `BTreeMap`.
 - **Migrations run after a backup, and a failed backup is fatal.** A shipped migration is never
   edited: the store's `build.rs` pins the ones sqlx applied and `database::migrate` checksums the
   rest, so an edit fails the build or the next run of every database that applied it.
@@ -143,12 +141,11 @@ Three rules share the UI globs: `slint.md` general, `slint-pitfalls.md` what bui
 - **`opacity` only on a childless element**: one with children is a texture below 1, 0 included,
   so it fades through a `fade` float in its brushes (`opacity_layers.rs`).
 - **Polarity through `Theme.is-light`, ink through `Theme.ink-on`**, never a variant id.
-- **`globals/` has no barrel**: import the file you need. `app-window.slint`'s export block is the
-  one full list, and an import that only feeds it is not dead.
+- **`globals/` has no barrel**: import the file you need, `globals/nav.slint` for the nav map.
+  `app-window.slint`'s export block is the one full list; an import only feeding it isn't dead.
 - **Nothing under `components/onboarding/` carries a `changed` handler** (`onboarding.rs`).
 - **Favorites, Recently Played and My Library share one contract**, in `ui-patterns.md`; read it
   before touching any of them. Radio is tabbed and deliberately outside it (`ui/radio/mod.rs`).
-- **`globals/nav.slint` holds the nav map.**
 - **Icons** are Material Symbols ligatures. A new one owes `scripts/icons.txt`, a re-subset by
   glyph id (`scripts/subset-icon-fonts.py`) and a clean `scripts/check-icons.py`, or it is tofu.
 - **Fonts** are Vazirmatn, built by `scripts/patch_vazirmatn.py`. A missing character goes into
@@ -156,15 +153,14 @@ Three rules share the UI globs: `slint.md` general, `slint-pitfalls.md` what bui
 
 ## Internationalization
 
-- **`@tr("English msgid")`**: English is the source, so there is no `en.po`.
+- **`@tr("English msgid")`**: English is the source, so there is no `en.po`. RTL is deferred.
 - **`@tr` translates literals only**: a `[string]` Rust fills renders untranslated, so the use site
-  takes an inline `[@tr("A"), @tr("B")]` in the Rust order instead.
+  takes an inline `[@tr("A"), @tr("B")]` in the Rust order, there being no Rust-callable `tr()`.
 - **Don't translate** ligatures, asset paths, theme tokens, debug logs, brand chips (`"Melodia"`,
   `"KDE"`, `"GNOME"`, `"macOS"`, `"Windows 11"`, Catppuccin names) or `Dialog.confirm-label: "OK"`.
 - **A new, changed or removed `@tr` string means `scripts/update-translations.py`**, then finishing
   every catalog: no empty `msgstr`, no `#, fuzzy` (`translations.rs`).
-- **A translator note is one `// Translators:` line directly above the `@tr`**, with no second
-  `@tr` on that line.
+- **A translator note is one `// Translators:` line right above its `@tr`**, no other `@tr` on it.
 - **A new locale's catalog** starts from `crates/melodia-ui` with
   `msginit --no-translator -l <code> -i translations/melodia-ui.pot -o translations/<code>/LC_MESSAGES/melodia-ui.po`,
   the script merging only into catalogs that exist. Fill its header as the siblings' are, keeping
@@ -172,21 +168,17 @@ Three rules share the UI globs: `slint.md` general, `slint-pitfalls.md` what bui
   alike. `SUPPORTED_LOCALES` lists the rest it owes.
 - **The catalog basename tracks the package name**: slint-build derives the gettext domain from
   `CARGO_PKG_NAME`, so renaming `melodia-ui` renames every catalog.
-- **RTL is deferred**, and there is no Rust-callable `tr()`.
 
 ## Testing and CI
 
-- **Unit tests live in per-module `tests/` subdirectories**, through
-  `#[path = "tests/<name>_tests.rs"]`, never inline. This overrides `testing.md`.
+- **Unit tests live in per-module `tests/` subdirectories** (`#[path = "tests/<name>_tests.rs"]`),
+  never inline, overriding `testing.md`. The suite assumes an LF checkout (`.gitattributes`).
 - **A corpus walk lives in `crates/melodia/tests/`, a pin on one named file beside that file**, so
   `cargo test -p <crate>` stays a question about that crate.
-- **The suite assumes an LF checkout**, which `.gitattributes` guarantees.
 - **With the `melodia-ui` MCP server's tools loaded, check a UI change in the running app through
   them**: find elements by type name or id, click, type, screenshot. The person starts the app with
   `cargo mcp`; without the tools, stop at the static gates and say what to look at. A page fades in
-  after a nav click (`ViewTransition`), so a screenshot taken at once can catch it half drawn:
-  capture again once it settles.
-- **Read `.claude/rules/ci-packaging.md` before touching `.github/`.**
+  after a nav click (`ViewTransition`): a screenshot taken at once can be half drawn, so retake it.
 - **A release is a pushed `v*.*.*` tag, never a merge.** Land the version bump as a PR, tag the
   merge commit, then QA the draft `release.yml` leaves and publish it by hand.
 - **No closing keyword**: link the issue in the Development sidebar, which closes it on merge.
@@ -206,7 +198,3 @@ Three rules share the UI globs: `slint.md` general, `slint-pitfalls.md` what bui
   `ksni` stays off its default `tokio` feature for the same reason.
 - **Vendored winit fork**: `winit/`, wired by `[patch.crates-io]`, with `dpi` deliberately not
   vendored. `winit/README.md` says what it adds and what retires it.
-
-## User Conventions
-
-- Always call big files/objects/functions **'monolithic'** — no synonyms.

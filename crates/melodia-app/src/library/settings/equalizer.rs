@@ -26,8 +26,8 @@ pub fn set_eq_curves(paths: &Paths, curves: DeviceMap<EqSetting>) -> Result<(), 
     services::settings::mutate_eq(paths, move |eq| eq.curves = curves)
 }
 
-/// The curves and corrections in the one write that holds the records, so a record never lands
-/// without the settings it names.
+/// The curves and corrections in the one write that holds the records, so a record lands only with
+/// the curves and corrections it names.
 pub fn set_eq_by_device(paths: &Paths, by_device: EqByDevice) -> Result<(), AppError> {
     services::settings::mutate_eq(paths, move |eq| {
         eq.curves = by_device.curves;

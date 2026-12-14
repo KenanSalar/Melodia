@@ -557,6 +557,9 @@ pub const RATE_FALLBACK_SUPPORTED: bool = output::RATE_FALLBACK_SUPPORTED;
 /// Whether the device picker chooses where shared output plays too, rather than exclusive alone.
 pub const SHARED_DEVICE_SUPPORTED: bool = output::SHARED_DEVICE_SUPPORTED;
 
+/// Whether a device listed under a new id can be recognized here, by the hardware behind it.
+pub const DEVICE_HARDWARE_SUPPORTED: bool = output::DEVICE_HARDWARE_SUPPORTED;
+
 /// The devices an exclusive claim can be aimed at, and where [`SHARED_DEVICE_SUPPORTED`] a shared
 /// stream too. Blocking: it asks every device.
 pub fn output_devices() -> Vec<OutputDevice> {

@@ -90,6 +90,10 @@ pub const RATE_FALLBACK_SUPPORTED: bool = exclusive::RATE_FALLBACK;
 /// Whether a shared stream can be aimed at one of [`devices`] rather than the system default.
 pub const SHARED_DEVICE_SUPPORTED: bool = exclusive::SHARED_DEVICE;
 
+/// Whether [`devices`] can fill `OutputDevice::hardware`, which recognizing a device listed under a
+/// new id needs.
+pub const DEVICE_HARDWARE_SUPPORTED: bool = exclusive::DEVICE_HARDWARE;
+
 /// Whether opening a shared stream at the file's rate can change what the device runs at. Windows
 /// shared mode converts every stream to the mix format, so there it would reopen for nothing.
 pub const FOLLOW_RATE_SUPPORTED: bool = !cfg!(target_os = "windows");

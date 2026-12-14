@@ -3,8 +3,9 @@
 //!
 //! Every per-device map is keyed by `OutputDevice::id`, which Windows changes when a USB device with
 //! no serial number moves to another port. A device keeping settings is recorded by its
-//! `OutputDevice::hardware` while listed, and identical devices share that key, so a move is made
-//! only where the key leaves no choice.
+//! `OutputDevice::hardware` while listed. Identical devices share that key, so a move is made only
+//! where the key leaves no choice, and a twin is told from the other moved only once a recognition
+//! has listed the two together.
 
 use crate::library;
 use crate::library::settings::EqByDevice;
@@ -20,8 +21,9 @@ pub(crate) struct Adoption {
     pub(crate) to: String,
 }
 
-/// Moves the settings of each device listed under a new id there, then records each listed device
-/// that keeps settings, and `chosen` even where it keeps none. Blocking: a change writes both files.
+/// Moves the settings of each device listed under a new id there, unless the move [`collides`],
+/// then records the listed devices [`record`] wants, `chosen` among them. Blocking: a change writes
+/// both files.
 ///
 /// Pairing first, so a device about to take an old id's settings isn't recorded beforehand, which
 /// would leave the old id with nothing to pair with.
@@ -33,9 +35,13 @@ pub(crate) fn recognize(
     let (adopted, changed) = {
         let mut records = state.device_records.picked();
         let before = records.clone();
-        let adopted = pairs(&records, listed);
+        let (adopted, colliding): (Vec<_>, Vec<_>) =
+            pairs(&records, listed).into_iter().partition(|adoption| !collides(state, adoption));
         for adoption in &adopted {
             adopt(state, &mut records, adoption);
+        }
+        for adoption in &colliding {
+            retire(&mut records, adoption);
         }
         record(state, &mut records, listed, chosen);
         let changed = *records != before;
@@ -47,6 +53,19 @@ pub(crate) fn recognize(
         log::warn!("audio: saving the output devices' settings failed: {}", describe(&e));
     }
     adopted
+}
+
+/// Whether the move would overwrite a setting. Where both ids keep one in a map, each kept its own
+/// before either was recorded, and neither is the one to lose.
+fn collides(state: &AppState, adoption: &Adoption) -> bool {
+    let crossfeed = held_by_both(&state.crossfeed.picked(), adoption);
+    let curves = held_by_both(&state.eq_curves.picked(), adoption);
+    let corrections = held_by_both(&state.corrections.picked(), adoption);
+    crossfeed || curves || corrections
+}
+
+fn held_by_both<T>(map: &DeviceMap<T>, Adoption { from, to }: &Adoption) -> bool {
+    map.for_device(Some(from.as_str())).is_some() && map.for_device(Some(to.as_str())).is_some()
 }
 
 /// Each recorded device `listed` lacks, paired with the listed device sharing its hardware that has
@@ -91,8 +110,21 @@ fn adopt(state: &AppState, records: &mut DeviceRecords, adoption: &Adoption) {
     records.remove(from);
 }
 
-/// Records each listed device whose hardware is known, where it is `chosen` or keeps a setting. A
-/// device never used stays unrecorded, so an identical one moving can still pair.
+/// Leaves both ids their settings where the move [`collides`], but drops `from`'s record all the
+/// same: `to`, recorded next, is then the one id its hardware names, and the device's next move
+/// still pairs.
+fn retire(records: &mut DeviceRecords, adoption: &Adoption) {
+    let Adoption { from, to } = adoption;
+    log::info!(
+        "audio: output device {to} may be {from} listed again, but both keep settings, so neither \
+         moves"
+    );
+    records.remove(from);
+}
+
+/// Records each listed device whose hardware is known, where it is `chosen`, keeps a setting, or is
+/// listed beside its twin, which then can't be taken for it moved. Any other device stays
+/// unrecorded, so an identical one moving can still pair.
 fn record(
     state: &AppState,
     records: &mut DeviceRecords,
@@ -101,11 +133,17 @@ fn record(
 ) {
     for device in listed {
         let Some(hardware) = &device.hardware else { continue };
-        let wanted = chosen == Some(device.id.as_str()) || keeps_settings(state, &device.id);
+        let wanted = chosen == Some(device.id.as_str())
+            || twin_listed(listed, &device.id, hardware)
+            || keeps_settings(state, &device.id);
         if wanted {
             records.insert(device.id.clone(), DeviceRecord { hardware: hardware.clone() });
         }
     }
+}
+
+fn twin_listed(listed: &[OutputDevice], id: &str, hardware: &str) -> bool {
+    listed.iter().any(|other| other.id != id && other.hardware.as_deref() == Some(hardware))
 }
 
 fn keeps_settings(state: &AppState, id: &str) -> bool {
@@ -115,8 +153,8 @@ fn keeps_settings(state: &AppState, id: &str) -> bool {
         || state.corrections.picked().for_device(device).is_some()
 }
 
-/// Hands the engine and both files every map the records key, `settings.json`'s crossfeed first,
-/// so `eq.json`, which holds the records, never names a device whose crossfeed stayed behind.
+/// Hands the engine and both files every map the records key. A failed crossfeed write returns
+/// before `eq.json`, so its records never name a device whose crossfeed stayed behind.
 fn persist(state: &AppState) -> Result<(), AppError> {
     let ctx = state.playback_ctx();
     let paths = &state.paths;

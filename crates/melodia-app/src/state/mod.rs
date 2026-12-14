@@ -150,7 +150,7 @@ pub struct AppState {
     pub crossfeed: Arc<Shadowed<DeviceMap<CrossfeedSetting>>>,
     /// Every device's equalizer curve as last set, shadowed for [`Self::corrections`]' reason.
     pub eq_curves: Arc<Shadowed<DeviceMap<EqSetting>>>,
-    /// The hardware each output device was seen as, which `library::output_choice` moves a
+    /// The hardware each output device was seen as, which `library::device_identity` moves a
     /// device's settings by.
     pub device_records: Arc<Shadowed<DeviceRecords>>,
     /// The output choice as last picked, written by the Output card, Make Bit-Perfect and the

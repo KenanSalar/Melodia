@@ -1,5 +1,6 @@
 //! `eq.json`: every device's equalizer curve and headphone correction, the curves a user builds
-//! up, apart from the switches `settings.json` keeps with the other preferences.
+//! up, apart from the switches `settings.json` keeps with the other preferences, and the hardware
+//! each device was seen as, which its curves follow to a new id.
 
 use std::collections::BTreeMap;
 

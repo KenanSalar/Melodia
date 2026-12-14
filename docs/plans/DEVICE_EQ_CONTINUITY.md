@@ -1,7 +1,8 @@
 # Gapless continuity through the effects, a live device row, and a re-registered device keeping its settings (#220)
 
 **Status:** Phases 1 to 4 done. Phases 1 and 2 hand-checked on Linux and Windows, Phases 3 and 4
-on Windows. Phase 4's Linux checks next, then Phase 5.
+on Windows, all but the twin check, which waits for a second UMC22. Phase 4's Linux checks next,
+then Phase 5.
 
 ## What you hear and see today, and after
 
@@ -168,13 +169,24 @@ None of the sibling checkouts recognizes a device under a new id.
 - **A record per device in `eq.json`:**
   `"devices": { "<OutputDevice id>": { "hardware": "…" } }`. It is a struct, so a later field comes
   in under `#[serde(default)]`.
-  - **Who is recorded:** a listed device with a key that is the chosen one or keeps an entry in any
-    per-device map. A device never used stays unrecorded, so an identical one moving can still
-    pair. A device whose hardware reads `None` gets none, since nothing could pair with it.
+  - **Who is recorded:** a listed device with a key that is the chosen one, keeps an entry in any
+    per-device map, or is listed beside another device with its key. Recorded beside its twin, a
+    device can't later be taken for the twin moved. Any other device stays unrecorded, so an
+    identical one moving can still pair. A device whose hardware reads `None` gets none, since
+    nothing could pair with it.
   - **When:** at launch, on an aim at a device with no record, and on each reclaim poll while
-    standing in. An aim at a recorded device skips the listing.
-  - **The limit:** a device unplugged since before the update has no record, and isn't recognized
-    until it is listed once.
+    standing in. An aim at a recorded device skips the listing, and off Windows
+    (`DEVICE_HARDWARE_SUPPORTED`) nothing lists for it.
+  - **The limits:**
+    - A device unplugged since before the update has no record, and isn't recognized until it is
+      listed once.
+    - A device that kept settings under both ports' ids before the update keeps both: neither
+      moves, and each port plays its own, as before. Its next move to a third port carries the
+      settings of the port it was last listed on.
+    - A twin plugged in mid-session, never listed beside the other by a recognition, is taken for
+      it when the other is pulled while playing.
+    - Two identical devices once listed together stay recorded for good. While either is away, the
+      other moved to another port finds two absent and takes nothing along.
   - **Windows isn't asked about an absent endpoint.** Phase 3 found it answers one's key too, for as
     long as it keeps the endpoint (NOTPRESENT) and the adapter's driver is installed. But it no
     longer lists the id the dev `eq.json` keys its correction under (`{c6b12172-…}`), so the record
@@ -184,6 +196,9 @@ None of the sibling checkouts recognizes a device under a new id.
   - Two identical devices plugged in together are both listed, so neither is absent and nothing
     pairs.
   - With two absent and one back, the match is ambiguous and nothing moves.
+  - A pair where both ids keep an entry in one map moves nothing, so a move never overwrites. The
+    old id's record goes all the same, so the key names one device again and the next move pairs.
+    A half-finished move still completes, its new id holding only what has moved already.
 - **Adopting moves the settings, never copies them.**
   - Every entry under the old id moves to the new one: the equalizer curves, the correction and the
     crossfeed, through `DeviceMap::rekey`. The old record goes, and the recording that follows
@@ -240,10 +255,11 @@ None of the sibling checkouts recognizes a device under a new id.
 | `melodia-playback/.../output/request.rs` | `OutputDevice::hardware` (P3) |
 | `melodia-playback/.../output/endpoint_com.rs` (new, P3) | Reaching an endpoint's COM interfaces by id, and reading its hardware key |
 | `melodia-playback/.../output/wasapi.rs` | Filling the key in `endpoints` and `resolve` (P3) |
+| `melodia-playback/.../output/mod.rs` and each backend | `DEVICE_HARDWARE_SUPPORTED`, which the recognition's listings skip on (P4) |
 | `melodia-core/src/entities/device_map.rs` | `DeviceMap::rekey` (P4) |
 | `melodia-app/src/services/settings/eq.rs` | `DeviceRecord`, and `EqData::devices`, the records (P4) |
 | `melodia-app/src/library/settings/equalizer.rs` | The one `eq.json` write of the curves, the corrections and the records (P4) |
-| `melodia-app/src/library/device_identity.rs` (new, P4) | Recording the hardware, the pairing, the move across every map, and its write |
+| `melodia-app/src/library/device_identity.rs` (new, P4) | Recording the hardware and twins listed together, the pairing and the pairs it drops, the move across every map, and its write |
 | `melodia-app/src/library/output_choice.rs` (new, P4) | The choice's apply for the card and the reclaim, and Make Bit-Perfect's, adopting before each aims; the recognition that re-points the choice |
 | `melodia-views/src/ui/settings/output_settings.rs` | The listing and the pickers, editing `AppState::output_choice` and applying through `library::output_choice` (P4) |
 
@@ -372,16 +388,23 @@ its `hardware unknown` is still to see.
     a device back under a new id.
 
 Hand checks, on Windows, with the UMC22 carrying a correction, a crossfeed and a parametric curve.
-All passed through MCP, shared, the endpoint meters showing where the tone played. The second
-identical device wasn't to hand. Make Bit-Perfect passed on Windows too: the crossfeed it moved
-onto the UMC22 went off, and the claim read bit-perfect.
+All passed through MCP, shared, the endpoint meters showing where the tone played, the collision
+check after the review's fixes, from a seeded pre-update `eq.json`. The second identical device
+wasn't to hand. Make Bit-Perfect passed on Windows too: the crossfeed it moved onto the UMC22 went
+off, and the claim read bit-perfect.
 
 - Move it to another port while it is chosen and playing. Melodia plays through it again within
   the reclaim's poll, and all three cards show its settings.
 - Move it back to the first port: the same, with the settings following.
 - Unplug it, pick System default, plug it into a third port, then pick it: the settings follow.
 - Close Melodia, move it, then launch: it plays under its new id with its settings.
-- If a second identical device is to hand, plug both in at once: each keeps its own settings.
+- If a second identical device is to hand, never picked, launch with both plugged in, then unplug
+  the used one while it plays. It stays on the stand-in, the other takes none of its settings, and
+  plugged back it plays with them.
+- With `eq.json` and `settings.json` keeping settings under both of the UMC22's port ids, launch on
+  one port, then move it to the other. Melodia stays on the stand-in, and picked, that port plays
+  its own settings. `eq.json` keeps both entries and records only the second port. Moved on to a
+  third port, it takes the second port's settings along.
 - Restart after each: everything stays where it landed.
 
 Hand checks on Linux, for what the moved output choice must keep doing on every platform:

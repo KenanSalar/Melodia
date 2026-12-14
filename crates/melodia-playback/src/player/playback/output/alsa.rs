@@ -48,6 +48,9 @@ pub(super) const RATE_FALLBACK: bool = true;
 /// A card's `hw:` name would take a shared stream past the sound server, which routes it already.
 pub(super) const SHARED_DEVICE: bool = false;
 
+/// A card's id is its name, the same on any port, so nothing reads the hardware behind it.
+pub(super) const DEVICE_HARDWARE: bool = false;
+
 /// Periods the card's buffer holds, which is how long the writer may be late before an underrun.
 const PERIODS_PER_BUFFER: u32 = 4;
 
