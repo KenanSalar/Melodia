@@ -1,0 +1,425 @@
+# Plan: rename Melodia to Tunebirch (#115)
+
+Status: **proposed** · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+
+## Context
+
+**What you see today.** "Melodia" appears in the window title, titlebar, About, tray, OS media
+controls, the system mixer and 51 translated strings. Internally it names the binary, the
+packages, the data folder (`~/.local/share/Melodia`, `%APPDATA%\Melodia`), the database, the logs
+and the socket. The app ID is `com.github.kenansalar.melodia`, and the repo is
+`KenanSalar/Melodia`.
+
+**Why.** The name is the common word for "melody", so nobody can search for it. Flathub won't
+accept `com.github.*` IDs ("reserved for official projects of the code hosting platform"). Every
+channel in #73 publishes an ID that is cheap to change before it exists and costly after.
+
+**What you see after.** Tunebirch everywhere, with the new logo, and a Tunebirch theme beside the
+other theme families. Each install method moves existing installs across without losing data:
+library, ratings, playlists, covers, station logos, settings and scrobbling logins. Once #116 closes the compat window, `git grep -i melodia` comes back empty.
+
+**Name checks (2026-12-14).** Tunebirch is free everywhere checked:
+- GitHub: no repository uses it, and the user/org name is free.
+- Package registries: crates.io, npm, PyPI, Homebrew, Snap, the AUR, Flathub, winget and Repology
+  have nothing.
+- App stores: Google Play shows "No results"; the App Store has no match.
+- Domains: whois has `.com`, `.org`, `.net`, `.io` and `.fm` unregistered. `.app`, `.dev` and
+  `.music` have no DNS records.
+- Trademarks: TMview refused the scripted query, so the latest clean trademark result is still the
+  issue's check from 2026-10-07.
+
+## What #115 gets wrong or misses
+
+Each finding below was checked against the code on 2026-12-14.
+
+1. **Shipped clients cannot install an AppImage or tarball update at all, whatever the name.**
+   - The staged file is created with `File::create` (`install/download.rs:202,206`), which gives
+     it mode 0644. It is renamed over the target (`install/swap.rs:183`) without an execute bit.
+     Nothing in the updater sets permissions.
+   - The smoke test's `Command::new(target)` (`install/verify.rs:50`) then fails to spawn the new
+     file, and the update rolls back. `tests/verify_tests.rs:43` sets 0755 on its own fixture,
+     which is why the test suite never sees this.
+   - The tarball key's asset is the `.tar.gz` itself (`build-latest-json.py:57,63`), and nothing
+     extracts it. So the archive's bytes are what gets swapped in as the binary.
+   - Consequence: today the `Melodia ` prefix check binds no shipped client. The installed client
+     is the one that runs an update, so the fix works from the first release that carries it. An
+     AppImage or tarball install on v0.25.0 or older downloads that release by hand once. RPM, DEB
+     and MSI skip the smoke test and update in-app as before.
+2. **The move has to run before `Paths::resolve()`, not only before the single-instance claim.**
+   - `resolve` creates every folder (`config.rs:50-52`). Run first, it would create the new folder,
+     and the move would then refuse because that folder exists.
+   - `--logs` resolves too (`main.rs:40-45`). A `tunebirch --logs` before the first boot would
+     block the move for good.
+3. **A moved folder does not blank the library's covers.** `scan/repair.rs` already re-points
+   `tracks`, `albums`, `artists` and `playlists` by their content-addressed file name at the start
+   of every scan. Only the two radio columns are left blank. The relative-path migration is still
+   right: it covers radio, avoids blank covers until the first scan, and lets that relocation half
+   of `repair.rs` be deleted.
+4. **Exported files carry the name as a format.** These tags sit in users' files on disk, so no
+   release can migrate them:
+   - playlists: `#MELODIA-HASH:` and `#MELODIA-CUE-TRACK:` (`playlist_files/m3u.rs:15-16`)
+   - stations: `#MELODIA-WEBSITE/LOGO/GENRE/COUNTRY/STATION:` (`library/radio_files.rs:24-34`)
+
+   This is decision D2.
+5. **Missing from the issue's list:**
+   - GNOME keep-above matches the window class on `"melodia"` (`always_on_top/gnome.rs:39`), so it
+     breaks when the app ID changes.
+   - The KWin script names `melodia_pin` and `melodia_keep_above_<hash>` (`kwin.rs:20,135`).
+   - The log filter's binary token `Melodia={level}` (`logging.rs:57`) has to change in the rename
+     release, not the crates pass, because the binary's log target is its `[[bin]]` name.
+   - The MSI's `RestartResource` names only `Melodia.exe` (`main.wxs:310`). The new MSI has to
+     close the running old client too, so it lists both exe names during the window.
+6. **Debian rename shape.** The issue has `Replaces`/`Breaks`/`Provides`. Debian Policy's
+   "replacing whole packages" case is `Conflicts` + `Replaces` (+ `Provides`): with them, dpkg
+   removes the old package. `Breaks` only deconfigures it.
+7. **AppStream.** Flathub's rename procedure puts the old ID in both `<provides>` and `<replaces>`,
+   not `<replaces>` alone.
+8. **Small corrections:**
+   - The Discord generator is `scripts/gen-discord-assets.py`, not `.sh`.
+   - `MelodiaTray` is a Rust struct (`ksni_backend.rs:14`), not a generated Slint global.
+   - The counts have grown:
+     - production Rust: 94 occurrences in 39 files
+     - translations: 51 msgids; inflected lines tr 34, pl 19, hu 14, de 2, plus the compounds
+       de `Melodia-Symbol`, hu `Melodia-ikon` and nl `Melodia-pictogram`
+     - crate references: 4,114 in 1,088 files
+   - Releases now come 3 to 16 days apart (v0.24.0 shipped after a 16-day gap).
+9. **The issue's open attestation question, answered.** `gh attestation verify --repo` compares
+   against the repo name recorded in the certificate when the attestation was signed. GitHub's
+   manual says verification "cannot detect whether the repository or owner has since been
+   renamed". Phase 6 checks which spelling verifies the old releases.
+
+The rest of the issue holds:
+- the six artwork columns
+- the backup schemes and `adopt_legacy`
+- the log basename
+- the socket keyed on the data path
+- `MELODIA_RESPAWN` on the detached restart
+- the `MELODIA_RELAUNCH` property (since v0.20.0) and the kept `UpgradeCode`
+- the `/usr/bin/melodia` restart path
+- Discord's compiled app ID and its `melodia` asset key
+- Last.fm sessions tied to the API key
+- shipped clients following redirects and accepting any manifest URL (no custom `redirect` policy
+  in `net/mod.rs`; `manifest.rs:33` is an unchecked `String`)
+- the missing redirect for Pages project sites
+- never reusing the old repo name
+
+## Decisions
+
+- **D1, app ID:** `io.github.kenansalar.Tunebirch`, with the repo renamed to `KenanSalar/Tunebirch`.
+  Flathub works the repo URL out from the ID, and this needs no domain kept up forever.
+- **D2, old export tags:** import reads `#MELODIA-*` only during the compat window, and #116
+  removes it with the rest. After that, an old export still imports paths and titles but loses its
+  hashes, cue-track links and station details. The rename release's notes ask anyone who keeps
+  exports to re-export them.
+- **No bridge release** (drops both of the issue's options). By finding 1, no shipped client can
+  install an AppImage or tarball update, so none is bound by the `Melodia ` prefix. The updater fix
+  ships in the rename release, and its smoke test expects `Tunebirch ` only.
+- **The crates go last**, in their own pass with no behaviour change, as the issue argues.
+
+## Branch and release
+
+Every phase lands on `feat/app-rename`, and the branch goes into `main` as one PR. That PR is the
+rename release, with Phase 6 around its tag.
+
+- **AppImage and tarball installs** on v0.25.0 or older download the rename by hand once. Their
+  installed updater can't swap anything in, and a separate bridge release would have needed the
+  same manual download. In-app updates work from the rename release on.
+- **RPM, DEB and MSI** update in-app straight to the rename.
+- **The relative-path migration ships with the folder move**, not in a release of its own. The move
+  only renames files and the migration only rewrites rows. Boot runs the move first, so neither
+  depends on the other.
+- **The crates pass stays in its own commits**, last, so the behavioural diff can still be
+  reviewed apart from the import churn.
+
+## Structure
+
+Which file owns what:
+
+| Owner | What it holds |
+|---|---|
+| `melodia-core/src/brand.rs` (new) | The Rust spelling of the display name, the lower-case slug and the app ID, plus a literal-returning macro for the `concat!` sites (the User-Agent, PipeWire's properties). |
+| `melodia-ui/ui/globals/brand.slint` (new) | The Slint spelling: window title, wordmark, About. |
+| `Paths` in `melodia-core/src/config.rs` | The one resolver from a stored artwork path to a file. |
+| `crates/melodia/src/boot/legacy_move.rs` (new, temporary) | The only place that knows the old folder, file names, socket prefix, backup schemes and env vars. Deleting it is #116. |
+| `updater/install/archive.rs` (new) | Getting the binary and `licenses/` out of a verified tarball. |
+| `melodia-core/src/themes/tunebirch.rs` (new) | The Tunebirch theme's variants and accents. |
+
+Duplication each phase collapses first:
+- Phase 2 routes the 94 literal occurrences and the four spellings of the app ID (`main.rs:249`,
+  `kwin.rs`, `desktop_integration.rs`, `gnome.rs`) through `brand`.
+- Phase 3 deletes the root-relocation half of `scan/repair.rs`.
+- Phase 4 deletes `backup.rs`'s `adopt_legacy` and both legacy schemes, because the move converts
+  them.
+- Phase 5 deletes the logo's recolouring: its colours, spelled in both `theme.slint` and
+  `palette.rs`, and the tray's light-panel repaint along with the probes only that repaint reads.
+
+No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.rs` at 554 lines.
+
+## Phases
+
+### Phase 0: owner tasks, before anything public changes
+1. Trademark search by hand: TMview (EUIPO and the national offices) and USPTO, classes 9 and 42.
+2. Native readers: tr, pl, hu and de for the inflected strings, and the nine locales nobody has
+   read yet (hu, id, nl, pl, pt, pt_BR, ru, uk, vi).
+3. Claim the `tunebirch` GitHub org as a defence (the repo stays under KenanSalar). Domains are
+   optional.
+4. The logo is prepared: `~/Downloads/detailed-headphones/app-icons/headphones-studio-petrol-sand.svg`,
+   one SVG used everywhere (Phase 5).
+5. Last.fm: check whether last.fm/api/accounts lets you rename the application. The key stays
+   either way.
+6. Rehearse the redirect, because GitHub's rename docs don't mention release downloads:
+   1. Make a throwaway repo with a release and an asset.
+   2. Rename the repo.
+   3. `curl -sSL -o /dev/null -w '%{http_code} %{url_effective}\n'` the old
+      `/releases/latest/download/<asset>`; expect a 200.
+   4. Delete the throwaway repo.
+
+### Phase 1: the updater installs AppImage and tarball updates
+- **Fix:**
+  - The staged file takes the target's permissions before the swap.
+  - For the tarball key, `archive.rs` takes the binary, `LICENSE` and `licenses/` out of the
+    archive once its signature has been verified, so a tarball install keeps its licences current
+    (ADR 0006). It looks the binary up by the app's name, which Phase 2 routes through `brand`.
+  - `tar` becomes a direct dependency, pinned to its latest version; `flate2` is already pulled in
+    through `lofty`.
+- Docs: `.claude/rules/updater.md`.
+- Hand check, run before Phase 4 renames the binary, against the live release:
+  1. Build this branch in release mode with the workspace version set below 0.25.0. Don't commit
+     the version change.
+  2. Install it once as an AppImage and once as a tarball, outside `target/`: dev builds skip the
+     updater (`updater/mod.rs:37`).
+  3. Let each one update in-app to v0.25.0, which proves the swap and the extraction on real
+     signed assets.
+
+### Phase 2: spell the name once; threads by role (no behaviour change)
+- `brand.rs` and `brand.slint`. Every Rust literal, the `.slint` title, wordmark and About, and
+  `gnome.rs`'s class match go through them. `@tr` strings stay literal because the inflected forms
+  rule out interpolation.
+- Thread names, per the issue's table: `bg-worker`, `rt-drop`, `ipc-accept`, `ipc-read`,
+  `ipc-forward`, `parked-loop`, `discord-rpc`. `packaging.rs`'s 15-byte test still holds them.
+- Docs: none go stale.
+
+### Phase 3: artwork paths relative to the data folder
+- **Migration:** a new migration after `20261207000000`.
+  - It rewrites rows in the six `ARTWORK_COLUMNS` (`queries/artwork.rs:18-26`) whose path contains
+    a store folder (`artwork`, `artists` or `radio-logos`, with either separator) to
+    `<store>/<file>`, using forward slashes.
+  - It leaves every other row alone, and it never needs to know the data folder.
+- **Writers** store the relative form: `artwork/mod.rs:280,287`, `composite.rs:127,133` and
+  `logo_tile::store`.
+- **Readers** go through the `Paths` resolver: `cover_thumbs.rs:299-301`,
+  `media_controls/mod.rs:69-70` (the `file://` URL), `radio/logos.rs:144-146`,
+  `views/radio/kept.rs:282-289`, and every other reader of the six columns.
+- **Deleted:** `repair.rs`'s re-pointing of a moved root, along with `repoint_all` if nothing else
+  uses it.
+- Docs: the artwork-ledger part of `.claude/rules/library-data.md`, and `repair.rs`'s `//!`.
+
+### Phase 4: the rename release
+**4a. Identity**
+- `brand` becomes `Tunebirch`, `tunebirch` and `io.github.kenansalar.Tunebirch`.
+- `--version` prints `Tunebirch <ver>`, and the updater's smoke test expects that prefix.
+  `cli_contract.rs` and the CLAUDE.md `--version` line follow.
+- The log filter adds `Tunebirch={level}`.
+- Everything that follows `brand`: the MPRIS bus name, the tray ID and menu IDs, souvlaki,
+  PipeWire, device reservation, Discord's name, ListenBrainz, both User-Agents, the "Get" button,
+  `RELEASES_BASE`, and the KWin names, path and interface.
+- Discord asks for the asset key `tunebirch`; the art goes up under both keys.
+- **The data folders** (`config.rs:37,41`, both resolved under `dirs::data_dir()`):
+
+  | build | today | after |
+  |---|---|---|
+  | installed, Linux | `~/.local/share/Melodia` | `~/.local/share/Tunebirch` |
+  | installed, Windows | `%APPDATA%\Melodia` | `%APPDATA%\Tunebirch` |
+  | installed, macOS (never released) | `~/Library/Application Support/Melodia` | `…/Tunebirch` |
+  | dev (`utils/exe.rs:35-46`) | the same parents, `Melodia-dev` | `Tunebirch-dev` |
+- **The update cache** (`staging.rs:140-142`): `<cache>/Melodia/update-staging` becomes
+  `<cache>/Tunebirch/update-staging`. That is `~/.cache` on Linux and `%LOCALAPPDATA%` on Windows.
+- **Names inside the data folder:**
+  - the database `melodia.db` with its `-wal` and `-shm` becomes `tunebirch.db` (`config.rs:78`)
+  - the backups `melodia-v<ver>.db` become `tunebirch-v<ver>.db` (`backup.rs:30`)
+  - the logs `melodia_r*.log` become `tunebirch_r*.log` (`logging.rs:120`)
+- **Other internal names:** the socket `tunebirch-<hash>.sock`, the write probe, the staged file
+  names, and the diagnostics and playlist zip names.
+- `TUNEBIRCH_*` replaces every `MELODIA_*` except `MELODIA_REPO_ROOT`, CI's env included. The move
+  is the only fallback (see 4b).
+- Export tags are written as `#TUNEBIRCH-*`. Both parsers (`m3u.rs` and the stations file) also
+  read `#MELODIA-*` until #116, per D2.
+- Translations: `scripts/update-translations.py`, then each inflected string and compound rewritten
+  by hand, and every catalog finished.
+
+**4b. The move** (one call, in `main()` ahead of `Paths::resolve()`)
+- `--logs` stops creating folders.
+- **It moves whichever folder the running build uses:** `Melodia` to `Tunebirch` for an installed
+  build, and `Melodia-dev` to `Tunebirch-dev` for a dev build, decided by the same
+  `is_dev_build()` that `config.rs` asks. A dev build that skipped the move would start on an empty
+  `Tunebirch-dev`.
+- Order, everything inside the old folder first:
+  1. `melodia.db`, `melodia.db-wal` and `melodia.db-shm` to `tunebirch.db*`, as a set
+  2. the backups in all three schemes to `tunebirch-v<ver>.db`, each version parsed out of the name,
+     never matched by prefix
+  3. `melodia_r*.log` to `tunebirch_r*.log`
+  4. a tarball install's `Melodia` binary to `Tunebirch`
+  5. the folder itself, which is the commit point
+  6. the `~/.local/bin/melodia` symlink, repointed if it points into the old folder
+  7. `<cache>/Melodia/update-staging` removed, then `<cache>/Melodia` if that leaves it empty
+- Guards:
+  - The old socket is held: forward and exit. A respawn waits, honouring the old `MELODIA_RESPAWN`.
+  - The new folder exists: stop and log.
+  - `TUNEBIRCH_DATA_DIR` is set: skip the move. The old `MELODIA_DATA_DIR` is logged when present.
+- `backup.rs` drops `adopt_legacy`. The module's `//!` gives the date the window closes.
+
+**4c. Packaging and CI**
+- `[[bin]] name = "Tunebirch"`; `build.rs` ProductName and FileDescription.
+- **RPM:**
+  - `Name: tunebirch`, `Obsoletes: melodia < <rename ver>`,
+    `Provides: melodia = %{version}-%{release}`.
+  - A `/usr/bin/melodia` symlink for the window.
+  - The helper becomes `/usr/libexec/tunebirch-update-helper`, in all four of its spellings.
+  - The policy action becomes `io.github.kenansalar.Tunebirch.update`.
+- **DEB:** `Conflicts`, `Replaces` and `Provides: melodia`, with the same symlink.
+- **WiX:**
+  - The same `UpgradeCode`.
+  - New product name, folder, exe, `HKLM\Software\Tunebirch`, Capabilities,
+    RegisteredApplications, `Applications\Tunebirch.exe` and both ProgIds.
+  - Relaunch on `TUNEBIRCH_RELAUNCH OR MELODIA_RELAUNCH`.
+  - A `RestartResource` for both exe names.
+- **AppImage and tarball:** new file and folder names; `install-linux.sh` and `uninstall-linux.sh`
+  install into `$DATA_HOME/Tunebirch`.
+- **Desktop files:**
+  - The `.desktop`, metainfo and policy files are renamed to the new ID.
+  - The metainfo gets the new `<id>`, launchable and URLs, plus `<provides>` and `<replaces>` naming
+    the old ID.
+  - `desktop_integration`'s legacy list gains the old `.desktop`, `melodia.svg` and the old metainfo.
+- **Release tooling:**
+  - The URL in `build-latest-json.py:261-264`.
+  - The `melodia-*` globs and `BINARY` in `release-build.yml`. Rename the globs in one commit: the
+    attest step quietly does nothing when a glob matches no files (`:159`).
+  - The release title in `release-publish.yml:60`.
+
+**4d. Docs**
+- README (with the attestation command from Phase 6), CONTRIBUTING (the coverage URL), SECURITY,
+  the issue templates and FUNDING.
+- `licenses/ATTRIBUTION.txt` and `packaging/debian-copyright`.
+- CLAUDE.md, `.claude/rules/*` and the ADR mentions; `.gitignore` and `.cargo/config.toml`.
+
+### Phase 5: the new logo and the Tunebirch theme
+**5a. The logo** (the prepared one,
+`~/Downloads/detailed-headphones/app-icons/headphones-studio-petrol-sand.svg`)
+- **One SVG, used everywhere.** The tile with its petrol background serves the launcher, the
+  packages, the README, the titlebar, the tray, the Windows icon and Discord. The tile stays
+  visible on light and dark surfaces alike, so there is no variant without the background.
+- **Where it goes.** It is added as `assets/icons/logo.svg`.
+  - Its `<title>` still says Melodia. It becomes `Tunebirch`, with `role="img"` and an
+    `aria-label` as the current logo has.
+  - `logo-with-background.svg` and `crates/melodia-ui/ui/assets/icons/logo-without-background.svg`
+    are deleted.
+  - Every consumer points at the new file: the packaging scripts, the deb assets in
+    `crates/melodia/Cargo.toml`, `desktop_integration.rs:28`, the README header,
+    `gen-discord-assets.py` and the `main.wxs` recipe.
+- **The titlebar** (`custom-titlebar.slint:64`) mounts the tile without `colorize`. If Slint's
+  `@image-url` won't reach outside `melodia-ui`, the file lives in
+  `crates/melodia-ui/ui/assets/icons/` and the other consumers point there, so there is still one
+  copy.
+- **Generated from it:**
+  - `assets/tunebirch.ico`, renamed from `melodia.ico`, built with the `magick` recipe in
+    `main.wxs:155-158`. `crates/melodia/build.rs:9`, `main.wxs:160` and the root `Cargo.toml:327`
+    comment follow.
+  - `assets/icons/tray.png` (64×64).
+  - The Discord art in `assets/discord/`, from `gen-discord-assets.py`. The script reads the one
+    SVG, its `BACKGROUND` becomes the tile's petrol `#0F5E5A`, and the play and pause badges take
+    the logo's colours in place of Catppuccin's blue and teal. The art is uploaded in Phase 6.
+- **Deleted, since nothing recolours the logo any more:**
+  - `Theme.brand-mark` (`theme.slint:90-92`) and the titlebar's `colorize`
+  - the tray's light-panel repaint:
+    - `tray/light_taskbar.rs`
+    - `BRAND_MARK_ON_LIGHT` (`palette.rs:93`, re-exported from `themes/mod.rs`)
+    - the light/dark icon choice in `ksni_backend.rs` and `tray_icon_backend.rs`
+    - `tray_bridge.rs`'s `on_light_panel` and its re-check
+    - the two probes only the tray reads, `system_theme::plasma_panel_is_light` and
+      `color_mode::taskbar_theme`
+  - Every test that pins them changes in this phase: `titlebar_tests.rs`,
+    `light_taskbar_tests.rs` and `registry_tests.rs`.
+- Phase 4 already renamed the installed icon to `tunebirch.svg`, along with `Icon=` and the
+  policy's `icon_name`. This phase changes only what they show.
+
+**5b. The Tunebirch theme** (an extra choice; no default or behaviour changes)
+- `melodia-core/src/themes/tunebirch.rs`, a `ThemeDef` in `catppuccin.rs`'s shape: a `Palette` per
+  variant, accents per variant, a default variant and accent, and System mapped to its dark and
+  light variants.
+- It is registered in `REGISTRY` (`themes/mod.rs`) in its alphabetical place, between Material 3
+  and Windows. Registry order is only the chip order: settings store the theme's id.
+- Its variants run Dark, then Light. That is the order the generic chips label
+  (`[@tr("Dark"), @tr("Light"), @tr("System")]` in `appearance-section.slint:96-98` and the
+  onboarding `appearance-panel.slint`), so neither Slint file changes and no strings are added.
+- **The hex values come from the logo's colours**, and you approve them before they're committed.
+  The starting points are petrol `#0F5E5A`, cream `#FFF4E2`, sand `#D9C7A8` and apricot `#F79A62`.
+  Every slot is hand-written as Catppuccin's are, none derived in Slint, so a custom theme can
+  override each one.
+- "Tunebirch" stays untranslated like the other theme names: they come from `ThemeDef.name`
+  (`appearance/mod.rs:84`), not `@tr`.
+- Docs: the README's "Six theme families" (`:20`, `:192`, `:194`) becomes seven, with Tunebirch in
+  the list.
+
+**5c.** The README screenshots are retaken once the logo and the theme are in.
+
+### Phase 6: owner tasks, around the tag (after the PR with Phases 7 and 8 has merged)
+1. Rename the repo to `KenanSalar/Tunebirch` right before pushing the tag.
+2. `curl -sSL` the old `releases/latest/download/latest.json` and its `.minisig`; both should return
+   200. Every shipped client's `RELEASES_BASE` depends on that redirect.
+3. Never create a repo named Melodia on the account again. That would end the redirect.
+4. Coverage moves to `kenansalar.github.io/Tunebirch`. Pages project sites aren't redirected.
+5. Update the description, topics, social preview and project board.
+6. Discord portal: rename the application and keep its ID. Upload the art under the `melodia` and
+   `tunebirch` keys.
+7. Last.fm: rename the API application if the site allows it, and keep the key.
+8. Attestations: on a v0.25.0 asset, try `gh attestation verify --repo KenanSalar/Tunebirch`, then
+   `--owner KenanSalar`. The README uses whichever form works for every release.
+9. Signing: nothing changes.
+   - The minisign key (`assets/updater-pubkey.b64`) stays. Don't rotate it in this release.
+   - The repo's secrets go with it through the rename: `MINISIGN_*`, `LASTFM_*` and
+     `RADIO_BLOCKLIST`.
+   - No Authenticode, GPG or notarization exists.
+10. Write the date the window closes into #116.
+11. The release notes say the rename once and ask users to re-export their playlists and stations
+    before the window closes (D2). They also tell AppImage and tarball users to download this
+    release by hand, and that in-app updates work for them after it.
+
+### Phase 7: the crates pass (no behaviour change)
+- The 14 crates and their folders, and `-p` in the workflows and scripts.
+- `MELODIA_REPO_ROOT`.
+- The log filter prefix `melodia=` changes in the same commit as the crate names.
+- `packaging.rs`'s `RUNTIME_NAMED` (`melodia/main.rs`).
+- The catalog basename, which comes from the UI package name.
+- `MelodiaUpdater`, `MelodiaTray` and `SupportMelodia`/`support-melodia`.
+
+### Phase 8: Tests
+
+## Verification
+- **Every phase with a source edit:** `cargo fmt --all`, then
+  `cargo clippy --all-targets --locked --workspace -- -D warnings`, then
+  `cargo test --locked --workspace`.
+- **Phase 1:** the hand check under Phase 1, run before Phase 4. The first live in-app AppImage or
+  tarball update is the one after the rename release, on a path already proven against real assets.
+- **Phase 3:**
+  - covers, artist images, a custom mosaic and station logos still render
+  - a data folder copied under the data-dir override reads its own covers
+  - Windows rows with backslashes are rewritten too
+- **Phase 4:**
+  - The move on each platform, against a real old folder containing:
+    - covers, a mosaic and a station logo
+    - a scrobbling login
+    - a `-wal` from an unclean shutdown
+    - backups in all three schemes
+    - a tarball install inside the folder
+  - The dev move: the first `cargo mcp` run on the renamed branch carries `Melodia-dev` over to
+    `Tunebirch-dev` with the library intact. Back the dev folder up first.
+  - One run interrupted at each step.
+  - RPM and DEB upgrades, both from the old in-app helper and from dnf/apt.
+  - An MSI upgrade with the old app running.
+  - `git grep -i melodia` shows only the compat pieces #116 lists.
+- **Phase 5:**
+  - the titlebar mark on a light and a dark palette
+  - the tray icon on a light and a dark panel
+  - the launcher icon, the MSI's icon and the Discord art
+  - the Tunebirch theme in Settings and in onboarding: both variants, System following the
+    desktop, every accent, and the aurora backdrop over it
