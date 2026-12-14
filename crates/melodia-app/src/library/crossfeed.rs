@@ -32,8 +32,8 @@ pub fn set_strength(state: &AppState, device: Option<String>, strength: Crossfee
     commit(state, |crossfeed| crossfeed.get_or_insert_default(device).strength = strength);
 }
 
-/// Make Bit-Perfect's half, for the device it makes bit-perfect. Call it before spawning an output
-/// switch, so the card names the new device only once its crossfeed is off.
+/// Make Bit-Perfect's half, for the device it makes bit-perfect. Call it before the switch aims the
+/// engine, so the card names the new device only once its crossfeed is off.
 pub fn switch_off(state: &AppState, device: Option<String>) {
     if !crossfeed_for(state, device.as_deref()).enabled {
         return;

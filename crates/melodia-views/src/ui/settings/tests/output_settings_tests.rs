@@ -2,10 +2,12 @@
 //! chip orders Rust and the card each spell, and that every apply reads its shadow. Applying a pick
 //! opens a device, and is tested by hand.
 
+use std::sync::Arc;
 use std::time::Duration;
 
 use slint::SharedString;
 
+use melodia_app::state::Shadowed;
 use melodia_engine::player::engine::backend::OutputChoice;
 use melodia_playback::player::playback::output::convert::Resampler;
 use melodia_playback::player::playback::output::{
@@ -24,7 +26,7 @@ const SETTINGS: &str = include_str!("../../../../../melodia-ui/ui/settings.slint
 const OUTPUT_SETTINGS_RS: &str = include_str!("../output_settings.rs");
 
 fn card(name: &str) -> OutputDevice {
-    OutputDevice { id: format!("hw:CARD={name},DEV=0"), name: name.to_owned() }
+    OutputDevice { id: format!("hw:CARD={name},DEV=0"), name: name.to_owned(), hardware: None }
 }
 
 fn cards(names: &[&str]) -> Vec<OutputDevice> {
@@ -33,7 +35,9 @@ fn cards(names: &[&str]) -> Vec<OutputDevice> {
 
 /// The picker with `saved` as the card last chosen, before any listing has landed.
 fn picked(saved: Option<&str>) -> Picked {
-    Picked::new(OutputChoice { device: saved.map(|name| card(name).id), ..OutputChoice::default() })
+    let choice =
+        OutputChoice { device: saved.map(|name| card(name).id), ..OutputChoice::default() };
+    Picked::new(Arc::new(Shadowed::new(choice)))
 }
 
 fn options_named(names: &[&str]) -> Vec<SharedString> {
@@ -82,7 +86,7 @@ fn a_device_pick_resolves_against_the_listing_on_screen() {
 
     picked.pick_device(0);
 
-    assert_eq!(picked.choice.device, Some(card("USB DAC").id));
+    assert_eq!(picked.choice.picked().device, Some(card("USB DAC").id));
 }
 
 /// The picker lists every couple of seconds while it is on screen, and a fresh model each time
@@ -193,20 +197,20 @@ fn a_pick_under_the_system_default_row_saves_the_device_listed_there() {
 
         picked.pick_device(row);
 
-        assert_eq!(picked.choice.device, expected, "row {row}");
+        assert_eq!(picked.choice.picked().device, expected, "row {row}");
     }
 }
 
 /// A period chip changes the period and nothing else about the pacing.
 #[test]
 fn a_period_pick_keeps_the_writer_polling() {
-    let mut picked = picked(None);
+    let picked = picked(None);
     picked.pick_polling(true);
 
     picked.pick_period(4);
 
     let expected = ExclusiveTuning::new(Duration::from_millis(100), Drive::Polling);
-    assert_eq!(picked.choice.tuning, expected);
+    assert_eq!(picked.choice.picked().tuning, expected);
 }
 
 /// Each end of the chip row and a step past either. An index no chip has leaves the period where it
@@ -220,11 +224,11 @@ fn each_period_chip_picks_its_preset_and_no_other_index_moves_the_period() {
         (5, ExclusiveTuning::DEFAULT_PERIOD),
     ];
     for (idx, expected) in rows {
-        let mut picked = picked(None);
+        let picked = picked(None);
 
         picked.pick_period(idx);
 
-        assert_eq!(picked.choice.tuning.period, expected, "index {idx}");
+        assert_eq!(picked.choice.picked().tuning.period, expected, "index {idx}");
     }
 }
 
@@ -351,6 +355,6 @@ fn every_pick_applied_on_the_pool_reads_its_shadow() {
         .map(|(label, _)| *label)
         .collect();
 
-    assert!(applies.len() >= 4, "the walk lost the card's pool applies: {applies:?}");
+    assert!(applies.len() >= 2, "the walk lost the card's pool applies: {applies:?}");
     assert_eq!(captured, Vec::<&str>::new());
 }

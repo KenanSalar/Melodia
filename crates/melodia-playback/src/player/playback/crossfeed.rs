@@ -10,9 +10,10 @@
 use std::mem;
 use std::sync::Arc;
 
-use biquad::{Biquad, DirectForm1, Type};
+use biquad::Type;
 
 use super::dsp::{self, AtomicF64, FrameRamp};
+use super::filters::direct_form::DirectForm1;
 use melodia_audio::player::source::audio::{ChannelCount, SampleRate};
 use melodia_core::entities::crossfeed::CrossfeedSetting;
 
@@ -71,7 +72,7 @@ impl CrossfeedShared {
 /// two settings' outputs while one filter runs on.
 pub(crate) struct CrossfeedStage {
     /// `None` where it doesn't reach: a source not in stereo, or a rate too low for the cutoff.
-    filter: Option<DirectForm1<f64>>,
+    filter: Option<DirectForm1>,
     /// This frame's, stepped by a ramp in flight.
     amount: f64,
     target: f64,
@@ -81,7 +82,7 @@ pub(crate) struct CrossfeedStage {
 }
 
 impl CrossfeedStage {
-    /// Takes the amount set now with no ramp, so a gapless successor doesn't glide in from zero.
+    /// Takes the amount set now with no ramp, so a track starting with it on doesn't glide in.
     pub(crate) fn new(channels: ChannelCount, rate: SampleRate, shared: &CrossfeedShared) -> Self {
         let sample_rate = f64::from(rate.get());
         let filter = if reaches(channels) {
@@ -154,6 +155,14 @@ impl CrossfeedStage {
     pub(crate) fn reset_state(&mut self) {
         if let Some(filter) = &mut self.filter {
             filter.reset_state();
+        }
+    }
+
+    /// Carries a gain step that lands ahead of the cross path's filter into its state, so it steps
+    /// the path's output rather than ringing through it.
+    pub(crate) fn scale_state(&mut self, step: f64) {
+        if let Some(filter) = &mut self.filter {
+            filter.scale_state(step);
         }
     }
 

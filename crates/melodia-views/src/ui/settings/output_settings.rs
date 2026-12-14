@@ -6,15 +6,16 @@
 //! [`super::signal_path`]'s.
 //!
 //! **A pick is applied on the blocking pool, never here**: claiming a card or handing it back opens
-//! a device. Each picker writes a synchronous shadow, the choice's or the conversion's own, and the
-//! task reads it when it runs rather than capturing a value, through [`Shadowed::apply_latest`].
-//! Whichever task runs last applies and persists the latest pick, in whatever order the pool ran
-//! them.
+//! a device. Each picker writes a synchronous shadow, `AppState::output_choice` or the conversion's
+//! own, and the task reads it when it runs rather than capturing a value, through
+//! [`Shadowed::apply_latest`]. Whichever task runs last applies and persists the latest pick, in
+//! whatever order the pool ran them.
 
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
+use parking_lot::Mutex;
 use slint::{ComponentHandle, ModelRc, SharedString, VecModel, Weak};
 
 use crate::ui::settings::signal_path;
@@ -40,9 +41,9 @@ const PERIOD_PRESETS: [Duration; 5] = [
     Duration::from_millis(100),
 ];
 
-/// The choice as last picked, and the cards the device picker's indices point into.
+/// The choice, which the reclaim writes too, and the cards the device picker's indices point into.
 struct Picked {
-    choice: OutputChoice,
+    choice: Arc<Shadowed<OutputChoice>>,
     devices: Vec<OutputDevice>,
     /// The row ahead of the cards that stands for no saved card, as it reads on screen, where the
     /// picker chooses for shared output too.
@@ -52,7 +53,7 @@ struct Picked {
     listing_applied: i32,
 }
 
-type Shadow = Arc<Shadowed<Picked>>;
+type SharedPicked = Arc<Mutex<Picked>>;
 
 pub fn install(ui: &AppWindow, state: &AppState) {
     let g = ui.global::<Settings>();
@@ -66,7 +67,7 @@ pub fn install(ui: &AppWindow, state: &AppState) {
     let flags = read_or_default(state, "output").output;
     install_rate_rows(ui, state, &flags);
     if library::playback::EXCLUSIVE_SUPPORTED {
-        install_pickers(ui, state, flags.output_choice());
+        install_pickers(ui, state);
         install_release_row(ui, state, &flags);
     }
 }
@@ -147,124 +148,86 @@ fn install_resampler_row(state: &AppState, g: &Settings<'_>, saved: Resampler) {
     });
 }
 
-fn install_pickers(ui: &AppWindow, state: &AppState, choice: OutputChoice) {
+fn install_pickers(ui: &AppWindow, state: &AppState) {
+    let choice = state.output_choice.picked().clone();
     let g = ui.global::<Settings>();
     g.set_output_mode_idx(mode_index(choice.mode));
     g.set_output_rate_fallback_idx(rate_fallback_index(choice.rate_fallback));
     g.set_output_period_idx(period_index(choice.tuning.period));
     g.set_output_polling(choice.tuning.drive == Drive::Polling);
     g.set_output_hardware_volume(choice.hardware_volume);
-    let shadow: Shadow = Arc::new(Shadowed::new(Picked::new(choice)));
+    let picked: SharedPicked = Arc::new(Mutex::new(Picked::new(Arc::clone(&state.output_choice))));
 
     let state_list = state.clone();
-    let shadow_list = Arc::clone(&shadow);
+    let picked_list = Arc::clone(&picked);
     let weak = ui.as_weak();
-    g.on_list_output_devices(move || list_devices(weak.clone(), &state_list, &shadow_list));
+    g.on_list_output_devices(move || list_devices(weak.clone(), &state_list, &picked_list));
 
-    g.on_output_mode_changed(pick(state, &shadow, Picked::pick_mode));
-    g.on_output_device_changed(pick(state, &shadow, Picked::pick_device));
-    g.on_output_rate_fallback_changed(pick(state, &shadow, Picked::pick_rate_fallback));
-    g.on_output_period_changed(pick(state, &shadow, Picked::pick_period));
-    g.on_output_polling_changed(pick(state, &shadow, Picked::pick_polling));
-    g.on_output_hardware_volume_changed(pick(state, &shadow, Picked::pick_hardware_volume));
-    install_bit_perfect_switch(ui, state, &shadow);
+    g.on_output_mode_changed(pick(state, &picked, Picked::pick_mode));
+    g.on_output_device_changed(pick(state, &picked, Picked::pick_device));
+    g.on_output_rate_fallback_changed(pick(state, &picked, Picked::pick_rate_fallback));
+    g.on_output_period_changed(pick(state, &picked, Picked::pick_period));
+    g.on_output_polling_changed(pick(state, &picked, Picked::pick_polling));
+    g.on_output_hardware_volume_changed(pick(state, &picked, Picked::pick_hardware_volume));
+    install_bit_perfect_switch(ui, state);
 }
 
-/// The confirmed Make Bit-Perfect from shared output: pick exclusive, as the chip would, then
-/// reset.
-///
-/// **One task, the claim first.** The reset keeps the volume only where the claim carries it on the
-/// device, which it can't know before the claim opens. Run first, it raises the voices to full and
-/// the claim opens at that level, which on a device a release in this run put back is the device
-/// raised to full.
-fn install_bit_perfect_switch(ui: &AppWindow, state: &AppState, shadow: &Shadow) {
+/// The confirmed Make Bit-Perfect from shared output, its chip lit as the switch picks it.
+fn install_bit_perfect_switch(ui: &AppWindow, state: &AppState) {
     let state = state.clone();
-    let shadow = Arc::clone(shadow);
     let weak = ui.as_weak();
     ui.global::<Settings>().on_output_switch_to_bit_perfect(move || {
         let Some(ui) = weak.upgrade() else { return };
         ui.global::<Settings>().set_output_mode_idx(mode_index(OutputMode::Exclusive));
-        let heard = {
-            let mut picked = shadow.picked();
-            picked.choice.mode = OutputMode::Exclusive;
-            picked.choice.heard_device().map(str::to_owned)
-        };
-        library::crossfeed::switch_off(&state, heard);
-        let ctx = state.playback_ctx();
-        let shadow = Arc::clone(&shadow);
-        state.persist_blocking("persist bit-perfect switch", move |paths| {
-            shadow.apply_latest(
-                |picked| picked.choice.clone(),
-                |choice| {
-                    library::playback::player_set_output_choice(&ctx, choice.clone());
-                    let volume = library::playback::player_make_bit_perfect(&ctx);
-                    library::settings::switch_to_bit_perfect(paths, &choice, volume)
-                },
-            )
-        });
+        library::output_choice::switch_to_bit_perfect(&state);
         signal_path::show_bit_perfect_reset(&ui);
     });
 }
 
-/// A picker's callback: `edit` the shadow with what was picked, then [`apply`] it.
+/// A picker's callback: `edit` the choice with what was picked, then aim at it.
 fn pick<T>(
     state: &AppState,
-    shadow: &Shadow,
-    edit: impl Fn(&mut Picked, T) + 'static,
+    picked: &SharedPicked,
+    edit: impl Fn(&Picked, T) + 'static,
 ) -> impl Fn(T) + 'static {
     let state = state.clone();
-    let shadow = Arc::clone(shadow);
+    let picked = Arc::clone(picked);
     move |value| {
-        edit(&mut shadow.picked(), value);
-        apply(&state, &shadow);
+        edit(&picked.lock(), value);
+        library::output_choice::apply(&state);
     }
-}
-
-/// Apply the shadow's choice to the engine and persist it, off the UI thread.
-fn apply(state: &AppState, shadow: &Shadow) {
-    let ctx = state.playback_ctx();
-    let shadow = Arc::clone(shadow);
-    state.persist_blocking("persist output choice", move |paths| {
-        shadow.apply_latest(
-            |picked| picked.choice.clone(),
-            |choice| {
-                library::playback::player_set_output_choice(&ctx, choice.clone());
-                library::settings::set_output_choice(paths, &choice)
-            },
-        )
-    });
 }
 
 /// Ask the cards for themselves off the UI thread, then fill the picker, and return the revision
 /// the answer will be published under.
-fn list_devices(weak: Weak<AppWindow>, state: &AppState, shadow: &Shadow) -> i32 {
+fn list_devices(weak: Weak<AppWindow>, state: &AppState, picked: &SharedPicked) -> i32 {
     // The picker's timer keeps firing behind a window hidden to the tray, where nobody reads it.
     // The listing it already shows is the answer, so a waiting dropdown opens at once.
     if !tray_bridge::is_window_visible() {
-        return shadow.picked().listing_applied;
+        return picked.lock().listing_applied;
     }
     let revision = {
-        let mut picked = shadow.picked();
+        let mut picked = picked.lock();
         picked.listing_asked = picked.listing_asked.saturating_add(1);
         picked.listing_asked
     };
-    let shadow = Arc::clone(shadow);
+    let picked = Arc::clone(picked);
     state.runtime.spawn_blocking(move || {
         let devices = library::playback::output_devices();
         // Applied on the UI thread, so a pick resolves against the list on screen and the
         // selection reads the choice as it stands.
         let _ =
-            weak.upgrade_in_event_loop(move |ui| apply_listing(&ui, &shadow, devices, revision));
+            weak.upgrade_in_event_loop(move |ui| apply_listing(&ui, &picked, devices, revision));
     });
     revision
 }
 
 /// Fill the picker from the listing asked for at `revision`, unless a newer one is on screen.
-fn apply_listing(ui: &AppWindow, shadow: &Shadow, devices: Vec<OutputDevice>, revision: i32) {
+fn apply_listing(ui: &AppWindow, picked: &SharedPicked, devices: Vec<OutputDevice>, revision: i32) {
     let g = ui.global::<Settings>();
     let default_label =
         library::playback::SHARED_DEVICE_SUPPORTED.then(|| g.invoke_output_device_system_default());
-    let Some(listing) = shadow.picked().take_listing(devices, default_label, revision) else {
+    let Some(listing) = picked.lock().take_listing(devices, default_label, revision) else {
         return;
     };
     if let Some(names) = listing.names {
@@ -285,8 +248,8 @@ struct Listing {
 }
 
 impl Picked {
-    /// `choice` as saved, before any listing has landed.
-    fn new(choice: OutputChoice) -> Self {
+    /// `choice` as it stands, before any listing has landed.
+    fn new(choice: Arc<Shadowed<OutputChoice>>) -> Self {
         Self {
             choice,
             devices: Vec::new(),
@@ -296,18 +259,18 @@ impl Picked {
         }
     }
 
-    fn pick_mode(&mut self, idx: i32) {
-        self.choice.mode = mode_from_index(idx);
+    fn pick_mode(&self, idx: i32) {
+        self.choice.picked().mode = mode_from_index(idx);
     }
 
     /// The card at `idx` in the listing on screen, which is the one the user clicked, or none for
     /// the system default's row.
-    fn pick_device(&mut self, idx: i32) {
+    fn pick_device(&self, idx: i32) {
         let chosen = usize::try_from(idx)
             .ok()
             .and_then(|row| row.checked_sub(self.lead_rows()))
             .and_then(|i| self.devices.get(i));
-        self.choice.device = chosen.map(|device| device.id.clone());
+        self.choice.picked().device = chosen.map(|device| device.id.clone());
     }
 
     /// How many rows the picker shows ahead of the cards.
@@ -315,22 +278,23 @@ impl Picked {
         usize::from(self.default_label.is_some())
     }
 
-    fn pick_rate_fallback(&mut self, idx: i32) {
-        self.choice.rate_fallback = rate_fallback_from_index(idx);
+    fn pick_rate_fallback(&self, idx: i32) {
+        self.choice.picked().rate_fallback = rate_fallback_from_index(idx);
     }
 
-    fn pick_period(&mut self, idx: i32) {
+    fn pick_period(&self, idx: i32) {
         if let Some(&period) = item_at(&PERIOD_PRESETS, idx) {
-            self.choice.tuning = ExclusiveTuning::new(period, self.choice.tuning.drive);
+            let mut choice = self.choice.picked();
+            choice.tuning = ExclusiveTuning::new(period, choice.tuning.drive);
         }
     }
 
-    fn pick_polling(&mut self, on: bool) {
-        self.choice.tuning.drive = Drive::from_polling(on);
+    fn pick_polling(&self, on: bool) {
+        self.choice.picked().tuning.drive = Drive::from_polling(on);
     }
 
-    fn pick_hardware_volume(&mut self, on: bool) {
-        self.choice.hardware_volume = on;
+    fn pick_hardware_volume(&self, on: bool) {
+        self.choice.picked().hardware_volume = on;
     }
 
     /// Take the listing asked for at `revision`, led by `default_label` where there is one,
@@ -356,7 +320,8 @@ impl Picked {
         });
         self.devices = devices;
         self.default_label = default_label;
-        let selected = match &self.choice.device {
+        let chosen = self.choice.picked().device.clone();
+        let selected = match &chosen {
             Some(id) => self
                 .devices
                 .iter()
@@ -369,7 +334,7 @@ impl Picked {
         Some(Listing {
             names,
             selected: index_as_i32(selected),
-            missing: self.choice.device.is_some() && selected.is_none(),
+            missing: chosen.is_some() && selected.is_none(),
         })
     }
 }

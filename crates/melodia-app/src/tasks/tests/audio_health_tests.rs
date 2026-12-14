@@ -1,7 +1,7 @@
-//! Tests for the task's two pure halves: the unclassified-error log latch, and the watch that
-//! reads a stalled callback as a lost device.
+//! Tests for the task's pure parts: the unclassified-error log latch, the watch that reads a
+//! stalled callback as a lost device, and the one that reads a stand-in starting or ending.
 
-use super::{STALL_POLLS, StallWatch, WarnedOnce};
+use super::{STALL_POLLS, StallWatch, StandInWatch, WarnedOnce};
 
 /// The count a quiet-but-not-empty window carries.
 const TRANSIENT: u64 = 3;
@@ -104,4 +104,21 @@ fn movement_re_arms_the_watch() {
         stall.observe(BEATING + 1);
     }
     assert!(stall.observe(BEATING + 1), "a second stall after a recovery went unseen");
+}
+
+/// Each bump lists every device to name the one heard, so a watch firing on each poll of a
+/// stand-in would list them all on each poll for as long as it lasts.
+#[test]
+fn the_stand_in_watch_fires_on_each_flip_and_never_on_a_repeat() {
+    let cases = [
+        ("playing on the chosen device", false, false, false),
+        ("a stand-in starting", false, true, true),
+        ("a stand-in lasting", true, true, false),
+        ("the chosen device back", true, false, true),
+    ];
+    for (what, awaiting, now_awaiting, fires) in cases {
+        let mut watch = StandInWatch { awaiting };
+
+        assert_eq!(watch.observe(now_awaiting), fires, "{what}");
+    }
 }

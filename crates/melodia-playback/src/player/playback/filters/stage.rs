@@ -59,7 +59,7 @@ pub(crate) struct FilterStage {
     retune: Retune,
     /// `None` until the source's first read, which takes its set with no ramp.
     last_sequence: Option<u64>,
-    /// A change the owner rebuilds its headroom and bypass for, taken by the next poll.
+    /// A change the owner rebuilds its headroom and passthrough for, taken by the next poll.
     reshaped: bool,
     sample_rate: f64,
 }

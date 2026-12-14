@@ -23,8 +23,8 @@ use melodia_playback::player::playback::decks::Decks;
 use melodia_playback::player::playback::output::device::{ExternalVolume, Lead};
 use melodia_playback::player::playback::output::voice::Voice;
 use melodia_playback::player::playback::output::{
-    self, AudioOutput, ExclusiveRequest, ExclusiveTuning, Negotiated, OutputMode, OutputRequest,
-    OutputStatus, RateFallback,
+    self, AudioOutput, ExclusiveRequest, ExclusiveTuning, Negotiated, OutputDevice, OutputMode,
+    OutputRequest, OutputStatus, RateFallback,
 };
 use parking_lot::Mutex;
 
@@ -228,14 +228,13 @@ impl PlaybackEngine {
         self.output.device.lock().as_ref().and_then(AudioOutput::negotiated)
     }
 
-    /// Whether a stand-in's missing device is listed again. A track start only asks where it
-    /// reopens anyway, which a gapless album never does. Blocking.
-    pub fn disconnected_device_returned(&self) -> bool {
+    /// Whether a stand-in's missing device is among `listed` again. A track start only asks where
+    /// it reopens anyway, which a gapless album never does.
+    pub fn disconnected_device_returned(&self, listed: &[OutputDevice]) -> bool {
         if !self.awaiting_disconnected_device() {
             return false;
         }
         let chosen = self.output.choice.lock().device.clone();
-        let listed = output::devices();
         match chosen {
             Some(id) => listed.iter().any(|device| device.id == id),
             None => !listed.is_empty(),

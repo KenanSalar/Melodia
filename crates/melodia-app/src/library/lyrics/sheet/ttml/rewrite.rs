@@ -65,8 +65,7 @@ pub(super) fn is_time(attribute: &Attribute) -> bool {
 }
 
 /// Where `attribute`'s value is written in `markup`, its outer whitespace left out. Refused unless
-/// those bytes are the value: an entity spells a time in other bytes, and roxmltree misplaces a
-/// value behind a name or spacing past its length limits.
+/// those bytes are the value: an entity spells a time in other bytes.
 pub(super) fn written_at(markup: &str, attribute: Attribute) -> Result<Range<usize>, Error> {
     let range = attribute.range_value();
     let raw = markup.get(range.clone()).ok_or(Error::TimeNotInPlace)?;

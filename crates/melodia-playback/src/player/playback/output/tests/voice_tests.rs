@@ -8,8 +8,17 @@ use std::time::Duration;
 
 use super::super::convert::Resampler;
 use super::{PlayingSource, SOURCE_SLOTS, Voice, VoicePull, pair};
+use crate::player::playback::crossfade::FadeShared;
+use crate::player::playback::crossfeed::CrossfeedShared;
+use crate::player::playback::equalizer::{DspControls, EqShared, EqSource};
+use crate::player::playback::filters::shared::{FilterSetWriter, Levelling};
+use crate::player::playback::replaygain::TrackReplayGain;
 use crate::player::playback::tests::helpers::{TestSource, bits, fill_sine, shape};
+use crate::player::playback::visualizer::{VisualizerShared, VisualizerTap};
 use melodia_audio::player::source::audio::{Shape, SourceFormat};
+use melodia_core::entities::crossfeed::CrossfeedSetting;
+use melodia_core::entities::equalizer::TenBandCurve;
+use melodia_core::entities::parametric::{FilterKind, FilterSet, ParametricFilter};
 
 const RATE: u32 = 44_100;
 
@@ -603,6 +612,98 @@ fn a_gapless_seam_at_another_rate_renders_exactly_like_the_unsplit_source() {
             assert_eq!(bits(&seamed), bits(&whole), "{resampler:?} from {rate} Hz");
         }
     }
+}
+
+/// Bass in the left ear alone, which the shelf and the band below boost and the crossfeed carries
+/// across.
+fn bass_on_the_left(frames: usize) -> Vec<f32> {
+    let mut left = vec![0.0; frames];
+    fill_sine(&mut left, 100.0, 44_100.0, 0.25);
+    left.into_iter().flat_map(|sample| [sample, 0.0]).collect()
+}
+
+const BASS_SHELF: ParametricFilter =
+    ParametricFilter { kind: FilterKind::LowShelf, freq_hz: 105.0, gain_db: 12.0, q: 0.7 };
+
+/// 125 Hz, the band nearest the tone.
+const BASS_BAND: usize = 2;
+
+fn correcting() -> Result<DspControls, Box<dyn std::error::Error>> {
+    let mut correction = FilterSetWriter::default();
+    correction.publish(&FilterSet::try_from(vec![BASS_SHELF])?, Levelling::Automatic);
+    Ok(DspControls { correction: correction.shared(), ..DspControls::default() })
+}
+
+fn equalizing() -> DspControls {
+    let mut boosted = TenBandCurve::flat();
+    boosted.set_band(BASS_BAND, 12.0);
+    let mut bands = FilterSetWriter::default();
+    bands.publish(&boosted.filters(), Levelling::Preamp);
+    DspControls { eq: EqShared::new(true, bands.shared()), ..DspControls::default() }
+}
+
+fn crossfeeding() -> DspControls {
+    let crossfeed = CrossfeedShared::new();
+    crossfeed.set(CrossfeedSetting { enabled: true, ..CrossfeedSetting::default() });
+    DspControls { crossfeed, ..DspControls::default() }
+}
+
+/// What the tracks one deck plays share.
+struct Deck {
+    fade: Arc<FadeShared>,
+    viz: Arc<VisualizerShared>,
+}
+
+impl Deck {
+    fn new() -> Self {
+        Self { fade: FadeShared::idle(), viz: VisualizerShared::new(false) }
+    }
+
+    /// A track as the engine builds it, the visualizer's tap over the effects.
+    fn track(
+        &self,
+        samples: Vec<f32>,
+        controls: &DspControls,
+    ) -> VisualizerTap<EqSource<TestSource>> {
+        let effects = EqSource::new(
+            TestSource::new(samples, 2, RATE),
+            controls.clone(),
+            TrackReplayGain::default(),
+            Arc::clone(&self.fade),
+        );
+        VisualizerTap::new(effects, &self.viz, 0)
+    }
+}
+
+/// The effects carry across a gapless seam as the converter does: restarted from rest, a boost
+/// thumps at the seam. Each wrapper between the voice and the effects has to hand their state on,
+/// so the sources are the ones the engine builds.
+#[test]
+fn a_gapless_seam_through_the_effects_renders_exactly_like_the_unsplit_source()
+-> Result<(), Box<dyn std::error::Error>> {
+    /// On a frame boundary, as a track ends.
+    const SEAM: usize = 2 * 1_001;
+    let device = shape(2, RATE);
+    let music = bass_on_the_left(4_410);
+    let cases = [
+        ("the correction", correcting()?),
+        ("the bands", equalizing()),
+        ("the crossfeed", crossfeeding()),
+    ];
+    for (what, controls) in cases {
+        let (unsplit, mut unsplit_pull) = pair(device);
+        unsplit.append(Deck::new().track(music.clone(), &controls));
+        let (split, mut split_pull) = pair(device);
+        let deck = Deck::new();
+        split.append(deck.track(music[..SEAM].to_vec(), &controls));
+        split.append(deck.track(music[SEAM..].to_vec(), &controls));
+
+        let whole = pump(&mut unsplit_pull, 16_384);
+        let seamed = pump(&mut split_pull, 16_384);
+
+        assert_eq!(bits(&seamed), bits(&whole), "{what}");
+    }
+    Ok(())
 }
 
 /// A pick reaches the source already playing, from the next block, with nothing re-mounted. A tone

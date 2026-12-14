@@ -123,7 +123,7 @@ Shrink the window and the full UI collapses into a mini-player that grows with i
 <details>
 <summary><b>Playback</b>: gapless, crossfade, EQ, the queue, and the mini-player</summary>
 
-- Gapless, including the AAC encoder delay and padding read back from `iTunSMPB` or the MP4 edit list, and the trailing padding a Matroska file states
+- Gapless, including the AAC encoder delay and padding read back from `iTunSMPB` or the MP4 edit list, and the trailing padding a Matroska file states. The equalizer, headphone correction and crossfeed run across the change as through one track
 - Crossfade (1–12 s) across two decks with a clip-safe ramp, fading from where one track's music ends into where the next one's begins so the silence between goes unheard, optionally skipped between same-album tracks, and under exclusive output too wherever the next track needs no change of device format
 - Equalizer from the player bar's overflow menu or Settings ▸ Effects, with a preamp and a soft-knee limiter: ten bands (31 Hz – 16 kHz) with presets, or up to twenty parametric filters (peak, low shelf, high shelf) typed in or imported from a parametric EQ file. Each output device keeps its own curves, a device picked for the first time starting from the ones that were playing
 - Headphone correction under Settings ▸ Effects: pick your model from AutoEq's measured corrections, or import a parametric EQ file, and each output device keeps its own. The level comes down by the loudest boost of the correction and the equalizer together, or of a parametric curve alone, so a boost doesn't clip. Looking models up online is off until you switch it on, nothing contacting **github.com** until you do, and importing a file works without it
@@ -466,7 +466,7 @@ Everything lives under the OS application-data directory, `~/.local/share/Melodi
 |---------------|---------|
 | `melodia.db` | The music library (SQLite, WAL + FTS5) |
 | `settings.json`, `views.json`, `queue.json` | Preferences, per-view UI state, and the queue with the station tuned over it |
-| `eq.json` | Each output device's equalizer curves (the ten bands with their preset, the parametric filters, each mode's preamp, and which mode plays) and headphone correction |
+| `eq.json` | Each output device's equalizer curves (the ten bands with their preset, the parametric filters, each mode's preamp, and which mode plays) and headphone correction, and the hardware each device was seen as, so its settings follow it to another USB port |
 | `scrobble_*.json` | Last.fm session key and ListenBrainz token (`0600` on Unix), plus the offline queue |
 | `artwork/`, `artists/`, `radio-logos/` | Cached album, artist, and station images. A deleted cover is put back from your music files on the next scan |
 | `lyrics/` | Sheets the online lookup found, and a marker for the tracks it found none for |

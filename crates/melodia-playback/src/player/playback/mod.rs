@@ -12,6 +12,7 @@ pub mod crossfade;
 pub mod crossfeed;
 pub mod decks;
 pub mod dsp;
+mod dsp_chain;
 pub mod equalizer;
 pub mod filters;
 mod limiter;

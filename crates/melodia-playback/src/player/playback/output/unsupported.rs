@@ -15,6 +15,8 @@ pub(super) const RATE_FALLBACK: bool = false;
 
 pub(super) const SHARED_DEVICE: bool = false;
 
+pub(super) const DEVICE_HARDWARE: bool = false;
+
 pub(super) enum Claim {}
 
 pub(super) enum ExclusiveStream {}

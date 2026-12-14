@@ -39,6 +39,7 @@ use melodia_core::error::describe;
 use super::claim::ClaimError;
 use super::device::Feed;
 use super::encode::{BlockEncoder, DeviceFormat};
+use super::endpoint_com;
 use super::endpoint_volume::{self, EndpointVolume};
 use super::rates::RateSet;
 use super::wasapi_clock::{Clock, ClockReading, StallWatch, clock_duration, from_hns, hns};
@@ -61,6 +62,8 @@ pub(super) const RATE_FALLBACK: bool = true;
 
 /// An endpoint's id is the one cpal opens it by, so the picker's list serves shared output too.
 pub(super) const SHARED_DEVICE: bool = true;
+
+pub(super) const DEVICE_HARDWARE: bool = true;
 
 /// Intel HD Audio controllers take buffers only in multiples of this many bytes, and in exclusive
 /// mode the buffer is the controller's own.
@@ -189,6 +192,11 @@ fn claim(request: &ExclusiveRequest, feed: &Feed) -> Result<(Session, Negotiated
     let enumerator = DeviceEnumerator::new()
         .map_err(|e| ClaimError::io("Failed to reach the audio devices", e))?;
     let endpoint = resolve(&enumerator, request.device.as_deref())?;
+    log::debug!(
+        "audio: claiming {}, hardware {}",
+        endpoint.device.name,
+        endpoint.device.hardware.as_deref().unwrap_or("unknown")
+    );
     let mut session = negotiate(&endpoint, request)?;
     // Before the start, so the first sample already plays at the level and a start that fails
     // still puts the device's own back.
@@ -225,6 +233,16 @@ struct Endpoint {
     handle: Device,
 }
 
+impl Endpoint {
+    fn new(id: String, name: String, handle: Device) -> Self {
+        let hardware = endpoint_com::hardware(&id).unwrap_or_else(|e| {
+            log::debug!("audio: {name}'s hardware is unreadable: {}", describe(&e));
+            None
+        });
+        Self { device: OutputDevice { id, name, hardware }, handle }
+    }
+}
+
 /// Every active playback endpoint, the system default first, so that no device chosen and the
 /// first one listed are the same endpoint, as they are for a sound card on Linux.
 fn endpoints(enumerator: &DeviceEnumerator) -> Result<Vec<Endpoint>, WasapiError> {
@@ -243,7 +261,7 @@ fn endpoints(enumerator: &DeviceEnumerator) -> Result<Vec<Endpoint>, WasapiError
             }
         };
         let (Ok(id), Ok(name)) = (handle.get_id(), handle.get_friendlyname()) else { continue };
-        found.push(Endpoint { device: OutputDevice { id, name }, handle });
+        found.push(Endpoint::new(id, name, handle));
     }
     let default = default_id.and_then(|id| found.iter().position(|e| e.device.id == id));
     if let Some(default) = default {
@@ -278,7 +296,7 @@ fn resolve(enumerator: &DeviceEnumerator, device: Option<&str>) -> Result<Endpoi
     let name = handle
         .get_friendlyname()
         .map_err(|e| ClaimError::io("Failed to read the chosen audio device's name", e))?;
-    Ok(Endpoint { device: OutputDevice { id: id.to_owned(), name }, handle })
+    Ok(Endpoint::new(id.to_owned(), name, handle))
 }
 
 /// Initialise the device for `request`, noting the rates it offers where the claim may resample.
