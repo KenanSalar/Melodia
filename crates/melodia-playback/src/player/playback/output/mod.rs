@@ -19,8 +19,8 @@ mod resample;
 pub mod voice;
 
 // One exclusive backend per platform, each answering to the same names: `SUPPORTED`, `POLLING`,
-// `HARDWARE_VOLUME`, `RATE_FALLBACK`, `SHARED_DEVICE`, `devices`, `open`, the `ExclusiveStream` it
-// returns and the `Claim` a reopen carries across.
+// `HARDWARE_VOLUME`, `RATE_FALLBACK`, `SHARED_DEVICE`, `DEVICE_HARDWARE`, `devices`, `open`, the
+// `ExclusiveStream` it returns and the `Claim` a reopen carries across.
 cfg_select! {
     target_os = "linux" => {
         mod alsa;

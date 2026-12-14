@@ -62,3 +62,7 @@ fn port_free(connector: &str) -> Option<String> {
     }
     Some(format!("{bus}#{hardware_id}#{interface}").to_ascii_lowercase())
 }
+
+#[cfg(test)]
+#[path = "tests/endpoint_com_tests.rs"]
+mod tests;
