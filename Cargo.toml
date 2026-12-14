@@ -58,7 +58,7 @@ slint = { version = "1.19.1", default-features = false, features = [
 slint-build = { version = "1.19.1", default-features = false, features = ["compat-1-18"] }
 
 # Async runtime / synchronisation
-tokio = { version = "1.54.1", features = [
+tokio = { version = "1.54.2", features = [
     "rt-multi-thread",
     "macros",
     "sync",
@@ -165,9 +165,9 @@ kakasi = "0.1.0"
 # every Unicode release. A hand-rolled range table is the copy that goes stale.
 unicode-script = "0.5.9"
 # TTML lyrics. Slint's SVG support already builds it, so this ships no second XML reader.
-# 0.21.2 is the floor: earlier releases recurse once per nesting level while parsing, so a
-# deeply nested lyrics tag overflows the stack before any cap of ours can refuse it.
-roxmltree = "0.21.2"
+# 0.21.3 is the floor: earlier releases reserve a node per `<` whatever `nodes_limit` says, and
+# before 0.21.2 a deeply nested lyrics tag overflows the stack before any cap of ours refuses it.
+roxmltree = "0.21.3"
 
 # Images and colour
 # The superset of what a lofty picture's MIME type can name and what the cover
@@ -223,14 +223,14 @@ percent-encoding = "2.3.2"
 md5 = "0.8.1"
 
 # Serde / config
-serde = { version = "1.0.229", features = ["derive"] }
+serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 # lrclib's word timings come only as a Lyricsfile, which is YAML; `serde_yaml` and `serde_yml` are
 # both published as deprecated. Read, never written.
-serde-saphyr = { version = "3.0.0", default-features = false, features = ["deserialize"] }
+serde-saphyr = { version = "3.1.0", default-features = false, features = ["deserialize"] }
 # The default features, which flexi_logger turns on anyway: `ZonedDateTime::now` reads the system
 # zone through `tz-system`, and Windows, holding no copy of the tzdb, gets the bundled one.
-jiff = "1.1.0"
+jiff = "1.1.1"
 dirs = "7.0.0"
 
 # Logging / errors
@@ -238,13 +238,13 @@ log = "0.4.35"
 # Replaced `env_logger` when logs had to reach a file: the only candidate with size
 # and age rotation in one criterion and no background thread. `colors` pulls
 # `nu-ansi-term`, the only crate the swap adds against thirteen it retires.
-flexi_logger = { version = "0.32.0", default-features = false, features = ["colors"] }
+flexi_logger = { version = "0.32.1", default-features = false, features = ["colors"] }
 thiserror = "2.0.21"
 
 # Updater
 # `minisign-verify` is zero-dep and verify-only. `semver` powers `is_upgrade()`, so a
 # rolled-back `latest.json` reports `UpToDate` where string equality would downgrade.
-minisign-verify = "0.3.0"
+minisign-verify = "0.3.2"
 semver = "1.0.28"
 
 # OS integrations
@@ -257,7 +257,7 @@ open = "5.4.5"
 interprocess = "2.4.11"
 
 # Utilities
-rand = "0.10.4"
+rand = "0.10.5"
 lru = "0.19.2"
 # Atomic file writes (settings/queue/search-history persistence)
 tempfile = "3.27.0"
