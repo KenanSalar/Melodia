@@ -4,7 +4,7 @@
 
 use windows::Win32::Media::Audio::{IDeviceTopology, IMMDeviceEnumerator, MMDeviceEnumerator};
 use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance, CoTaskMemFree};
-use windows::core::{HSTRING, Interface, PWSTR};
+use windows::core::{HSTRING, Interface};
 
 /// The interface `T` of the endpoint `id`.
 #[allow(
@@ -25,39 +25,40 @@ pub(super) fn activate<T: Interface>(id: &str) -> windows::core::Result<T> {
 }
 
 /// The hardware behind the endpoint `id`, the same on whichever port it is plugged into, read where
-/// its topology's one connector meets the adapter. `None` where the adapter isn't named by a device
-/// interface path.
+/// its topology's one connector meets the adapter. `None` off USB, and where the adapter isn't
+/// named by a device interface path.
 #[allow(
     unsafe_code,
-    reason = "COM calls into the device topology, which wasapi doesn't wrap. Nothing is handed over."
+    reason = "COM calls into the device topology, which wasapi doesn't wrap, and the read and free of the string it hands back, the only pointer passed in."
 )]
 pub(super) fn hardware(id: &str) -> windows::core::Result<Option<String>> {
     let topology: IDeviceTopology = activate(id)?;
     // SAFETY: nothing is handed over, and the connector comes back owned.
     let connector = unsafe { topology.GetConnector(0)? };
     // SAFETY: nothing is handed over, and the string comes back for the caller to free.
-    let adapter_side = take_string(unsafe { connector.GetConnectorIdConnectedTo()? })?;
-    Ok(port_free(&adapter_side))
+    let connected_to = unsafe { connector.GetConnectorIdConnectedTo()? };
+    // SAFETY: COM handed over a NUL-terminated string that nothing else holds.
+    let adapter_side = unsafe { connected_to.to_string() };
+    // SAFETY: COM allocated it for the caller to free, and it is not read again.
+    unsafe { CoTaskMemFree(Some(connected_to.0.cast_const().cast())) };
+    Ok(port_free(&adapter_side?))
 }
 
+/// The bus whose instance segment can be the port. On another it can be all that tells two devices
+/// apart: every Bluetooth hands-free one is `BthHFPAudio`.
+const PORT_BUS: &str = "usb";
+
 /// The adapter-side `connector`, its device interface path and pin, less the path's instance
-/// segment: what tells two units of one hardware apart, which for a USB device with no serial
-/// number is the port. Lowercased, since a device interface path is case-insensitive.
+/// segment, which for a USB device with no serial number is the port. `None` off [`PORT_BUS`].
+/// Lowercased, since a device interface path is case-insensitive.
 fn port_free(connector: &str) -> Option<String> {
     let segments: Vec<&str> = connector.split('#').collect();
     let [prefix, hardware_id, _instance, interface] = segments.as_slice() else {
         return None;
     };
     let bus = prefix.rsplit_once('\\').map_or(*prefix, |(_, bus)| bus);
+    if !bus.eq_ignore_ascii_case(PORT_BUS) {
+        return None;
+    }
     Some(format!("{bus}#{hardware_id}#{interface}").to_ascii_lowercase())
-}
-
-/// The string COM handed over, copied out and freed.
-#[allow(unsafe_code, reason = "Reads and frees a string COM allocated for the caller.")]
-fn take_string(raw: PWSTR) -> windows::core::Result<String> {
-    // SAFETY: COM handed over a NUL-terminated string that nothing else holds.
-    let copied = unsafe { raw.to_string() };
-    // SAFETY: COM allocated it for the caller to free, and it is not read again.
-    unsafe { CoTaskMemFree(Some(raw.0.cast_const().cast())) };
-    copied.map_err(windows::core::Error::from)
 }

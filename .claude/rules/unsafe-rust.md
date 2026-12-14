@@ -27,11 +27,11 @@ effect would be to move every allow into a `build.rs`-shaped workaround.
 
 Every `unsafe` in production is a call into an OS the type system can't reach. There is
 no other kind, and the list is short enough to keep here. **Twenty-five calls, in twenty-one
-`unsafe` blocks, across nine files, under sixteen `#[allow(unsafe_code)]` attributes.** Say
+`unsafe` blocks, across nine files, under fifteen `#[allow(unsafe_code)]` attributes.** Say
 which of the four you mean when you quote a number, and re-derive it the same way: they
-differ, and none of them is the count of rows below. (The attributes fall five short of the blocks
+differ, and none of them is the count of rows below. (The attributes fall six short of the blocks
 because `dwm_titlebar.rs`'s first `#[allow]` sits on a function holding two of them, and
-`endpoint_com.rs`'s three on functions holding three, two and two.)
+`endpoint_com.rs`'s two on functions holding three and four.)
 
 | site | what |
 |---|---|
@@ -42,7 +42,7 @@ because `dwm_titlebar.rs`'s first `#[allow]` sits on a function holding two of t
 | `crates/melodia-platform/…/background_priority.rs` | `GetCurrentThread` and `SetThreadPriority` (the loudness pass's threads, lowered to background mode for CPU and I/O together) |
 | `crates/melodia-app/…/settings/data.rs` | `GetUserDefaultLocaleName` |
 | `crates/melodia-playback/…/output/mmcss.rs` | `AvSetMmThreadCharacteristicsW` and `AvRevertMmThreadCharacteristics` (the exclusive writer's MMCSS registration, reverted on the same thread) |
-| `crates/melodia-playback/…/output/endpoint_com.rs` | `CoCreateInstance`, `IMMDeviceEnumerator::GetDevice` and `IMMDevice::Activate` (reaching the endpoint interfaces `wasapi` doesn't wrap), `IDeviceTopology::GetConnector` and `IConnector::GetConnectorIdConnectedTo` (the hardware behind an endpoint), and the read and `CoTaskMemFree` of the string that hands back |
+| `crates/melodia-playback/…/output/endpoint_com.rs` | `CoCreateInstance`, `IMMDeviceEnumerator::GetDevice` and `IMMDevice::Activate` (reaching the endpoint interfaces `wasapi` doesn't wrap), `IDeviceTopology::GetConnector` and `IConnector::GetConnectorIdConnectedTo` (the hardware behind an endpoint), and the read and `CoTaskMemFree` of the string it hands back |
 | `crates/melodia-playback/…/output/endpoint_volume.rs` | `Get`/`SetMasterVolumeLevelScalar` (the claimed device's own volume control, on the exclusive writer's thread) |
 
 A new site outside that shape is a different *kind* of thing rather than one more of the

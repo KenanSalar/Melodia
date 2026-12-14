@@ -116,6 +116,6 @@ pub struct OutputDevice {
     pub id: String,
     pub name: String,
     /// The hardware behind it: unlike `id`, the same on any port, and shared by identical devices.
-    /// `None` where it can't be read, and off Windows, where `id` already holds across ports.
+    /// `None` where it can't be read, off USB, and off Windows, where `id` already holds.
     pub hardware: Option<String>,
 }

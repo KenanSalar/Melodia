@@ -1,7 +1,7 @@
 # Gapless continuity through the effects, a live device row, and a re-registered device keeping its settings (#220)
 
 **Status:** Phases 1, 2 and 3 done. Phases 1 and 2 hand-checked on Linux and Windows, Phase 3 on
-Windows. Phase 4 next.
+Windows, with its USB-only re-check still to make. Phase 4 next.
 
 ## What you hear and see today, and after
 
@@ -74,7 +74,7 @@ Its three causes hold. The second and third reach further than it says.
      one with only a curve or a crossfeed reads "Not connected" with no name, as #190 decided.
      Phase 2 makes that show live, and this plan leaves it.
 3. **The lost settings: correct, and the output choice is lost with them.**
-   - Every per-device map is keyed by `OutputDevice::id` (`device_map.rs:13`), whose doc calls it
+   - Every per-device map is keyed by `OutputDevice::id` (`device_map.rs:13`), whose doc called it
      "Stable across reboots and replugs" (`request.rs:114`). On Windows that fails for a USB device
      with no serial number.
    - **The output choice is keyed by the same id.** The reclaim looks for the old one
@@ -84,9 +84,9 @@ Its three causes hold. The second and third reach further than it says.
    - **`wasapi` 0.25 can't read the hardware.** It lists active endpoints only. It exposes an
      endpoint's name, its interface name (`PKEY_DeviceInterface_FriendlyName`) and its description
      (`PKEY_Device_DeviceDesc`), but has no property getter and keeps its `IMMDevice` private. The
-     USB hardware behind an endpoint needs a COM read of our own, beside `endpoint_volume.rs`'s
-     (`:68-84`).
-   - **Linux and macOS are unaffected.** On Linux the id is the card's name (`alsa.rs:108`), the same
+     USB hardware behind an endpoint needs a COM read of our own, which `endpoint_com.rs` holds
+     beside the volume control's activation.
+   - **Linux and macOS are unaffected.** On Linux the id is the card's name (`alsa.rs:107`), the same
      on any port, and macOS lists no devices. Recognition matters on Windows only and does nothing
      elsewhere.
 4. **The issue's paths check out on this branch**, and 0.25.0 builds the per-track source at
@@ -142,16 +142,15 @@ None of the sibling checkouts recognizes a device under a new id.
 
 ### Recognizing a re-registered device
 
-- **The hardware key is read on Windows, and is `None` on Linux and macOS.**
+- **The hardware key is read on Windows for a USB device, and is `None` everywhere else.**
   - **The key, fixed by Phase 3's evidence:** the id of the connector the endpoint's topology meets
     on the adapter (`GetConnectorIdConnectedTo`), which is the adapter's device interface path and
     the pin. The path's `{2}.\\?\` prefix and its instance segment are dropped, and it is
     lowercased. The UMC22 reads `usb#vid_08bb&pid_2902&mi_00#{6994ad04-…}\global/00010002` on both
     ports.
-  - **One adapter's endpoints differ by filter and by pin.** The ALC897's differ by filter
-    (`singlelineouttopo`, `secondarylineouttopo`, …), on the same pin `00010001`. A USB device
-    listing several endpoints on its one `\global` filter would differ by pin. The form factor adds
-    nothing.
+  - **One USB adapter's endpoints differ by pin**, on its one `\global` filter, and the key keeps the
+    pin. The ALC897's differ by filter (`singlelineouttopo`, `secondarylineouttopo`, …), on the same
+    pin `00010001`, and read `None`, being HD Audio. The form factor adds nothing.
   - **Names are no key.** On one port the UMC22's interface name carries Windows' "2- " numbering,
     and on the other it doesn't. The description is the user's to rename: one of its endpoints
     reads "Beyerdynamic DT 990 PRO".
@@ -159,6 +158,12 @@ None of the sibling checkouts recognizes a device under a new id.
     It held across all 34 render endpoints on the test machine: the one key two of them share is the
     UMC22's, on two ports. Six endpoints whose driver is gone answer "Element not found" and read
     `None`.
+  - **Only USB keeps a key**, since off USB the instance segment can be all that tells two devices
+    apart. The test machine's three Bluetooth hands-free devices
+    all register `BTHHFENUM#BthHFPAudio#<instance>` under the one reference string `Wave`, and the
+    soundcore's A2DP path names only its chip vendor (`_LOCALMFG&005d`). With the segment dropped,
+    one headset's settings could pair onto another. A device on any other bus keeps today's
+    behaviour.
 - **A record per device in `eq.json`:**
   `"devices": { "<OutputDevice id>": { "hardware": "…" } }`. It is a struct, so a later field comes
   in under `#[serde(default)]`.
@@ -204,7 +209,7 @@ None of the sibling checkouts recognizes a device under a new id.
 
 1. **Phase 1: the chain leaves `EqSource`** before anything carries it. Nothing changes in sound:
    every fingerprint and `playback/tests/equalizer_tests.rs` hold unedited.
-2. **Phase 3: the endpoint's COM activation leaves `endpoint_volume.rs`** (`activate`, `:68-84`),
+2. **Phase 3: the endpoint's COM activation leaves `endpoint_volume.rs`** (`activate`),
    made generic over the interface. The hardware read and the volume control then share one
    `CoCreateInstance`, `GetDevice` and `Activate`.
 3. **Phase 4: the output choice's shadow and apply leave the Output card**, since the reclaim
@@ -334,6 +339,9 @@ The key and the evidence that fixed it are in Decisions ▸ Recognizing a re-reg
 
 Hand check, passed: both ports and the ALC897 log the keys the evidence step predicted. The UMC22
 claims on its second port under a new id with the key it had on the first.
+
+Re-check of the USB-only key, still to make: the UMC22 logs the same `usb#…` key on both
+ports, and the ALC897 and a Bluetooth headset log `hardware unknown`.
 
 ### Phase 4: a re-registered device keeping its settings
 
