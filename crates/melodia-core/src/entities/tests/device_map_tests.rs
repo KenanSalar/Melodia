@@ -39,3 +39,33 @@ fn an_edit_reaches_what_the_device_already_holds() {
         assert_eq!(map.for_device(device), Some(&expected), "{what}");
     }
 }
+
+/// One USB device as Windows lists it on two ports.
+const FIRST_PORT: &str = "{0.0.0.00000000}.{first-port}";
+const SECOND_PORT: &str = "{0.0.0.00000000}.{second-port}";
+
+fn devices_holding(entries: &[(&str, i32)]) -> DeviceMap<i32> {
+    let mut map = DeviceMap::default();
+    for &(device, value) in entries {
+        map.insert(Some(device.to_owned()), value);
+    }
+    map
+}
+
+/// A move takes the setting along rather than copying it, so the old port can't later hand it to
+/// another device. A recognition that pairs again after a failed write moves the same entry twice.
+#[test]
+fn a_rekey_moves_the_entry_over_the_target_and_a_repeat_changes_nothing() {
+    let cases = [
+        ("the old port held, the new none", devices_holding(&[(FIRST_PORT, 4)]), (None, Some(4))),
+        ("both held", devices_holding(&[(FIRST_PORT, 4), (SECOND_PORT, 7)]), (None, Some(4))),
+        ("a repeat, the new port held", devices_holding(&[(SECOND_PORT, 4)]), (None, Some(4))),
+        ("neither held", DeviceMap::default(), (None, None)),
+    ];
+    for (what, mut map, expected) in cases {
+        map.rekey(FIRST_PORT, SECOND_PORT);
+
+        let held = (map.for_device(Some(FIRST_PORT)), map.for_device(Some(SECOND_PORT)));
+        assert_eq!(held, (expected.0.as_ref(), expected.1.as_ref()), "{what}");
+    }
+}

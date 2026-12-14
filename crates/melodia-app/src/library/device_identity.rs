@@ -175,3 +175,7 @@ fn persist(state: &AppState) -> Result<(), AppError> {
         })
     })
 }
+
+#[cfg(test)]
+#[path = "tests/device_identity_tests.rs"]
+mod tests;

@@ -7,7 +7,7 @@ use std::time::Duration;
 use super::{CROSSFEED_RAMP_MS, CrossfeedShared};
 use crate::player::playback::crossfade::FadeShared;
 use crate::player::playback::equalizer::{DspControls, EqSource};
-use crate::player::playback::replaygain::TrackReplayGain;
+use crate::player::playback::replaygain::{ReplayGainShared, RgMode, TrackReplayGain};
 use crate::player::playback::tests::helpers::{TestSource, bits};
 use melodia_audio::player::source::audio::AudioSource;
 use melodia_core::entities::crossfeed::{CrossfeedSetting, CrossfeedStrength};
@@ -228,5 +228,48 @@ fn a_seek_starts_the_crossfeed_from_rest() -> TestResult {
     let after_seek: Vec<f32> = warmed.collect();
 
     assert_eq!(bits(&after_seek), bits(&fresh));
+    Ok(())
+}
+
+const ALBUM_GAIN_DB: f32 = -6.0;
+
+/// Far over f32 rounding, far under the blip a step left in the cross path's state plays.
+const STEP_TOLERANCE: f32 = 1e-5;
+
+fn album_replaygain(enabled: bool) -> Arc<ReplayGainShared> {
+    let rg = ReplayGainShared::new();
+    rg.set_mode(RgMode::Album);
+    rg.set_enabled(enabled);
+    rg
+}
+
+fn crossfed_under(
+    rg: Arc<ReplayGainShared>,
+    input: Vec<f32>,
+) -> Result<EqSource<TestSource>, Box<dyn std::error::Error>> {
+    let controls = DspControls { crossfeed: shared_at(on_at(1.0)?), rg, ..DspControls::default() };
+    let tagged = TrackReplayGain { album_gain: Some(ALBUM_GAIN_DB), ..Default::default() };
+    Ok(EqSource::new(TestSource::new(input, 2, RATE), controls, tagged, FadeShared::idle()))
+}
+
+/// The gains act ahead of the cross path, so its state holds the old level the moment one steps,
+/// which a `ReplayGain` change makes at a seam and mid-track alike.
+#[test]
+fn a_gain_step_ahead_of_the_crossfeed_plays_as_if_it_had_always_been_there() -> TestResult {
+    const STEP_FRAMES: usize = 480;
+    let input = bass_on_the_left(2 * STEP_FRAMES);
+    let reference: Vec<f32> = crossfed_under(album_replaygain(true), input.clone())?.collect();
+    let rg = album_replaygain(false);
+    let mut stepped = crossfed_under(Arc::clone(&rg), input)?;
+    pull_frames(&mut stepped, STEP_FRAMES);
+
+    rg.set_enabled(true);
+    let after_step: Vec<f32> = stepped.collect();
+
+    let reference_after = &reference[2 * STEP_FRAMES..];
+    assert_eq!(after_step.len(), reference_after.len(), "the step cut the source short");
+    let worst =
+        after_step.iter().zip(reference_after).map(|(s, r)| (s - r).abs()).fold(0.0, f32::max);
+    assert!(worst < STEP_TOLERANCE, "the cross path rang by {worst} after the step");
     Ok(())
 }
