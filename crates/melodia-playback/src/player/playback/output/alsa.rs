@@ -104,8 +104,9 @@ fn cards() -> Vec<Card> {
                 Ok(pcm_name) if !pcm_name.is_empty() => format!("{card_name} · {pcm_name}"),
                 _ => card_name.to_owned(),
             };
+            let id = format!("hw:CARD={card_id},DEV={number}");
             found.push(Card {
-                device: OutputDevice { id: format!("hw:CARD={card_id},DEV={number}"), name },
+                device: OutputDevice { id, name, hardware: None },
                 index: card.get_index(),
                 number,
             });

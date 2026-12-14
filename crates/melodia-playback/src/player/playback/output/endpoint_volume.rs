@@ -11,17 +11,15 @@
 //! **Polled rather than subscribed to**: a subscription means implementing
 //! `IAudioEndpointVolumeCallback` and reading it through a raw pointer, more `unsafe` for no gain.
 //!
-//! **Every call is made on `wasapi-out`**, in the MTA. The interface comes from the `windows`
-//! crate, since `wasapi` wraps none of it and keeps its `IMMDevice` to itself.
+//! **Every call is made on `wasapi-out`**, in the MTA, on the interface [`endpoint_com`] reaches.
 //!
 //! [`hardware_volume`]: super::hardware_volume
+//! [`endpoint_com`]: super::endpoint_com
 
 use wasapi::{Device, WasapiError};
 use windows::Win32::Media::Audio::Endpoints::IAudioEndpointVolume;
-use windows::Win32::Media::Audio::{IMMDeviceEnumerator, MMDeviceEnumerator};
-use windows::Win32::System::Com::{CLSCTX_ALL, CoCreateInstance};
-use windows::core::HSTRING;
 
+use super::endpoint_com;
 use super::hardware_volume::{HardwareVolume, VolumeControl};
 
 /// A claimed endpoint's hardware volume, put back to its original level when dropped.
@@ -39,7 +37,7 @@ pub(super) fn take(
     if !device.get_audiometerinformation()?.query_hardware_support()?.volume {
         return Ok(None);
     }
-    let control = EndpointControl(activate(id)?);
+    let control = EndpointControl(endpoint_com::activate(id)?);
     Ok(Some(HardwareVolume::take(control, id, volume)?))
 }
 
@@ -64,21 +62,4 @@ impl VolumeControl for EndpointControl {
         // SAFETY: a null event context is documented as none, and it is the only pointer passed.
         unsafe { self.0.SetMasterVolumeLevelScalar(level, std::ptr::null()) }
     }
-}
-
-#[allow(
-    unsafe_code,
-    reason = "COM calls into the endpoint volume, which wasapi doesn't wrap. Made on a thread in the MTA; the only pointer handed over is a string held across its call."
-)]
-fn activate(id: &str) -> windows::core::Result<IAudioEndpointVolume> {
-    // SAFETY: the CLSID is a static the crate declares, there is no outer object, and the calling
-    // thread has entered COM.
-    let enumerator: IMMDeviceEnumerator =
-        unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)? };
-    let id = HSTRING::from(id);
-    // SAFETY: `id` is a NUL-terminated wide string that outlives the call, which keeps no pointer
-    // to it.
-    let device = unsafe { enumerator.GetDevice(&id)? };
-    // SAFETY: no activation parameters are passed, and the interface comes back owned.
-    unsafe { device.Activate::<IAudioEndpointVolume>(CLSCTX_ALL, None) }
 }

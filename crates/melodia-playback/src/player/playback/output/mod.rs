@@ -31,6 +31,7 @@ cfg_select! {
         use self::alsa as exclusive;
     }
     target_os = "windows" => {
+        mod endpoint_com;
         mod endpoint_volume;
         mod hardware_volume;
         mod mmcss;

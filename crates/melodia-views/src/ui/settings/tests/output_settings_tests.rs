@@ -24,7 +24,7 @@ const SETTINGS: &str = include_str!("../../../../../melodia-ui/ui/settings.slint
 const OUTPUT_SETTINGS_RS: &str = include_str!("../output_settings.rs");
 
 fn card(name: &str) -> OutputDevice {
-    OutputDevice { id: format!("hw:CARD={name},DEV=0"), name: name.to_owned() }
+    OutputDevice { id: format!("hw:CARD={name},DEV=0"), name: name.to_owned(), hardware: None }
 }
 
 fn cards(names: &[&str]) -> Vec<OutputDevice> {

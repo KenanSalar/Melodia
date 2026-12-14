@@ -111,7 +111,11 @@ pub enum RateFallback {
 /// shared stream too.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OutputDevice {
-    /// Stable across reboots and replugs, which is what makes it the persisted choice.
+    /// Holds across reboots and replugs into one port, which makes it the persisted choice. On
+    /// Windows a USB device with no serial number gets a new one on another port.
     pub id: String,
     pub name: String,
+    /// The hardware behind it: unlike `id`, the same on any port, and shared by identical devices.
+    /// `None` where it can't be read, and off Windows, where `id` already holds across ports.
+    pub hardware: Option<String>,
 }

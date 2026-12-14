@@ -1,7 +1,7 @@
 # Gapless continuity through the effects, a live device row, and a re-registered device keeping its settings (#220)
 
-**Status:** Phases 1 and 2 done and hand-checked on Linux; their Windows hand checks are still to
-make. Phase 3 next.
+**Status:** Phases 1, 2 and 3 done. Phases 1 and 2 hand-checked on Linux and Windows, Phase 3 on
+Windows. Phase 4 next.
 
 ## What you hear and see today, and after
 
@@ -143,23 +143,35 @@ None of the sibling checkouts recognizes a device under a new id.
 ### Recognizing a re-registered device
 
 - **The hardware key is read on Windows, and is `None` on Linux and macOS.**
-  - **Recommended key:** the adapter's hardware path with its per-port instance segment dropped
-    (bus, vendor, product, interface). Read it through the endpoint's device topology
-    (`IDeviceTopology`, its connector's `GetDeviceIdConnectedTo`), which is documented, unlike the
-    endpoint's devnode property.
-  - **What sets one adapter's endpoints apart joins the key:** the endpoint's form factor or the
-    connector on the adapter's side, whichever Phase 3 shows holding.
-  - **Names are no key.** The issue rules out the endpoint's name. Whether the interface name changes
-    with the port is one of the things Phase 3 prints.
+  - **The key, fixed by Phase 3's evidence:** the id of the connector the endpoint's topology meets
+    on the adapter (`GetConnectorIdConnectedTo`), which is the adapter's device interface path and
+    the pin. The path's `{2}.\\?\` prefix and its instance segment are dropped, and it is
+    lowercased. The UMC22 reads `usb#vid_08bb&pid_2902&mi_00#{6994ad04-…}\global/00010002` on both
+    ports.
+  - **One adapter's endpoints differ by filter and by pin.** The ALC897's differ by filter
+    (`singlelineouttopo`, `secondarylineouttopo`, …), on the same pin `00010001`. A USB device
+    listing several endpoints on its one `\global` filter would differ by pin. The form factor adds
+    nothing.
+  - **Names are no key.** On one port the UMC22's interface name carries Windows' "2- " numbering,
+    and on the other it doesn't. The description is the user's to rename: one of its endpoints
+    reads "Beyerdynamic DT 990 PRO".
   - **One rule fixes the key:** equal across ports for one endpoint, and distinct between endpoints.
-    A key that fails it reopens this section before Phase 4.
+    It held across all 34 render endpoints on the test machine: the one key two of them share is the
+    UMC22's, on two ports. Six endpoints whose driver is gone answer "Element not found" and read
+    `None`.
 - **A record per device in `eq.json`:**
   `"devices": { "<OutputDevice id>": { "hardware": "…" } }`. It is a struct, so a later field comes
   in under `#[serde(default)]`.
   - **When it is written:** at boot, for each listed device with an entry in any per-device map, and
-    on each aim, for the aimed device. Only a record that differs is written.
+    on each aim, for the aimed device. Only a record that differs is written, and a device whose
+    hardware reads `None` gets none, since nothing could pair with it.
   - **The limit:** a device unplugged since before the update has no record, and isn't recognized
     until it is listed once.
+  - **Phase 3 found that Windows answers an absent endpoint's key too**, for as long as it keeps the
+    endpoint (NOTPRESENT) and the adapter's driver is installed. The UMC22's old endpoint read the
+    same key as its live one. Windows no longer lists the id the dev `eq.json` keys its correction
+    under (`{c6b12172-…}`), though, so a record still covers what Windows has dropped. Phase 4
+    weighs reading Windows first.
 - **The pairing rule.** Within one hardware key, an absent device with a record pairs with a listed
   device without one only when each is the only one of its kind.
   - Two identical devices plugged in together are both listed, so neither is absent and nothing
@@ -234,8 +246,8 @@ phase. The gates follow the files edited:
 No phase adds, changes or removes a `@tr` string.
 
 Hand checks are listed per phase, and go through MCP where its tools are loaded and `cargo mcp`
-runs. Phase 3 is done on Windows. Every other phase is built on Linux and hand-checked wherever its
-list says.
+runs. Phases 3 and 4 are built on Windows, the only platform where a device changes id between
+ports. The others are built on Linux. Each is hand-checked wherever its list says.
 
 ### Phase 1: the filter chain carried across a gapless seam
 
@@ -258,8 +270,20 @@ list says.
   - Re-read `CrossfeedStage::new`'s doc (`crossfeed.rs:85`) on a gapless successor: one of the same
     shape now takes the carried stage instead.
 
-Hand checks, on Linux and on Windows. Linux passed, against a `main` build; Windows is still to
-make:
+Hand checks, on Linux and on Windows, each against a `main` build. Both passed. On Windows the
+loopback readings were taken on the ALC897, shared, and the live album was heard clean by ear:
+
+- **The seams.** `main` bursts at every seam: −16.4 dB under the correction, −24.2 dB under Bass
+  Boost, −14.5 dB under both, −44 to −46 dB under crossfeed alone. The branch reads the floor at every
+  point of the loop, the seam included, in all four.
+- **The ReplayGain step.** `main` rings 10–200 ms after each step, at −21 to −27 dB. The branch reads
+  −61 dB there, against −65 dB before the step, as a step with every effect off does.
+- **Crossfade, cut and seek.** Each matches `main`: the same peak to 0.1 dB, and lengths within a
+  few blocks.
+- **A preset picked near a seam** shows once, when it lands. The level holds across the seams that
+  follow.
+
+The checks:
 
 - Loop a seamless 100 Hz + 1 kHz file gaplessly under a bass-heavy correction, then Bass Boost,
   then both, then with crossfeed: no burst at the seam. On Windows, repeat the issue's loopback
@@ -279,17 +303,19 @@ make:
   - `device_settings.rs:4-6`, which says the naming follows output changes.
   - The new signal's doc in `state/mod.rs`, beside `output_changed`'s (`:85-87`).
 
-Hand checks. Linux passed through MCP, with an exclusive claim on the PCM2902; Windows is still to
-make:
+Hand checks. Both passed through MCP: on Linux with an exclusive claim on the PCM2902, on Windows
+with a shared pick of the UMC22 and the give-back case exclusive:
 
 - **Windows:** pick a USB headset in Settings ▸ Output, then unplug it with the Headphones card on
   screen, then the Equalizer card, then the equalizer dialog. Each row turns "(not connected)" once
   playback has moved. Plug it back in: each row turns connected once playback is back on it.
 - **Linux:** the same with an exclusive claim on a USB DAC.
 - Stop with an exclusive claim set to be given back, then unplug: the row stays as it was until the
-  next play or the next mount, as decided. On Linux the next play's reopen turned it.
+  next play or the next mount, as decided. On both, the next play's reopen turned it.
 
 ### Phase 3: the hardware key (Windows)
+
+The key and the evidence that fixed it are in Decisions ▸ Recognizing a re-registered device.
 
 - **The evidence first.**
   - Print every candidate for the UMC22 on two ports and for every endpoint of the ALC897: the
@@ -306,7 +332,8 @@ make:
   - `endpoint_volume.rs`'s `//!`: "every call is made on `wasapi-out`" no longer covers the shared
     activation, which the listing also calls inside its own COM apartment (`wasapi.rs:116`).
 
-Hand check: both ports and the ALC897 log the keys the evidence step predicted.
+Hand check, passed: both ports and the ALC897 log the keys the evidence step predicted. The UMC22
+claims on its second port under a new id with the key it had on the first.
 
 ### Phase 4: a re-registered device keeping its settings
 
@@ -334,6 +361,16 @@ Hand checks, on Windows, with the UMC22 carrying a correction, a crossfeed and a
 - Unplug it, pick System default, plug it into a third port, then pick it: the settings follow.
 - If a second identical device is to hand, plug both in at once: each keeps its own settings.
 - Restart after each: everything stays where it landed.
+
+Hand checks on Linux, for what the moved output choice must keep doing on every platform:
+
+- Pick a device in the Output card, then System default: each plays through the pick, and the cards
+  show its settings.
+- Make Bit-Perfect: it plays bit-perfect, as on `main`.
+- Unplug a chosen USB DAC carrying settings, then plug it back: the reclaim takes it back under its
+  own id, with its settings.
+- `eq.json` gains no record for a device whose hardware reads `None`. Restart: every setting stays
+  where it was.
 
 ### Phase 5: Tests
 
