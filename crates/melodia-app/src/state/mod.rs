@@ -17,7 +17,7 @@ pub use scan::{ScanControl, ScanPhase, ScanProgressTick};
 pub use signal::{Hold, HoldCount, Shadowed, SharedFlag, Signal};
 
 use crate::services::search_history::SearchHistoryState;
-use crate::services::settings;
+use crate::services::settings::{self, DeviceRecords};
 use crate::tasks::play_count_flusher::{FlushRequests, PlayCountFlush};
 use melodia_artwork::media::image::artwork::CoverCache;
 use melodia_core::config::Paths;
@@ -27,7 +27,7 @@ use melodia_core::entities::device_map::DeviceMap;
 use melodia_core::entities::equalizer::EqSetting;
 use melodia_core::error::{AppError, AppResult, describe};
 use melodia_core::utils::self_writes::SelfWrites;
-use melodia_engine::player::engine::backend::PlaybackEngine;
+use melodia_engine::player::engine::backend::{OutputChoice, PlaybackEngine};
 use melodia_engine::player::engine::event_sink::{MediaControlsSync, PlayerEvent, PlayerSinks};
 use melodia_engine::player::engine::signal_path::SignalPath;
 use melodia_engine::player::engine::state::{
@@ -150,6 +150,12 @@ pub struct AppState {
     pub crossfeed: Arc<Shadowed<DeviceMap<CrossfeedSetting>>>,
     /// Every device's equalizer curve as last set, shadowed for [`Self::corrections`]' reason.
     pub eq_curves: Arc<Shadowed<DeviceMap<EqSetting>>>,
+    /// The hardware each output device was seen as, which `library::output_choice` moves a
+    /// device's settings by.
+    pub device_records: Arc<Shadowed<DeviceRecords>>,
+    /// The output choice as last picked, written by the Output card, Make Bit-Perfect and the
+    /// reclaim of a device listed under a new id, each aiming through `library::output_choice`.
+    pub output_choice: Arc<Shadowed<OutputChoice>>,
     pub media_controls: Option<Arc<MediaControlsHandle>>,
     /// Built on first use by [`AppState::http_client`], one client for every clone.
     http_client: Arc<OnceLock<reqwest::Client>>,
@@ -266,6 +272,8 @@ impl AppState {
             corrections: Arc::new(Shadowed::new(eq.corrections)),
             crossfeed: Arc::new(Shadowed::new(settings.crossfeed)),
             eq_curves: Arc::new(Shadowed::new(eq.curves)),
+            device_records: Arc::new(Shadowed::new(eq.devices)),
+            output_choice: Arc::new(Shadowed::new(settings.output.output_choice())),
             media_controls: Some(mc_handle),
             http_client,
             task_tracker: TaskTracker::new(),

@@ -9,6 +9,9 @@
 //! system calls its default output now. It is polled on its own short tick rather than a drain
 //! window's, and the user hears of it only once the whole backoff has failed, over
 //! `state.audio_device_lost`, `tasks/` naming no `ui::*`.
+//!
+//! The devices listed are recognized against those recorded at launch and on each reclaim poll, so
+//! a chosen device listed under a new id is aimed at there.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -16,6 +19,7 @@ use std::time::Duration;
 use tokio::time::MissedTickBehavior;
 use tokio_util::sync::CancellationToken;
 
+use crate::library;
 use crate::state::{AppState, Signal};
 use crate::tasks::TaskSpawner;
 use melodia_core::error::{AppError, describe};
@@ -32,9 +36,9 @@ const DEVICE_POLL: Duration = Duration::from_millis(250);
 /// any period a host picks. The callback writes silence while paused, so a pause is no stall.
 const STALL_POLLS: u32 = 4;
 
-/// How often a device a claim fell back from is looked for again, so a replug is heard within
-/// about this rather than at the next track in another format. Windows only sometimes moves its
-/// default to a replugged device, so the system can't be relied on to end the fallback.
+/// How often a device a claim fell back from is looked for again, under its own id or a new one,
+/// so a replug is heard within about this rather than at the next track in another format. Windows
+/// only sometimes moves its default to a replugged device, so ending the fallback isn't left to it.
 const RECLAIM_POLL: Duration = Duration::from_secs(1);
 
 /// The wait before each reopen attempt. The first is immediate, a default that moved being there
@@ -102,6 +106,8 @@ pub fn spawn(spawner: &TaskSpawner, state: &AppState) {
     let device_lost = state.audio_device_lost.clone();
     let stand_in_changed = state.stand_in_changed.clone();
     let engine = state.engine.clone();
+    recognize_at_launch(state);
+    let state = state.clone();
 
     spawner.spawn_cancellable(move |shutdown| async move {
         let mut ticker = tokio::time::interval(DRAIN_INTERVAL);
@@ -136,7 +142,7 @@ pub fn spawn(spawner: &TaskSpawner, state: &AppState) {
                         stand_in_changed.bump();
                     }
                 }
-                _ = reclaim_ticker.tick() => reclaim_if_returned(&engine).await,
+                _ = reclaim_ticker.tick() => reclaim_if_returned(&state).await,
                 _ = ticker.tick() => {
                     let report = health.drain();
                     let warn = warned.should_warn(report.other);
@@ -193,15 +199,30 @@ async fn recover(
     true
 }
 
-/// Reopens on the chosen device once it is listed again, one attempt per poll. Asked lock-free
-/// first, so outside a disconnect the tick costs no blocking-pool hop.
-async fn reclaim_if_returned(engine: &Arc<PlaybackEngine>) {
-    if !engine.awaiting_disconnected_device() {
+/// Recognizes the devices listed at launch. An exclusive choice stays parked until the first play,
+/// so no stand-in starts the reclaim's poll for a device moved while Melodia was closed.
+fn recognize_at_launch(state: &AppState) {
+    let launch = state.clone();
+    state.runtime.spawn_blocking(move || {
+        library::output_choice::recognize(&launch, &library::playback::output_devices());
+    });
+}
+
+/// Reopens on the chosen device once it is listed again, one attempt per poll, or recognizes it
+/// listed under a new id. Asked lock-free first, so outside a disconnect the tick costs no
+/// blocking-pool hop.
+async fn reclaim_if_returned(state: &AppState) {
+    if !state.engine.awaiting_disconnected_device() {
         return;
     }
-    let engine = Arc::clone(engine);
+    let state = state.clone();
     let reclaimed = tokio::task::spawn_blocking(move || {
-        if engine.disconnected_device_returned() { engine.reopen_output() } else { Ok(None) }
+        let listed = library::playback::output_devices();
+        if state.engine.disconnected_device_returned(&listed) {
+            return state.engine.reopen_output();
+        }
+        library::output_choice::recognize(&state, &listed);
+        Ok(None)
     })
     .await;
     match reclaimed {

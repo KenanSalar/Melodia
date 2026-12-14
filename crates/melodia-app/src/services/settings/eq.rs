@@ -1,6 +1,8 @@
 //! `eq.json`: every device's equalizer curve and headphone correction, the curves a user builds
 //! up, apart from the switches `settings.json` keeps with the other preferences.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 use super::io::{LockedFile, mutate_settings};
@@ -17,8 +19,20 @@ use melodia_core::utils::atomic_file;
 pub struct EqData {
     pub curves: DeviceMap<EqSetting>,
     pub corrections: DeviceMap<Correction>,
+    pub devices: DeviceRecords,
     #[serde(flatten)]
     pub(super) legacy: LegacyCurve,
+}
+
+/// What each output device was seen as, by `OutputDevice::id`.
+pub type DeviceRecords = BTreeMap<String, DeviceRecord>;
+
+/// An output device as it was last listed, so one Windows lists again under a new id can be told
+/// for the same device.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct DeviceRecord {
+    /// `OutputDevice::hardware`, the same on any port.
+    pub hardware: String,
 }
 
 /// The one curve an `eq.json` older than [`EqData::curves`] kept at its top level, read so boot

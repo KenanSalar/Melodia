@@ -45,6 +45,14 @@ impl<T> DeviceMap<T> {
         }
     }
 
+    /// Moves the entry of the device `from` to the device `to`, over any `to` held. Where `from`
+    /// has none, `to` keeps its own, so a move made twice changes nothing the second time.
+    pub fn rekey(&mut self, from: &str, to: &str) {
+        if let Some(entry) = self.devices.remove(from) {
+            self.devices.insert(to.to_owned(), entry);
+        }
+    }
+
     pub fn get_or_insert_default(&mut self, device: Option<String>) -> &mut T
     where
         T: Default,

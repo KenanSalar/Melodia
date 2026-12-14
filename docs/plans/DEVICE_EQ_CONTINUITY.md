@@ -1,7 +1,7 @@
 # Gapless continuity through the effects, a live device row, and a re-registered device keeping its settings (#220)
 
-**Status:** Phases 1, 2 and 3 done. Phases 1 and 2 hand-checked on Linux and Windows, Phase 3 on
-Windows, with its USB-only re-check still to make. Phase 4 next.
+**Status:** Phases 1 to 4 done. Phases 1 and 2 hand-checked on Linux and Windows, Phases 3 and 4
+on Windows. Phase 4's Linux checks next, then Phase 5.
 
 ## What you hear and see today, and after
 
@@ -28,7 +28,8 @@ on screen.
 
 **After Phase 4.** On Windows, the chosen device moved to another port plays again as soon as it is
 listed, with its correction, crossfeed and curves. A device picked under a new id takes the
-settings it had under the old one, and moved back, it takes them back.
+settings it had under the old one, and moved back, it takes them back. One moved while Melodia was
+closed is taken back at the next launch.
 
 **What keeps working:**
 
@@ -167,38 +168,45 @@ None of the sibling checkouts recognizes a device under a new id.
 - **A record per device in `eq.json`:**
   `"devices": { "<OutputDevice id>": { "hardware": "…" } }`. It is a struct, so a later field comes
   in under `#[serde(default)]`.
-  - **When it is written:** at boot, for each listed device with an entry in any per-device map, and
-    on each aim, for the aimed device. Only a record that differs is written, and a device whose
-    hardware reads `None` gets none, since nothing could pair with it.
+  - **Who is recorded:** a listed device with a key that is the chosen one or keeps an entry in any
+    per-device map. A device never used stays unrecorded, so an identical one moving can still
+    pair. A device whose hardware reads `None` gets none, since nothing could pair with it.
+  - **When:** at launch, on an aim at a device with no record, and on each reclaim poll while
+    standing in. An aim at a recorded device skips the listing.
   - **The limit:** a device unplugged since before the update has no record, and isn't recognized
     until it is listed once.
-  - **Phase 3 found that Windows answers an absent endpoint's key too**, for as long as it keeps the
-    endpoint (NOTPRESENT) and the adapter's driver is installed. The UMC22's old endpoint read the
-    same key as its live one. Windows no longer lists the id the dev `eq.json` keys its correction
-    under (`{c6b12172-…}`), though, so a record still covers what Windows has dropped. Phase 4
-    weighs reading Windows first.
+  - **Windows isn't asked about an absent endpoint.** Phase 3 found it answers one's key too, for as
+    long as it keeps the endpoint (NOTPRESENT) and the adapter's driver is installed. But it no
+    longer lists the id the dev `eq.json` keys its correction under (`{c6b12172-…}`), so the record
+    is needed anyway, and asking Windows would only add the pre-update devices it kept.
 - **The pairing rule.** Within one hardware key, an absent device with a record pairs with a listed
   device without one only when each is the only one of its kind.
   - Two identical devices plugged in together are both listed, so neither is absent and nothing
     pairs.
   - With two absent and one back, the match is ambiguous and nothing moves.
 - **Adopting moves the settings, never copies them.**
-  - Every entry under the old id moves to the new one: the equalizer curves, the correction, the
-    crossfeed and the record. `DeviceMap::rekey` is the one home for the move.
+  - Every entry under the old id moves to the new one: the equalizer curves, the correction and the
+    crossfeed, through `DeviceMap::rekey`. The old record goes, and the recording that follows
+    names the new id.
   - Moved back to its first port, the device pairs the other way.
-- **Two triggers, one move.**
-  - **A pick of an unrecorded device** runs the pairing inside the choice's apply, before the engine
-    is aimed. The engine and every card see the moved settings from their first paint, with no
-    race against `output_changed`'s subscribers.
-  - **The reclaim poll** (`audio_health.rs:198-215`) runs the pairing for the chosen id while
-    standing in. A pair re-points the choice to the new id through the same apply, which moves the
-    settings and reopens.
-- **`eq.json` is written last.** It holds the records, so a failed write leaves the pair standing
-  and the next aim finishes the move. Moving the crossfeed in `settings.json` again changes
-  nothing.
+- **One recognition, three callers.** It pairs first, then records, so a device about to take an
+  old id's settings is never recorded ahead of the pair, which would block it for good.
+  - **An aim at an unrecorded device** recognizes inside the choice's apply, before the engine is
+    aimed. The engine and every card see the moved settings from their first paint, with no race
+    against `output_changed`'s subscribers.
+  - **The reclaim poll** recognizes while standing in. Where the chosen id moved, the choice is
+    re-pointed through the same apply, which reopens.
+  - **Launch** recognizes once, since an exclusive choice stays parked until the first play and no
+    stand-in starts the poll.
+- **A record is written only beside the maps it keys:** the crossfeed into `settings.json` first,
+  then one `eq.json` write of the curves, the corrections and the records, skipped if the first
+  failed. So a failed write leaves the old record on disk, and the next launch pairs again and
+  finishes the move. Moving a map again changes nothing.
+- **Make Bit-Perfect switches the crossfeed off after the adoption**, inside its task, since the
+  adoption can bring one along.
 - **The output choice gets a second writer, so it gets one shadow.**
-  - The choice leaves the Output card's `Picked` (`output_settings.rs:42-55`) for `AppState`, and
-    its apply (`:180-236`) moves into `melodia-app`.
+  - The choice leaves the Output card's `Picked` for `AppState::output_choice`, which `Picked`
+    holds a handle to, and its apply and Make Bit-Perfect's move into `library::output_choice`.
   - The card, Make Bit-Perfect and the reclaim all apply through it. The card keeps its listing.
 - **Out, as the issue says:** System default following Windows' default device, and which device's
   settings play under a stand-in.
@@ -225,17 +233,19 @@ None of the sibling checkouts recognizes a device under a new id.
 | `melodia-playback/.../equalizer.rs` | `EqShared`, `DspControls`, and `EqSource` over the chain: input, track gain, generation polls, fade, framing, the bypass paths |
 | `melodia-playback/.../visualizer.rs` | `VisualizerTap` forwarding both methods (P1) |
 | `melodia-playback/.../output/voice.rs` | The seam handing the chain over beside the converter (P1) |
-| `melodia-app/src/tasks/audio_health.rs` | The flag watch and its bump (P2); the reclaim under a new id (P4) |
-| `melodia-app/src/state/mod.rs` | `stand_in_changed` (P2); the `output_choice` shadow (P4) |
+| `melodia-app/src/tasks/audio_health.rs` | The flag watch and its bump (P2); the launch recognition, and the reclaim listing once and recognizing a new id (P4) |
+| `melodia-app/src/state/mod.rs` | `stand_in_changed` (P2); the `output_choice` and `device_records` shadows (P4) |
+| `melodia-engine/.../backend/output.rs` | `disconnected_device_returned` taking the caller's listing (P4) |
 | `melodia-views/src/ui/device_settings.rs` | Following both signals (P2) |
 | `melodia-playback/.../output/request.rs` | `OutputDevice::hardware` (P3) |
 | `melodia-playback/.../output/endpoint_com.rs` (new, P3) | Reaching an endpoint's COM interfaces by id, and reading its hardware key |
 | `melodia-playback/.../output/wasapi.rs` | Filling the key in `endpoints` and `resolve` (P3) |
 | `melodia-core/src/entities/device_map.rs` | `DeviceMap::rekey` (P4) |
-| `melodia-app/src/services/settings/eq.rs` | `EqData::devices`, the records (P4) |
-| `melodia-app/src/library/device_identity.rs` (new, P4) | Recording the hardware, the pairing, the move across every map |
-| `melodia-app/src/library/output_choice.rs` (new, P4) | The choice's apply for the card, Make Bit-Perfect and the reclaim, adopting before it aims |
-| `melodia-views/src/ui/settings/output_settings.rs` | The listing, with the choice read and written through `library::output_choice` (P4) |
+| `melodia-app/src/services/settings/eq.rs` | `DeviceRecord`, and `EqData::devices`, the records (P4) |
+| `melodia-app/src/library/settings/equalizer.rs` | The one `eq.json` write of the curves, the corrections and the records (P4) |
+| `melodia-app/src/library/device_identity.rs` (new, P4) | Recording the hardware, the pairing, the move across every map, and its write |
+| `melodia-app/src/library/output_choice.rs` (new, P4) | The choice's apply for the card and the reclaim, and Make Bit-Perfect's, adopting before each aims; the recognition that re-points the choice |
+| `melodia-views/src/ui/settings/output_settings.rs` | The listing and the pickers, editing `AppState::output_choice` and applying through `library::output_choice` (P4) |
 
 `equalizer.rs` (566 lines) shrinks, and every touched file stays well under 800.
 
@@ -340,33 +350,37 @@ The key and the evidence that fixed it are in Decisions ▸ Recognizing a re-reg
 Hand check, passed: both ports and the ALC897 log the keys the evidence step predicted. The UMC22
 claims on its second port under a new id with the key it had on the first.
 
-Re-check of the USB-only key, still to make: the UMC22 logs the same `usb#…` key on both
-ports, and the ALC897 and a Bluetooth headset log `hardware unknown`.
+Re-check of the USB-only key, passed with Phase 4's: the UMC22 claims under the same `usb#…` key
+from every port, and the ALC897 logs `hardware unknown`. No Bluetooth headset was connected, so
+its `hardware unknown` is still to see.
 
 ### Phase 4: a re-registered device keeping its settings
 
 - **Deduplication first:** items 3 and 4.
-- **Data:** the records in `eq.json`, written at boot and on each aim.
+- **Data:** the records in `eq.json`, written beside the maps they key.
 - **Recognition:**
   - the pairing and the move, in `library::device_identity`
   - adoption inside the choice's apply
-  - the reclaim re-pointing the choice
-- **Tests this phase breaks and fixes:**
-  - `output_settings_tests.rs` (the `Picked` shape)
-  - `services/tests/eq_tests.rs` (the `eq.json` shape)
-  - `audio_health_tests.rs`, if the reclaim's signature moves
+  - the reclaim and the launch re-pointing the choice
+- **Tests this phase broke and fixed:** `output_settings_tests.rs`, for the `Picked` shape and the
+  walk's floor, now the two applies the card keeps. `eq_tests.rs` and `audio_health_tests.rs` held
+  unedited.
 - **Docs:**
   - README.md:469, the `eq.json` row: the hardware each output device was seen as.
   - `output_settings.rs`'s `//!` (`:8-12`) on the shadow, which moves to `AppState`.
   - `audio_health.rs`'s `//!` (`:7-11`) and `RECLAIM_POLL`'s doc (`:35-38`): the reclaim also takes
     a device back under a new id.
 
-Hand checks, on Windows, with the UMC22 carrying a correction, a crossfeed and a parametric curve:
+Hand checks, on Windows, with the UMC22 carrying a correction, a crossfeed and a parametric curve.
+All passed through MCP, shared, the endpoint meters showing where the tone played. The second
+identical device wasn't to hand. Make Bit-Perfect passed on Windows too: the crossfeed it moved
+onto the UMC22 went off, and the claim read bit-perfect.
 
 - Move it to another port while it is chosen and playing. Melodia plays through it again within
   the reclaim's poll, and all three cards show its settings.
 - Move it back to the first port: the same, with the settings following.
 - Unplug it, pick System default, plug it into a third port, then pick it: the settings follow.
+- Close Melodia, move it, then launch: it plays under its new id with its settings.
 - If a second identical device is to hand, plug both in at once: each keeps its own settings.
 - Restart after each: everything stays where it landed.
 

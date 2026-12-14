@@ -466,7 +466,7 @@ Everything lives under the OS application-data directory, `~/.local/share/Melodi
 |---------------|---------|
 | `melodia.db` | The music library (SQLite, WAL + FTS5) |
 | `settings.json`, `views.json`, `queue.json` | Preferences, per-view UI state, and the queue with the station tuned over it |
-| `eq.json` | Each output device's equalizer curves (the ten bands with their preset, the parametric filters, each mode's preamp, and which mode plays) and headphone correction |
+| `eq.json` | Each output device's equalizer curves (the ten bands with their preset, the parametric filters, each mode's preamp, and which mode plays) and headphone correction, and the hardware each device was seen as, so its settings follow it to another USB port |
 | `scrobble_*.json` | Last.fm session key and ListenBrainz token (`0600` on Unix), plus the offline queue |
 | `artwork/`, `artists/`, `radio-logos/` | Cached album, artist, and station images. A deleted cover is put back from your music files on the next scan |
 | `lyrics/` | Sheets the online lookup found, and a marker for the tracks it found none for |
