@@ -9,7 +9,7 @@
 use std::borrow::Cow;
 use std::ops::{Deref, DerefMut};
 
-use rusqlite::types::{ToSqlOutput, ValueRef};
+use rusqlite::types::Assign;
 use rusqlite::{
     CachedStatement, Connection, OptionalExtension, Params, Statement, ToSql, params_from_iter,
 };
@@ -238,13 +238,13 @@ fn optional_row<T: FromRow>(
 }
 
 impl ToSql for Param {
-    fn to_sql(&self) -> rusqlite::Result<ToSqlOutput<'_>> {
-        Ok(match self {
-            Self::Null => ToSqlOutput::Borrowed(ValueRef::Null),
-            Self::Integer(value) => ToSqlOutput::from(*value),
-            Self::Real(value) => ToSqlOutput::from(*value),
-            Self::Text(value) => ToSqlOutput::from(value.as_str()),
-        })
+    fn to_sql(&self, binding: Assign<'_>) -> rusqlite::Result<()> {
+        match self {
+            Self::Null => binding.assign_null(),
+            Self::Integer(value) => binding.assign_int(*value),
+            Self::Real(value) => binding.assign_real(*value),
+            Self::Text(value) => binding.assign_transient_text(value),
+        }
     }
 }
 
