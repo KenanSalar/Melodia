@@ -1,7 +1,7 @@
 # Gapless continuity through the effects, a live device row, and a re-registered device keeping its settings (#220)
 
-**Status:** Phase 1 done and hand-checked on Linux; its Windows hand checks are still to make.
-Phase 2 next.
+**Status:** Phases 1 and 2 done and hand-checked on Linux; their Windows hand checks are still to
+make. Phase 3 next.
 
 ## What you hear and see today, and after
 
@@ -60,7 +60,7 @@ Its three causes hold. The second and third reach further than it says.
      state takes the new track's gain as a clean step. The crossfeed's state joined in Phase 1.
 2. **The device row: correct about the cause, too narrow about where.**
    - The row is named on mount (`heard-device-row.slint:26`, `equalizer-body.slint:21`) and on
-     `output_changed` (`device_settings.rs:40-42`), which only the choice bumps
+     `output_changed` (`device_settings.rs:40-46`), which only the choice bumps
      (`playback.rs:568-571`).
    - **A stand-in starts and ends in more places than `recover` and `reclaim_if_returned`.** Any open
      of a named device that isn't connected stands in (`output/mod.rs:331-336`), a track start's
@@ -131,7 +131,7 @@ None of the sibling checkouts recognizes a device under a new id.
 ### The device row
 
 - **A signal of its own, `stand_in_changed`.**
-  - `tasks::audio_health` bumps it when its device tick (`audio_health.rs:106-118`) sees
+  - `tasks::audio_health` bumps it when its device tick (`audio_health.rs:120-138`) sees
     `awaiting_disconnected_device` flip.
   - It skips a tick while a reopen runs, since a reopen clears the flag at its start
     (`output/mod.rs:298`).
@@ -173,7 +173,7 @@ None of the sibling checkouts recognizes a device under a new id.
   - **A pick of an unrecorded device** runs the pairing inside the choice's apply, before the engine
     is aimed. The engine and every card see the moved settings from their first paint, with no
     race against `output_changed`'s subscribers.
-  - **The reclaim poll** (`audio_health.rs:178-195`) runs the pairing for the chosen id while
+  - **The reclaim poll** (`audio_health.rs:198-215`) runs the pairing for the chosen id while
     standing in. A pair re-points the choice to the new id through the same apply, which moves the
     settings and reopens.
 - **`eq.json` is written last.** It holds the records, so a failed write leaves the pair standing
@@ -279,14 +279,15 @@ make:
   - `device_settings.rs:4-6`, which says the naming follows output changes.
   - The new signal's doc in `state/mod.rs`, beside `output_changed`'s (`:85-87`).
 
-Hand checks:
+Hand checks. Linux passed through MCP, with an exclusive claim on the PCM2902; Windows is still to
+make:
 
 - **Windows:** pick a USB headset in Settings ▸ Output, then unplug it with the Headphones card on
   screen, then the Equalizer card, then the equalizer dialog. Each row turns "(not connected)" once
   playback has moved. Plug it back in: each row turns connected once playback is back on it.
 - **Linux:** the same with an exclusive claim on a USB DAC.
 - Stop with an exclusive claim set to be given back, then unplug: the row stays as it was until the
-  next play or the next mount, as decided.
+  next play or the next mount, as decided. On Linux the next play's reopen turned it.
 
 ### Phase 3: the hardware key (Windows)
 

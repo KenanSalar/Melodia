@@ -1,9 +1,9 @@
 //! The device Settings ▸ Effects and the equalizer's dialog speak for, and the settings each
 //! device keeps painted for it.
 //!
-//! They speak for the device the engine plays through, read back from the engine on each
-//! output change rather than from the Output card, which may not have listed a device this run.
-//! Every write names that device as they last showed it.
+//! They speak for the device the engine plays through, read back from the engine on each output
+//! change and as a stand-in for it starts or ends, rather than from the Output card, which may not
+//! have listed a device this run. Every write names that device as they last showed it.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -37,11 +37,12 @@ pub fn install(ui: &AppWindow, state: &AppState, undo: &Rc<UndoWindow>) {
     equalizer::install(ui, undo, &settings);
     parametric_import::install(ui, undo, &settings);
 
-    let followed = on_signal(&state.output_changed, ui.as_weak(), "device settings", move |_| {
-        settings.refresh();
-    });
-    if let Err(e) = followed {
-        log::warn!("The device settings won't follow the output: {}", describe(&e));
+    for signal in [&state.output_changed, &state.stand_in_changed] {
+        let s = Rc::clone(&settings);
+        let followed = on_signal(signal, ui.as_weak(), "device settings", move |_| s.refresh());
+        if let Err(e) = followed {
+            log::warn!("The device settings won't follow the output: {}", describe(&e));
+        }
     }
 }
 

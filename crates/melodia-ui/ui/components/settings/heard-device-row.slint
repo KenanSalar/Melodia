@@ -18,7 +18,7 @@ export global HeardDeviceText {
 }
 
 // A card's first row, naming the device its settings are kept for. Mounting asks Rust to name it,
-// an output change being the only other thing that does.
+// and an output change or the device leaving or coming back names it again.
 export component HeardDeviceRow inherits SettingRow {
     icon: "volume_up";
     label: HeardDeviceText.device;

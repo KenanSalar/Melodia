@@ -85,9 +85,22 @@ impl StallWatch {
     }
 }
 
+/// Fires on the poll that finds the output started or stopped standing in for its chosen device.
+/// Every open sets the flag it reads, a track start's included, so one watch covers them all.
+struct StandInWatch {
+    awaiting: bool,
+}
+
+impl StandInWatch {
+    fn observe(&mut self, awaiting: bool) -> bool {
+        std::mem::replace(&mut self.awaiting, awaiting) != awaiting
+    }
+}
+
 pub fn spawn(spawner: &TaskSpawner, state: &AppState) {
     let health = state.audio_health.clone();
     let device_lost = state.audio_device_lost.clone();
+    let stand_in_changed = state.stand_in_changed.clone();
     let engine = state.engine.clone();
 
     spawner.spawn_cancellable(move |shutdown| async move {
@@ -99,6 +112,7 @@ pub fn spawn(spawner: &TaskSpawner, state: &AppState) {
         let mut reclaim_ticker = tokio::time::interval(RECLAIM_POLL);
         reclaim_ticker.set_missed_tick_behavior(MissedTickBehavior::Skip);
         let mut stall = StallWatch::default();
+        let mut stand_in = StandInWatch { awaiting: engine.awaiting_disconnected_device() };
         let mut warned = WarnedOnce::default();
         loop {
             tokio::select! {
@@ -114,6 +128,12 @@ pub fn spawn(spawner: &TaskSpawner, state: &AppState) {
                     }
                     if (lost || stalled) && !recover(&engine, &device_lost, &shutdown).await {
                         break;
+                    }
+                    // A reopen clears the flag as it starts, so one in flight would read as an end.
+                    if !engine.output_reopening()
+                        && stand_in.observe(engine.awaiting_disconnected_device())
+                    {
+                        stand_in_changed.bump();
                     }
                 }
                 _ = reclaim_ticker.tick() => reclaim_if_returned(&engine).await,

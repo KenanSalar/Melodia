@@ -85,6 +85,9 @@ pub struct AppState {
     /// Bumped once the engine is aimed at a new output choice, for the surfaces naming the device
     /// they speak for and for `tasks::equalizer_follow`.
     pub output_changed: Signal,
+    /// Bumped by `tasks::audio_health` when the output starts or stops standing in for a chosen
+    /// device that isn't connected, for the surfaces naming that device.
+    pub stand_in_changed: Signal,
     /// How many scans are restoring cover art whose stored file went missing, for the notice. A
     /// count rather than a [`Signal`], since the boot scan can start before the notice subscribes.
     pub artwork_restoring: HoldCount,
@@ -236,6 +239,7 @@ impl AppState {
             auto_check_changed: Signal::new(),
             audio_device_lost: Signal::new(),
             output_changed: Signal::new(),
+            stand_in_changed: Signal::new(),
             artwork_restoring: HoldCount::new(),
             scan,
             loudness: Arc::new(LoudnessControl::new()),
