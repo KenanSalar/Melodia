@@ -274,8 +274,8 @@ make:
 - `stand_in_changed`, its watch in `audio_health.rs` beside `StallWatch` (`:70-86`), and
   `device_settings::install` following it.
 - **Docs:**
-  - `heard-device-row.slint:20-21`: an output change is no longer the only other thing that names
-    it.
+  - `heard-device-row.slint:20` and `globals/audio.slint:79`, `:87`, `:95-96`, which said an
+    output change names the device. What names it is `device_settings.rs`'s alone.
   - `device_settings.rs:4-6`, which says the naming follows output changes.
   - The new signal's doc in `state/mod.rs`, beside `output_changed`'s (`:85-87`).
 
