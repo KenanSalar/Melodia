@@ -179,6 +179,13 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
   - `flate2 1.1.11` (already built, but undeclared) and `tar 0.4.47` without `xattr` become direct
     dependencies.
   - `uninstall-linux.sh` also removes the updater's `.new`, `.new.tar.gz` and `.old` files.
+  - Added after the first hand check, and checked by the second:
+    - `prune_stale_staging` gives the files staged beside the binary the cache folder's expiry,
+      reaping `.new`, `.new.tar.gz` and their sidecars by name, and a failed unpack removes the
+      `.new` it wrote. Until then a failure nobody retried left them there for good.
+    - An install whose folder is sticky and writable by others, as `/tmp` is, is refused before
+      anything is staged: another user could plant the staged names there and rewrite a planted
+      archive between the signature check and the unpack.
 - Docs: `.claude/rules/updater.md`, and its row in CLAUDE.md.
 - **Hand check (passed 2026-12-15)**, against the live v0.25.0 release:
   - **Setup:**
@@ -202,6 +209,20 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
     - the log shows `smoke test passed: Melodia 0.25.0`
     - the swapped file is `-rwxr-xr-x` and exactly the size of the release's x86_64 AppImage
     - Restart Now booted 0.25.0 and reaped `.old`
+- **Second hand check (passed 2026-12-15)**, same setup, for the two additions:
+  - **Expiry beside the binary** (tarball install; `.new`, `.new.tar.gz`, both sidecars and an
+    unrelated `Melodia.newer` backdated eight days): 30 s after launch the four staged names were
+    gone and `Melodia.newer` stayed; in the cache folder an old file went and a fresh one stayed.
+  - **Failed unpack** (the genuine v0.25.0 archive and its sidecar planted, so the download was
+    skipped; a watcher renamed a copy truncated after the binary entry over it on the signature
+    check's open): the log shows `unexpected EOF during skip`, and the folder watch shows
+    `Melodia.new` created, written and deleted. The archive and sidecar stayed for a retry. It
+    also showed the race was real: the check passed on the bytes it opened, and the unpack read
+    the swapped ones.
+  - **A normal update afterwards:** a fresh download, `smoke test passed: Melodia 0.25.0`, a
+    deleted `LICENSE` back byte-identical, nothing staged left.
+  - **Sticky folders** (mode 1777): the tarball binary and the AppImage were each refused with the
+    folder message in the log and the generic toast, and nothing was written beside either.
   - **For the next hand check:**
     - A release build carries no Slint debug info (`melodia-ui/build.rs` turns it on for debug
       builds only), so the MCP tools see an empty tree. Force `debug_info` on for that build only.
@@ -210,6 +231,8 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
       `libxml2.so.16`'s `.relr.dyn` section.
     - An AppImage restart keeps the old image mounted until the app quits, because the old runtime
       waits on the PID that the `exec` keeps. That is harmless and predates this phase.
+    - A toast can sit over Download & Install, and an MCP click there lands on the toast. Look for
+      a new updater line in the log before reading the outcome.
 
 ### Phase 2: spell the name once; threads by role (no behaviour change)
 - `brand.rs` and `brand.slint`. Every Rust literal, the `.slint` title, wordmark and About, and
@@ -252,7 +275,7 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
   | installed, Windows | `%APPDATA%\Melodia` | `%APPDATA%\Tunebirch` |
   | installed, macOS (never released) | `~/Library/Application Support/Melodia` | `…/Tunebirch` |
   | dev (`utils/exe.rs:35-46`) | the same parents, `Melodia-dev` | `Tunebirch-dev` |
-- **The update cache** (`staging.rs:140-142`): `<cache>/Melodia/update-staging` becomes
+- **The update cache** (`staging::staging_root`): `<cache>/Melodia/update-staging` becomes
   `<cache>/Tunebirch/update-staging`. That is `~/.cache` on Linux and `%LOCALAPPDATA%` on Windows.
 - **Names inside the data folder:**
   - the database `melodia.db` with its `-wal` and `-shm` becomes `tunebirch.db` (`config.rs:78`)
@@ -280,7 +303,8 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
   2. the backups in all three schemes to `tunebirch-v<ver>.db`, each version parsed out of the name,
      never matched by prefix
   3. `melodia_r*.log` to `tunebirch_r*.log`
-  4. a tarball install's `Melodia` binary to `Tunebirch`
+  4. a tarball install's `Melodia` binary to `Tunebirch`, and the updater's `Melodia.old` and
+     `Melodia.new*` files removed: once renamed, the updater only reaps `Tunebirch.*` names
   5. the folder itself, which is the commit point
   6. the `~/.local/bin/melodia` symlink, repointed if it points into the old folder
   7. `<cache>/Melodia/update-staging` removed, then `<cache>/Melodia` if that leaves it empty

@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use melodia_core::error::{AppError, AppResult};
+use melodia_platform::services::platform::install_kind::install_target;
 use melodia_platform::services::platform::install_kind::linux_pkg::LinuxPackageFormat;
 use melodia_platform::services::platform::install_kind::target::current_target_key;
 
@@ -26,6 +27,15 @@ pub(crate) enum InstallMethod {
     LinuxPackage(LinuxPackageFormat),
     /// `msiexec /i` of the per-machine MSI, which replaces and reopens the running app itself.
     WindowsMsi,
+}
+
+impl InstallMethod {
+    pub(super) fn stages_beside_target(self) -> bool {
+        match self {
+            Self::AtomicSwap | Self::Tarball => true,
+            Self::LinuxPackage(_) | Self::WindowsMsi => false,
+        }
+    }
 }
 
 pub(crate) fn resolve_install_method() -> InstallMethod {
@@ -82,18 +92,22 @@ pub(crate) fn staged_msi_path(asset_url: &str) -> AppResult<PathBuf> {
     Ok(dir.join(name))
 }
 
-/// Reaps the staging dir at each install attempt and once at boot, so the bytes a failed or
-/// cancelled install kept for a retry go once `STAGING_TTL` has passed. Silent: the only
-/// observable effect is disk space.
+/// Reaps the cache dir and the names staged beside the binary at each install attempt and once at
+/// boot, so the bytes a failed or cancelled install kept for a retry go once `STAGING_TTL` has
+/// passed. Silent: the only observable effect is disk space.
 pub async fn prune_stale_staging() {
     let _ = tokio::task::spawn_blocking(|| {
-        let Some(dir) = staging_root() else {
-            return;
-        };
         let Some(cutoff) = std::time::SystemTime::now().checked_sub(STAGING_TTL) else {
             return;
         };
-        prune_dir(&dir, cutoff);
+        if let Some(dir) = staging_root() {
+            prune_dir(&dir, cutoff);
+        }
+        if resolve_install_method().stages_beside_target()
+            && let Ok(target) = install_target()
+        {
+            prune_beside(&target, cutoff);
+        }
     })
     .await;
 }
@@ -107,19 +121,25 @@ fn prune_dir(dir: &Path, cutoff: std::time::SystemTime) {
         return;
     };
     for entry in entries.flatten() {
-        let Ok(meta) = entry.metadata() else {
-            continue;
-        };
-        // Flat files only: a subdirectory is nobody's staged artifact.
-        if !meta.is_file() {
-            continue;
-        }
-        let Ok(modified) = meta.modified() else {
-            continue;
-        };
-        if modified < cutoff {
-            let _ = std::fs::remove_file(entry.path());
-        }
+        prune_file(&entry.path(), cutoff);
+    }
+}
+
+/// By name rather than a walk: the binary's folder holds files that aren't the updater's.
+fn prune_beside(target: &Path, cutoff: std::time::SystemTime) {
+    for staged in [staged_path(target), staged_archive_path(target)] {
+        prune_file(&sidecar_meta_path(&staged), cutoff);
+        prune_file(&staged, cutoff);
+    }
+}
+
+fn prune_file(path: &Path, cutoff: std::time::SystemTime) {
+    // A folder or a link under a staged name is nobody's staged artifact.
+    if let Ok(meta) = std::fs::symlink_metadata(path)
+        && meta.is_file()
+        && meta.modified().is_ok_and(|modified| modified < cutoff)
+    {
+        let _ = std::fs::remove_file(path);
     }
 }
 
@@ -149,6 +169,35 @@ pub(super) fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
     let mut name: OsString = path.file_name().map_or_default(std::ffi::OsStr::to_os_string);
     name.push(suffix);
     path.with_file_name(name)
+}
+
+/// Refuses a `target` whose folder is sticky and writable by others, as `/tmp` is: another user
+/// can plant the names staged beside it there and rewrite a planted file after its signature
+/// check. Without the sticky bit they could replace the binary itself, so refusing guards nothing.
+#[cfg(target_os = "linux")]
+pub(super) fn refuse_shared_sticky_folder(target: &Path) -> AppResult<()> {
+    use std::os::unix::fs::PermissionsExt;
+
+    const STICKY: u32 = 0o1000;
+    const WRITABLE_BY_OTHERS: u32 = 0o022;
+
+    let folder =
+        target.parent().ok_or_else(|| AppError::updater_msg("the install target has no folder"))?;
+    let mode = std::fs::metadata(folder)?.permissions().mode();
+    if mode & STICKY != 0 && mode & WRITABLE_BY_OTHERS != 0 {
+        return Err(AppError::updater_msg(format!(
+            "{} is in a folder other users can write to, where they could plant the files an \
+             update stages; move it to one only you can write to",
+            target.display()
+        )));
+    }
+    Ok(())
+}
+
+#[cfg(not(target_os = "linux"))]
+pub(super) fn refuse_shared_sticky_folder(_target: &Path) -> AppResult<()> {
+    // Nothing stages beside the binary: every key off Linux is an MSI's.
+    Ok(())
 }
 
 fn staging_root() -> Option<PathBuf> {

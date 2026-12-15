@@ -20,8 +20,8 @@ use melodia_platform::services::platform::install_kind::install_target;
 
 use download::download_to_file;
 use staging::{
-    InstallMethod, resolve_install_method, sidecar_meta_path, staged_archive_path, staged_msi_path,
-    staged_package_path, staged_path,
+    InstallMethod, refuse_shared_sticky_folder, resolve_install_method, sidecar_meta_path,
+    staged_archive_path, staged_msi_path, staged_package_path, staged_path,
 };
 use swap::{inherit_target_mode, install_via_msiexec, install_via_package_manager, swap_in_place};
 use verify::{attempt_post_swap_rollback, verify_staged, verify_swapped_binary};
@@ -86,7 +86,7 @@ pub async fn download_and_install(
     on_progress: impl Fn(u8) + Send + Sync,
 ) -> UpdateResult<InstallOutcome> {
     let target = install_target()?;
-    // Housekeeping for earlier attempts, run now that the staging dir is about to matter.
+    // Housekeeping for earlier attempts, run now that staging is about to matter.
     prune_stale_staging().await;
     let outcome =
         download_and_install_to(http, asset, expected_version, target, on_progress).await?;
@@ -106,6 +106,9 @@ async fn download_and_install_to(
     on_progress: impl Fn(u8) + Send + Sync,
 ) -> UpdateResult<InstallOutcome> {
     let method = resolve_install_method();
+    if method.stages_beside_target() {
+        refuse_shared_sticky_folder(&target)?;
+    }
     let staged = match method {
         InstallMethod::LinuxPackage(format) => staged_package_path(&asset.url, format)?,
         InstallMethod::WindowsMsi => staged_msi_path(&asset.url)?,

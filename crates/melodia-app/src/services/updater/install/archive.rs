@@ -33,8 +33,12 @@ impl LicenceTexts {
     }
 }
 
-/// Writes the archive's binary to `binary_dest` and hands back its licence texts, unwritten.
+/// Writes the archive's binary to `binary_dest` and hands back its licence texts, unwritten. A
+/// failure removes `binary_dest`, which only the swap that follows could use.
 pub(super) fn unpack(archive: &Path, binary_dest: &Path) -> AppResult<LicenceTexts> {
+    let unfinished = DropGuard::new(binary_dest, |dest: &Path| {
+        let _ = std::fs::remove_file(dest);
+    });
     let mut tarball = tar::Archive::new(GzDecoder::new(File::open(archive)?));
     let mut licences = Vec::new();
     let mut binary_found = false;
@@ -45,7 +49,7 @@ pub(super) fn unpack(archive: &Path, binary_dest: &Path) -> AppResult<LicenceTex
         }
         match bundle_file(&entry.path()?) {
             Some(BundleFile::Binary) => {
-                write_binary(&mut entry, binary_dest)?;
+                io::copy(&mut entry, &mut File::create(binary_dest)?)?;
                 binary_found = true;
             }
             Some(BundleFile::Licence(relative)) => {
@@ -61,6 +65,7 @@ pub(super) fn unpack(archive: &Path, binary_dest: &Path) -> AppResult<LicenceTex
             "the release archive carries no {BINARY} in its bundle folder"
         )));
     }
+    DropGuard::dismiss(unfinished);
     Ok(LicenceTexts(licences))
 }
 
@@ -86,14 +91,4 @@ fn bundle_file(path: &Path) -> Option<BundleFile> {
         }
         _ => None,
     }
-}
-
-fn write_binary(entry: &mut impl Read, dest: &Path) -> AppResult<()> {
-    let mut file = File::create(dest)?;
-    let partial = DropGuard::new(dest, |dest: &Path| {
-        let _ = std::fs::remove_file(dest);
-    });
-    io::copy(entry, &mut file)?;
-    DropGuard::dismiss(partial);
-    Ok(())
 }
