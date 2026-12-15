@@ -44,7 +44,7 @@ because `dwm_titlebar.rs`'s first `#[allow]` sits on a function holding two of t
 | `crates/melodia-playback/…/output/mmcss.rs` | `AvSetMmThreadCharacteristicsW` and `AvRevertMmThreadCharacteristics` (the exclusive writer's MMCSS registration, reverted on the same thread) |
 | `crates/melodia-playback/…/output/endpoint_com.rs` | `CoCreateInstance`, `IMMDeviceEnumerator::GetDevice` and `IMMDevice::Activate` (reaching the endpoint interfaces `wasapi` doesn't wrap), `IDeviceTopology::GetConnector` and `IConnector::GetConnectorIdConnectedTo` (the hardware behind an endpoint), and the read and `CoTaskMemFree` of the string it hands back |
 | `crates/melodia-playback/…/output/endpoint_volume.rs` | `Get`/`SetMasterVolumeLevelScalar` (the claimed device's own volume control, on the exclusive writer's thread) |
-| `crates/melodia-integrations/…/media_controls/smtc_display.rs` | `ISystemMediaTransportControlsInterop::GetForWindow` (the media card's display, for the clear souvlaki has no call for) |
+| `crates/melodia-integrations/…/media_controls/smtc_display.rs` | `ISystemMediaTransportControlsInterop::GetForWindow` (the media panel's display, for the clear souvlaki has no call for) |
 
 A new site outside that shape is a different *kind* of thing rather than one more of the
 same, and owes a justification somewhere a reviewer will read — not only in the

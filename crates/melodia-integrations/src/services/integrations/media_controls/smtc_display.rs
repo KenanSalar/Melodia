@@ -27,8 +27,8 @@ impl SmtcDisplay {
         Ok(Self(controls.DisplayUpdater()?))
     }
 
-    /// Blanks the card. `ClearAll` unsets the type too, and souvlaki sets it only at attach while
-    /// every update of its reads the music fields.
+    /// Blanks the panel. `ClearAll` unsets the type too, which souvlaki sets only at attach, and
+    /// each metadata update of souvlaki's reads `MusicProperties`, which an unset type refuses.
     pub(super) fn clear(&self) -> windows::core::Result<()> {
         self.0.ClearAll()?;
         self.0.SetType(MediaPlaybackType::Music)?;

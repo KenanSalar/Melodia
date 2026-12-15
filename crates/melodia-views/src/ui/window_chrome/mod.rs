@@ -111,9 +111,6 @@ pub fn request_respawn_and_quit() {
 
 /// The shown window's Win32 `HWND`, `None` before the first show. Fetched per call, the accessor
 /// only borrowing for the closure.
-///
-/// The one hop for its two consumers, the SMTC attach in `boot::ui_setup::install` and
-/// `dwm_titlebar` through `ui::appearance::theme_paint`.
 #[cfg(target_os = "windows")]
 pub fn win32_hwnd(app: &AppWindow) -> Option<*mut std::ffi::c_void> {
     use slint::winit_030::WinitWindowAccessor;

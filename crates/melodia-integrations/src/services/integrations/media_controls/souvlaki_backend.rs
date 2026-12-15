@@ -123,6 +123,7 @@ impl MediaControlsHandle {
 
 #[cfg(target_os = "windows")]
 fn try_attach_panel(hwnd: *mut std::ffi::c_void, tx: mpsc::Sender<PlayerEvent>) -> Option<Panel> {
+    // Ours first: souvlaki's drop detaches but leaves its position handler registered.
     let display = match SmtcDisplay::for_window(hwnd) {
         Ok(display) => display,
         Err(e) => {
@@ -260,7 +261,7 @@ impl MediaControlsSync for MediaControlsHandle {
 
 impl Panel {
     /// souvlaki opens the cover before it commits any field, so one it can't open would hold the
-    /// card on the previous track.
+    /// panel on the previous track.
     fn publish(&mut self, metadata: &MediaMetadata<'_>) {
         let Err(e) = self.set_metadata(metadata) else {
             return;
@@ -280,13 +281,13 @@ impl Panel {
     }
 
     /// souvlaki leaves the thumbnail alone for an update naming no cover, and Windows keeps it, so
-    /// there such an update goes over a cleared card.
+    /// there such an update goes over a cleared panel.
     fn set_metadata(&mut self, metadata: &MediaMetadata<'_>) -> Result<(), souvlaki::Error> {
         #[cfg(target_os = "windows")]
         if metadata.cover_url.is_none()
             && let Err(e) = self.display.clear()
         {
-            log::debug!("Failed to clear media metadata: {}", describe(&e));
+            log::debug!("Failed to blank the media panel: {}", describe(&e));
         }
         self.controls.set_metadata(metadata.clone())
     }

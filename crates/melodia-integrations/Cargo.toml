@@ -40,8 +40,8 @@ zbus.workspace = true
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 souvlaki.workspace = true
 
-# The media card's display updater, for the clear souvlaki has no call for. Every feature it asks
-# for is already on through souvlaki.
+# The media panel's display updater, for the clear souvlaki has no call for. Every feature it
+# asks for is already on through souvlaki.
 [target.'cfg(target_os = "windows")'.dependencies]
 windows = { workspace = true, features = ["Media", "Win32_Foundation", "Win32_System_WinRT"] }
 
