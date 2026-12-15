@@ -185,15 +185,16 @@ impl MediaControlsSync for MediaControlsHandle {
             if let Some(source) = source.as_ref() {
                 let artwork_url =
                     source.artwork_path.map(|stored| cover_url(&self.paths.artwork_file(stored)));
-                if let Err(e) = controls.set_metadata(MediaMetadata {
-                    title: Some(source.title),
-                    artist: source.secondary,
-                    album: source.album,
-                    duration: source.duration_ms.map(Duration::from_millis),
-                    cover_url: artwork_url.as_deref(),
-                }) {
-                    log::debug!("Failed to set media metadata: {}", describe(&e));
-                }
+                publish_metadata(
+                    controls,
+                    &MediaMetadata {
+                        title: Some(source.title),
+                        artist: panel_text(source.secondary),
+                        album: panel_text(source.album),
+                        duration: source.duration_ms.map(Duration::from_millis),
+                        cover_url: artwork_url.as_deref(),
+                    },
+                );
             } else if let Err(e) = controls.set_metadata(MediaMetadata::default()) {
                 log::debug!("Failed to clear media metadata: {}", describe(&e));
             }
@@ -238,6 +239,28 @@ impl MediaControlsSync for MediaControlsHandle {
         }
         inner.last_timeline_push = Some(Instant::now());
     }
+}
+
+/// Retries without the cover where the panel refuses it: SMTC opens the cover before committing
+/// anything, so a cover it can't open would leave the previous track's title showing.
+fn publish_metadata(controls: &mut MediaControls, metadata: &MediaMetadata<'_>) {
+    let Err(e) = controls.set_metadata(metadata.clone()) else {
+        return;
+    };
+    if metadata.cover_url.is_none() {
+        log::debug!("Failed to set media metadata: {}", describe(&e));
+        return;
+    }
+    log::warn!("Media panel refused the cover, publishing without it: {}", describe(&e));
+    if let Err(e) = controls.set_metadata(MediaMetadata { cover_url: None, ..*metadata }) {
+        log::debug!("Failed to set media metadata: {}", describe(&e));
+    }
+}
+
+/// SMTC keeps any field an update leaves out, so a station would show the last track's artist;
+/// macOS builds each update afresh.
+fn panel_text(text: Option<&str>) -> Option<&str> {
+    if cfg!(target_os = "windows") { Some(text.unwrap_or_default()) } else { text }
 }
 
 #[cfg(test)]

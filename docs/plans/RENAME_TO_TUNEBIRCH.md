@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3 done, Phase 3's Windows validation pending) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3 done) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -237,6 +237,12 @@ took from 554 to 562.
       waits on the PID that the `exec` keeps. That is harmless and predates this phase.
     - A toast can sit over Download & Install, and an MCP click there lands on the toast. Look for
       a new updater line in the log before reading the outcome.
+- **On Windows (passed 2026-12-15)**, a `cargo mcp` run over a scratch data folder:
+  - A `Melodia.exe.new` and its sidecar, both backdated eight days, were planted beside the dev
+    exe. Both were still there after the boot prune, because the MSI key never prunes beside the
+    binary.
+  - `fmt`, `clippy --all-targets` and the suite with `--skip headless_scan` all pass on Windows.
+    CI runs its Windows jobs only on a pull request, so this branch had never been built there.
 
 ### Phase 2: spell the name once; threads by role (no behaviour change) (done)
 - **What changed:**
@@ -297,8 +303,17 @@ took from 554 to 562.
       `busctl --user monitor`, gets a window's caption and class out.
     - strace isn't installed. A short-lived thread is caught by holding its wait open: a silent
       socket client for `ipc-read`, and `kill -STOP` on the first instance for `ipc-forward`.
+- **On Windows (passed 2026-12-15)**, in the Phase 3 Windows runs below:
+  - The titlebar, the window title and About read "Melodia", and the SMTC session is
+    `Melodia.exe`'s.
+  - The pipe is `\\.\pipe\melodia-<hash>.sock`, and the log is `logs\melodia_rCURRENT.log`,
+    opening with "Melodia starting".
+  - `GetThreadDescription` names `bg-worker` and `ipc-accept` at idle, and `parked-loop` while a
+    titlebar drag holds Win32's modal loop.
+  - A second launch over the same data folder exited 0 within a second and brought the first
+    window to the foreground.
 
-### Phase 3: artwork paths relative to the data folder (done; Windows validation pending)
+### Phase 3: artwork paths relative to the data folder (done)
 - **Migration** `20261215000000_relative_artwork_paths.sql`:
   - It rewrites a value in any of the six `ARTWORK_COLUMNS` to `<store>/<file>`, with forward
     slashes, where the file sits directly in `artwork`, `artists` or `radio-logos`, whichever
@@ -379,13 +394,45 @@ took from 554 to 562.
     the logos Browse fetched included.
   - Chillstep's card draws the placeholder: its row is `custom_thumbnail` with a NULL path in
     `Melodia-dev` itself.
-- **Windows validation (pending)**: every check above ran on Linux only. On a Windows install
-  upgraded from v0.25.0:
-  - The migration rewrites the backslash-separated values to `<store>/<file>`, and covers, artist
-    photos, playlist mosaics and station logos still draw.
-  - A skip between two tracks with covers moves the media flyout's title, artist and cover, and
-    the log holds no `Failed to set media metadata` line.
-  - A data folder renamed and opened through `MELODIA_DATA_DIR` keeps its covers.
+- **Windows dry run (2026-12-15)**, the migration's `SELECT` on the real, unmigrated databases
+  opened `immutable=1`:
+  - Every value in the six columns was backslashed under `C:\Users\…\AppData\Roaming\`, and every
+    one would be rewritten.
+    - `Melodia`: 402 tracks, 79 albums, 94 artists, 1 playlist, 3 stations and 45 logo answers.
+    - `Melodia-dev`: 50,902 tracks, 4,831 albums, 567 artists, 1 playlist, 5 stations and 36
+      logo answers.
+  - All 320 and all 5,562 distinct `<store>/<file>` values name a file that exists.
+- **Windows hand check (passed 2026-12-15)**, `cargo mcp` over a scratch copy of
+  `%APPDATA%\Melodia-dev` opened through `MELODIA_DATA_DIR`, with Verbose Logging on and the
+  volume at 0:
+  - **First run:**
+    - The boot backed the database up, migrated it and compacted it. Afterwards no value in the
+      six columns held a `\`, a drive prefix or anything outside the three stores.
+    - These drew: the playlist mosaic and its row covers, the album grid, Album Detail's hero,
+      Artist Detail's photo and strip, Favorites' and Recently Played's heroes, the saved
+      stations' logos, a station's detail hero and Now Playing.
+  - **The flyout**, read with `GlobalSystemMediaTransportControlsSessionManager`:
+    - After each skip, the title and artist were the new track's.
+    - The thumbnail's byte count equalled the stored cover's: 37,370 for Avalanche and 29,288
+      for Beyond. A station's logo matched too, at 108,203.
+    - No `Failed to set media metadata` line was logged, even at debug level.
+  - **Two fixes in `souvlaki_backend.rs`**, both for bugs older than the branch:
+    - A cover SMTC can't open left the flyout on the previous track, because souvlaki opens the
+      cover before it commits anything. `publish_metadata` now logs a warning and publishes
+      without the cover. With Blue Loop's cover hidden, the title moved and the log read
+      `Media panel refused the cover, … (0x80070002)`.
+    - SMTC keeps any field an update leaves out, so a station showed the last track's artist and
+      album. `panel_text` writes them empty on Windows: Avalanche followed by 2MFM left both
+      blank.
+  - **The logo cache** pruned 36 answers past its bounds, and the sweep retired their files. The
+    14 files left in `radio-logos` are exactly the 14 the database still names.
+  - **Second run, the folder renamed to `renamed`:** covers, the mosaic, the logos and the flyout's
+    thumbnail all followed at once, with no warning in the log.
+  - **For the next hand check:**
+    - Windows PowerShell 5.1 can't hand an SMTC thumbnail's stream to .NET. A reader built with
+      the .NET Framework's `csc.exe`, referencing the SDK's `UnionMetadata\…\Windows.winmd`, can.
+    - `sqlite3.exe` ends each line with `\r`: strip it before testing a path, or every file reads
+      as missing.
 
 ### Phase 4: the rename release
 **4a. Identity**
@@ -447,7 +494,13 @@ took from 554 to 562.
      renamed, the updater only reaps `Tunebirch.*` names
   5. the folder itself, which is the commit point
   6. the `~/.local/bin/melodia` symlink, repointed if it points into the old folder
-  7. `<cache>/Melodia/update-staging` removed, then `<cache>/Melodia` if that leaves it empty
+- **The old update cache is swept on every boot of the window**, not once with the move:
+  - `<cache>/Melodia/update-staging` best effort, then `<cache>/Melodia` if that leaves it empty.
+  - On Windows the in-app MSI relaunches the new build while msiexec is still writing its `/l*v`
+    log there. v0.25.0's own log has `RelaunchMelodia` start at 09:34:31, and logging stopped at
+    09:34:32.365.
+  - A one-shot removal would leave the old MSI and its log behind for good, since the new pruner
+    knows only `<cache>/Tunebirch`.
 - Guards:
   - The old socket is held: forward and exit. A respawn waits, honouring the old `MELODIA_RESPAWN`.
   - The new folder exists: stop and log. **Open (found in Phase 1):** a tarball user who installs
@@ -456,6 +509,12 @@ took from 554 to 562.
     empty. The direction: the guard ignores a new folder that holds only a tarball install's binary,
     `LICENSE` and `licenses/`, and moves the data in beside them. The old binary is dropped rather
     than renamed over the new one (step 4).
+  - **Windows refuses the folder rename (step 5) while any file inside is open.** A scratchpad
+    probe on 2026-12-15 confirmed it, with delete sharing and for a file in a subfolder too.
+    - Retry briefly. If Windows still refuses, run the session from the old folder, whose files
+      already carry the new names, and move on the next boot.
+    - Nothing may reach `Paths::resolve()`'s create while the old folder exists. Otherwise the
+      guard above refuses every later move, and the library comes up empty.
   - `TUNEBIRCH_DATA_DIR` is set: skip the move. The old `MELODIA_DATA_DIR` is logged when present.
 - `backup.rs` drops `adopt_legacy`. The module's `//!` gives the date the window closes.
 
@@ -472,7 +531,14 @@ took from 554 to 562.
   - The same `UpgradeCode`.
   - New product name, folder, exe, `HKLM\Software\Tunebirch`, Capabilities,
     RegisteredApplications, `Applications\Tunebirch.exe` and both ProgIds.
-  - Relaunch on `TUNEBIRCH_RELAUNCH OR MELODIA_RELAUNCH`.
+  - **That resets every file default set to the app.**
+    - `UserChoice` is hash-protected, and it names a ProgId the upgrade removes. This machine's
+      `.mp3` is one such default.
+    - The reset is taken in this release rather than at #116, which would only move it. The
+      release notes say so (Phase 6), and `crates/melodia/Cargo.toml`'s `[[bin]]` comment changes
+      with it.
+  - Relaunch on `TUNEBIRCH_RELAUNCH OR MELODIA_RELAUNCH`, both `Property` elements
+    `Secure="yes"`: the elevated half sees no public property without it.
   - A `RestartResource` for both exe names.
 - **AppImage and tarball:** new file and folder names; `install-linux.sh` and `uninstall-linux.sh`
   install into `$DATA_HOME/Tunebirch`.
@@ -513,7 +579,7 @@ took from 554 to 562.
   copy.
 - **Generated from it:**
   - `assets/tunebirch.ico`, renamed from `melodia.ico`, built with the `magick` recipe in
-    `main.wxs:155-158`. `crates/melodia/build.rs:9`, `main.wxs:160` and the root `Cargo.toml:327`
+    `main.wxs:155-158`. `crates/melodia/build.rs:9`, `main.wxs:160` and the root `Cargo.toml:331`
     comment follow.
   - `assets/icons/tray.png` (64×64).
   - The Discord art in `assets/discord/`, from `gen-discord-assets.py`. The script reads the one
@@ -574,7 +640,9 @@ took from 554 to 562.
 10. Write the date the window closes into #116.
 11. The release notes say the rename once and ask users to re-export their playlists and stations
     before the window closes (D2). They also tell AppImage and tarball users to download this
-    release by hand, and that in-app updates work for them after it.
+    release by hand, and that in-app updates work for them after it. Windows users are told that
+    their file defaults, taskbar pins and the app's sound settings reset once. Windows ties the
+    last two to the exe's path, which changes.
 
 ### Phase 7: the crates pass (no behaviour change)
 - The 14 crates and their folders, and `-p` in the workflows and scripts.
@@ -608,7 +676,10 @@ took from 554 to 562.
     `Tunebirch-dev` with the library intact. Back the dev folder up first.
   - One run interrupted at each step.
   - RPM and DEB upgrades, both from the old in-app helper and from dnf/apt.
-  - An MSI upgrade with the old app running.
+  - An MSI upgrade with the old app running, and one with it hidden to the tray.
+  - On Windows, a folder rename refused because a log inside is open in an editor: the session
+    runs from the old folder, and the next boot moves it.
+  - `%LOCALAPPDATA%\Melodia` gone by the second boot after an in-app MSI upgrade.
   - `git grep -i melodia` shows only the compat pieces #116 lists.
 - **Phase 5:**
   - the titlebar mark on a light and a dark palette
