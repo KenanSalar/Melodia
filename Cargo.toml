@@ -249,7 +249,7 @@ semver = "1.0.28"
 # A tarball install's update is the release `.tar.gz`, its binary and licences read out of it.
 # Entries are only read, never `unpack`ed, so tar's `xattr` restore has nothing to do.
 flate2 = "1.1.11"
-tar = { version = "0.4.46", default-features = false }
+tar = { version = "0.4.47", default-features = false }
 
 # OS integrations
 rfd = "0.18.0"

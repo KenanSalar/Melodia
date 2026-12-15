@@ -143,7 +143,9 @@ async fn download_and_install_to(
                 .await?,
             )
         }
-        _ => None,
+        InstallMethod::AtomicSwap | InstallMethod::LinuxPackage(_) | InstallMethod::WindowsMsi => {
+            None
+        }
     };
 
     let outcome = match method {
@@ -197,7 +199,7 @@ async fn download_and_install_to(
     {
         let written = install_blocking(move || licences.write_beside(&install_dir)).await;
         if let Err(e) = written {
-            // The update is in; the next one writes them again.
+            // The new binary is already in, so a failed write doesn't fail the update.
             log::warn!("updater: the archive's licence texts weren't written: {}", describe(&e));
         }
     }

@@ -5,7 +5,7 @@
 //! than under `$TEMP` (`swap_tests::same_dir_swap_succeeds`).
 
 use std::path::Path;
-#[cfg(any(target_os = "linux", target_os = "windows"))]
+#[cfg(target_os = "linux")]
 use std::path::PathBuf;
 
 use melodia_core::error::{AppError, AppResult};
@@ -113,9 +113,7 @@ const RELAUNCH_PROPERTY: &str = "MELODIA_RELAUNCH=1";
 /// staging pruner reaps both.
 #[cfg(target_os = "windows")]
 pub(super) async fn install_via_msiexec(staged: &Path) -> AppResult<InstallOutcome> {
-    let mut log_name = staged.as_os_str().to_owned();
-    log_name.push(".log");
-    let log = PathBuf::from(log_name);
+    let log = super::staging::with_suffix(staged, ".log");
 
     log::info!("updater: launching msiexec /i {} /qb! {RELAUNCH_PROPERTY}", staged.display());
     let mut child = tokio::process::Command::new("msiexec")

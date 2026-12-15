@@ -123,12 +123,10 @@ fn resolve_install_method_picks_windows_msi() {
 
 #[test]
 fn sidecar_meta_path_appends_meta_json_to_basename() {
-    // `.new` + `.meta.json` = `.new.meta.json` (per-user tarball case).
     let p = Path::new("/opt/melodia/Melodia.new");
     assert_eq!(sidecar_meta_path(p), Path::new("/opt/melodia/Melodia.new.meta.json").to_path_buf());
-    // Multi-suffix RPM staging path — appending preserves the trailing
-    // `.rpm` so dnf/apt still recognise the original (the sidecar is
-    // strictly additive).
+    // Appending to a multi-suffix RPM staging path keeps its trailing `.rpm`,
+    // which dnf and apt still recognise; the sidecar is strictly additive.
     let q = Path::new("/home/u/.cache/Melodia/update-staging/melodia-0.2.0-1.fc41.x86_64.rpm");
     assert_eq!(
         sidecar_meta_path(q),

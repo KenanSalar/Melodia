@@ -176,7 +176,7 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
     smoke test passes (ADR 0006). A failed write is logged, not reported as a failed update.
   - It looks the binary up by name below any top folder, a literal that Phase 2 routes through
     `brand`.
-  - `flate2 1.1.11` (already built, but undeclared) and `tar 0.4.46` without `xattr` become direct
+  - `flate2 1.1.11` (already built, but undeclared) and `tar 0.4.47` without `xattr` become direct
     dependencies.
   - `uninstall-linux.sh` also removes the updater's `.new`, `.new.tar.gz` and `.old` files.
 - Docs: `.claude/rules/updater.md`, and its row in CLAUDE.md.

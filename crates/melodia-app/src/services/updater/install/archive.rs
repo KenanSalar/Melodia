@@ -64,7 +64,6 @@ pub(super) fn unpack(archive: &Path, binary_dest: &Path) -> AppResult<LicenceTex
     Ok(LicenceTexts(licences))
 }
 
-/// An archive entry the install keeps.
 enum BundleFile {
     Binary,
     Licence(PathBuf),
