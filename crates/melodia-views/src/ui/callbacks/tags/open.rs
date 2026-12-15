@@ -171,10 +171,10 @@ async fn decode_first_cover(
     s: &AppState,
     rows: &[TagEditRow],
 ) -> Option<SharedPixelBuffer<Rgb8Pixel>> {
-    let path = rows
-        .iter()
-        .find_map(|r| r.artwork_path.as_deref().filter(|p| !p.is_empty()).map(PathBuf::from))?;
-    s.runtime.spawn_blocking(move || decode_cover_preview(&path)).await.ok().flatten()
+    let file = rows.iter().find_map(|r| {
+        r.artwork_path.as_deref().filter(|p| !p.is_empty()).map(|p| s.paths.artwork_file(p))
+    })?;
+    s.runtime.spawn_blocking(move || decode_cover_preview(&file)).await.ok().flatten()
 }
 
 /// What an opening fetch answered, or its default with a line in the log.

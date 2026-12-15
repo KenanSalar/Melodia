@@ -279,7 +279,7 @@ async fn seed_from_store(
     let mut answered: HashSet<String> = HashSet::new();
     let mut landed = false;
     for answer in answers {
-        match library::radio::classify_logo_answer(&answer, &now) {
+        match library::radio::classify_logo_answer(&state.paths, &answer, &now) {
             LogoAnswer::Hit(path) => {
                 memo.record(answer.favicon_url.clone(), Some(path));
                 answered.insert(answer.favicon_url);

@@ -35,7 +35,7 @@ fn page(uuids: &[&str], has_more: bool) -> StationPage {
 
 /// A Browse cache holding one landed page of `uuids`.
 fn browsing(uuids: &[&str]) -> RadioUi {
-    let radio_ui = RadioUi::new(false, None);
+    let radio_ui = RadioUi::new(false, None, crate::ui::fixtures::unrooted_paths());
     radio_ui.browse.lock().stations = page(uuids, false).stations;
     radio_ui
 }
@@ -83,7 +83,7 @@ fn a_key_outside_the_answer_resolves_to_nothing() {
 /// What lets a Browse selection outlive a Load More, where a fresh search has to drop it.
 #[test]
 fn a_page_appended_keeps_every_key_the_first_page_handed_out() {
-    let radio_ui = RadioUi::new(false, None);
+    let radio_ui = RadioUi::new(false, None, crate::ui::fixtures::unrooted_paths());
     let landed = {
         let mut browse = radio_ui.browse.lock();
         [

@@ -19,7 +19,8 @@ pub(crate) async fn compose_off_thread(
     paths: Vec<String>,
     blur: Option<BlurSpec>,
 ) -> Option<DetailPair> {
-    match state.runtime.spawn_blocking(move || compose_hero_pair(&paths, blur)).await {
+    let sources: Vec<PathBuf> = paths.iter().map(|path| state.paths.artwork_file(path)).collect();
+    match state.runtime.spawn_blocking(move || compose_hero_pair(&sources, blur)).await {
         Ok(pair) => Some(pair),
         Err(e) => {
             log::warn!("curated hero compose: {}", describe(&e));
@@ -30,10 +31,9 @@ pub(crate) async fn compose_off_thread(
 
 /// Composes up to four covers into one banner artwork. Blocking. No usable source gives an empty
 /// pair, which the publisher spends as no artwork rather than as a failure.
-fn compose_hero_pair(paths: &[String], blur: Option<BlurSpec>) -> DetailPair {
-    let sources: Vec<PathBuf> = paths.iter().map(PathBuf::from).collect();
+fn compose_hero_pair(sources: &[PathBuf], blur: Option<BlurSpec>) -> DetailPair {
     // `COVER_SIZE`, the tile `pair_from_image` reduces it to; a larger canvas reaches no surface.
-    let Some(canvas) = compose_cover(&sources, COVER_SIZE) else {
+    let Some(canvas) = compose_cover(sources, COVER_SIZE) else {
         return DetailPair::default();
     };
     pair_from_image(&image::DynamicImage::ImageRgb8(canvas), blur)

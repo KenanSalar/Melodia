@@ -3,6 +3,8 @@
 //! Every getter here is read by a desktop panel at a moment of its own choosing, so a value that is
 //! merely stale fails quietly: the panel draws it and nothing errors.
 
+use std::path::PathBuf;
+
 use melodia_engine::player::engine::event_sink::MediaControlsSync;
 
 use super::*;
@@ -10,13 +12,13 @@ use crate::services::integrations::media_controls::MediaControlsHandle;
 use crate::services::integrations::media_controls::published::PublishedMetadata;
 
 fn player() -> (Player, mpsc::Receiver<PlayerEvent>) {
-    let (events, received) = mpsc::channel(4);
-    (Player { published: Arc::new(Mutex::new(Published::default())), events }, received)
+    player_with(Published::default())
 }
 
 fn player_with(published: Published) -> (Player, mpsc::Receiver<PlayerEvent>) {
     let (events, received) = mpsc::channel(4);
-    (Player { published: Arc::new(Mutex::new(published)), events }, received)
+    let paths = Arc::new(Paths::rooted_at(PathBuf::new()));
+    (Player { published: Arc::new(Mutex::new(published)), events, paths }, received)
 }
 
 // --- Position ---------------------------------------------------------------

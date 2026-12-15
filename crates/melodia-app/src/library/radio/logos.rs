@@ -8,6 +8,7 @@ use jiff::{SignedDuration, Timestamp};
 
 use crate::state::AppState;
 use melodia_artwork::media::image::logo_tile;
+use melodia_core::config::Paths;
 use melodia_core::entities::radio::{self, StoredLogo};
 use melodia_core::error::AppError;
 use melodia_core::utils::{days_before, rfc3339};
@@ -141,8 +142,8 @@ pub async fn set_artwork(db: &DbPool, id: i64, artwork_path: Option<&str>) -> Re
 
 /// Whether a stored artwork path still names a file. A logo under a data root another install
 /// sweeps can be gone, and trusting the column paints an empty tile the fetch path never revisits.
-pub fn artwork_is_present(artwork_path: Option<&str>) -> bool {
-    artwork_path.is_some_and(|path| !path.is_empty() && std::path::Path::new(path).exists())
+pub fn artwork_is_present(paths: &Paths, artwork_path: Option<&str>) -> bool {
+    artwork_path.is_some_and(|stored| !stored.is_empty() && paths.artwork_file(stored).exists())
 }
 
 /// Ask one logo URL, consulting the stored answer first, and carry what comes back into the table.
@@ -151,7 +152,7 @@ pub fn artwork_is_present(artwork_path: Option<&str>) -> bool {
 /// usable, the other is not reaching it, and persisting that would suppress a good logo for a day
 /// over a moment offline. `ui::radio::logos` splits them the same way.
 pub(super) async fn ask_logo_url(state: &AppState, seed: &AnswerSeed, url: &str) -> Option<String> {
-    match stored_answer(&state.db, seed, url).await {
+    match stored_answer(&state.db, &state.paths, seed, url).await {
         LogoAnswer::Hit(path) => return Some(path),
         LogoAnswer::Suppressed => return None,
         LogoAnswer::Unknown => {}
@@ -204,28 +205,32 @@ impl AnswerSeed {
 
 /// The stored answer for `url`, from `seed` where it holds one and from its own query otherwise.
 /// Takes the pool rather than the state so a test can read the seed against an empty table.
-async fn stored_answer(db: &DbPool, seed: &AnswerSeed, url: &str) -> LogoAnswer {
+async fn stored_answer(db: &DbPool, paths: &Paths, seed: &AnswerSeed, url: &str) -> LogoAnswer {
     if let Some(answer) = seed.0.get(url) {
-        return classify_logo_answer(answer, &melodia_core::utils::now_rfc3339());
+        return classify_logo_answer(paths, answer, &melodia_core::utils::now_rfc3339());
     }
     let asked = [url.to_owned()];
     let Ok(answers) = queries::radio::logo_answers(db, &asked).await else {
         return LogoAnswer::Unknown;
     };
     let now = melodia_core::utils::now_rfc3339();
-    answers.first().map_or(LogoAnswer::Unknown, |answer| classify_logo_answer(answer, &now))
+    answers.first().map_or(LogoAnswer::Unknown, |answer| classify_logo_answer(paths, answer, &now))
 }
 
 /// What one stored row says. A hit carries no `retry_after` and a miss no path, so the arms can't
 /// overlap; a hit whose file has been swept is [`LogoAnswer::Unknown`], the monogram being the
 /// honest answer there.
 #[must_use]
-pub fn classify_logo_answer(answer: &radio::StoredLogoAnswer, now: &str) -> LogoAnswer {
+pub fn classify_logo_answer(
+    paths: &Paths,
+    answer: &radio::StoredLogoAnswer,
+    now: &str,
+) -> LogoAnswer {
     if answer_is_suppressed(answer, now) {
         return LogoAnswer::Suppressed;
     }
     match &answer.artwork_path {
-        Some(path) if artwork_is_present(Some(path)) => LogoAnswer::Hit(path.clone()),
+        Some(path) if artwork_is_present(paths, Some(path)) => LogoAnswer::Hit(path.clone()),
         _ => LogoAnswer::Unknown,
     }
 }
@@ -292,7 +297,7 @@ pub async fn discover_site_logo(
     seed: &AnswerSeed,
     origin: &SiteOrigin,
 ) -> Option<String> {
-    match stored_answer(&state.db, seed, origin.as_str()).await {
+    match stored_answer(&state.db, &state.paths, seed, origin.as_str()).await {
         LogoAnswer::Hit(path) => return Some(path),
         LogoAnswer::Suppressed => return None,
         LogoAnswer::Unknown => {}

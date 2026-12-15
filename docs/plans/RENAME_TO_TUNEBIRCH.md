@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 2 done) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3 done) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -139,7 +139,7 @@ Which file owns what:
 | `melodia-core/src/brand.rs` (new) | The one spelling of the display name, the lower-case slug and the app ID: a literal-returning macro for each (`brand_name!`, `brand_slug!`, `brand_app_id!`) for the `concat!` and `include_str!` sites, and the `NAME`, `SLUG` and `APP_ID` constants built from them. |
 | `melodia-ui/ui/globals/brand.slint` (new) | `Brand.name`, an `in` property that `boot/ui_setup/chrome.rs` fills from `brand::NAME`. The window title, the nav-title fallback, the wordmark and About read it. |
 | The root `Cargo.toml`'s `repository` | The repo URL. `about.rs`, `RELEASES_BASE`, the lrclib User-Agent and the Discord button read it through `env!("CARGO_PKG_REPOSITORY")`. |
-| `Paths` in `melodia-core/src/config.rs` | The one resolver from a stored artwork path to a file. |
+| `melodia-core/src/config.rs` | `Paths::artwork_file`, the one resolver from a stored artwork path to a file, and its inverse `stored_artwork_path`. |
 | `crates/melodia/src/boot/legacy_move.rs` (new, temporary) | The only place that knows the old folder, file names, socket prefix, backup schemes and env vars. Deleting it is #116. |
 | `updater/install/archive.rs` (new) | Getting the binary and `licenses/` out of a verified tarball. |
 | `melodia-core/src/themes/tunebirch.rs` (new) | The Tunebirch theme's variants and accents. |
@@ -155,7 +155,8 @@ Duplication each phase collapses first:
   `palette.rs`, and the tray's light-panel repaint along with the probes only that repaint reads.
 
 One file this plan touches is near the 800-line cap: `app-window.slint` at 754 lines, which Phase 2
-left the same length and nothing later grows. The next largest is `cover_thumbs.rs` at 554.
+left the same length and nothing later grows. The next largest is `cover_thumbs.rs`, which Phase 3
+took from 554 to 562.
 
 ## Phases
 
@@ -297,20 +298,79 @@ left the same length and nothing later grows. The next largest is `cover_thumbs.
     - strace isn't installed. A short-lived thread is caught by holding its wait open: a silent
       socket client for `ipc-read`, and `kill -STOP` on the first instance for `ipc-forward`.
 
-### Phase 3: artwork paths relative to the data folder
-- **Migration:** a new migration after `20261207000000`.
-  - It rewrites rows in the six `ARTWORK_COLUMNS` (`queries/artwork.rs:18-26`) whose path contains
-    a store folder (`artwork`, `artists` or `radio-logos`, with either separator) to
-    `<store>/<file>`, using forward slashes.
-  - It leaves every other row alone, and it never needs to know the data folder.
-- **Writers** store the relative form: `artwork/mod.rs:280,287`, `composite.rs:127,133` and
-  `logo_tile::store`.
-- **Readers** go through the `Paths` resolver: `cover_thumbs.rs:299-301`,
-  `media_controls/mod.rs:69-70` (the `file://` URL), `radio/logos.rs:144-146`,
-  `views/radio/kept.rs:282-289`, and every other reader of the six columns.
-- **Deleted:** `repair.rs`'s re-pointing of a moved root, along with `repoint_all` if nothing else
-  uses it.
-- Docs: the artwork-ledger part of `.claude/rules/library-data.md`, and `repair.rs`'s `//!`.
+### Phase 3: artwork paths relative to the data folder (done)
+- **Migration** `20261215000000_relative_artwork_paths.sql`:
+  - It rewrites a value in any of the six `ARTWORK_COLUMNS` to `<store>/<file>`, with forward
+    slashes, where the file sits directly in `artwork`, `artists` or `radio-logos`, whichever
+    separator the value was written with. "Contains a store folder" would also have caught a
+    store name higher up the path.
+  - Anything else stays absolute, and `Paths::artwork_file` reads an absolute value as it is.
+    The migration never needs to know the data folder.
+- **Writers:** `store_image`, `cache_image_file`, `extract_and_cache_artwork`,
+  `find_and_cache_artwork` and `compose_artwork` return the file they wrote, a `PathBuf`. The
+  ingest memo's `exists()`, `logo_tile::store`'s `metadata` and the renormalize pass all read it as
+  a file. Six producers turn it into the row's value through `stored_artwork_path`:
+  - ingest (`metadata.rs`)
+  - a tag edit's Replace (`tags.rs`)
+  - the playlist mosaic (`compose_thumbnail`, which now takes `Paths`)
+  - artist images
+  - `logo_tile::store`
+  - the renormalize pass
+- **Readers** resolve only where they open, stat or hand out the file:
+  - `CoverThumbs` holds the `Paths` and resolves its own keys on a decode and on a missing entry's
+    re-check, so Slint and every prewarm list still hand it the stored value.
+  - The grid tier is a `OnceLock` that boot fills through `install_tier` before any view is
+    wired, a `LazyLock` having no `Paths` to build it with. `grid_prewarm::tier()` answers `None`
+    until then, which its readers take as nothing to draw.
+  - `ArtworkCache`'s two callers, the hero mosaic, the tag editor's preview and Material You's
+    `exists()`. Material You's fixed inputs moved into a `Coordinator` struct, so `react` takes
+    only the snapshot and the deck.
+  - `artwork_is_present` and `classify_logo_answer`.
+  - The MPRIS and SMTC cover URL: `init_media_controls` takes the `Paths` and hands back its
+    handle in an `Arc`.
+  - Repair's missing-file check, and the renormalize pass, which skips an absolute value.
+- **Stays in the stored form:** row decoders, the undo restores, the logo answer copied onto a
+  station, the `forget_paths` and `repoint_all` binds, every cache key and view-model comparison.
+  Resolving any of these would write absolute paths back, or split one cover into two cache
+  entries.
+- **Deleted:** repair's relocation half (`MissingReferences`, `current_copy` and the re-point).
+  `repoint_all` stays: the renormalize pass uses it.
+- **Tests the change broke**, fixed here:
+  - repair's two relocation cases went with that code
+  - the writers' and tiers' fixtures take a `Paths`, rooted nowhere for an absolute fixture
+  - `cover_generation.rs`'s constructor needle is now `CoverThumbs::new(`
+- **Docs:** `.claude/rules/library-data.md` gains the stored-form bullet, and its globs gain
+  `melodia-artwork/src/media/image/` and `config.rs`. `repair.rs`'s `//!` and the reason on
+  `referenced_filenames` changed with it.
+- **Dry run (2026-12-15)**, the migration's SQL on a `.backup` copy of `Melodia-dev/melodia.db`:
+  - Every value in the six columns was rewritten and none stayed absolute: 50,902 tracks, 4,833
+    albums, 528 artists, 5 playlists, 3 stations and 8 logo answers.
+  - All 5,429 distinct values name a file that exists under `Melodia-dev`.
+- **Hand check (passed 2026-12-15)**, two `cargo mcp` runs over a scratch copy of `Melodia-dev`
+  under scratch `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_CONFIG_HOME`, scrobbling, Discord,
+  radio clicks and artist-image fetches off:
+  - **First run, the copy under its own name:**
+    - The boot backed the database up, migrated it and compacted it. No absolute value was left.
+    - The restored playlist's custom mosaic and its rows' covers, the album grid, Album Detail's
+      hero, the one artist photo among the first eight (the other seven have none in the
+      database), all six playlist cards and the three saved stations' logos drew.
+    - The logos drew from their stored files (dated 2026-10-09), not a refetch. The 29 logos
+      Browse fetched were stored relative.
+    - `mpris:artUrl` was `file://<data>/artwork/<file>`, a file that exists.
+  - **Second run, the folder renamed to `Renamed-Data` and opened through `MELODIA_DATA_DIR`:**
+    - Logos, mosaics and covers drew at once, and `mpris:artUrl` followed the new name.
+    - With Material 3 and Material You on, a skip from Daydream to Descent moved the palette from
+      periwinkle to sky blue.
+  - **Both runs:**
+    - Neither log has a warning, a missing-artwork line or a sweep retirement.
+    - The boot scans reparsed nothing, and the 123 coverless tracks stayed the only empty rows.
+    - Nothing under `Melodia-dev`, `Melodia`, `~/.cache/Melodia`, the launcher, metainfo or
+      autostart folders was written.
+  - **For the next hand check:**
+    - Leave `scrobble_credentials.json` and `scrobble_queue.json` out of a scratch copy. Queued
+      loves drain on reachability alone (`submit_loves`), so switching Last.fm off doesn't stop
+      them: the first run sent one, which Last.fm refused ("Pro Required").
+    - A tab or back click fades the page in, so the first screenshot after it is half drawn.
 
 ### Phase 4: the rename release
 **4a. Identity**

@@ -61,7 +61,9 @@ impl ArtworkCache {
     /// Cached lookup, decoding once on a miss. Returns `Send` buffers so it can run inside
     /// `spawn_blocking`; the caller wraps each in an `Image` on the UI thread.
     pub fn get_or_decode(&self, path: &Path) -> CachedArtwork {
-        if let Some(cached) = self.cache.lock().get(path).filter(|held| held.is_current(path)) {
+        if let Some(cached) =
+            self.cache.lock().get(path).filter(|held| held.is_current(|| path.to_path_buf()))
+        {
             return cached.ready().cloned();
         }
         // Outside the lock, so a concurrent lookup isn't parked behind the CPU work.

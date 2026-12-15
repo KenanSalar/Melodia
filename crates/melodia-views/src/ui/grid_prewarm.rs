@@ -8,12 +8,13 @@
 use std::collections::HashSet;
 use std::num::NonZeroUsize;
 use std::path::PathBuf;
-use std::sync::{Arc, LazyLock};
+use std::sync::{Arc, OnceLock};
 
 use slint::{ComponentHandle, Image};
 
 use melodia_artwork::media::image::artwork::STORE_MAX_DIM;
 use melodia_artwork::media::image::cover_thumbs::CoverThumbs;
+use melodia_core::config::Paths;
 use melodia_ui::{AppWindow, WindowChrome};
 
 /// LRU capacity a tier carries until [`tune_for_display`] measures the window.
@@ -38,13 +39,20 @@ const _: () = assert!(
     "a proxy must read as stale"
 );
 
-/// The cover tier every card grid draws from. A singleton, as `ui::nav_history::nav()` is: there
-/// is one, and no view owns it.
-pub fn tier() -> &'static Arc<CoverThumbs> {
-    static TIER: LazyLock<Arc<CoverThumbs>> = LazyLock::new(|| {
-        Arc::new(CoverThumbs::with_config(GRID_COVER_FALLBACK, GRID_COVER_CAP_FALLBACK))
-    });
-    &TIER
+static TIER: OnceLock<Arc<CoverThumbs>> = OnceLock::new();
+
+/// Builds [`tier`] over the data folder its covers resolve against, keeping the first tier on a
+/// second call. Boot calls it before any view is wired.
+pub fn install_tier(paths: Arc<Paths>) -> &'static Arc<CoverThumbs> {
+    TIER.get_or_init(|| {
+        Arc::new(CoverThumbs::with_config(paths, GRID_COVER_FALLBACK, GRID_COVER_CAP_FALLBACK))
+    })
+}
+
+/// The cover tier every card grid draws from, `None` until boot builds it. A singleton, as
+/// `ui::nav_history::nav()` is: there is one, and no view owns it.
+pub fn tier() -> Option<&'static Arc<CoverThumbs>> {
+    TIER.get()
 }
 
 /// Hands a grid's decoded pixels back as it goes off screen, keeping a proxy of each so the next
@@ -59,15 +67,17 @@ pub fn hand_back_covers() {
 
 /// [`hand_back_covers`] without the trim, for a teardown that trims once when it is done.
 pub fn shrink_covers() {
-    tier().shrink_to_proxy(PROXY_COVER_DIM);
+    if let Some(grid_tier) = tier() {
+        grid_tier.shrink_to_proxy(PROXY_COVER_DIM);
+    }
 }
 
 /// Retunes the tier to the display, after `app.show()` and on every resize. The cap and the size
 /// are two halves of one budget.
 pub fn tune_for_display(app: &AppWindow) {
+    let Some(grid_tier) = tier() else { return };
     let size = cover_size_for_content(app);
     let cap = cover_cap_for_window(app, size);
-    let grid_tier = tier();
     // A sidebar or queue panel ease calls this every frame, nearly always to the same answer.
     if grid_tier.capacity() == cap.get() && grid_tier.thumb_size() == size {
         return;
@@ -79,7 +89,9 @@ pub fn tune_for_display(app: &AppWindow) {
 
 /// The prewarm every grid runs before it publishes rows. Blocking; pass paths in display order.
 pub fn prewarm(paths: &[PathBuf]) {
-    tier().prewarm(paths);
+    if let Some(grid_tier) = tier() {
+        grid_tier.prewarm(paths);
+    }
 }
 
 /// Runs `warm` on the blocking pool and waits, so the hop that follows paints cache hits.
@@ -256,13 +268,16 @@ pub fn cover_cap_for_window(app: &AppWindow, thumb_size: u32) -> NonZeroUsize {
 /// One card's cover, never decoded on the calling thread: a miss is scheduled, and the page's
 /// `covers-generation` re-runs the binding when it lands. Shared so no copy grows a decoding arm.
 pub fn grid_cover(artwork_path: &str) -> Image {
-    tier().get_or_schedule_opt(nonempty_artwork_path(artwork_path))
+    tier().map_or_default(|grid_tier| {
+        grid_tier.get_or_schedule_opt(nonempty_artwork_path(artwork_path))
+    })
 }
 
 /// [`grid_cover`] for a surface with no generation to re-run its binding, so it decodes inline.
 /// Only for bounded, prewarmed ones: Artist Detail's Albums strip and the Edit Artwork dialog.
 pub fn grid_cover_blocking(artwork_path: &str) -> Image {
-    tier().get_or_load_opt(nonempty_artwork_path(artwork_path))
+    tier()
+        .map_or_default(|grid_tier| grid_tier.get_or_load_opt(nonempty_artwork_path(artwork_path)))
 }
 
 /// Slint has no null string, so a row with no artwork carries `""`; the `*_opt` lookups take

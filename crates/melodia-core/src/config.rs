@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use crate::error::{AppError, AppResult};
 
@@ -109,6 +109,26 @@ impl Paths {
             std::fs::create_dir_all(dir)?;
         }
         Ok(())
+    }
+
+    /// The file an artwork column's value names. An absolute value comes back as it is.
+    #[must_use]
+    pub fn artwork_file(&self, stored: impl AsRef<Path>) -> PathBuf {
+        self.data_dir.join(stored)
+    }
+}
+
+/// What an artwork column stores for `file`, a file in one of the stores: the store's folder and
+/// the file's name, `/`-joined on every platform, so the row outlives a move of the data root.
+/// [`Paths::rooted_at`] keeps every store directly under the root, which is what lets
+/// [`Paths::artwork_file`] join it back.
+#[must_use]
+pub fn stored_artwork_path(file: &Path) -> String {
+    match (file.parent().and_then(Path::file_name), file.file_name()) {
+        (Some(store), Some(name)) => {
+            format!("{}/{}", store.to_string_lossy(), name.to_string_lossy())
+        }
+        _ => file.to_string_lossy().into_owned(),
     }
 }
 

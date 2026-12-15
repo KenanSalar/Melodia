@@ -17,6 +17,7 @@ use super::sheet_tags;
 use crate::library::lyrics;
 use crate::state::AppState;
 use melodia_artwork::media::image::artwork::{self, CoverCache};
+use melodia_core::config::stored_artwork_path;
 use melodia_core::entities::album::ReleaseTagRow;
 use melodia_core::entities::artist::ArtistCredit;
 use melodia_core::entities::credits::RoleCredits;
@@ -360,7 +361,8 @@ fn prepare_artwork(
         AppError::metadata_msg("artwork Replace requested without a source image".to_owned())
     })?;
     let picture = cover_embed::cover_picture_from_path(source)?;
-    let cached = artwork::cache_image_file(source, artwork_dir);
+    let cached =
+        artwork::cache_image_file(source, artwork_dir).map(|file| stored_artwork_path(&file));
     Ok((Some(picture), cached))
 }
 

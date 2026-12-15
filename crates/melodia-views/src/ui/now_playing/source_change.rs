@@ -5,7 +5,6 @@
 //! title.
 
 use std::cell::Cell;
-use std::path::Path;
 use std::rc::Rc;
 use std::sync::Arc;
 
@@ -197,7 +196,8 @@ async fn decode_artwork_for(
     };
 
     let np = np_artwork.clone();
-    match state.runtime.spawn_blocking(move || np.get_or_decode(Path::new(&path))).await {
+    let file = state.paths.artwork_file(&path);
+    match state.runtime.spawn_blocking(move || np.get_or_decode(&file)).await {
         Ok(Some(pair)) => {
             (Some(Image::from_rgb8(pair.cover)), pair.blur.map(Image::from_rgb8), pair.sample)
         }

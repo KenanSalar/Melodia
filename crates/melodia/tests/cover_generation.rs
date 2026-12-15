@@ -153,7 +153,7 @@ fn only_the_named_cover_tiers_are_built() {
             continue;
         }
         if code.contains("CoverThumbs::with_config(")
-            || code.contains("CoverThumbs::new()")
+            || code.contains("CoverThumbs::new(")
             || code.contains("CoverThumbs::backed_by(")
         {
             found.insert(path);

@@ -61,8 +61,8 @@ const REFERENCED_PATHS: &str = concat!(
 const LIBRARY_REFERENCED_PATHS: &str =
     concat!("SELECT DISTINCT artwork_path FROM (", library_reference_arms!(), ")");
 
-/// The bare filenames every artwork column points at, which the sweep compares against a listing;
-/// a row written before the data directory moved still names its file.
+/// The bare filenames every artwork column points at, which the sweep compares against each
+/// store's listing.
 pub async fn referenced_filenames(db: &DbPool) -> Result<HashSet<String>, AppError> {
     Ok(referenced_paths(db)
         .await?

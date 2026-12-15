@@ -47,8 +47,8 @@ fn noisy_image(width: u32, height: u32) -> image::RgbImage {
     })
 }
 
-fn file_name(stored: &str) -> Option<&str> {
-    Path::new(stored).file_name().and_then(|name| name.to_str())
+fn file_name(stored: &Path) -> Option<&str> {
+    stored.file_name().and_then(|name| name.to_str())
 }
 
 #[test]

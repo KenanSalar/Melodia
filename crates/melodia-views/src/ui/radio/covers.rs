@@ -5,10 +5,13 @@
 //! outright on leave, generation rewound to `0`, decode size retuned only while empty. It is the
 //! only thing the leave frees, so this file is the whole of Radio's `release_section_state`.
 
+use std::sync::Arc;
+
 use slint::ComponentHandle;
 
 use crate::ui::grid_prewarm;
 use melodia_artwork::media::image::cover_thumbs::CoverThumbs;
+use melodia_core::config::Paths;
 use melodia_ui::{AppWindow, Radio};
 
 use super::RadioUi;
@@ -16,8 +19,9 @@ use super::RadioUi;
 /// How many leading logos a landed page warms, about a screenful; the rest decode on scroll-in.
 const PREWARM_AHEAD: usize = 24;
 
-pub fn new_tier() -> CoverThumbs {
+pub fn new_tier(paths: Arc<Paths>) -> CoverThumbs {
     CoverThumbs::with_config(
+        paths,
         grid_prewarm::GRID_COVER_FALLBACK,
         grid_prewarm::GRID_COVER_CAP_FALLBACK,
     )

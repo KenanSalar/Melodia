@@ -43,7 +43,7 @@ fn only_a_missing_answer_whose_file_is_back_goes_stale() -> TestResult {
     ];
 
     for (case, decoded, path, current) in cases {
-        assert_eq!(decoded.is_current(path), current, "{case}");
+        assert_eq!(decoded.is_current(|| path.clone()), current, "{case}");
     }
     Ok(())
 }

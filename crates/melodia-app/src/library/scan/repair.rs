@@ -2,14 +2,7 @@
 //! inverse of `tasks::artwork_sweep`. Every refill fills an empty column and leaves a set one
 //! alone, and the size and mtime gate never re-reads an unchanged track, so a path to a deleted
 //! file stops them all.
-//!
-//! A row naming a data root that has since moved is re-pointed instead: the current store holds
-//! the file under the same content-addressed name, and clearing would cost a re-parse, an
-//! artist-image refetch and a custom playlist mosaic outright.
 
-use std::path::{Path, PathBuf};
-
-use rayon::iter::Either;
 use rayon::prelude::*;
 
 use crate::state::{AppState, Hold, HoldCount};
@@ -18,19 +11,14 @@ use melodia_core::error::AppError;
 use melodia_store::database::{DbPool, queries};
 use melodia_store::media::ingest::scan_pool::ScanPool;
 
-/// Re-points every library reference the current store still holds and clears the rest,
-/// answering with a hold on `restoring` to keep while the scan puts the cleared covers back, or
-/// `None` when nothing was cleared.
+/// Clears every library reference whose file is gone, answering with a hold on `restoring` to keep
+/// while the scan puts the cleared covers back, or `None` when nothing was cleared.
 pub(super) async fn forget_missing(
     db: &DbPool,
     paths: &Paths,
     restoring: &HoldCount,
 ) -> Result<Option<Hold>, AppError> {
-    let MissingReferences { relocated, gone } = missing_references(db, paths).await?;
-    if !relocated.is_empty() {
-        let repointed = queries::artwork::repoint_all(db, relocated).await?;
-        log::info!("Re-pointed {repointed} artwork reference(s) at the current data directory");
-    }
+    let gone = missing_references(db, paths).await?;
     if gone.is_empty() {
         return Ok(None);
     }
@@ -54,51 +42,23 @@ pub async fn restore_missing_artwork(state: &AppState) -> Result<(), AppError> {
     Ok(())
 }
 
-/// The library's artwork references whose file is not where the row says.
-struct MissingReferences {
-    /// `(stored, current)` for a file the current store holds under the same name.
-    relocated: Vec<(String, String)>,
-    /// Gone from every store, so only a scan can put them back.
-    gone: Vec<String>,
-}
-
-impl MissingReferences {
-    fn is_empty(&self) -> bool {
-        self.relocated.is_empty() && self.gone.is_empty()
-    }
-}
-
-/// One `stat` per distinct path, and one per store for each that fails it.
+/// The library's artwork references whose file is gone, one `stat` per distinct path.
 ///
 /// Only a definite not-found counts: a `stat` failing for any other reason is no proof the file is
 /// gone, and clearing a reference costs a re-parse, or a custom playlist image outright.
-async fn missing_references(db: &DbPool, paths: &Paths) -> Result<MissingReferences, AppError> {
+async fn missing_references(db: &DbPool, paths: &Paths) -> Result<Vec<String>, AppError> {
     let referenced = queries::artwork::referenced_library_paths(db).await?;
-    let stores = [paths.artwork_dir.clone(), paths.artists_dir.clone()];
-    let (relocated, gone) = tokio::task::spawn_blocking(move || {
+    let paths = paths.clone();
+    tokio::task::spawn_blocking(move || {
         ScanPool::for_files(referenced.len()).install(|| {
             referenced
                 .into_par_iter()
-                .filter(|path| matches!(Path::new(path).try_exists(), Ok(false)))
-                .partition_map(|path| match current_copy(&path, &stores) {
-                    Some(current) => Either::Left((path, current)),
-                    None => Either::Right(path),
-                })
+                .filter(|stored| matches!(paths.artwork_file(stored).try_exists(), Ok(false)))
+                .collect()
         })
     })
     .await
-    .map_err(|e| AppError::scanner("Artwork check task failed", e))?;
-    Ok(MissingReferences { relocated, gone })
-}
-
-/// Where the current store holds the file `path` names, the name alone identifying it.
-fn current_copy(path: &str, stores: &[PathBuf]) -> Option<String> {
-    let name = Path::new(path).file_name()?;
-    stores
-        .iter()
-        .map(|dir| dir.join(name))
-        .find(|candidate| matches!(candidate.try_exists(), Ok(true)))
-        .map(|candidate| candidate.to_string_lossy().into_owned())
+    .map_err(|e| AppError::scanner("Artwork check task failed", e))
 }
 
 #[cfg(test)]

@@ -8,6 +8,7 @@ use melodia_core::entities::search::SearchResults;
 use melodia_testkit::{block_after, strip_line_comments};
 
 use super::*;
+use crate::ui::fixtures;
 
 const GLOBAL: &str = include_str!("../../../../../melodia-ui/ui/globals/search.slint");
 const MOD: &str = include_str!("../mod.rs");
@@ -35,7 +36,8 @@ fn row(id: i64) -> RsTrackListRow {
 }
 
 fn searched(tracks: Vec<RsTrackListRow>) -> SearchUi {
-    let ui = SearchUi::new(Arc::new(CoverThumbs::new()));
+    let paths = fixtures::unrooted_paths();
+    let ui = SearchUi::new(Arc::new(CoverThumbs::new(Arc::clone(&paths))), &paths);
     *ui.inner.last_results.lock() =
         Some(SearchResults { tracks, albums: Vec::new(), artists: Vec::new(), genres: Vec::new() });
     ui

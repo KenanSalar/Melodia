@@ -269,7 +269,7 @@ fn the_tier_covers_the_card_in_every_grid_body() {
 /// what makes a re-entered tab paint on its first frame.
 #[test]
 fn a_miss_never_decodes_on_the_calling_thread() -> Result<(), Box<dyn std::error::Error>> {
-    let tier = super::tier();
+    let tier = super::install_tier(crate::ui::fixtures::unrooted_paths());
     let (_tmp, path) = write_test_png(512)?;
     let path = path.to_str().ok_or("temp path is not UTF-8")?;
 

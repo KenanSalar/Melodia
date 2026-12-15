@@ -303,6 +303,7 @@ fn every_grid_mount_forwards_the_covers_generation() {
 fn a_leave_keeps_a_proxy_of_what_the_grid_painted() -> TestResult {
     let (_tmp, path) = write_test_png(512)?;
     let path_str = path.to_str().ok_or("temp path is not UTF-8")?;
+    crate::ui::grid_prewarm::install_tier(crate::ui::fixtures::unrooted_paths());
 
     crate::ui::grid_prewarm::prewarm(std::slice::from_ref(&path));
     let warm = crate::ui::grid_prewarm::grid_cover(path_str).size().width;
@@ -395,7 +396,7 @@ fn only_a_tab_left_filtered_owes_a_reload() {
     ];
     for (tab, filter, expected, case) in CASES {
         let fav_ui = FavoritesUi::new(
-            Arc::new(CoverThumbs::new()),
+            Arc::new(CoverThumbs::new(crate::ui::fixtures::unrooted_paths())),
             None,
             Scrolls::default(),
             slint::Weak::default(),

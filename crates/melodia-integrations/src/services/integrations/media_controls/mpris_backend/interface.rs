@@ -9,6 +9,7 @@ use zbus::interface;
 use zbus::object_server::SignalEmitter;
 use zbus::zvariant::{ObjectPath, Value};
 
+use melodia_core::config::Paths;
 use melodia_engine::player::engine::event_sink::PlayerEvent;
 use melodia_engine::player::engine::state::{
     MAX_SPEED, MIN_SPEED, amplitude_to_volume, volume_to_amplitude,
@@ -71,6 +72,8 @@ impl Root {
 pub(super) struct Player {
     pub(super) published: Arc<Mutex<Published>>,
     pub(super) events: mpsc::Sender<PlayerEvent>,
+    /// What the published artwork path resolves against for `mpris:artUrl`.
+    pub(super) paths: Arc<Paths>,
 }
 
 #[expect(clippy::unused_self, reason = "zbus dispatches every member through a receiver")]
@@ -146,7 +149,8 @@ impl Player {
             dict.insert("mpris:length", Value::new(micros(duration_ms)));
         }
         if let Some(artwork_path) = metadata.artwork_path.as_deref() {
-            dict.insert("mpris:artUrl", Value::new(cover_url(artwork_path)));
+            let file = self.paths.artwork_file(artwork_path);
+            dict.insert("mpris:artUrl", Value::new(cover_url(&file)));
         }
         dict.insert("xesam:title", Value::new(metadata.title.clone()));
         if let Some(secondary) = metadata.secondary.as_ref() {

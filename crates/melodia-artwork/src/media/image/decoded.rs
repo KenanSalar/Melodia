@@ -1,6 +1,6 @@
 //! What a cover cache remembers about one path's decode, failures included.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use melodia_core::utils::missing_artwork;
 
@@ -27,10 +27,10 @@ impl<T> Decoded<T> {
         Self::Missing
     }
 
-    /// Whether this answer still holds for `path`. Only a missing file that is back says no, so
-    /// the `stat` is paid by entries that are already failures.
-    pub fn is_current(&self, path: &Path) -> bool {
-        !matches!(self, Self::Missing) || !is_back(path)
+    /// Whether this answer still holds for the file `file` names. Only a missing file that is back
+    /// says no, so naming the file and its `stat` are paid by entries that are already failures.
+    pub fn is_current(&self, file: impl FnOnce() -> PathBuf) -> bool {
+        !matches!(self, Self::Missing) || !is_back(&file())
     }
 
     pub fn ready(&self) -> Option<&T> {

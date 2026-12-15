@@ -18,6 +18,7 @@ use crate::ui::model_diff::replace_rows;
 use crate::ui::util::len_as_i32;
 use melodia_app::library;
 use melodia_app::state::AppState;
+use melodia_core::config::Paths;
 use melodia_core::entities::radio::RadioStation;
 use melodia_core::entities::track_list::SortDir;
 use melodia_core::utils::needle::{Needle, fold_needle};
@@ -228,8 +229,9 @@ pub fn refresh(ui: &AppWindow, state: &AppState, radio_ui: &Arc<RadioUi>) {
         // A stored path outlives its file, so a dead one is blanked ahead of everything derived
         // from these lists, on the blocking pool, being a `stat` per row. A card with no path
         // draws its monogram; one with a dead path drew nothing.
+        let paths = Arc::clone(&s.paths);
         let Ok((favorites, recent)) = tokio::task::spawn_blocking(move || {
-            (forget_absent_artwork(favorites), forget_absent_artwork(recent))
+            (forget_absent_artwork(&paths, favorites), forget_absent_artwork(&paths, recent))
         })
         .await
         else {
@@ -280,9 +282,9 @@ fn remember_kept_answers(radio_ui: &RadioUi) {
 }
 
 /// Drop artwork paths whose file is gone, so the row says what is actually drawable.
-fn forget_absent_artwork(mut stations: Vec<RadioStation>) -> Vec<RadioStation> {
+fn forget_absent_artwork(paths: &Paths, mut stations: Vec<RadioStation>) -> Vec<RadioStation> {
     for station in &mut stations {
-        if !library::radio::artwork_is_present(station.artwork_path.as_deref()) {
+        if !library::radio::artwork_is_present(paths, station.artwork_path.as_deref()) {
             station.artwork_path = None;
         }
     }

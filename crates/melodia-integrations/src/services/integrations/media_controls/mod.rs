@@ -5,12 +5,14 @@
 //! every push re-announces `PlaybackStatus`, which a phone bridge forwards to each paired phone
 //! as a packet.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use tokio::sync::mpsc;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
+use melodia_core::config::Paths;
 use melodia_core::error::describe;
 use melodia_engine::player::engine::event_sink::{EventSink, PlayerEvent};
 
@@ -31,9 +33,11 @@ const EVENT_CHANNEL_CAPACITY: usize = 32;
 
 /// A handle that could not reach the OS is an inert no-op rather than an error: a headless
 /// session or a missing bus leaves playback exactly as usable.
-pub fn init_media_controls() -> (MediaControlsHandle, mpsc::Receiver<PlayerEvent>) {
+pub fn init_media_controls(
+    paths: Arc<Paths>,
+) -> (Arc<MediaControlsHandle>, mpsc::Receiver<PlayerEvent>) {
     let (tx, rx) = mpsc::channel(EVENT_CHANNEL_CAPACITY);
-    (MediaControlsHandle::new(tx), rx)
+    (Arc::new(MediaControlsHandle::new(tx, paths)), rx)
 }
 
 /// The channel keeps the OS callback thread off the `PlayerState` and handle locks, which it
@@ -66,6 +70,6 @@ fn forward(tx: &mpsc::Sender<PlayerEvent>, event: PlayerEvent) {
     }
 }
 
-fn cover_url(artwork_path: &str) -> String {
-    format!("file://{artwork_path}")
+fn cover_url(file: &Path) -> String {
+    format!("file://{}", file.display())
 }

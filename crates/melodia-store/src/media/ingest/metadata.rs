@@ -15,6 +15,7 @@ use lofty::tag::items::Timestamp;
 use super::{rating_tags, role_tags};
 use crate::media::cue::embedded;
 use melodia_artwork::media::image::artwork;
+use melodia_core::config::stored_artwork_path;
 use melodia_core::entities::artist::ArtistCredit;
 use melodia_core::entities::cue::EmbeddedCue;
 use melodia_core::entities::genre::GenreList;
@@ -234,6 +235,7 @@ fn extract(
         None
     } else {
         artwork::find_and_cache_artwork(path, tag, artwork_dir, cover_cache)
+            .map(|file| stored_artwork_path(&file))
     };
 
     let title = text(tag, ItemKey::TrackTitle).unwrap_or_else(file_name);

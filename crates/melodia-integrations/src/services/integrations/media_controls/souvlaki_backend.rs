@@ -1,5 +1,6 @@
 //! SMTC on Windows and `MediaPlayer` on macOS, through souvlaki.
 
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use souvlaki::{
@@ -7,6 +8,7 @@ use souvlaki::{
 };
 use tokio::sync::mpsc;
 
+use melodia_core::config::Paths;
 use melodia_core::error::describe;
 use melodia_engine::player::engine::event_sink::{MediaControlsSync, PlayerEvent};
 use melodia_engine::player::engine::state::{PlayerViewModel, amplitude_to_volume};
@@ -23,6 +25,8 @@ const TIMELINE_REFRESH: Duration = Duration::from_secs(5);
 /// no-op.
 pub struct MediaControlsHandle {
     inner: std::sync::Mutex<MediaControlsInner>,
+    /// What the published artwork path resolves against for the panel's cover URL.
+    paths: Arc<Paths>,
 }
 
 struct MediaControlsInner {
@@ -38,7 +42,7 @@ impl MediaControlsHandle {
     /// macOS creates the controls eagerly. On Windows souvlaki's SMTC backend panics without a
     /// non-null `HWND`, and no window exists at `AppState::init`, so the controls wait for
     /// `attach_smtc` once the Slint window is shown.
-    pub(super) fn new(tx: mpsc::Sender<PlayerEvent>) -> Self {
+    pub(super) fn new(tx: mpsc::Sender<PlayerEvent>, paths: Arc<Paths>) -> Self {
         #[cfg(not(target_os = "windows"))]
         let controls = {
             let controls = try_create_controls(None, tx);
@@ -62,6 +66,7 @@ impl MediaControlsHandle {
                 published: Published::default(),
                 last_timeline_push: None,
             }),
+            paths,
         }
     }
 }
@@ -178,7 +183,8 @@ impl MediaControlsSync for MediaControlsHandle {
         if changes.metadata {
             let source = vm.source();
             if let Some(source) = source.as_ref() {
-                let artwork_url = source.artwork_path.map(cover_url);
+                let artwork_url =
+                    source.artwork_path.map(|stored| cover_url(&self.paths.artwork_file(stored)));
                 if let Err(e) = controls.set_metadata(MediaMetadata {
                     title: Some(source.title),
                     artist: source.secondary,

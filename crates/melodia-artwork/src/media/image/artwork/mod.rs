@@ -65,8 +65,8 @@ const COVER_CACHE_CAP: NonZeroUsize = match NonZeroUsize::new(2_000) {
 /// having no file path to key on.
 pub struct CoverCaches {
     dir_to_cover: Memo<PathBuf, PathBuf>,
-    cover_to_cached: Memo<PathBuf, String>,
-    source_to_stored: Memo<String, String>,
+    cover_to_cached: Memo<PathBuf, PathBuf>,
+    source_to_stored: Memo<String, PathBuf>,
 }
 
 pub type CoverCache = Arc<CoverCaches>;
@@ -262,8 +262,9 @@ const STORE_FILTER: FilterType = FilterType::Lanczos3;
 
 /// Writes `bytes` into `dir` under their content hash, bounded, deduplicated and atomically: the
 /// one funnel for every byte-holding writer, so the store has one size policy. A source inside
-/// both bounds is stored byte-identical, only its header read.
-pub fn store_image(bytes: &[u8], ext: &str, dir: &Path) -> Option<String> {
+/// both bounds is stored byte-identical, only its header read. A row names the answer through
+/// [`melodia_core::config::stored_artwork_path`].
+pub fn store_image(bytes: &[u8], ext: &str, dir: &Path) -> Option<PathBuf> {
     if bytes.is_empty() {
         return None;
     }
@@ -284,7 +285,7 @@ pub fn store_image(bytes: &[u8], ext: &str, dir: &Path) -> Option<String> {
         log::warn!("Failed to write artwork cache {}: {}", file_path.display(), describe(&e));
         return None;
     }
-    Some(file_path.to_string_lossy().into_owned())
+    Some(file_path)
 }
 
 /// `bytes` re-encoded inside the store's bounds with the extension they're stored under, or `None`
@@ -314,7 +315,7 @@ fn normalized_bytes(bytes: &[u8], width: u32, height: u32) -> Option<(Vec<u8>, &
     }
 }
 
-pub fn cache_image_file(source_path: &Path, artwork_dir: &Path) -> Option<String> {
+pub fn cache_image_file(source_path: &Path, artwork_dir: &Path) -> Option<PathBuf> {
     let data = std::fs::read(source_path).ok()?;
     let ext = source_path.extension().and_then(|e| e.to_str()).map_or("jpg", stored_extension);
     store_image(&data, ext, artwork_dir)
@@ -327,7 +328,7 @@ pub fn extract_and_cache_artwork(
     tag: &Tag,
     artwork_dir: &Path,
     cover_cache: &CoverCache,
-) -> Option<String> {
+) -> Option<PathBuf> {
     use lofty::picture::PictureType;
 
     let pictures = tag.pictures();
@@ -360,7 +361,7 @@ pub fn find_and_cache_artwork(
     tag: Option<&Tag>,
     artwork_dir: &Path,
     cover_cache: &CoverCache,
-) -> Option<String> {
+) -> Option<PathBuf> {
     if let Some(cover_path) = find_external_cover(file_path, cover_cache) {
         let cached = cover_cache
             .cover_to_cached

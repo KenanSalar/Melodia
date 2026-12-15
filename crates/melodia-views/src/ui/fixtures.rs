@@ -3,6 +3,10 @@
 //! `#[cfg(test)] pub(crate)`, as `melodia-app`'s `state::fixtures` is: nothing past this crate's
 //! own tests reads it.
 
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use melodia_core::config::Paths;
 use melodia_core::entities::album::AlbumStats;
 use melodia_core::entities::track::TrackListRow;
 use melodia_core::utils::needle::fold_needle;
@@ -12,6 +16,11 @@ use crate::ui::paged_rows::{Keyset, ReadStamp};
 use crate::ui::tracks::to_slint_track_list_row;
 use crate::ui::util::StringPool;
 use crate::ui::{row_match, track_sort};
+
+/// Rooted nowhere: a fixture names its cover by absolute path, which resolves as it is.
+pub(crate) fn unrooted_paths() -> Arc<Paths> {
+    Arc::new(Paths::rooted_at(PathBuf::new()))
+}
 
 /// A track titled `title` with every other field empty, for a test to fill in the ones it reads.
 pub(crate) fn track_row(id: i64, title: &str) -> TrackListRow {

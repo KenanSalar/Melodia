@@ -2,7 +2,7 @@
 //! signal and whatever is on the deck.
 //!
 //! Nothing here needs Slint. `repaint_tx` carries a `SystemColorState` to a subscriber installed
-//! somewhere else entirely, which is what lets the whole decision be a free function — and what
+//! somewhere else entirely, which is what lets the whole decision run without a window, and what
 //! makes its two failure modes silent from the outside: a variant string that resolves the wrong
 //! way paints the app in the opposite polarity, and a gate that stops holding republishes a
 //! palette on every position tick.
@@ -28,24 +28,20 @@ type Look = (u32, u32);
 /// cause.
 type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 
-/// One coordinator's worth of state, arranged so `tick` is the whole act.
-struct Coordinator {
-    os_state: Arc<RwLock<SystemColorState>>,
-    seeds: SeedCache,
-    last: LastApplied,
+/// One coordinator and the inputs a wake reads, arranged so `tick` is the whole act.
+struct Harness {
+    coordinator: Coordinator,
     appearance: AppearanceSnapshot,
     /// Held only so the receiver below has a live sender behind it.
     _view_model_tx: watch::Sender<Option<PlayerViewModel>>,
     view_model_rx: watch::Receiver<Option<PlayerViewModel>>,
-    repaint_tx: watch::Sender<SystemColorState>,
     repaint_rx: watch::Receiver<SystemColorState>,
-    thumbs: Arc<CoverThumbs>,
     cover: PathBuf,
     /// Held only so the cover above outlives the coordinator reading it.
     _cover_dir: TempDir,
 }
 
-impl Coordinator {
+impl Harness {
     /// A coordinator with a real cover on the deck. Real because the generate arm decodes it and
     /// the clear arm asks whether it is still there.
     fn new(theme_id: &str, style: &str, variant: &str, os_theme: &str) -> TestResult<Self> {
@@ -58,11 +54,18 @@ impl Coordinator {
         track.artwork_path = Some(cover.to_string_lossy().into_owned());
         let (view_model_tx, view_model_rx) =
             watch::channel(Some(test_view_model(Some(Arc::new(track)), None, 200_000)));
+        // Rooted nowhere, the cover being named by its absolute path.
+        let paths = Arc::new(Paths::rooted_at(PathBuf::new()));
 
         Ok(Self {
-            os_state: Arc::new(RwLock::new(os)),
-            seeds: SeedCache::new(),
-            last: LastApplied::default(),
+            coordinator: Coordinator {
+                os_state: Arc::new(RwLock::new(os)),
+                repaint_tx,
+                cover_thumbs: Arc::new(CoverThumbs::new(Arc::clone(&paths))),
+                paths,
+                seed_cache: SeedCache::new(),
+                last: LastApplied::default(),
+            },
             appearance: AppearanceSnapshot {
                 theme_id: theme_id.to_owned(),
                 dynamic_color_style: style.to_owned(),
@@ -70,9 +73,7 @@ impl Coordinator {
             },
             _view_model_tx: view_model_tx,
             view_model_rx,
-            repaint_tx,
             repaint_rx,
-            thumbs: Arc::new(CoverThumbs::new()),
             cover,
             _cover_dir: cover_dir,
         })
@@ -86,20 +87,12 @@ impl Coordinator {
     }
 
     async fn tick(&mut self) {
-        react(
-            &self.os_state,
-            &mut self.seeds,
-            &mut self.last,
-            Some(&self.appearance),
-            &self.view_model_rx,
-            &self.repaint_tx,
-            &self.thumbs,
-        )
-        .await;
+        self.coordinator.react(Some(&self.appearance), &self.view_model_rx).await;
     }
 
     fn look(&self) -> Option<Look> {
-        self.os_state.read().material_you.map(|(palette, accent)| (palette.base, accent))
+        let os_state = self.coordinator.os_state.read();
+        os_state.material_you.map(|(palette, accent)| (palette.base, accent))
     }
 
     /// Whether the last tick published, resetting so the next question is about the next tick.
@@ -112,7 +105,7 @@ impl Coordinator {
 
 /// The look one wake settles on for a given variant string over a given OS signal.
 async fn look_for(variant: &str, os_theme: &str) -> TestResult<Option<Look>> {
-    let mut coordinator = Coordinator::new("material3", STYLE, variant, os_theme)?;
+    let mut coordinator = Harness::new("material3", STYLE, variant, os_theme)?;
     coordinator.tick().await;
     Ok(coordinator.look())
 }
@@ -150,7 +143,7 @@ async fn the_variant_string_resolves_three_ways() -> TestResult {
 /// several times a second for a track that has not changed.
 #[tokio::test]
 async fn a_second_wake_over_the_same_state_publishes_nothing() -> TestResult {
-    let mut coordinator = Coordinator::new("material3", STYLE, "dark", "dark")?;
+    let mut coordinator = Harness::new("material3", STYLE, "dark", "dark")?;
 
     coordinator.tick().await;
     assert!(coordinator.published(), "the first wake has a palette to publish");
@@ -169,7 +162,7 @@ async fn a_wake_with_nothing_to_generate_from_clears_the_palette() -> TestResult
     for (theme_id, style, cover_retired) in
         [("mocha", STYLE, false), ("material3", "none", false), ("material3", STYLE, true)]
     {
-        let mut coordinator = Coordinator::new("material3", STYLE, "dark", "dark")?;
+        let mut coordinator = Harness::new("material3", STYLE, "dark", "dark")?;
         coordinator.tick().await;
         assert!(coordinator.look().is_some(), "arrange: a palette to lose");
 
@@ -194,7 +187,7 @@ async fn a_wake_with_nothing_to_generate_from_clears_the_palette() -> TestResult
 /// unset.
 #[tokio::test]
 async fn a_repeated_clear_does_not_republish() -> TestResult {
-    let mut coordinator = Coordinator::new("mocha", STYLE, "dark", "dark")?;
+    let mut coordinator = Harness::new("mocha", STYLE, "dark", "dark")?;
 
     coordinator.tick().await;
     let _ = coordinator.published();
@@ -209,7 +202,7 @@ async fn a_repeated_clear_does_not_republish() -> TestResult {
 /// or grey until the next track change.
 #[tokio::test]
 async fn the_first_wake_with_a_persisted_style_publishes_a_palette() -> TestResult {
-    let mut coordinator = Coordinator::new("material3", STYLE, "dark", "dark")?;
+    let mut coordinator = Harness::new("material3", STYLE, "dark", "dark")?;
 
     coordinator.tick().await;
 

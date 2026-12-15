@@ -9,6 +9,7 @@
 use std::path::Path;
 
 use image::{DynamicImage, Rgb, RgbImage, Rgba, RgbaImage};
+use melodia_core::config::stored_artwork_path;
 use melodia_core::entities::radio::StoredLogo;
 
 use crate::media::image::artwork::{self, STORE_MAX_DIM};
@@ -60,13 +61,13 @@ pub fn store(bytes: &[u8], extension: &str, dir: &Path) -> Option<StoredLogo> {
         }
     };
 
-    let path = match tile.as_deref() {
+    let file = match tile.as_deref() {
         Some(tile) => artwork::store_image(tile, "png", dir),
         None => artwork::store_image(bytes, extension, dir),
     }?;
     // A failed stat says nothing about whether the file is drawable, so report what arrived.
-    let stored = std::fs::metadata(&path).map_or(bytes.len() as u64, |meta| meta.len());
-    Some(StoredLogo { path, bytes: stored })
+    let stored = std::fs::metadata(&file).map_or(bytes.len() as u64, |meta| meta.len());
+    Some(StoredLogo { path: stored_artwork_path(&file), bytes: stored })
 }
 
 /// A source the decoder refuses is [`Tile::SourceIsFine`]: the header read already showed the

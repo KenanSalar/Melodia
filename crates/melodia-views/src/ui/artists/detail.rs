@@ -10,6 +10,7 @@ use slint::{ComponentHandle, Model, ModelRc, ToSharedString, VecModel, Weak};
 use super::{ArtistsUi, to_slint_artist_row};
 use crate::ui::detail_artwork::decode_detail_pair;
 use crate::ui::detail_view::{apply_detail_artwork, resolve_view_sort};
+use crate::ui::grid_prewarm;
 use crate::ui::my_library::{MyLibraryTab, tab_is_mounted};
 use crate::ui::paged_rows::track_rows;
 use crate::ui::section_state::SectionState;
@@ -67,13 +68,13 @@ async fn fetch_artist_header(
 
     // The strip decodes its covers inline on the UI thread, its callback carrying no generation to
     // bring a scheduled one back, so a cold tier would stall one decode per card.
-    let strip_covers: Vec<PathBuf> = crate::ui::grid_prewarm::unique_artwork_paths(
-        albums.iter().map(|a| a.artwork_path.as_deref()),
-        crate::ui::grid_prewarm::tier().capacity(),
-    );
+    let cap = grid_prewarm::tier()
+        .map_or(grid_prewarm::GRID_COVER_CAP_FALLBACK.get(), |tier| tier.capacity());
+    let strip_covers: Vec<PathBuf> =
+        grid_prewarm::unique_artwork_paths(albums.iter().map(|a| a.artwork_path.as_deref()), cap);
     if !strip_covers.is_empty() {
         let _ = tokio::task::spawn_blocking(move || {
-            crate::ui::grid_prewarm::prewarm(&strip_covers);
+            grid_prewarm::prewarm(&strip_covers);
         })
         .await;
     }
@@ -221,7 +222,7 @@ pub fn restore_detail(ui: &AppWindow, state: &AppState, artists_ui: &Arc<Artists
             log::warn!("artists::restore_detail open_artist({id}): {}", describe(&e));
         }
         au.section.end_restore();
-        crate::ui::grid_prewarm::prewarm_off_thread(&au, ArtistsUi::prewarm_visible_covers).await;
+        grid_prewarm::prewarm_off_thread(&au, ArtistsUi::prewarm_visible_covers).await;
         let _ = weak.upgrade_in_event_loop(|ui| {
             ui.global::<ArtistDetail>().set_restoring(false);
         });

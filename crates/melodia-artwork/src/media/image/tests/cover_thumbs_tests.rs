@@ -3,9 +3,14 @@ use melodia_testkit::write_test_png;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
+/// Rooted nowhere: every fixture names its cover by absolute path, which a tier keeps as it is.
+fn paths() -> Arc<Paths> {
+    Arc::new(Paths::rooted_at(PathBuf::new()))
+}
+
 #[test]
 fn new_decodes_to_row_tier_size() -> TestResult {
-    let thumbs = CoverThumbs::new();
+    let thumbs = CoverThumbs::new(paths());
     let (_tmp, path) = write_test_png(600)?;
     let buf = thumbs.get_or_load_rgb8(&path).ok_or("row-tier cover failed to decode")?;
     assert_eq!(buf.width(), ROW_THUMB_SIZE);
@@ -20,7 +25,7 @@ fn new_decodes_to_row_tier_size() -> TestResult {
 #[test]
 fn a_source_smaller_than_the_tier_keeps_its_own_size() -> TestResult {
     let cap = NonZeroUsize::new(8).ok_or("cap must be > 0")?;
-    let thumbs = CoverThumbs::with_config(448, cap);
+    let thumbs = CoverThumbs::with_config(paths(), 448, cap);
     let (_tmp, path) = write_test_png(128)?;
 
     let buf = thumbs.get_or_load_rgb8(&path).ok_or("small cover failed to decode")?;
@@ -32,7 +37,7 @@ fn a_source_smaller_than_the_tier_keeps_its_own_size() -> TestResult {
 #[test]
 fn with_config_decodes_to_requested_size() -> TestResult {
     let cap = NonZeroUsize::new(8).ok_or("cap must be > 0")?;
-    let thumbs = CoverThumbs::with_config(512, cap);
+    let thumbs = CoverThumbs::with_config(paths(), 512, cap);
     let (_tmp, path) = write_test_png(1000)?;
     let buf = thumbs.get_or_load_rgb8(&path).ok_or("album-tier cover failed to decode")?;
     assert_eq!(buf.width(), 512);
@@ -42,7 +47,7 @@ fn with_config_decodes_to_requested_size() -> TestResult {
 
 #[test]
 fn missing_file_returns_none_and_caches_failure() {
-    let thumbs = CoverThumbs::new();
+    let thumbs = CoverThumbs::new(paths());
     let missing = Path::new("/nonexistent/melodia/cover-missing.png");
 
     // Undecodable path yields `None`...
@@ -55,7 +60,7 @@ fn missing_file_returns_none_and_caches_failure() {
 #[test]
 fn with_config_honours_lru_capacity() -> TestResult {
     let cap = NonZeroUsize::new(2).ok_or("cap must be > 0")?;
-    let thumbs = CoverThumbs::with_config(128, cap);
+    let thumbs = CoverThumbs::with_config(paths(), 128, cap);
     // Three distinct (failing) paths into a cap-2 cache — oldest evicted.
     for i in 0..3 {
         let p = PathBuf::from(format!("/nonexistent/melodia/{i}.png"));
@@ -69,7 +74,7 @@ fn with_config_honours_lru_capacity() -> TestResult {
 
 #[test]
 fn clear_empties_the_cache() -> TestResult {
-    let thumbs = CoverThumbs::new();
+    let thumbs = CoverThumbs::new(paths());
     let (_tmp, path) = write_test_png(120)?;
     let _ = thumbs.get_or_load_rgb8(&path);
     assert!(thumbs.cache.lock().contains(&path));
@@ -115,7 +120,7 @@ fn row_cover_size_steps_up_for_hidpi_and_covers_the_bar_tile() {
 /// is what replaces it.
 #[test]
 fn a_retune_keeps_the_old_buffer_and_the_next_lookup_replaces_it() -> TestResult {
-    let thumbs = CoverThumbs::new();
+    let thumbs = CoverThumbs::new(paths());
     let (_tmp, path) = write_test_png(120)?;
     let _ = thumbs.get_or_load_rgb8(&path);
     assert_eq!(thumbs.cache.lock().len(), 1);
@@ -142,7 +147,7 @@ const DRAIN_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(10);
 /// answers immediately, because for every caller the calling thread is the event loop.
 #[test]
 fn a_scheduled_miss_answers_with_the_placeholder() -> TestResult {
-    let thumbs = Arc::new(CoverThumbs::new());
+    let thumbs = Arc::new(CoverThumbs::new(paths()));
     let (_tmp, path) = write_test_png(600)?;
     let path = path.to_str().ok_or("temp path is not UTF-8")?;
 
@@ -159,7 +164,7 @@ fn a_scheduled_miss_answers_with_the_placeholder() -> TestResult {
 /// caller with no generation to bump would produce.
 #[test]
 fn a_scheduled_miss_lands_and_notifies() -> TestResult {
-    let thumbs = Arc::new(CoverThumbs::new());
+    let thumbs = Arc::new(CoverThumbs::new(paths()));
     let (_tmp, path) = write_test_png(600)?;
     let path = path.to_str().ok_or("temp path is not UTF-8")?;
 
@@ -184,7 +189,7 @@ fn a_scheduled_miss_lands_and_notifies() -> TestResult {
 /// pool for the life of the session.
 #[test]
 fn a_remembered_failure_never_re_queues() -> TestResult {
-    let thumbs = Arc::new(CoverThumbs::new());
+    let thumbs = Arc::new(CoverThumbs::new(paths()));
     let missing = "/nonexistent/melodia/cover-missing.png";
 
     let (tx, rx) = std::sync::mpsc::channel();
@@ -213,7 +218,7 @@ fn a_remembered_failure_never_re_queues() -> TestResult {
 /// how a binding left on a placeholder by the batch learns to ask again.
 #[test]
 fn a_reset_drops_the_batch_that_was_decoding_across_it() -> TestResult {
-    let thumbs = Arc::new(CoverThumbs::new());
+    let thumbs = Arc::new(CoverThumbs::new(paths()));
     let (_tmp, path) = write_test_png(600)?;
     let path = path.to_str().ok_or("temp path is not UTF-8")?;
 
@@ -247,7 +252,7 @@ fn without_a_drain(thumbs: &CoverThumbs) {
 #[test]
 fn the_queue_never_outgrows_the_tier() -> TestResult {
     let cap = NonZeroUsize::new(4).ok_or("cap must be > 0")?;
-    let thumbs = Arc::new(CoverThumbs::with_config(64, cap));
+    let thumbs = Arc::new(CoverThumbs::with_config(paths(), 64, cap));
     without_a_drain(&thumbs);
 
     for i in 0..32 {
@@ -270,7 +275,7 @@ fn the_queue_never_outgrows_the_tier() -> TestResult {
 /// pool doesn't go back in, and a miss it hasn't seen is what says the visible set moved.
 #[test]
 fn a_path_the_burst_already_decoded_never_re_queues() {
-    let thumbs = Arc::new(CoverThumbs::new());
+    let thumbs = Arc::new(CoverThumbs::new(paths()));
     without_a_drain(&thumbs);
     let decoded = PathBuf::from("/nonexistent/melodia/cover-burst.png");
 
@@ -292,7 +297,7 @@ fn a_path_the_burst_already_decoded_never_re_queues() {
 /// pool — every model row carries one, so a queued entry per artless track is the cost.
 #[test]
 fn an_empty_path_schedules_nothing() {
-    let thumbs = Arc::new(CoverThumbs::new());
+    let thumbs = Arc::new(CoverThumbs::new(paths()));
     for path in [None, Some("")] {
         assert_eq!(thumbs.get_or_schedule_opt(path).size().width, 0);
     }
@@ -304,7 +309,7 @@ fn an_empty_path_schedules_nothing() {
 /// there and never a decode.
 #[test]
 fn a_cache_only_lookup_never_decodes() -> TestResult {
-    let thumbs = CoverThumbs::new();
+    let thumbs = CoverThumbs::new(paths());
     let (_tmp, path) = write_test_png(600)?;
 
     let image = thumbs.get_cached_opt(path.to_str());
@@ -316,7 +321,7 @@ fn a_cache_only_lookup_never_decodes() -> TestResult {
 #[test]
 fn resize_shrinks_cap_and_evicts() -> TestResult {
     let cap = NonZeroUsize::new(4).ok_or("cap must be > 0")?;
-    let thumbs = CoverThumbs::with_config(96, cap);
+    let thumbs = CoverThumbs::with_config(paths(), 96, cap);
     for i in 0..4 {
         let p = PathBuf::from(format!("/nonexistent/melodia/{i}.png"));
         let _ = thumbs.get_or_load_rgb8(&p);
@@ -341,7 +346,7 @@ fn only_a_resize_that_moves_the_cap_forgets_what_the_burst_decoded() -> TestResu
     let decoded = PathBuf::from("/nonexistent/melodia/cover-burst.png");
     let cases = [(cap, true, "the cap the tier has"), (other, false, "another cap")];
     for (to, kept, case) in cases {
-        let thumbs = CoverThumbs::with_config(64, cap);
+        let thumbs = CoverThumbs::with_config(paths(), 64, cap);
         thumbs.pending.lock().settled.insert(decoded.clone());
 
         thumbs.resize(to);
@@ -357,7 +362,7 @@ fn only_a_resize_that_moves_the_cap_forgets_what_the_burst_decoded() -> TestResu
 #[test]
 fn a_shrink_keeps_the_cover_at_a_fraction_of_the_bytes() -> TestResult {
     let cap = NonZeroUsize::new(8).ok_or("cap must be > 0")?;
-    let thumbs = CoverThumbs::with_config(256, cap);
+    let thumbs = CoverThumbs::with_config(paths(), 256, cap);
     let (_tmp, path) = write_test_png(600)?;
 
     let warm = thumbs.get_or_load_rgb8(&path).ok_or("cover failed to decode")?;
@@ -380,7 +385,7 @@ fn a_shrink_keeps_the_cover_at_a_fraction_of_the_bytes() -> TestResult {
 #[test]
 fn a_proxy_reads_as_stale_to_the_next_prewarm() -> TestResult {
     let cap = NonZeroUsize::new(8).ok_or("cap must be > 0")?;
-    let thumbs = CoverThumbs::with_config(256, cap);
+    let thumbs = CoverThumbs::with_config(paths(), 256, cap);
     let (_tmp, path) = write_test_png(600)?;
     thumbs.get_or_load(&path);
 
@@ -401,7 +406,7 @@ fn a_proxy_reads_as_stale_to_the_next_prewarm() -> TestResult {
 #[test]
 fn a_shrink_leaves_a_remembered_failure_alone() -> TestResult {
     let cap = NonZeroUsize::new(8).ok_or("cap must be > 0")?;
-    let thumbs = CoverThumbs::with_config(256, cap);
+    let thumbs = CoverThumbs::with_config(paths(), 256, cap);
     let dir = tempfile::tempdir()?;
     let broken = dir.path().join("broken.jpg");
     std::fs::write(&broken, b"not an image")?;
@@ -432,7 +437,7 @@ fn the_row_tier_steps_up_just_past_the_hidpi_threshold() {
 #[test]
 fn a_shrink_leaves_a_cover_already_under_the_proxy_alone() -> TestResult {
     let cap = NonZeroUsize::new(8).ok_or("cap must be > 0")?;
-    let thumbs = CoverThumbs::with_config(256, cap);
+    let thumbs = CoverThumbs::with_config(paths(), 256, cap);
     let (_tmp, path) = write_test_png(32)?;
     thumbs.get_or_load(&path);
 
@@ -454,7 +459,7 @@ fn a_shrink_leaves_a_cover_already_under_the_proxy_alone() -> TestResult {
 #[test]
 fn a_shrink_does_not_reorder_the_tier() -> TestResult {
     let cap = NonZeroUsize::new(2).ok_or("cap must be > 0")?;
-    let thumbs = CoverThumbs::with_config(256, cap);
+    let thumbs = CoverThumbs::with_config(paths(), 256, cap);
     let (_oldest_tmp, oldest) = write_test_png(600)?;
     let (_newest_tmp, newest) = write_test_png(601)?;
     thumbs.get_or_load(&oldest);
@@ -477,7 +482,7 @@ fn a_shrink_does_not_reorder_the_tier() -> TestResult {
 /// memory the backing exists to save.
 #[test]
 fn a_backed_tier_shares_the_backings_buffer() -> TestResult {
-    let backing = Arc::new(CoverThumbs::new());
+    let backing = Arc::new(CoverThumbs::new(paths()));
     let (_tmp, path) = write_test_png(600)?;
     let held = backing.get_or_load_rgb8(&path).ok_or("the backing failed to decode")?;
     let backed = CoverThumbs::backed_by(Arc::clone(&backing));
@@ -493,7 +498,7 @@ fn a_backed_tier_shares_the_backings_buffer() -> TestResult {
 #[test]
 fn a_backed_tier_decodes_rather_than_borrow_an_entry_at_a_stale_size() -> TestResult {
     let cap = NonZeroUsize::new(8).ok_or("cap must be > 0")?;
-    let backing = Arc::new(CoverThumbs::with_config(64, cap));
+    let backing = Arc::new(CoverThumbs::with_config(paths(), 64, cap));
     let (_tmp, path) = write_test_png(600)?;
     backing.get_or_load_rgb8(&path).ok_or("the backing failed to decode")?;
     backing.set_thumb_size(32);
@@ -511,7 +516,7 @@ fn a_backed_tier_draws_at_the_backings_size_whatever_it_is_told() -> TestResult 
     let cap = NonZeroUsize::new(8).ok_or("cap must be > 0")?;
     // Neither the row tier's own sizes nor the one the backed tier is told, so a tier that drew at
     // any of those can't pass.
-    let backing = Arc::new(CoverThumbs::with_config(80, cap));
+    let backing = Arc::new(CoverThumbs::with_config(paths(), 80, cap));
     let backed = CoverThumbs::backed_by(Arc::clone(&backing));
     backed.set_thumb_size(96);
     let (_tmp, path) = write_test_png(600)?;
@@ -527,7 +532,7 @@ fn a_backed_tier_draws_at_the_backings_size_whatever_it_is_told() -> TestResult 
 /// asked.
 #[test]
 fn a_backed_tier_borrows_what_its_backing_holds_and_schedules_nothing() -> TestResult {
-    let backing = Arc::new(CoverThumbs::new());
+    let backing = Arc::new(CoverThumbs::new(paths()));
     let (_tmp, path) = write_test_png(600)?;
     backing.get_or_load_rgb8(&path).ok_or("the backing failed to decode")?;
     let backed = Arc::new(CoverThumbs::backed_by(Arc::clone(&backing)));
@@ -544,7 +549,7 @@ fn a_backed_tier_borrows_what_its_backing_holds_and_schedules_nothing() -> TestR
 #[test]
 fn a_backed_tier_schedules_what_its_backing_holds_at_a_stale_size() -> TestResult {
     let cap = NonZeroUsize::new(8).ok_or("cap must be > 0")?;
-    let backing = Arc::new(CoverThumbs::with_config(64, cap));
+    let backing = Arc::new(CoverThumbs::with_config(paths(), 64, cap));
     let (_tmp, path) = write_test_png(600)?;
     backing.get_or_load_rgb8(&path).ok_or("the backing failed to decode")?;
     backing.set_thumb_size(32);
@@ -559,7 +564,7 @@ fn a_backed_tier_schedules_what_its_backing_holds_at_a_stale_size() -> TestResul
 
 #[test]
 fn a_backed_tier_schedules_what_its_backing_lacks() -> TestResult {
-    let backed = Arc::new(CoverThumbs::backed_by(Arc::new(CoverThumbs::new())));
+    let backed = Arc::new(CoverThumbs::backed_by(Arc::new(CoverThumbs::new(paths()))));
     without_a_drain(&backed);
     let (_tmp, path) = write_test_png(600)?;
 
@@ -575,7 +580,7 @@ fn a_backed_tier_schedules_what_its_backing_lacks() -> TestResult {
 /// would paint the placeholder until a restart.
 #[test]
 fn a_cover_found_missing_is_decoded_once_it_is_back() -> TestResult {
-    let thumbs = CoverThumbs::new();
+    let thumbs = CoverThumbs::new(paths());
     let (tmp, source) = write_test_png(600)?;
     let path = tmp.path().join("restored.png");
     assert!(thumbs.get_or_load_rgb8(&path).is_none(), "test setup: the cover starts out missing");
@@ -591,7 +596,7 @@ fn a_cover_found_missing_is_decoded_once_it_is_back() -> TestResult {
 /// a settled path would otherwise leave a scheduling surface on its placeholder.
 #[test]
 fn a_restored_cover_the_burst_already_settled_is_scheduled_again() -> TestResult {
-    let thumbs = Arc::new(CoverThumbs::new());
+    let thumbs = Arc::new(CoverThumbs::new(paths()));
     without_a_drain(&thumbs);
     let (tmp, source) = write_test_png(120)?;
     let path = tmp.path().join("restored.png");

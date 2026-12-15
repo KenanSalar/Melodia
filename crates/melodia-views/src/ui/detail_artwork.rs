@@ -72,7 +72,8 @@ pub(crate) async fn decode_detail_pair(
     let Some(path) = path.filter(|p| !p.is_empty()) else {
         return DetailPair::default();
     };
-    match state.runtime.spawn_blocking(move || artwork.get_or_decode(Path::new(&path))).await {
+    let file = state.paths.artwork_file(&path);
+    match state.runtime.spawn_blocking(move || artwork.get_or_decode(&file)).await {
         Ok(Some(pair)) => pair.into(),
         Ok(None) => DetailPair::default(),
         Err(e) => {

@@ -189,7 +189,7 @@ fn remembered_logo(radio_ui: &RadioUi, uuid: &str) -> Option<String> {
 /// Only a second play fixed it, because only a second play re-read the row.
 #[test]
 fn a_logo_found_after_the_refresh_still_reaches_browse() {
-    let radio_ui = RadioUi::new(false, None);
+    let radio_ui = RadioUi::new(false, None, crate::ui::fixtures::unrooted_paths());
     radio_ui.recent.lock().stations = vec![logo_row(7, "uuid-7", None)];
     remember_kept_answers(&radio_ui);
     assert!(remembered_logo(&radio_ui, "uuid-7").is_none(), "the row had no logo yet");
@@ -225,7 +225,7 @@ fn every_write_to_the_two_caches_re_derives_the_map() {
 /// which has no name for a row that was never in it.
 #[test]
 fn the_map_spans_both_tabs_and_skips_what_no_directory_page_can_name() {
-    let radio_ui = RadioUi::new(false, None);
+    let radio_ui = RadioUi::new(false, None, crate::ui::fixtures::unrooted_paths());
     radio_ui.kept.lock().stations = vec![logo_row(1, "uuid-1", Some("/store/1.png")), {
         let mut typed = logo_row(2, "uuid-2", Some("/store/2.png"));
         typed.station_uuid = None;
@@ -251,7 +251,7 @@ fn remembered_format(radio_ui: &RadioUi, uuid: &str) -> Option<String> {
 /// would keep stating the container.
 #[test]
 fn a_row_that_answers_only_a_format_still_earns_an_entry() {
-    let radio_ui = RadioUi::new(false, None);
+    let radio_ui = RadioUi::new(false, None, crate::ui::fixtures::unrooted_paths());
     let mut measured = logo_row(1, "uuid-1", None);
     measured.probed_codec = Some("OPUS".to_owned());
     radio_ui.kept.lock().stations = vec![measured];
@@ -268,7 +268,7 @@ fn a_row_that_answers_only_a_format_still_earns_an_entry() {
 /// disappears from Browse.
 #[test]
 fn a_later_row_that_lost_one_answer_does_not_blank_the_other() {
-    let radio_ui = RadioUi::new(false, None);
+    let radio_ui = RadioUi::new(false, None, crate::ui::fixtures::unrooted_paths());
     radio_ui.kept.lock().stations = vec![logo_row(1, "uuid-1", Some("/store/1.png"))];
     let mut only_a_format = logo_row(1, "uuid-1", None);
     only_a_format.probed_codec = Some("OPUS".to_owned());
@@ -284,7 +284,7 @@ fn a_later_row_that_lost_one_answer_does_not_blank_the_other() {
 /// a card handed a dead path drew nothing at all where a monogram was the honest answer.
 #[test]
 fn a_row_whose_logo_went_missing_contributes_nothing() {
-    let radio_ui = RadioUi::new(false, None);
+    let radio_ui = RadioUi::new(false, None, crate::ui::fixtures::unrooted_paths());
     radio_ui.kept.lock().stations = vec![logo_row(1, "uuid-1", Some("/store/1.png"))];
     remember_kept_answers(&radio_ui);
     assert_eq!(remembered_logo(&radio_ui, "uuid-1").as_deref(), Some("/store/1.png"));
@@ -372,7 +372,7 @@ fn resolved(radio_ui: &RadioUi, tab: RadioTab, ids: &[i64]) -> Vec<String> {
 /// through.
 #[test]
 fn a_selection_resolves_in_the_order_it_was_picked() {
-    let radio_ui = RadioUi::new(false, None);
+    let radio_ui = RadioUi::new(false, None, crate::ui::fixtures::unrooted_paths());
     radio_ui.kept.lock().stations =
         vec![numbered(1, "Alpha"), numbered(2, "Beta"), numbered(3, "Gamma")];
 
@@ -383,7 +383,7 @@ fn a_selection_resolves_in_the_order_it_was_picked() {
 /// still acts.
 #[test]
 fn an_id_the_tab_no_longer_lists_resolves_to_nothing() {
-    let radio_ui = RadioUi::new(false, None);
+    let radio_ui = RadioUi::new(false, None, crate::ui::fixtures::unrooted_paths());
     radio_ui.kept.lock().stations = vec![numbered(2, "Beta")];
 
     assert_eq!(resolved(&radio_ui, RadioTab::Favorites, &[99, 2]), ["Beta"]);
@@ -391,7 +391,7 @@ fn an_id_the_tab_no_longer_lists_resolves_to_nothing() {
 
 #[test]
 fn each_kept_tab_resolves_against_its_own_list() {
-    let radio_ui = RadioUi::new(false, None);
+    let radio_ui = RadioUi::new(false, None, crate::ui::fixtures::unrooted_paths());
     radio_ui.kept.lock().stations = vec![numbered(1, "Favorite")];
     radio_ui.recent.lock().stations = vec![numbered(2, "Played")];
 

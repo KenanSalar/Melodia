@@ -117,8 +117,11 @@ pub fn forget_facets(ui: &AppWindow) {
 /// closures are what keep it alive.
 pub fn install(cx: ViewCtx<'_>) -> Arc<RadioUi> {
     install_models(cx.app);
-    let radio_ui =
-        Arc::new(RadioUi::new(section_is_up(cx.app), crate::ui::detail_artwork::blur_spec(cx.app)));
+    let radio_ui = Arc::new(RadioUi::new(
+        section_is_up(cx.app),
+        crate::ui::detail_artwork::blur_spec(cx.app),
+        Arc::clone(&cx.state.paths),
+    ));
     // A boot landing elsewhere owes the flag its own leave never set: a station page restored
     // while Radio is off screen publishes into neither shared global, and the first enter must.
     if !radio_ui.section_active() {

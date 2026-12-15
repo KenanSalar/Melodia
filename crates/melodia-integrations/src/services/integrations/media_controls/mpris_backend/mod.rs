@@ -14,6 +14,7 @@ use tokio::sync::mpsc;
 use zbus::blocking::Connection;
 use zbus::blocking::object_server::InterfaceRef;
 
+use melodia_core::config::Paths;
 use melodia_core::error::describe;
 use melodia_engine::player::engine::event_sink::{MediaControlsSync, PlayerEvent};
 use melodia_engine::player::engine::state::PlayerViewModel;
@@ -45,9 +46,9 @@ pub struct MediaControlsHandle {
 }
 
 impl MediaControlsHandle {
-    pub(super) fn new(events: mpsc::Sender<PlayerEvent>) -> Self {
+    pub(super) fn new(events: mpsc::Sender<PlayerEvent>, paths: Arc<Paths>) -> Self {
         let published = Arc::new(Mutex::new(Published::default()));
-        let emits = start(&published, events);
+        let emits = start(&published, events, paths);
         if emits.is_some() {
             log::info!("OS media controls initialized");
         }
@@ -67,8 +68,9 @@ impl MediaControlsHandle {
 fn start(
     published: &Arc<Mutex<Published>>,
     events: mpsc::Sender<PlayerEvent>,
+    paths: Arc<Paths>,
 ) -> Option<std_mpsc::Sender<Emit>> {
-    let player = Player { published: Arc::clone(published), events };
+    let player = Player { published: Arc::clone(published), events, paths };
     let connection = match serve(player) {
         Ok(connection) => connection,
         Err(e) => {

@@ -195,8 +195,8 @@ impl AppState {
         let shutdown_token = CancellationToken::new();
         let scan = Arc::new(ScanControl::new(&shutdown_token));
 
-        let (mc_handle, mc_rx) = media_controls::init_media_controls();
-        let mc_handle = Arc::new(mc_handle);
+        let paths = Arc::new(paths);
+        let (mc_handle, mc_rx) = media_controls::init_media_controls(Arc::clone(&paths));
         let media_controls_sync: Arc<dyn MediaControlsSync> = mc_handle.clone();
 
         let sinks = Arc::new(PlayerSinks {
@@ -227,7 +227,7 @@ impl AppState {
             Arc::new(DiscordPresenceService::init(&settings.discord, http_client.clone()));
 
         let state = Self {
-            paths: Arc::new(paths),
+            paths,
             runtime,
             db,
             cover_cache,

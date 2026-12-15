@@ -393,7 +393,7 @@ fn m4a_artwork_replace_actually_replaces() -> Result<(), AppError> {
     let cache = artwork::new_cover_cache();
     let meta = extract_metadata(&audio, &artwork_dir, &cache, false)?;
     let cached = meta.artwork_path.ok_or_else(|| missing("artwork_path"))?;
-    let cached_bytes = std::fs::read(&cached)?;
+    let cached_bytes = std::fs::read(tmp.path().join(&cached))?;
     assert_eq!(
         cached_bytes, new_bytes,
         "find_and_cache_artwork must resolve to the new cover, not the stale one"

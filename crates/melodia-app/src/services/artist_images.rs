@@ -3,6 +3,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use melodia_artwork::media::image::artwork;
+use melodia_core::config::stored_artwork_path;
 use melodia_core::error::describe;
 use melodia_core::error::{AppError, AppResult};
 use melodia_core::utils::now_unix;
@@ -260,9 +261,10 @@ async fn download_and_store(
     dir: PathBuf,
 ) -> AppResult<Option<String>> {
     let bytes = deezer::download_artist_image(client, url).await?;
-    tokio::task::spawn_blocking(move || artwork::store_image(&bytes, "jpg", &dir))
+    let stored = tokio::task::spawn_blocking(move || artwork::store_image(&bytes, "jpg", &dir))
         .await
-        .map_err(AppError::io_source)
+        .map_err(AppError::io_source)?;
+    Ok(stored.map(|file| stored_artwork_path(&file)))
 }
 
 /// Starts a pass over the artists still without a picture, unless the switch is off or the welcome

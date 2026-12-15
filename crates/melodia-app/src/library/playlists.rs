@@ -5,6 +5,7 @@ use super::import::import_and_summarize;
 use crate::state::AppState;
 use crate::tasks::artwork_sweep::ArtworkHold;
 use melodia_artwork::media::image::artwork::CoverCache;
+use melodia_core::config::{Paths, stored_artwork_path};
 use melodia_core::entities::playlist::{self, PlaylistItemsCut, PlaylistSnapshot};
 use melodia_core::entities::track_list::TrackListScope;
 use melodia_core::entities::undo::UndoCapture;
@@ -180,14 +181,14 @@ pub async fn set_playlist_thumbnail(
     playlist_id: i64,
     image_paths: Vec<String>,
 ) -> Result<playlist::Playlist, AppError> {
-    compose_thumbnail(&state.db, &state.paths.artwork_dir, playlist_id, &image_paths).await
+    compose_thumbnail(&state.db, &state.paths, playlist_id, &image_paths).await
 }
 
 /// [`set_playlist_thumbnail`]'s body, narrowed to what it reaches so the tests can drive the
 /// 1-to-4 bound off a bare pool.
 async fn compose_thumbnail(
     db: &DbPool,
-    artwork_dir: &Path,
+    paths: &Paths,
     playlist_id: i64,
     image_paths: &[String],
 ) -> Result<playlist::Playlist, AppError> {
@@ -195,12 +196,13 @@ async fn compose_thumbnail(
         return Err(AppError::validation_msg("Must provide 1-4 image paths"));
     }
 
-    let source_paths: Vec<PathBuf> = image_paths.iter().map(PathBuf::from).collect();
-    let composite_path =
-        melodia_artwork::media::image::artwork::compose_artwork(&source_paths, artwork_dir)
+    let source_paths: Vec<PathBuf> = image_paths.iter().map(|p| paths.artwork_file(p)).collect();
+    let composite =
+        melodia_artwork::media::image::artwork::compose_artwork(&source_paths, &paths.artwork_dir)
             .ok_or_else(|| AppError::io_other("Failed to compose artwork"))?;
 
-    queries::playlist::set_playlist_custom_thumbnail(db, playlist_id, composite_path).await
+    let stored = stored_artwork_path(&composite);
+    queries::playlist::set_playlist_custom_thumbnail(db, playlist_id, stored).await
 }
 
 #[derive(Clone)]

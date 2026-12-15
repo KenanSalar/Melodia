@@ -34,10 +34,10 @@ impl Library {
 
     /// Point the one track row at `stored`, which is the only thing that puts a file in front of
     /// the pass — it reads `referenced_paths`, never the directory.
-    async fn refer_to(&self, stored: &Path) -> Result<(), AppError> {
+    async fn refer_to(&self, stored: &str) -> Result<(), AppError> {
         let id = insert_test_track(&self.db, "/music/track.mp3", "Song", "Artist", "Album", "Rock")
             .await?;
-        set_test_artwork(&self.db, id, &stored.to_string_lossy()).await
+        set_test_artwork(&self.db, id, stored).await
     }
 
     async fn artwork_path(&self) -> Result<Option<String>, AppError> {
@@ -68,13 +68,15 @@ async fn an_oversized_cover_is_re_pointed_and_its_original_left_where_it_was() -
     let (_source_dir, source) = melodia_testkit::write_test_jpeg_sized(1024, 1024)?;
     let original = library.paths.artwork_dir.join("33fb807d1f1b7cbb.jpg");
     std::fs::copy(&source, &original)?;
-    library.refer_to(&original).await?;
+    let stored = stored_artwork_path(&original);
+    library.refer_to(&stored).await?;
 
     renormalize(&library.db, &library.paths).await?;
 
     let repointed = library.artwork_path().await?.ok_or("the row lost its artwork entirely")?;
-    assert_ne!(repointed, original.to_string_lossy(), "an oversized cover must be re-encoded");
-    let dimensions = image_decode::memory_dimensions(&std::fs::read(&repointed)?, MAX_SOURCE_DIM);
+    assert_ne!(repointed, stored, "an oversized cover must be re-encoded");
+    let written = std::fs::read(library.paths.artwork_file(&repointed))?;
+    let dimensions = image_decode::memory_dimensions(&written, MAX_SOURCE_DIM);
     assert_eq!(
         dimensions,
         Some((artwork::STORE_MAX_DIM, artwork::STORE_MAX_DIM)),
@@ -94,9 +96,10 @@ async fn a_cover_already_inside_the_bounds_is_left_alone() -> TestResult {
     // Seeded through the writer rather than copied, so the name is the content hash the store
     // actually uses. Any other name is a file no install has, and the pass re-points it for the
     // name alone — which reads as the bounds working.
-    let stored = artwork::store_image(&std::fs::read(&source)?, "jpg", &library.paths.artwork_dir)
+    let file = artwork::store_image(&std::fs::read(&source)?, "jpg", &library.paths.artwork_dir)
         .ok_or("store_image refused an in-bounds source")?;
-    library.refer_to(Path::new(&stored)).await?;
+    let stored = stored_artwork_path(&file);
+    library.refer_to(&stored).await?;
     let before = store_contents(&library.paths.artwork_dir)?;
 
     renormalize(&library.db, &library.paths).await?;

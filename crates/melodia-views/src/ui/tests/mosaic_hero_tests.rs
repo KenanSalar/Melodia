@@ -15,7 +15,7 @@ fn a_composed_collage_carries_both_halves_and_a_hue_to_seed_from() -> Result<(),
     let path = dir.path().join("tile.png");
     solid(8, 8, [10, 200, 30]).save(&path).map_err(|e| AppError::validation("write png", e))?;
 
-    let pair = compose_hero_pair(&[path.to_string_lossy().into_owned()], Some(DETAIL_BLUR));
+    let pair = compose_hero_pair(&[path], Some(DETAIL_BLUR));
 
     let cover = pair.cover.ok_or_else(|| AppError::validation_msg("no cover half"))?;
     let blur = pair.blur.ok_or_else(|| AppError::validation_msg("no blur half"))?;
@@ -34,8 +34,8 @@ fn a_composed_collage_carries_both_halves_and_a_hue_to_seed_from() -> Result<(),
 /// the caller has to branch on.
 #[test]
 fn nothing_to_compose_gives_an_empty_pair() {
-    for paths in [vec![], vec!["/nonexistent/one.png".to_owned()]] {
-        let pair = compose_hero_pair(&paths, Some(DETAIL_BLUR));
+    for sources in [vec![], vec![PathBuf::from("/nonexistent/one.png")]] {
+        let pair = compose_hero_pair(&sources, Some(DETAIL_BLUR));
         assert!(pair.cover.is_none());
         assert!(pair.blur.is_none());
         assert!(pair.sample.accent_rgb.is_none());
@@ -50,7 +50,7 @@ fn a_specless_collage_keeps_its_seeds_and_builds_no_blur() -> Result<(), AppErro
     let path = dir.path().join("tile.png");
     solid(8, 8, [10, 200, 30]).save(&path).map_err(|e| AppError::validation("write png", e))?;
 
-    let pair = compose_hero_pair(&[path.to_string_lossy().into_owned()], None);
+    let pair = compose_hero_pair(&[path], None);
 
     assert!(pair.blur.is_none());
     assert!(pair.cover.is_some());

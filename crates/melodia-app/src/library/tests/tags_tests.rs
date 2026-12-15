@@ -333,7 +333,7 @@ async fn replace_artwork_lands_on_every_track_and_the_shared_album() -> Result<(
 
     assert_eq!(art_a, art_b, "both tracks share the replaced cover");
     assert!(
-        art_a.starts_with(&*artwork_dir.to_string_lossy()),
+        tmp.path().join(&art_a).starts_with(&artwork_dir),
         "the cover is cached under the artwork dir"
     );
     assert_eq!(album_a, album_b, "same-album batch resolves to one album_id");
@@ -458,7 +458,7 @@ async fn removing_a_cover_falls_back_to_the_one_beside_the_file() -> Result<(), 
     let art: String =
         fetch_one(&db, &format!("SELECT artwork_path FROM tracks WHERE id = {id}")).await?;
     assert!(
-        art.starts_with(&*artwork_dir.to_string_lossy()),
+        tmp.path().join(&art).starts_with(&artwork_dir),
         "the external cover is cached and kept, not nulled: {art}"
     );
     Ok(())
@@ -529,7 +529,7 @@ async fn replacing_a_playlists_first_cover_carries_its_thumbnail_along() -> Resu
 
     let shown = playlist_thumbnail(&db, playlist.id).await?;
     assert!(
-        shown.as_deref().is_some_and(|path| path.starts_with(&*artwork_dir.to_string_lossy())),
+        shown.as_deref().is_some_and(|path| tmp.path().join(path).starts_with(&artwork_dir)),
         "the playlist still shows {shown:?} rather than the replaced cover"
     );
     Ok(())

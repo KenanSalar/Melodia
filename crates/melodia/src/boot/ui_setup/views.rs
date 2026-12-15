@@ -47,8 +47,8 @@ fn install_row_covers(app: &AppWindow, cover_thumbs: &Arc<image::cover_thumbs::C
 /// The one install for the one grid tier, `set_decoded_notifier` being a `OnceLock`. A bump on an
 /// unmounted page dirties nothing, so answering for every grid is cheaper than the tier knowing
 /// which one asked. Radio's logo tier is its own.
-fn install_grid_covers(app: &AppWindow) {
-    ui::cover_generation::notify_on_decode(ui::grid_prewarm::tier(), app, |app| {
+fn install_grid_covers(app: &AppWindow, grid_tier: &Arc<image::cover_thumbs::CoverThumbs>) {
+    ui::cover_generation::notify_on_decode(grid_tier, app, |app| {
         macro_rules! repaint {
             ($($global:ty),+ $(,)?) => {$({
                 let g = app.global::<$global>();
@@ -90,14 +90,17 @@ pub fn install_views(
         ui::radio::seed_tab(app, vs.radio_tab);
     }
 
+    // Before any `wire_*`, each able to reach a card's cover through `grid_prewarm::tier()`.
+    let grid_tier = ui::grid_prewarm::install_tier(Arc::clone(&state.paths));
+
     ui::callbacks::wire_all(app, state);
     // Takes no view handle, so it needn't wait for the five tabs.
     ui::my_library::install(app, state);
 
     // Ahead of the first `install`, every slice cloning the row tier into its handle.
-    let cover_thumbs = Arc::new(image::cover_thumbs::CoverThumbs::new());
+    let cover_thumbs = Arc::new(image::cover_thumbs::CoverThumbs::new(Arc::clone(&state.paths)));
     install_row_covers(app, &cover_thumbs);
-    install_grid_covers(app);
+    install_grid_covers(app, grid_tier);
     ui::drag::install(app);
 
     let cx = ui::view_ctx::ViewCtx {

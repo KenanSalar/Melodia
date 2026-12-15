@@ -16,6 +16,7 @@ use std::sync::{Arc, OnceLock};
 
 use image::RgbImage;
 use lru::LruCache;
+use melodia_core::config::Paths;
 use parking_lot::Mutex;
 use rayon::prelude::*;
 use slint::{Image, Rgb8Pixel, SharedPixelBuffer};
@@ -53,8 +54,8 @@ struct Cached {
 }
 
 impl Cached {
-    fn serves(&self, path: &Path, thumb_size: u32) -> bool {
-        self.size == thumb_size && self.buf.is_current(path)
+    fn serves(&self, thumb_size: u32, file: impl FnOnce() -> PathBuf) -> bool {
+        self.size == thumb_size && self.buf.is_current(file)
     }
 }
 
@@ -111,8 +112,11 @@ enum TierSize {
 }
 
 pub struct CoverThumbs {
+    /// Keyed by the artwork column's value, as Slint and every prewarm list hand it over.
     cache: Mutex<LruCache<PathBuf, Cached>>,
     size: TierSize,
+    /// What a key is resolved against, only where a decode or a missing entry's `stat` needs it.
+    paths: Arc<Paths>,
     /// Bumped by [`Self::clear`]. A batch or prewarm reads it before decoding and again before
     /// inserting, so what it decoded for a tier released mid-flight is dropped rather than
     /// refilling it. A retune isn't a release and doesn't bump it.
@@ -122,38 +126,34 @@ pub struct CoverThumbs {
     on_decoded: OnceLock<Box<dyn Fn() + Send + Sync>>,
 }
 
-impl Default for CoverThumbs {
-    fn default() -> Self {
-        Self {
-            cache: Mutex::new(LruCache::new(CACHE_CAP)),
-            size: TierSize::Own(AtomicU32::new(ROW_THUMB_SIZE)),
-            epoch: AtomicU64::new(0),
-            pending: Mutex::new(Pending::default()),
-            on_decoded: OnceLock::new(),
-        }
-    }
-}
-
 impl CoverThumbs {
     /// The shared row tier, behind every track table and the now-playing bar.
-    pub fn new() -> Self {
-        Self::default()
+    pub fn new(paths: Arc<Paths>) -> Self {
+        Self::build(paths, TierSize::Own(AtomicU32::new(ROW_THUMB_SIZE)), CACHE_CAP)
     }
 
     /// A tier for views drawing artwork far larger than a row tile.
-    pub fn with_config(thumb_size: u32, cache_cap: NonZeroUsize) -> Self {
-        Self {
-            cache: Mutex::new(LruCache::new(cache_cap)),
-            size: TierSize::Own(AtomicU32::new(thumb_size)),
-            ..Self::default()
-        }
+    pub fn with_config(paths: Arc<Paths>, thumb_size: u32, cache_cap: NonZeroUsize) -> Self {
+        Self::build(paths, TierSize::Own(AtomicU32::new(thumb_size)), cache_cap)
     }
 
     /// A tier answering a miss with `backing`'s buffer, by reference, before decoding one: for a
     /// surface that hands its covers back on close while mostly drawing what a shared tier holds.
     /// It follows the backing's size, so [`Self::set_thumb_size`] on it does nothing.
     pub fn backed_by(backing: Arc<CoverThumbs>) -> Self {
-        Self { size: TierSize::Backed(backing), ..Self::default() }
+        let paths = Arc::clone(&backing.paths);
+        Self::build(paths, TierSize::Backed(backing), CACHE_CAP)
+    }
+
+    fn build(paths: Arc<Paths>, size: TierSize, cache_cap: NonZeroUsize) -> Self {
+        Self {
+            cache: Mutex::new(LruCache::new(cache_cap)),
+            size,
+            paths,
+            epoch: AtomicU64::new(0),
+            pending: Mutex::new(Pending::default()),
+            on_decoded: OnceLock::new(),
+        }
     }
 
     /// Drops every buffer, queued miss and in-flight decode, for a tier released on section leave.
@@ -260,15 +260,25 @@ impl CoverThumbs {
     }
 
     fn load(&self, path: &Path, thumb_size: u32) -> Cached {
-        self.borrow_from_backing(path, thumb_size).unwrap_or_else(|| decode_thumb(path, thumb_size))
+        self.borrow_from_backing(path, thumb_size)
+            .unwrap_or_else(|| decode_thumb(&self.paths.artwork_file(path), thumb_size))
     }
 
     /// Only at the size being drawn: a stale entry is the backing's to replace, not ours to copy.
     fn borrow_from_backing(&self, path: &Path, thumb_size: u32) -> Option<Cached> {
         let TierSize::Backed(backing) = &self.size else { return None };
         let cache = backing.cache.lock();
-        let held = cache.peek(path).filter(|held| held.serves(path, thumb_size))?;
+        let held = cache.peek(path).filter(|held| self.serves(held, path, thumb_size))?;
         Some(Cached { buf: held.buf.clone(), size: thumb_size })
+    }
+
+    fn serves(&self, held: &Cached, path: &Path, thumb_size: u32) -> bool {
+        held.serves(thumb_size, || self.paths.artwork_file(path))
+    }
+
+    /// Non-promoting, so asking can't reorder the prefix a `prewarm` warmed in display order.
+    fn holds(&self, cache: &LruCache<PathBuf, Cached>, path: &Path, thumb_size: u32) -> bool {
+        cache.peek(path).is_some_and(|held| self.serves(held, path, thumb_size))
     }
 
     /// For a caller publishing its decode size beside the tier: a retune only agrees with what is
@@ -286,7 +296,8 @@ impl CoverThumbs {
     /// Failures are cached too, so a refilter doesn't retry them.
     pub fn get_or_load(&self, path: &Path) -> Image {
         let thumb_size = self.thumb_size();
-        if let Some(held) = self.cache.lock().get(path).filter(|held| held.serves(path, thumb_size))
+        if let Some(held) =
+            self.cache.lock().get(path).filter(|held| self.serves(held, path, thumb_size))
         {
             return buf_to_image(&held.buf);
         }
@@ -336,9 +347,10 @@ impl CoverThumbs {
         // Scoped so the lock is gone before `schedule`, which takes it again through `capacity`.
         let held = {
             let mut cache = self.cache.lock();
-            cache
-                .get(path)
-                .map(|held| (buf_to_image(&held.buf), held.size, held.buf.is_current(path)))
+            cache.get(path).map(|held| {
+                let current = held.buf.is_current(|| self.paths.artwork_file(path));
+                (buf_to_image(&held.buf), held.size, current)
+            })
         };
         match held {
             Some((img, size, true)) if size == thumb_size => img,
@@ -415,7 +427,7 @@ impl CoverThumbs {
                 let cache = self.cache.lock();
                 batch
                     .into_iter()
-                    .filter(|path| !holds(&cache, path.as_path(), thumb_size))
+                    .filter(|path| !self.holds(&cache, path.as_path(), thumb_size))
                     .collect()
             };
 
@@ -435,7 +447,7 @@ impl CoverThumbs {
                     // an entry another writer landed at the drawn size isn't ours to replace.
                     let current = self.thumb_size();
                     for (path, entry) in decoded {
-                        if !holds(&cache, path.as_path(), current) {
+                        if !self.holds(&cache, path.as_path(), current) {
                             cache.put(path, entry);
                         }
                     }
@@ -454,7 +466,8 @@ impl CoverThumbs {
     /// than decoding the artwork a second time.
     pub fn get_or_load_rgb8(&self, path: &Path) -> Option<SharedPixelBuffer<Rgb8Pixel>> {
         let thumb_size = self.thumb_size();
-        if let Some(held) = self.cache.lock().get(path).filter(|held| held.serves(path, thumb_size))
+        if let Some(held) =
+            self.cache.lock().get(path).filter(|held| self.serves(held, path, thumb_size))
         {
             return held.buf.ready().cloned();
         }
@@ -476,7 +489,7 @@ impl CoverThumbs {
             let mut seen = HashSet::with_capacity(paths.len().min(cap));
             let missing: Vec<PathBuf> = paths
                 .iter()
-                .filter(|p| !holds(&cache, p.as_path(), thumb_size) && seen.insert(*p))
+                .filter(|p| !self.holds(&cache, p.as_path(), thumb_size) && seen.insert(*p))
                 .take(cap)
                 .cloned()
                 .collect();
@@ -507,16 +520,11 @@ impl CoverThumbs {
         // landed one meanwhile.
         let current = self.thumb_size();
         for (p, entry) in decoded {
-            if !holds(&cache, p.as_path(), current) {
+            if !self.holds(&cache, p.as_path(), current) {
                 cache.put(p, entry);
             }
         }
     }
-}
-
-/// Non-promoting, so asking can't reorder the prefix a `prewarm` warmed in display order.
-fn holds(cache: &LruCache<PathBuf, Cached>, path: &Path, thumb_size: u32) -> bool {
-    cache.peek(path).is_some_and(|held| held.serves(path, thumb_size))
 }
 
 fn buf_to_image(buf: &CachedBuf) -> Image {

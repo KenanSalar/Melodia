@@ -98,7 +98,7 @@ fn compose_exact(
 
 /// [`compose_exact`] persisted into `artwork_dir` under its content hash, strict where
 /// [`compose_cover`] is lenient.
-pub fn compose_artwork(source_paths: &[PathBuf], artwork_dir: &Path) -> Option<String> {
+pub fn compose_artwork(source_paths: &[PathBuf], artwork_dir: &Path) -> Option<PathBuf> {
     let sources: Vec<&Path> = source_paths.iter().map(PathBuf::as_path).collect();
     let canvas = compose_exact(&sources, COMPOSITE_SIZE, FilterType::Lanczos3).ok()?;
 
@@ -130,5 +130,5 @@ pub fn compose_artwork(source_paths: &[PathBuf], artwork_dir: &Path) -> Option<S
         log::warn!("Failed to write composite artwork {}: {}", file_path.display(), describe(&e));
         return None;
     }
-    Some(file_path.to_string_lossy().into_owned())
+    Some(file_path)
 }

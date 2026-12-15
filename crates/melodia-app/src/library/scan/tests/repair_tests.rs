@@ -1,6 +1,6 @@
 //! What a scan's repair does to a library reference whose stored file is not where it says.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use tempfile::TempDir;
 
@@ -38,11 +38,6 @@ impl Library {
         Ok(Self { db, paths, track, restoring: HoldCount::new(), tmp })
     }
 
-    /// Where the store of a data root that has since moved kept `name`.
-    fn moved_root(&self, store: &str, name: &str) -> PathBuf {
-        self.tmp.path().join("old-root").join(store).join(name)
-    }
-
     async fn set_cover(&self, track: i64, path: &Path) -> Result<(), AppError> {
         set_test_artwork(&self.db, track, &as_str(path)).await
     }
@@ -67,42 +62,6 @@ async fn a_reference_to_a_file_still_in_the_store_is_left_alone() -> Result<(), 
     let notice = forget_missing(&library.db, &library.paths, &library.restoring).await?;
 
     assert_eq!((notice.is_some(), library.cover().await?), (false, Some(as_str(&stored))));
-    Ok(())
-}
-
-/// The file is in the current store under the same content-addressed name, and clearing the row
-/// would cost a re-parse, an artist-image refetch or a custom playlist image outright.
-#[tokio::test]
-async fn a_reference_under_a_moved_data_folder_is_repointed_rather_than_cleared()
--> Result<(), AppError> {
-    let library = Library::new().await?;
-    let current = library.paths.artwork_dir.join(STORED_NAME);
-    std::fs::write(&current, b"a cover")?;
-    library.set_cover(library.track, &library.moved_root("artwork", STORED_NAME)).await?;
-
-    let notice = forget_missing(&library.db, &library.paths, &library.restoring).await?;
-
-    assert_eq!((notice.is_some(), library.cover().await?), (false, Some(as_str(&current))));
-    Ok(())
-}
-
-/// An artist's photo lives in a store of its own, and missing it there would clear every artist
-/// image after a data folder move, each one a network fetch to get back.
-#[tokio::test]
-async fn an_artist_image_under_a_moved_data_folder_is_found_in_its_own_store()
--> Result<(), AppError> {
-    let library = Library::new().await?;
-    let current = library.paths.artists_dir.join(STORED_NAME);
-    std::fs::write(&current, b"a photo")?;
-    let moved = quoted(&as_str(&library.moved_root("artists", STORED_NAME)));
-    execute(&library.db, &format!("UPDATE artists SET image_path = {moved} WHERE name = 'Artist'"))
-        .await?;
-
-    forget_missing(&library.db, &library.paths, &library.restoring).await?;
-
-    let image: Option<String> =
-        fetch_one(&library.db, "SELECT image_path FROM artists WHERE name = 'Artist'").await?;
-    assert_eq!(image, Some(as_str(&current)));
     Ok(())
 }
 

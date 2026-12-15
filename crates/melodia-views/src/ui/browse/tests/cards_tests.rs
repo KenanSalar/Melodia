@@ -1,5 +1,8 @@
+use std::sync::Arc;
+
 use super::*;
 use crate::ui::grid_prewarm::GRID_PREWARM_AHEAD;
+use melodia_artwork::media::image::cover_thumbs::CoverThumbs;
 use melodia_core::entities::track::TrackListRow as RsTrackListRow;
 use melodia_testkit::write_test_png;
 
@@ -150,13 +153,13 @@ fn the_mode_constants_are_exactly_the_range_the_clamp_admits() {
 #[test]
 fn an_off_screen_browse_warms_nothing() -> Result<(), Box<dyn std::error::Error>> {
     let (_tmp, path) = write_test_png(600)?;
-    let browse_ui = idle_browse();
+    let (browse_ui, grid_tier) = idle_browse();
     browse_ui.set_view_mode(crate::ui::browse::BrowseViewMode::Card);
 
     browse_ui.set_section_active(false);
     browse_ui.warm_card_tier(std::slice::from_ref(&path));
     assert_eq!(
-        crate::ui::grid_prewarm::tier().get_cached_opt(path.to_str()).size().width,
+        grid_tier.get_cached_opt(path.to_str()).size().width,
         0,
         "a prewarm for a section nobody is looking at must decode nothing at all"
     );
@@ -164,7 +167,7 @@ fn an_off_screen_browse_warms_nothing() -> Result<(), Box<dyn std::error::Error>
     browse_ui.set_section_active(true);
     browse_ui.warm_card_tier(std::slice::from_ref(&path));
     assert!(
-        crate::ui::grid_prewarm::tier().get_cached_opt(path.to_str()).size().width > 0,
+        grid_tier.get_cached_opt(path.to_str()).size().width > 0,
         "the same call on screen must still warm the tier"
     );
     Ok(())
@@ -176,23 +179,24 @@ fn an_off_screen_browse_warms_nothing() -> Result<(), Box<dyn std::error::Error>
 #[test]
 fn the_list_view_warms_nothing() -> Result<(), Box<dyn std::error::Error>> {
     let (_tmp, path) = write_test_png(600)?;
-    let browse_ui = idle_browse();
+    let (browse_ui, grid_tier) = idle_browse();
     browse_ui.set_section_active(true);
     browse_ui.set_view_mode(crate::ui::browse::BrowseViewMode::List);
 
     browse_ui.warm_card_tier(std::slice::from_ref(&path));
 
     assert_eq!(
-        crate::ui::grid_prewarm::tier().get_cached_opt(path.to_str()).size().width,
+        grid_tier.get_cached_opt(path.to_str()).size().width,
         0,
         "a list-mode prewarm must decode nothing — no card will ask for it"
     );
     Ok(())
 }
 
-/// A handle with nothing wired to it — these two only ever ask what `warm_card_tier` decides.
-fn idle_browse() -> BrowseUi {
-    BrowseUi::new(std::sync::Arc::new(
-        melodia_artwork::media::image::cover_thumbs::CoverThumbs::new(),
-    ))
+/// A handle with nothing wired to it, these two only ever asking what `warm_card_tier` decides,
+/// and the grid tier it warms, which boot would have built.
+fn idle_browse() -> (BrowseUi, &'static Arc<CoverThumbs>) {
+    let paths = crate::ui::fixtures::unrooted_paths();
+    let grid_tier = crate::ui::grid_prewarm::install_tier(Arc::clone(&paths));
+    (BrowseUi::new(Arc::new(CoverThumbs::new(paths))), grid_tier)
 }

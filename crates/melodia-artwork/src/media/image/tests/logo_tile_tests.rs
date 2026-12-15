@@ -2,9 +2,20 @@
 
 use std::io::Cursor;
 
+use melodia_core::config::Paths;
+use tempfile::TempDir;
+
 use super::*;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
+
+/// A data root holding the logo store, so a stored path resolves the way the app reads it back.
+fn logo_store() -> Result<(TempDir, Paths), std::io::Error> {
+    let root = TempDir::new()?;
+    let paths = Paths::rooted_at(root.path().to_path_buf());
+    std::fs::create_dir(&paths.radio_logos_dir)?;
+    Ok((root, paths))
+}
 
 /// A square PNG of `side` px, which is what the floor measures and what the store hashes.
 fn png(side: u32) -> Result<Vec<u8>, image::ImageError> {
@@ -27,17 +38,18 @@ fn wordmark_jpeg(width: u32, height: u32) -> Result<Vec<u8>, image::ImageError> 
 /// the field in for a tracker does not.
 #[test]
 fn the_floor_admits_a_favicon_and_refuses_a_tracking_pixel() -> TestResult {
-    let dir = tempfile::tempdir()?;
+    let (_root, paths) = logo_store()?;
+    let dir = &paths.radio_logos_dir;
 
-    assert!(store(&png(1)?, "png", dir.path()).is_none(), "a 1x1 must be refused");
+    assert!(store(&png(1)?, "png", dir).is_none(), "a 1x1 must be refused");
     assert!(
-        store(&png(MIN_LOGO_DIM - 1)?, "png", dir.path()).is_none(),
+        store(&png(MIN_LOGO_DIM - 1)?, "png", dir).is_none(),
         "one pixel under the floor must be refused"
     );
 
-    let stored = store(&png(MIN_LOGO_DIM)?, "png", dir.path());
+    let stored = store(&png(MIN_LOGO_DIM)?, "png", dir);
     assert!(
-        stored.as_ref().is_some_and(|logo| Path::new(&logo.path).exists()),
+        stored.as_ref().is_some_and(|logo| paths.artwork_file(&logo.path).exists()),
         "a {MIN_LOGO_DIM}px logo must reach the store, got {stored:?}"
     );
     // The size the answer table bills the cache for, and the one bound the row cannot re-derive.
@@ -88,9 +100,10 @@ fn a_source_with_no_opaque_pixel_is_refused_rather_than_stored_untreated() -> Te
 /// replaces it.
 #[test]
 fn a_composed_tile_is_stored_as_png_whatever_the_source_was() -> TestResult {
-    let dir = tempfile::tempdir()?;
+    let (_root, paths) = logo_store()?;
 
-    let stored = store(&wordmark_jpeg(MIN_LOGO_DIM * 4, MIN_LOGO_DIM * 2)?, "jpg", dir.path());
+    let source = wordmark_jpeg(MIN_LOGO_DIM * 4, MIN_LOGO_DIM * 2)?;
+    let stored = store(&source, "jpg", &paths.radio_logos_dir);
 
     let Some(stored) = stored else {
         return Err("a wide opaque source is composed, not refused".into());
@@ -102,7 +115,7 @@ fn a_composed_tile_is_stored_as_png_whatever_the_source_was() -> TestResult {
         stored.path
     );
     assert_eq!(
-        image::guess_format(&std::fs::read(&stored.path)?).ok(),
+        image::guess_format(&std::fs::read(paths.artwork_file(&stored.path))?).ok(),
         Some(image::ImageFormat::Png),
         "the extension is the caller's to name, so only the bytes say what was encoded"
     );
@@ -115,9 +128,9 @@ fn a_composed_tile_is_stored_as_png_whatever_the_source_was() -> TestResult {
 #[test]
 fn an_opaque_logo_past_the_large_decode_gate_is_stored_without_waiting_on_itself() -> TestResult {
     const PAST_THE_GATE: u32 = 2048;
-    let dir = tempfile::tempdir()?;
+    let (_root, paths) = logo_store()?;
     let source = png(PAST_THE_GATE)?;
-    let store_dir = dir.path().to_path_buf();
+    let store_dir = paths.radio_logos_dir.clone();
     let (done, stored) = std::sync::mpsc::channel();
 
     std::thread::spawn(move || done.send(store(&source, "png", &store_dir)));
@@ -126,7 +139,7 @@ fn an_opaque_logo_past_the_large_decode_gate_is_stored_without_waiting_on_itself
     let Some(stored) = stored else {
         return Err("an opaque square logo is stored as it is, not refused".into());
     };
-    let written = std::fs::read(&stored.path)?;
+    let written = std::fs::read(paths.artwork_file(&stored.path))?;
     let dimensions = image_decode::memory_dimensions(&written, image_decode::MAX_SOURCE_DIM);
     assert_eq!(dimensions, Some((STORE_MAX_DIM, STORE_MAX_DIM)), "stored inside the cap");
     Ok(())

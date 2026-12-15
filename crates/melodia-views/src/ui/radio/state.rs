@@ -9,6 +9,7 @@ use crate::ui::artwork_cache::BlurSpec;
 use crate::ui::detail_artwork::DetailArtwork;
 use crate::ui::section_state::SectionState;
 use melodia_artwork::media::image::cover_thumbs::CoverThumbs;
+use melodia_core::config::Paths;
 
 use super::browse::BrowseState;
 use super::logos::LogoMemo;
@@ -71,7 +72,11 @@ pub struct RadioUi {
 }
 
 impl RadioUi {
-    pub(super) fn new(section_active: bool, hero_blur: Option<BlurSpec>) -> Self {
+    pub(super) fn new(
+        section_active: bool,
+        hero_blur: Option<BlurSpec>,
+        paths: Arc<Paths>,
+    ) -> Self {
         let section = SectionState::new();
         section.set_active(section_active);
         Self {
@@ -88,7 +93,7 @@ impl RadioUi {
             detail: Mutex::new(detail::DetailState::default()),
             persist_writer: Mutex::new(()),
             history: Mutex::new(history::StationHistory::default()),
-            covers: Arc::new(covers::new_tier()),
+            covers: Arc::new(covers::new_tier(paths)),
             detail_artwork: Arc::new(DetailArtwork::new(hero_blur)),
         }
     }

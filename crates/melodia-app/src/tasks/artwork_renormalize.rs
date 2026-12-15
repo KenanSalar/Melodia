@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use crate::state::AppState;
 use crate::tasks::{TaskSpawner, one_shot};
 use melodia_artwork::media::image::artwork;
-use melodia_core::config::Paths;
+use melodia_core::config::{Paths, stored_artwork_path};
 use melodia_core::error::{AppError, AppResult};
 use melodia_store::database::DbPool;
 use melodia_store::database::queries;
@@ -51,10 +51,18 @@ async fn renormalize(db: &DbPool, paths: &Paths) -> AppResult<()> {
         return Ok(());
     }
 
-    // Referenced files only, an orphan being the sweep's. `store_image` re-checks the bounds, so
-    // handing it everything gives pre-filtering's answer without a second copy of its rules.
-    let owned: Vec<PathBuf> = stored.into_iter().map(PathBuf::from).collect();
-    let steps = tokio::task::spawn_blocking(move || restore_each(&owned))
+    // Referenced store files only, an orphan being the sweep's and an absolute value naming a
+    // file outside the stores. `store_image` re-checks the bounds, so handing it everything gives
+    // pre-filtering's answer without a second copy of its rules.
+    let in_stores: Vec<(String, PathBuf)> = stored
+        .into_iter()
+        .filter(|stored| Path::new(stored).is_relative())
+        .map(|stored| {
+            let file = paths.artwork_file(&stored);
+            (stored, file)
+        })
+        .collect();
+    let steps = tokio::task::spawn_blocking(move || restore_each(&in_stores))
         .await
         .map_err(AppError::io_source)?;
 
@@ -105,31 +113,31 @@ enum Step {
 
 /// **Blocking**, and serial where `retroactive_hash` fans out: each step holds a whole decoded
 /// source, and `MAX_SOURCE_DIM` sets no useful ceiling on one of those per worker.
-fn restore_each(paths: &[PathBuf]) -> Vec<Step> {
-    paths.iter().map(|path| restore_one(path)).collect()
+fn restore_each(in_stores: &[(String, PathBuf)]) -> Vec<Step> {
+    in_stores.iter().map(|(stored, file)| restore_one(stored, file)).collect()
 }
 
-fn restore_one(path: &Path) -> Step {
-    let Some(dir) = path.parent() else {
+fn restore_one(stored: &str, file: &Path) -> Step {
+    let Some(dir) = file.parent() else {
         return Step::Unchanged;
     };
-    let Ok(bytes) = std::fs::read(path) else {
+    let Ok(bytes) = std::fs::read(file) else {
         // A row pointing at a file that isn't there is the sweep's problem, not this pass's.
         return Step::Unchanged;
     };
-    let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("jpg");
+    let ext = file.extension().and_then(|e| e.to_str()).unwrap_or("jpg");
 
-    let Some(stored) = artwork::store_image(&bytes, ext, dir) else {
+    let Some(restored) = artwork::store_image(&bytes, ext, dir) else {
         return Step::Unchanged;
     };
-    let from = path.to_string_lossy().into_owned();
-    if stored == from {
+    let to = stored_artwork_path(&restored);
+    if to == stored {
         return Step::Unchanged;
     }
 
     let bytes_before = u64::try_from(bytes.len()).unwrap_or(u64::MAX);
-    let bytes_after = std::fs::metadata(&stored).map_or(0, |meta| meta.len());
-    Step::Rewritten { from, to: stored, bytes_before, bytes_after }
+    let bytes_after = std::fs::metadata(&restored).map_or(0, |meta| meta.len());
+    Step::Rewritten { from: stored.to_owned(), to, bytes_before, bytes_after }
 }
 
 #[cfg(test)]

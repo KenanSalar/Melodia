@@ -24,6 +24,7 @@ use crate::ui::artists::ArtistsUi;
 use crate::ui::util::{clamp_i64_to_i32, opt_shared};
 use crate::ui::view_ctx::ViewCtx;
 use melodia_artwork::media::image::cover_thumbs::CoverThumbs;
+use melodia_core::config::Paths;
 use melodia_core::entities::artist::ArtistStats;
 use melodia_core::entities::track::TrackListRow as RsTrackListRow;
 use melodia_ui::{
@@ -46,7 +47,7 @@ pub fn install(
     artists_ui: &Arc<ArtistsUi>,
 ) -> Arc<SearchUi> {
     install_models(cx.app);
-    let search_ui = Arc::new(SearchUi::new(cx.cover_thumbs.clone()));
+    let search_ui = Arc::new(SearchUi::new(cx.cover_thumbs.clone(), &cx.state.paths));
     callbacks::wire(cx, &search_ui, albums_ui, artists_ui);
     search_ui
 }
@@ -68,15 +69,17 @@ pub struct SearchUi {
 }
 
 impl SearchUi {
-    fn new(cover_thumbs: Arc<CoverThumbs>) -> Self {
+    fn new(cover_thumbs: Arc<CoverThumbs>, paths: &Arc<Paths>) -> Self {
         Self {
             inner: SearchUiState::new(),
             cover_thumbs,
             album_strip_thumbs: Arc::new(CoverThumbs::with_config(
+                Arc::clone(paths),
                 ALBUM_STRIP_THUMB_SIZE,
                 STRIP_THUMB_CAP,
             )),
             artist_strip_thumbs: Arc::new(CoverThumbs::with_config(
+                Arc::clone(paths),
                 ARTIST_STRIP_THUMB_SIZE,
                 STRIP_THUMB_CAP,
             )),

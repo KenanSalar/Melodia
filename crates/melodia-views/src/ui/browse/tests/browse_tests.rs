@@ -10,7 +10,7 @@ use melodia_core::entities::track::TrackListRow;
 use super::*;
 
 fn browse_ui() -> BrowseUi {
-    BrowseUi::new(Arc::new(CoverThumbs::new()))
+    BrowseUi::new(Arc::new(CoverThumbs::new(crate::ui::fixtures::unrooted_paths())))
 }
 
 /// A row as the library knows it. Only the fields the conversion carries or blanks are set to
