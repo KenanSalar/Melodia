@@ -1,14 +1,15 @@
 # Pinned because `[lints.clippy]` runs pedantic/style/complexity at `warn` and CI
 # runs `-D warnings`: on a floating stable, every new lint fails an unrelated PR.
 #
-# `components` belongs here rather than in a CI action's `with:` — this file
+# `components` belongs here rather than in a CI action's `with:`. This file
 # outranks `rustup default`, so those inputs never apply and the clippy, fmt and
 # coverage jobs would silently lose their tooling. CI installs from it with a
 # bare `rustup toolchain install`.
 #
-# A bump moves four things together: this file, `Cargo.toml`'s `rust-version`,
-# `clippy.toml`'s `msrv` (which overrides the Cargo one) and `README.md`'s
-# prerequisites.
+# A minor bump moves four things together: this file, `Cargo.toml`'s
+# `rust-version`, `clippy.toml`'s `msrv` (which overrides the Cargo one) and
+# `README.md`'s prerequisites. A patch bump leaves the two minimums alone unless
+# the tree needs its fix.
 [toolchain]
-channel = "1.100.0"
+channel = "1.100.1"
 components = ["clippy", "rustfmt", "llvm-tools-preview"]
