@@ -6,6 +6,9 @@
 //! and the failure is where the promise actually has teeth, since a success leaves nothing to
 //! clean up and nothing to protect.
 
+use std::fs::Permissions;
+use std::os::unix::fs::PermissionsExt;
+
 use melodia_testkit::http::{TestResponse, TestServer};
 use tempfile::tempdir;
 
@@ -95,5 +98,34 @@ async fn an_oversized_response_never_reaches_the_install() -> TestResult {
     assert!(outcome.is_err(), "8192 bytes against a declared 16 must abort");
     assert_eq!(std::fs::read(&target)?, LIVE);
     assert!(!staged_archive_path(&target).exists());
+    Ok(())
+}
+
+/// The refusal has to come before the download: once anything is staged there, another user can
+/// rewrite it.
+#[tokio::test]
+async fn a_target_in_a_shared_sticky_folder_is_refused_before_anything_is_fetched() -> TestResult {
+    let server = TestServer::start(|_| TestResponse::ok(ARTIFACT))?;
+    let dir = tempdir()?;
+    std::fs::set_permissions(dir.path(), Permissions::from_mode(0o1777))?;
+    let target = dir.path().join("Melodia");
+    std::fs::write(&target, LIVE)?;
+
+    let asset = PlatformAsset {
+        url: format!("{}/melodia-0.3.0-x86_64-linux.tar.gz", server.base_url()),
+        signature: WRONG_SIGNATURE.to_owned(),
+        size: ARTIFACT.len() as u64,
+    };
+
+    let outcome =
+        download_and_install_to(&reqwest::Client::new(), &asset, "0.3.0", target.clone(), |_| {})
+            .await;
+
+    let Err(failure) = outcome else {
+        return Err(format!("expected the folder refusal, got {outcome:?}").into());
+    };
+    assert!(matches!(failure.error, melodia_core::error::AppError::Updater { .. }), "{failure:?}");
+    let fetched: Vec<String> = server.requests().into_iter().map(|request| request.path).collect();
+    assert_eq!(fetched, [] as [String; 0], "nothing may be downloaded into a shared folder");
     Ok(())
 }

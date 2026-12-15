@@ -1,8 +1,9 @@
-use std::fs;
+use std::fs::{self, Permissions};
+use std::os::unix::fs::PermissionsExt;
 
 use tempfile::tempdir;
 
-use super::{old_path, pkexec_failure, swap_in_place};
+use super::{inherit_target_mode, old_path, pkexec_failure, swap_in_place};
 use crate::services::updater::install::staging::staged_path;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
@@ -113,6 +114,29 @@ fn the_reported_error_is_the_rename_failure_not_the_rollback() -> TestResult {
         return Err(format!("expected the staged rename's io error, got {outcome:?}").into());
     };
     assert_eq!(err.kind(), std::io::ErrorKind::NotFound, "got {err:?}");
+    Ok(())
+}
+
+/// The rows differ so that a hard-coded execute mode can't pass for the live binary's.
+#[test]
+fn the_staged_file_takes_the_live_binarys_mode() -> TestResult {
+    for live_mode in [0o755, 0o700] {
+        let dir = tempdir()?;
+        let target = dir.path().join("Melodia");
+        let staged = staged_path(&target);
+        fs::write(&target, b"v0.2.0 LIVE")?;
+        fs::set_permissions(&target, Permissions::from_mode(live_mode))?;
+        fs::write(&staged, b"v0.3.0 NEW")?;
+        fs::set_permissions(&staged, Permissions::from_mode(0o644))?;
+
+        inherit_target_mode(&target, &staged)?;
+
+        assert_eq!(
+            fs::metadata(&staged)?.permissions(),
+            fs::metadata(&target)?.permissions(),
+            "a download staged at 0o644 beside a live binary at {live_mode:o}"
+        );
+    }
     Ok(())
 }
 

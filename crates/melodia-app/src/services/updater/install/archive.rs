@@ -92,3 +92,7 @@ fn bundle_file(path: &Path) -> Option<BundleFile> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/archive_tests.rs"]
+mod tests;

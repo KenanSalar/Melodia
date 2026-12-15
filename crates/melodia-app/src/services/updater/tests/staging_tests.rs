@@ -5,9 +5,11 @@ use std::time::{Duration, SystemTime};
 use melodia_platform::services::platform::install_kind::linux_pkg::LinuxPackageFormat;
 use tempfile::tempdir;
 
+#[cfg(target_os = "linux")]
+use super::refuse_shared_sticky_folder;
 use super::{
     InstallMethod, StagedMeta, discard_staging_if_sidecar_mismatches, install_method_for_key,
-    prune_dir, read_staged_meta, sidecar_meta_path, staged_path, write_staged_meta,
+    prune_beside, prune_dir, read_staged_meta, sidecar_meta_path, staged_path, write_staged_meta,
 };
 // The package path and the MSI path are the same function on two platforms, and each is only
 // asked for on the one whose installer dispatches on that suffix.
@@ -23,6 +25,24 @@ type TestResult = Result<(), Box<dyn std::error::Error>>;
 fn set_mtime(path: &Path, at: SystemTime) -> std::io::Result<()> {
     let handle = fs::File::options().write(true).open(path)?;
     handle.set_times(fs::FileTimes::new().set_modified(at))
+}
+
+/// Sorted, since `read_dir` promises no order.
+fn file_names(dir: &Path) -> std::io::Result<Vec<String>> {
+    let mut names = fs::read_dir(dir)?
+        .map(|entry| entry.map(|entry| entry.file_name().to_string_lossy().into_owned()))
+        .collect::<std::io::Result<Vec<_>>>()?;
+    names.sort();
+    Ok(names)
+}
+
+#[cfg(target_os = "linux")]
+fn folder_at(mode: u32) -> std::io::Result<tempfile::TempDir> {
+    use std::os::unix::fs::PermissionsExt;
+
+    let folder = tempdir()?;
+    fs::set_permissions(folder.path(), fs::Permissions::from_mode(mode))?;
+    Ok(folder)
 }
 
 /// Every key the manifest can name, against the method it must install by. A typo in one of the
@@ -373,6 +393,78 @@ fn the_pruner_is_silent_about_a_directory_that_is_not_there() {
     let missing = Path::new("melodia-no-such-staging-dir");
     assert!(!missing.exists(), "test setup");
     prune_dir(missing, SystemTime::now());
+}
+
+/// Spelled out rather than derived from the staging paths: `uninstall-linux.sh` removes the same
+/// names by hand.
+#[test]
+fn the_names_staged_beside_the_binary_go_once_past_the_cutoff() -> TestResult {
+    let dir = tempdir()?;
+    let cutoff = SystemTime::now();
+    let staged = [
+        "Melodia.new",
+        "Melodia.new.meta.json",
+        "Melodia.new.tar.gz",
+        "Melodia.new.tar.gz.meta.json",
+    ];
+    for name in staged {
+        let path = dir.path().join(name);
+        fs::write(&path, b"staged")?;
+        set_mtime(&path, cutoff - Duration::from_secs(1))?;
+    }
+
+    prune_beside(&dir.path().join("Melodia"), cutoff);
+
+    assert_eq!(file_names(dir.path())?, [] as [String; 0]);
+    Ok(())
+}
+
+/// A tarball installs into the data folder, so a sweep that walked the binary's folder would take
+/// the library with it.
+#[test]
+fn nothing_else_beside_the_binary_is_reaped_however_old() -> TestResult {
+    let dir = tempdir()?;
+    let cutoff = SystemTime::now();
+    let neighbours = ["Melodia", "Melodia.newer", "melodia.db"];
+    for name in neighbours {
+        let path = dir.path().join(name);
+        fs::write(&path, b"not the updater's")?;
+        set_mtime(&path, cutoff - Duration::from_secs(1))?;
+    }
+
+    prune_beside(&dir.path().join("Melodia"), cutoff);
+
+    assert_eq!(file_names(dir.path())?, neighbours);
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_sticky_folder_others_can_write_to_is_refused() -> TestResult {
+    for mode in [0o1777, 0o1770, 0o1707] {
+        let folder = folder_at(mode)?;
+
+        let outcome = refuse_shared_sticky_folder(&folder.path().join("Melodia"));
+
+        assert!(
+            matches!(outcome, Err(melodia_core::error::AppError::Updater { .. })),
+            "a folder at {mode:o} got {outcome:?}"
+        );
+    }
+    Ok(())
+}
+
+#[cfg(target_os = "linux")]
+#[test]
+fn a_folder_is_allowed_unless_both_sticky_and_writable_by_others() -> TestResult {
+    for mode in [0o755, 0o700, 0o1755, 0o777] {
+        let folder = folder_at(mode)?;
+
+        let outcome = refuse_shared_sticky_folder(&folder.path().join("Melodia"));
+
+        assert!(matches!(outcome, Ok(())), "a folder at {mode:o} got {outcome:?}");
+    }
+    Ok(())
 }
 
 /// `dnf` and `apt` dispatch on the suffix, so a redirect that hands back a basename without one
