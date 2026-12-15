@@ -179,24 +179,18 @@ pub(super) fn refuse_shared_sticky_folder(target: &Path) -> AppResult<()> {
     use std::os::unix::fs::PermissionsExt;
 
     const STICKY: u32 = 0o1000;
-    const WRITABLE_BY_OTHERS: u32 = 0o022;
+    const WRITABLE_BY_GROUP_OR_OTHERS: u32 = 0o022;
 
     let folder =
         target.parent().ok_or_else(|| AppError::updater_msg("the install target has no folder"))?;
     let mode = std::fs::metadata(folder)?.permissions().mode();
-    if mode & STICKY != 0 && mode & WRITABLE_BY_OTHERS != 0 {
+    if mode & STICKY != 0 && mode & WRITABLE_BY_GROUP_OR_OTHERS != 0 {
         return Err(AppError::updater_msg(format!(
             "{} is in a folder other users can write to, where they could plant the files an \
              update stages; move it to one only you can write to",
             target.display()
         )));
     }
-    Ok(())
-}
-
-#[cfg(not(target_os = "linux"))]
-pub(super) fn refuse_shared_sticky_folder(_target: &Path) -> AppResult<()> {
-    // Nothing stages beside the binary: every key off Linux is an MSI's.
     Ok(())
 }
 

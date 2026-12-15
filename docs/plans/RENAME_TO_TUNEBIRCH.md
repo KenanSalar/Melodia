@@ -303,8 +303,9 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
   2. the backups in all three schemes to `tunebirch-v<ver>.db`, each version parsed out of the name,
      never matched by prefix
   3. `melodia_r*.log` to `tunebirch_r*.log`
-  4. a tarball install's `Melodia` binary to `Tunebirch`, and the updater's `Melodia.old` and
-     `Melodia.new*` files removed: once renamed, the updater only reaps `Tunebirch.*` names
+  4. a tarball install's `Melodia` binary to `Tunebirch`, and the updater's `Melodia.old`,
+     `Melodia.new` and `Melodia.new.tar.gz`, with both `.meta.json` sidecars, removed by name: once
+     renamed, the updater only reaps `Tunebirch.*` names
   5. the folder itself, which is the commit point
   6. the `~/.local/bin/melodia` symlink, repointed if it points into the old folder
   7. `<cache>/Melodia/update-staging` removed, then `<cache>/Melodia` if that leaves it empty

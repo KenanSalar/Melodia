@@ -19,9 +19,11 @@ use super::manifest::PlatformAsset;
 use melodia_platform::services::platform::install_kind::install_target;
 
 use download::download_to_file;
+#[cfg(target_os = "linux")]
+use staging::refuse_shared_sticky_folder;
 use staging::{
-    InstallMethod, refuse_shared_sticky_folder, resolve_install_method, sidecar_meta_path,
-    staged_archive_path, staged_msi_path, staged_package_path, staged_path,
+    InstallMethod, resolve_install_method, sidecar_meta_path, staged_archive_path, staged_msi_path,
+    staged_package_path, staged_path,
 };
 use swap::{inherit_target_mode, install_via_msiexec, install_via_package_manager, swap_in_place};
 use verify::{attempt_post_swap_rollback, verify_staged, verify_swapped_binary};
@@ -106,6 +108,8 @@ async fn download_and_install_to(
     on_progress: impl Fn(u8) + Send + Sync,
 ) -> UpdateResult<InstallOutcome> {
     let method = resolve_install_method();
+    // Off Linux every key is an MSI's, which stages in the cache folder.
+    #[cfg(target_os = "linux")]
     if method.stages_beside_target() {
         refuse_shared_sticky_folder(&target)?;
     }
