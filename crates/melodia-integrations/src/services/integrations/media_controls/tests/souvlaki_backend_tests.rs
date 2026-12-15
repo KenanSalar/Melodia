@@ -1,4 +1,4 @@
-//! What the OS panel sends in.
+//! What the OS panel sends in, and the text it is sent.
 //!
 //! A mistranslated key does something the user did not press.
 
@@ -64,4 +64,12 @@ fn the_events_this_layer_does_not_answer_reach_nothing() {
     assert_eq!(tag(MediaControlEvent::Raise), None);
     assert_eq!(tag(MediaControlEvent::Quit), None);
     assert_eq!(tag(MediaControlEvent::OpenUri("https://example.test/x.mp3".to_owned())), None);
+}
+
+/// `panel_text` argues the blank; the named value says it is kept to a field the source lacks.
+#[cfg(target_os = "windows")]
+#[test]
+fn a_field_the_source_lacks_is_sent_blank_on_windows() {
+    assert_eq!(panel_text(None), Some(""));
+    assert_eq!(panel_text(Some("Artist")), Some("Artist"));
 }

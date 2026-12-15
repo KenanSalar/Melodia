@@ -1,9 +1,9 @@
 //! Which root a boot lands on: the environment override, and the two the build's shape picks
-//! between when there isn't one.
+//! between when there isn't one. Then how an artwork file under it is spelled, which only Windows
+//! can get wrong.
 //!
 //! Everything under the root is [`Paths::rooted_at`], which `crates/melodia/tests/headless.rs`
-//! covers by handing it a tempdir. What is left is the choice above it, and it decides which
-//! database opens.
+//! covers by handing it a tempdir. The choice above it decides which database opens.
 
 use super::*;
 use melodia_testkit::with_env_var;
@@ -80,5 +80,30 @@ fn each_build_shape_lands_on_its_own_root() -> AppResult<()> {
     assert_eq!(installed.file_name().and_then(|name| name.to_str()), Some(DATA_DIR_NAME));
     assert_eq!(dev.file_name().and_then(|name| name.to_str()), Some(DEV_DATA_DIR_NAME));
     assert_eq!(installed.parent(), dev.parent());
+    Ok(())
+}
+
+/// [`Paths::artwork_file`] argues the backslashes. On the bytes, `Path` comparing by component.
+#[cfg(target_os = "windows")]
+#[test]
+fn a_stored_artwork_path_resolves_in_backslashes() -> AppResult<()> {
+    let paths = Paths::rooted_at(std::env::current_dir()?.join("data-root"));
+
+    let resolved = paths.artwork_file("artwork/0123456789abcdef.jpg");
+
+    assert_eq!(resolved.as_os_str(), paths.artwork_dir.join("0123456789abcdef.jpg").as_os_str());
+    Ok(())
+}
+
+/// The migration spells each store file a Windows install left with a `/`, so a writer joining with
+/// the platform's separator would split one file's rows across two spellings.
+#[cfg(target_os = "windows")]
+#[test]
+fn a_store_file_is_stored_with_a_forward_slash() -> AppResult<()> {
+    let paths = Paths::rooted_at(std::env::current_dir()?.join("data-root"));
+
+    let stored = stored_artwork_path(&paths.artwork_dir.join("0123456789abcdef.jpg"));
+
+    assert_eq!(stored, "artwork/0123456789abcdef.jpg");
     Ok(())
 }

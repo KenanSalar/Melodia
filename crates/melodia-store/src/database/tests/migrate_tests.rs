@@ -440,3 +440,60 @@ fn the_rebuilt_table_holds_one_whole_file_row_per_path_and_one_row_per_cue_track
     }
     Ok(())
 }
+
+const RELATIVE_ARTWORK: i64 = 20_261_215_000_000;
+
+/// Artwork rows as a Windows install wrote them, a store file in each store under the data root,
+/// and one cover outside every store.
+const WINDOWS_ARTWORK_ROWS: &str = r"
+    INSERT INTO folders (id, path, added_at) VALUES (1, 'D:\Music', 'then');
+    INSERT INTO tracks (id, file_path, file_name, title, folder_id, date_added, artwork_path)
+        VALUES (5, 'D:\Music\a.flac', 'a.flac', 'A', 1, 'then',
+                'C:\Users\someone\AppData\Roaming\Melodia\artwork\0123456789abcdef.jpg'),
+               (9, 'D:\Music\b.flac', 'b.flac', 'B', 1, 'then', 'D:\Music\Album\cover.jpg');
+    INSERT INTO artists (id, name, image_path)
+        VALUES (50, 'Artist',
+                'C:\Users\someone\AppData\Roaming\Melodia\artists\fedcba9876543210.jpg');
+    INSERT INTO radio_stations (id, name, stream_url, date_added, artwork_path)
+        VALUES (3, 'Station', 'https://radio.test/live', 'then',
+                'C:\Users\someone\AppData\Roaming\Melodia\radio-logos\00112233aabbccdd.png');";
+
+fn migrated_windows_artwork() -> Result<Connection, AppError> {
+    let mut conn = Connection::open_in_memory()?;
+    migrate_where(&mut conn, |version| version < RELATIVE_ARTWORK)?;
+    conn.execute_batch(WINDOWS_ARTWORK_ROWS)?;
+    migrate_where(&mut conn, |version| version == RELATIVE_ARTWORK)?;
+    Ok(conn)
+}
+
+#[test]
+fn a_windows_store_file_is_rewritten_to_its_store_and_name() -> Result<(), AppError> {
+    let conn = migrated_windows_artwork()?;
+
+    let rows: Vec<(String, String)> = sql::fetch_all(
+        &conn,
+        "SELECT 'artists', image_path FROM artists WHERE id = 50 \
+         UNION ALL SELECT 'radio_stations', artwork_path FROM radio_stations WHERE id = 3 \
+         UNION ALL SELECT 'tracks', artwork_path FROM tracks WHERE id = 5 \
+         ORDER BY 1",
+        (),
+    )?;
+
+    let expected = [
+        ("artists", "artists/fedcba9876543210.jpg"),
+        ("radio_stations", "radio-logos/00112233aabbccdd.png"),
+        ("tracks", "artwork/0123456789abcdef.jpg"),
+    ];
+    assert_eq!(rows, expected.map(|(table, path)| (table.to_owned(), path.to_owned())));
+    Ok(())
+}
+
+#[test]
+fn a_windows_path_outside_every_store_is_left_as_it_is() -> Result<(), AppError> {
+    let conn = migrated_windows_artwork()?;
+
+    let path: String = sql::fetch_one(&conn, "SELECT artwork_path FROM tracks WHERE id = 9", ())?;
+
+    assert_eq!(path, r"D:\Music\Album\cover.jpg");
+    Ok(())
+}
