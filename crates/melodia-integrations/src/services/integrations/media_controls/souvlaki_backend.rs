@@ -241,8 +241,8 @@ impl MediaControlsSync for MediaControlsHandle {
     }
 }
 
-/// Retries without the cover where the panel refuses it: SMTC opens the cover before committing
-/// anything, so a cover it can't open would leave the previous track's title showing.
+/// SMTC opens the cover before committing any field, so one it can't open would hold the flyout on
+/// the previous track. Publishing without it leaves the old cover up: souvlaki can't clear one.
 fn publish_metadata(controls: &mut MediaControls, metadata: &MediaMetadata<'_>) {
     let Err(e) = controls.set_metadata(metadata.clone()) else {
         return;
@@ -251,9 +251,11 @@ fn publish_metadata(controls: &mut MediaControls, metadata: &MediaMetadata<'_>) 
         log::debug!("Failed to set media metadata: {}", describe(&e));
         return;
     }
-    log::warn!("Media panel refused the cover, publishing without it: {}", describe(&e));
-    if let Err(e) = controls.set_metadata(MediaMetadata { cover_url: None, ..*metadata }) {
-        log::debug!("Failed to set media metadata: {}", describe(&e));
+    match controls.set_metadata(MediaMetadata { cover_url: None, ..*metadata }) {
+        Ok(()) => {
+            log::warn!("Media panel refused the cover, published without it: {}", describe(&e));
+        }
+        Err(retry_error) => log::debug!("Failed to set media metadata: {}", describe(&retry_error)),
     }
 }
 

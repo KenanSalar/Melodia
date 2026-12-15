@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3 done) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3 done, Phase 3.5 next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -140,6 +140,7 @@ Which file owns what:
 | `melodia-ui/ui/globals/brand.slint` (new) | `Brand.name`, an `in` property that `boot/ui_setup/chrome.rs` fills from `brand::NAME`. The window title, the nav-title fallback, the wordmark and About read it. |
 | The root `Cargo.toml`'s `repository` | The repo URL. `about.rs`, `RELEASES_BASE`, the lrclib User-Agent and the Discord button read it through `env!("CARGO_PKG_REPOSITORY")`. |
 | `melodia-core/src/config.rs` | `Paths::artwork_file`, the one resolver from a stored artwork path to a file, and its inverse `stored_artwork_path`. |
+| `melodia-integrations/…/media_controls/smtc_display.rs` (new, Windows) | The window's own handle to SMTC's display updater, for the clear souvlaki has no call for. |
 | `crates/melodia/src/boot/legacy_move.rs` (new, temporary) | The only place that knows the old folder, file names, socket prefix, backup schemes and env vars. Deleting it is #116. |
 | `updater/install/archive.rs` (new) | Getting the binary and `licenses/` out of a verified tarball. |
 | `melodia-core/src/themes/tunebirch.rs` (new) | The Tunebirch theme's variants and accents. |
@@ -149,6 +150,7 @@ Duplication each phase collapses first:
   four paths `desktop_integration.rs` builds from it, and the repo URL's three spellings through
   `Cargo.toml`.
 - Phase 3 deletes the root-relocation half of `scan/repair.rs`.
+- Phase 3.5 moves `windows` into `[workspace.dependencies]`, a second member now naming it.
 - Phase 4 deletes `backup.rs`'s `adopt_legacy` and both legacy schemes, because the move converts
   them.
 - Phase 5 deletes the logo's recolouring: its colours, spelled in both `theme.slint` and
@@ -434,6 +436,78 @@ took from 554 to 562.
     - `sqlite3.exe` ends each line with `\r`: strip it before testing a path, or every file reads
       as missing.
 
+### Phase 3.5: the Windows media card clears once nothing plays
+- **What you see:** stop a station, or have one fail to open, and the app reads "No track
+  playing" while Windows' media card keeps the station's name and logo. The card's Play then
+  starts the queue under the station, not the station it shows.
+- **Confirmed on Windows (2026-12-15)**, `cargo mcp` over a scratch copy of `Melodia-dev`:
+  - 2MFM playing: the session read `2MFM`, Playing, with a 108,203-byte thumbnail.
+  - After a Stop sent through the session, the bar read "No track playing". The session still
+    read `2MFM` with the same thumbnail, now Stopped, and Quick Settings' media card showed both.
+    Nothing was logged at debug.
+  - Play on that card started Chains, the queue's current track.
+- **Cause:** with no source, `sync` publishes `MediaMetadata::default()`
+  (`souvlaki_backend.rs:198`). souvlaki's Windows `set_metadata` sets only the fields that are
+  `Some`, and a thumbnail only for a cover, before it commits (`platform/windows/mod.rs:181-221`).
+  It has no call that clears.
+- **Windows only**, read from source; neither platform was run here:
+  - macOS: souvlaki builds a fresh `nowPlayingInfo` per update and carries the old artwork only
+    into one with a cover of its own (`platform/macos/mod.rs:160-191`).
+  - Linux: MPRIS builds `Metadata` from what `Published` holds, which is `None` once nothing plays,
+    leaving only `mpris:trackid` (`interface.rs:138-144`, `published.rs:125-127`).
+- **The source goes empty** (`now_playing.rs:41-69`) when:
+  - a station stops (`build_stop_actions`, `transport.rs:83-91`): a held press on play in the bar
+    or the mini player, or a media panel's Stop
+  - a station fails to open (`build_station_failed_actions`, `station.rs:76-83`)
+  - briefly, while a queued track's record is fetched (`await_record`, `transport.rs:157-170`).
+    That clear lasts until the track publishes, as it already does on macOS and Linux.
+  - A stopped track stays seated, so its card staying up is by design.
+- **Probe (2026-12-15)**, a C# program driving its own window's SMTC and reading it back through
+  the session manager:
+  - The update souvlaki sends for nothing playing: every field and the thumbnail stayed.
+  - Empty strings: the text cleared and the thumbnail stayed.
+  - `ClearAll()`: everything cleared, and the type fell to `Unknown`. Reading `MusicProperties`
+    after that threw "The media type has not been initialized".
+  - `ClearAll()`, `Type = Music`, `Update()`: everything cleared, and the next publish showed its
+    title and artist.
+  - A second `GetForWindow` handle's `ClearAll()` cleared what the first one had published.
+  - `IsEnabled = false`: the session left the manager's list.
+- **Fix:** on Windows, the empty branch clears through the window's own SMTC handle with
+  `DisplayUpdater.ClearAll()`, then `Type = Music`, then `Update()`. macOS keeps
+  `set_metadata(MediaMetadata::default())`.
+  - The type restore is load-bearing: souvlaki reads `MusicProperties` first in every
+    `set_metadata` (`mod.rs:182`) and sets the type only in `attach` (`mod.rs:88`), so without it
+    no later track would publish.
+  - The handle comes from `ISystemMediaTransportControlsInterop::GetForWindow` on the HWND
+    `attach_smtc` already receives, the call souvlaki makes itself (`mod.rs:61`).
+- **Rejected:**
+  - Empty strings through souvlaki leave the logo up.
+  - souvlaki's `detach()` hides the card but drops its button handler (`mod.rs:146-152`). The
+    `attach()` that restores it adds a position handler whose token souvlaki never keeps
+    (`mod.rs:128-140`), so every stop would add one more.
+  - `IsEnabled = false` through our handle takes the session off the list, and with it the card
+    whose Play hands back the queue.
+  - Waiting on souvlaki: making an all-`None` update clear on Windows, as it already does on macOS,
+    would retire this handle and `panel_text`. Worth reporting upstream.
+- **Structure:**
+  - `media_controls/smtc_display.rs` (new, Windows only) holds the display updater and `clear()`.
+    The `GetForWindow` call is its one `unsafe` block, with its `SAFETY:` note.
+  - In `souvlaki_backend.rs`, `MediaControlsInner` holds the handle beside `controls`.
+    `attach_smtc` builds both from one HWND, and `sync`'s empty branch calls `clear()` on Windows.
+  - `windows` moves into `[workspace.dependencies]` at 0.62.2, the release souvlaki and `wasapi`
+    both resolve. Each member names its own features; this one takes a subset of souvlaki's
+    (`Media`, `Win32_Foundation`, `Win32_System_WinRT`), so no new code is built.
+- **Docs:** `.claude/rules/unsafe-rust.md`'s table gains the site, and its four counts are
+  re-derived. `publish_metadata`'s doc names souvlaki, not SMTC, as what opens the cover
+  (`mod.rs:193-206`, ahead of the commit at `:219`).
+- **Hand check**, `cargo mcp` over a scratch copy with Verbose Logging on, the session read with
+  the C# reader from Phase 3's notes:
+  - A stopped station leaves the session with no title, artist, album or thumbnail, Stopped, and
+    Quick Settings' card blank.
+  - Play on that card starts the queue, and the card shows the track.
+  - The next track and a station after a track publish in full, so the type restore holds.
+  - Nothing is logged under `Failed to set media metadata` or `Failed to clear media metadata`.
+
 ### Phase 4: the rename release
 **4a. Identity**
 - `brand.rs`'s three macros become `Tunebirch`, `tunebirch` and `io.github.kenansalar.Tunebirch`.
@@ -665,6 +739,8 @@ took from 554 to 562.
   - covers, artist images, a custom mosaic and station logos still render
   - a data folder copied under the data-dir override reads its own covers
   - Windows rows with backslashes are rewritten too
+- **Phase 3.5:** on Windows, a stopped station leaves the media card blank, Play on it starts the
+  queue, and the next track and station publish in full.
 - **Phase 4:**
   - The move on each platform, against a real old folder containing:
     - covers, a mosaic and a station logo
@@ -677,6 +753,8 @@ took from 554 to 562.
   - One run interrupted at each step.
   - RPM and DEB upgrades, both from the old in-app helper and from dnf/apt.
   - An MSI upgrade with the old app running, and one with it hidden to the tray.
+  - The media card's header names the app on an MSI install. A dev build's reads "Unknown app",
+    though the exe embeds its `FileDescription` (`crates/melodia/build.rs:22`).
   - On Windows, a folder rename refused because a log inside is open in an editor: the session
     runs from the old folder, and the next boot moves it.
   - `%LOCALAPPDATA%\Melodia` gone by the second boot after an in-app MSI upgrade.
