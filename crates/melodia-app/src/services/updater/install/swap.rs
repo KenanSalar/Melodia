@@ -170,6 +170,16 @@ pub(super) fn install_via_msiexec(_staged: &Path) -> std::future::Ready<AppResul
     std::future::ready(Err(AppError::updater_msg("msiexec install is only supported on Windows")))
 }
 
+/// Gives `staged` the live binary's permissions, flushed with its bytes: a download is created
+/// without the execute bit, so the smoke test couldn't spawn what the swap puts in place.
+pub(super) fn inherit_target_mode(target: &Path, staged: &Path) -> AppResult<()> {
+    let permissions = std::fs::metadata(target)?.permissions();
+    let file = std::fs::File::open(staged)?;
+    file.set_permissions(permissions)?;
+    file.sync_all()?;
+    Ok(())
+}
+
 /// Swaps the verified `staged` file in over the live binary at `target`, renaming over the running
 /// file, whose open fd stays valid.
 #[cfg(target_os = "linux")]
@@ -244,9 +254,7 @@ fn pkexec_failure(command: &str, code: i32, stderr: &[u8]) -> AppResult<InstallO
 /// (`updater::install_target_old`) derives the same name.
 #[cfg(target_os = "linux")]
 pub(crate) fn old_path(target: &Path) -> PathBuf {
-    let mut name = target.file_name().map_or_default(std::ffi::OsStr::to_os_string);
-    name.push(".old");
-    target.with_file_name(name)
+    super::staging::with_suffix(target, ".old")
 }
 
 #[cfg(all(test, target_os = "linux"))]

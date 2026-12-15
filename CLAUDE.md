@@ -13,7 +13,7 @@ hit, so this table finds them. A rule missed where needed gets a wider glob, nev
 | `.claude/rules/library-data.md` | the artwork ledger and its undo hold, the audio-extension and trash-folder predicates, query shape and the folded search columns, punctuation-blind matching and the duplicate matcher, smart-playlist membership, cue sheet claims and tag edits, files opened from outside the library |
 | `.claude/rules/ui-patterns.md` | the component catalogue, the UI contracts no one file holds, where to reach for grids, lists, filtering and covers, the three tabbed pages, the Settings page |
 | `.claude/rules/desktop-shell.md` | window chrome + winit, caption styles, restart-gated settings, the unfocused tint, tray, the volume conversion |
-| `.claude/rules/updater.md` | the polkit helper's four spellings, the three platform-key tables |
+| `.claude/rules/updater.md` | the polkit helper's four spellings, the three platform-key tables, a tarball install's file names |
 | `.claude/rules/radio.md` | a new way onto nav 10, stream URLs in logs, the `id == 0` sentinel |
 | `.claude/rules/ci-packaging.md` | read before touching `.github/`: action pinning, the shared composites, adding a workspace member |
 | `.claude/rules/testing.md` | testing practice, not this tree's inventory: the ISTQB principles, how to pick cases, what a corpus walk owes, the Rust attribute and determinism rules, assertion discipline |

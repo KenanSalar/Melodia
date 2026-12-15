@@ -57,6 +57,8 @@ thiserror.workspace = true
 open.workspace = true
 minisign-verify.workspace = true
 semver.workspace = true
+flate2.workspace = true
+tar.workspace = true
 futures-util.workspace = true
 zip.workspace = true
 

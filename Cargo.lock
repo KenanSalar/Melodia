@@ -3476,6 +3476,7 @@ version = "0.25.0"
 dependencies = [
  "blake3",
  "dirs",
+ "flate2",
  "futures-util",
  "image",
  "jiff",
@@ -3503,6 +3504,7 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
+ "tar",
  "tempfile",
  "thiserror 2.0.21",
  "tokio",

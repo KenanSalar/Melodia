@@ -1,16 +1,18 @@
-//! Download, verify, and swap or package-install. **The signature check completes before anything
-//! touches the live binary or runs a package manager**, and a failed one removes the download.
+//! Download, verify, then install. **The signature check completes before anything unpacks the
+//! download, touches the live binary or runs a package manager**, and a failed one removes it.
 
+mod archive;
 mod download;
 mod staging;
 mod swap;
 mod verify;
 
+use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use parking_lot::Mutex;
 
-use melodia_core::error::{AppError, AppResult};
+use melodia_core::error::{AppError, AppResult, describe};
 
 use super::event::UpdateResult;
 use super::manifest::PlatformAsset;
@@ -18,10 +20,10 @@ use melodia_platform::services::platform::install_kind::install_target;
 
 use download::download_to_file;
 use staging::{
-    InstallMethod, resolve_install_method, sidecar_meta_path, staged_msi_path, staged_package_path,
-    staged_path,
+    InstallMethod, resolve_install_method, sidecar_meta_path, staged_archive_path, staged_msi_path,
+    staged_package_path, staged_path,
 };
-use swap::{install_via_msiexec, install_via_package_manager, swap_in_place};
+use swap::{inherit_target_mode, install_via_msiexec, install_via_package_manager, swap_in_place};
 use verify::{attempt_post_swap_rollback, verify_staged, verify_swapped_binary};
 
 pub use staging::prune_stale_staging;
@@ -107,6 +109,7 @@ async fn download_and_install_to(
     let staged = match method {
         InstallMethod::LinuxPackage(format) => staged_package_path(&asset.url, format)?,
         InstallMethod::WindowsMsi => staged_msi_path(&asset.url)?,
+        InstallMethod::Tarball => staged_archive_path(&target),
         InstallMethod::AtomicSwap => staged_path(&target),
     };
 
@@ -126,14 +129,33 @@ async fn download_and_install_to(
         return Err(e);
     }
 
+    // Held back until the binary they cover has passed its smoke test.
+    let licences = match method {
+        InstallMethod::Tarball => {
+            let (archive, binary) = (staged.clone(), staged_path(&target));
+            Some(
+                install_blocking(move || {
+                    let licences = archive::unpack(&archive, &binary)?;
+                    // Only once unpacked: until then a retry reuses the verified bytes.
+                    let _ = std::fs::remove_file(&archive);
+                    Ok(licences)
+                })
+                .await?,
+            )
+        }
+        _ => None,
+    };
+
     let outcome = match method {
         InstallMethod::LinuxPackage(format) => {
             let staged = staged.clone();
             install_blocking(move || install_via_package_manager(format, &staged)).await?
         }
-        InstallMethod::AtomicSwap => {
-            let (target, staged) = (target.clone(), staged.clone());
+        InstallMethod::AtomicSwap | InstallMethod::Tarball => {
+            let target = target.clone();
             install_blocking(move || {
+                let staged = staged_path(&target);
+                inherit_target_mode(&target, &staged)?;
                 swap_in_place(&target, &staged).map(|()| InstallOutcome::Installed)
             })
             .await?
@@ -154,7 +176,7 @@ async fn download_and_install_to(
     // back from `.old`. The package paths skip it: once the package manager has started there is
     // no `.old` to restore, and each format keeps its own journal to recover from.
     match method {
-        InstallMethod::AtomicSwap => {
+        InstallMethod::AtomicSwap | InstallMethod::Tarball => {
             if let Err(e) = verify_swapped_binary(&target, expected_version).await {
                 attempt_post_swap_rollback(&target);
                 return Err(e.into());
@@ -170,12 +192,22 @@ async fn download_and_install_to(
         ),
     }
 
+    if let Some(licences) = licences
+        && let Some(install_dir) = target.parent().map(Path::to_path_buf)
+    {
+        let written = install_blocking(move || licences.write_beside(&install_dir)).await;
+        if let Err(e) = written {
+            // The update is in; the next one writes them again.
+            log::warn!("updater: the archive's licence texts weren't written: {}", describe(&e));
+        }
+    }
+
     Ok(outcome)
 }
 
-async fn install_blocking(
-    install: impl FnOnce() -> AppResult<InstallOutcome> + Send + 'static,
-) -> AppResult<InstallOutcome> {
+async fn install_blocking<T: Send + 'static>(
+    install: impl FnOnce() -> AppResult<T> + Send + 'static,
+) -> AppResult<T> {
     tokio::task::spawn_blocking(install)
         .await
         .map_err(|e| AppError::updater("update install task join error", e))?

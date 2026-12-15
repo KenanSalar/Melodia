@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **proposed** · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 and 1 done) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -162,22 +162,54 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
   owner, answers its old `/releases/latest/download/<asset>` with a 301 to the new name and then a
   200 (2026-12-15). Phase 6 step 2 checks the real repo.
 
-### Phase 1: the updater installs AppImage and tarball updates
+### Phase 1: the updater installs AppImage and tarball updates (done)
 - **Fix:**
-  - The staged file takes the target's permissions before the swap.
-  - For the tarball key, `archive.rs` takes the binary, `LICENSE` and `licenses/` out of the
-    archive once its signature has been verified, so a tarball install keeps its licences current
-    (ADR 0006). It looks the binary up by the app's name, which Phase 2 routes through `brand`.
-  - `tar` becomes a direct dependency, pinned to its latest version; `flate2` is already pulled in
-    through `lofty`.
-- Docs: `.claude/rules/updater.md`.
-- Hand check, run before Phase 4 renames the binary, against the live release:
-  1. Build this branch in release mode with the workspace version set below 0.25.0. Don't commit
-     the version change.
-  2. Install it once as an AppImage and once as a tarball, outside `target/`: dev builds skip the
-     updater (`updater/mod.rs:37`).
-  3. Let each one update in-app to v0.25.0, which proves the swap and the extraction on real
-     signed assets.
+  - `swap::inherit_target_mode` gives the staged file the target's permissions, flushed, just
+    before `swap_in_place`. It stays outside it because two swap tests fail the second rename by
+    leaving the staged file out.
+  - The tarball keys get their own `InstallMethod::Tarball`. The archive is staged beside the
+    target as `<target>.new.tar.gz`, which keeps `install_tests` (whose host resolves to the
+    tarball key) out of the real cache folder.
+  - Once the signature has been verified, `archive.rs` unpacks the binary to `<target>.new`, the
+    file an AppImage swap renames in too, and then removes the archive.
+  - It reads `LICENSE` and `licenses/` into memory and writes them beside the binary only after the
+    smoke test passes (ADR 0006). A failed write is logged, not reported as a failed update.
+  - It looks the binary up by name below any top folder, a literal that Phase 2 routes through
+    `brand`.
+  - `flate2 1.1.11` (already built, but undeclared) and `tar 0.4.46` without `xattr` become direct
+    dependencies.
+  - `uninstall-linux.sh` also removes the updater's `.new`, `.new.tar.gz` and `.old` files.
+- Docs: `.claude/rules/updater.md`, and its row in CLAUDE.md.
+- **Hand check (passed 2026-12-15)**, against the live v0.25.0 release:
+  - **Setup:**
+    - A 0.24.99 release build with `--features slint/mcp`, packaged by `build-tarball.sh` and
+      `build-appimage.sh`.
+    - Both temporary edits (the version and Slint's debug info, below) were reverted, and
+      `cargo update --workspace` put the lockfile back.
+    - Each install ran under its own scratch `XDG_DATA_HOME`, `XDG_CACHE_HOME` and
+      `XDG_CONFIG_HOME`, with `{"onboarding_version": 1}` seeded in `settings.json` to skip
+      onboarding. The real data, launcher, metainfo, cache and autostart folders matched a snapshot
+      taken before the first launch.
+    - Driven through the MCP server: Settings → Updates → Check for Updates → Download & Install →
+      Restart Now.
+  - **Tarball** (installed with its `install-linux.sh`, with `licenses/GPL-3.0.txt` deleted first):
+    - the log shows `smoke test passed: Melodia 0.25.0`
+    - the swapped binary is `-rwxr-xr-x` and prints `Melodia 0.25.0`
+    - no `.new`, `.new.tar.gz` or sidecar was left
+    - `GPL-3.0.txt` came back, byte-identical to the archive's copy
+    - Restart Now booted 0.25.0 and reaped `.old`
+  - **AppImage:**
+    - the log shows `smoke test passed: Melodia 0.25.0`
+    - the swapped file is `-rwxr-xr-x` and exactly the size of the release's x86_64 AppImage
+    - Restart Now booted 0.25.0 and reaped `.old`
+  - **For the next hand check:**
+    - A release build carries no Slint debug info (`melodia-ui/build.rs` turns it on for debug
+      builds only), so the MCP tools see an empty tree. Force `debug_info` on for that build only.
+    - Outside `cargo`, the MCP port comes from `SLINT_MCP_PORT=9315` on the launch.
+    - On Fedora 45, `build-appimage.sh` needs `NO_STRIP=1`: linuxdeploy's bundled `strip` can't read
+      `libxml2.so.16`'s `.relr.dyn` section.
+    - An AppImage restart keeps the old image mounted until the app quits, because the old runtime
+      waits on the PID that the `exec` keeps. That is harmless and predates this phase.
 
 ### Phase 2: spell the name once; threads by role (no behaviour change)
 - `brand.rs` and `brand.slint`. Every Rust literal, the `.slint` title, wordmark and About, and
@@ -254,7 +286,12 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
   7. `<cache>/Melodia/update-staging` removed, then `<cache>/Melodia` if that leaves it empty
 - Guards:
   - The old socket is held: forward and exit. A respawn waits, honouring the old `MELODIA_RESPAWN`.
-  - The new folder exists: stop and log.
+  - The new folder exists: stop and log. **Open (found in Phase 1):** a tarball user who installs
+    the rename release by hand runs its `install-linux.sh` first, which creates
+    `$DATA_HOME/Tunebirch`. The guard would then refuse the move, and the library would come up
+    empty. The direction: the guard ignores a new folder that holds only a tarball install's binary,
+    `LICENSE` and `licenses/`, and moves the data in beside them. The old binary is dropped rather
+    than renamed over the new one (step 4).
   - `TUNEBIRCH_DATA_DIR` is set: skip the move. The old `MELODIA_DATA_DIR` is logged when present.
 - `backup.rs` drops `adopt_legacy`. The module's `//!` gives the date the window closes.
 
@@ -388,8 +425,9 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
 - **Every phase with a source edit:** `cargo fmt --all`, then
   `cargo clippy --all-targets --locked --workspace -- -D warnings`, then
   `cargo test --locked --workspace`.
-- **Phase 1:** the hand check under Phase 1, run before Phase 4. The first live in-app AppImage or
-  tarball update is the one after the rename release, on a path already proven against real assets.
+- **Phase 1 (done):** the hand check under Phase 1 passed on 2026-12-15. The first live in-app
+  AppImage or tarball update is the one after the rename release, on a path already proven against
+  real assets.
 - **Phase 3:**
   - covers, artist images, a custom mosaic and station logos still render
   - a data folder copied under the data-dir override reads its own covers

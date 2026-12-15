@@ -1,8 +1,9 @@
 //! Where a download is staged, and the sidecar that fingerprints a partial one so a `Range:`
 //! resume can't glue two releases' bytes together.
 //!
-//! A swap stages beside its target, keeping the final rename on one filesystem. The package methods
-//! stage in the user cache dir under the asset's own name, which dnf, apt and msiexec dispatch on.
+//! A swap stages beside its target, keeping the final rename on one filesystem, and a tarball's
+//! archive waits there too. The package methods stage in the user cache dir under the asset's own
+//! name, which dnf, apt and msiexec dispatch on.
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -19,6 +20,8 @@ use melodia_platform::services::platform::install_kind::target::current_target_k
 pub(crate) enum InstallMethod {
     /// A rename over the live binary, keeping a `.old` for rollback.
     AtomicSwap,
+    /// The binary unpacked from the signed archive, then swapped in as [`Self::AtomicSwap`] is.
+    Tarball,
     /// Elevated `dnf install` / `apt install` of a local package.
     LinuxPackage(LinuxPackageFormat),
     /// `msiexec /i` of the per-machine MSI, which replaces and reopens the running app itself.
@@ -29,8 +32,8 @@ pub(crate) fn resolve_install_method() -> InstallMethod {
     install_method_for_key(current_target_key())
 }
 
-/// Split from the host lookup so all six keys are reachable from a test: a typo in one falls
-/// through to `AtomicSwap` and renames a package over the live binary.
+/// Split from the host lookup so every key named here is reachable from a test: a typo in one
+/// falls through to `AtomicSwap` and renames a package or an archive over the live binary.
 pub(crate) fn install_method_for_key(key: Option<&str>) -> InstallMethod {
     match key {
         Some("linux-x86_64-rpm" | "linux-aarch64-rpm") => {
@@ -40,7 +43,8 @@ pub(crate) fn install_method_for_key(key: Option<&str>) -> InstallMethod {
             InstallMethod::LinuxPackage(LinuxPackageFormat::Deb)
         }
         Some("windows-x86_64-msi" | "windows-aarch64-msi") => InstallMethod::WindowsMsi,
-        // AppImage and tarball; an unknown platform stopped earlier, at `NoAssetForTarget`.
+        Some("linux-x86_64-tarball" | "linux-aarch64-tarball") => InstallMethod::Tarball,
+        // AppImage; an unknown platform stopped earlier, at `NoAssetForTarget`.
         _ => InstallMethod::AtomicSwap,
     }
 }
@@ -132,9 +136,19 @@ fn asset_basename(url: &str) -> Option<String> {
 
 /// `<target>.new`, appended so an `.AppImage` keeps its extension.
 pub(crate) fn staged_path(target: &Path) -> PathBuf {
-    let mut name = target.file_name().map_or_default(std::ffi::OsStr::to_os_string);
-    name.push(".new");
-    target.with_file_name(name)
+    with_suffix(target, ".new")
+}
+
+/// `<target>.new.tar.gz`, the archive a tarball install's [`staged_path`] is unpacked from.
+pub(crate) fn staged_archive_path(target: &Path) -> PathBuf {
+    with_suffix(target, ".new.tar.gz")
+}
+
+/// `path` with `suffix` appended to its file name, never replacing an extension.
+pub(super) fn with_suffix(path: &Path, suffix: &str) -> PathBuf {
+    let mut name: OsString = path.file_name().map_or_default(std::ffi::OsStr::to_os_string);
+    name.push(suffix);
+    path.with_file_name(name)
 }
 
 fn staging_root() -> Option<PathBuf> {
@@ -173,9 +187,7 @@ impl StagedMeta {
 
 /// `<staged>.meta.json`, appended so the staged name keeps its own suffix.
 pub(crate) fn sidecar_meta_path(staged: &Path) -> PathBuf {
-    let mut name: OsString = staged.file_name().map_or_default(std::ffi::OsStr::to_os_string);
-    name.push(".meta.json");
-    staged.with_file_name(name)
+    with_suffix(staged, ".meta.json")
 }
 
 /// The sidecar, or `None`, which costs the staged bytes too: unfingerprinted, they can't resume.

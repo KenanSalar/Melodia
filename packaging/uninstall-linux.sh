@@ -39,6 +39,13 @@ remove_dir() {
 
 echo "==> uninstalling Melodia from $INSTALL_DIR"
 remove "$INSTALL_DIR/Melodia"
+# The in-app updater's staged files and rollback copy, there when an update was cut short or the
+# app hasn't restarted since one.
+remove "$INSTALL_DIR/Melodia.old"
+remove "$INSTALL_DIR/Melodia.new"
+remove "$INSTALL_DIR/Melodia.new.meta.json"
+remove "$INSTALL_DIR/Melodia.new.tar.gz"
+remove "$INSTALL_DIR/Melodia.new.tar.gz.meta.json"
 remove "$INSTALL_DIR/LICENSE"
 remove_dir "$INSTALL_DIR/licenses"
 # Try to rmdir the install dir; non-fatal if user data is mixed in.

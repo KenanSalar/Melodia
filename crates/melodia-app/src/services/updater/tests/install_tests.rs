@@ -9,7 +9,9 @@
 use melodia_testkit::http::{TestResponse, TestServer};
 use tempfile::tempdir;
 
-use super::staging::{InstallMethod, resolve_install_method, sidecar_meta_path, staged_path};
+use super::staging::{
+    InstallMethod, resolve_install_method, sidecar_meta_path, staged_archive_path,
+};
 use super::{download_and_install_to, old_path};
 use crate::services::updater::FailureKind;
 use crate::services::updater::manifest::PlatformAsset;
@@ -29,8 +31,8 @@ const WRONG_SIGNATURE: &str = include_str!("fixtures/test-data.minisig");
 async fn a_signature_that_does_not_verify_leaves_the_live_binary_untouched() -> TestResult {
     assert_eq!(
         resolve_install_method(),
-        InstallMethod::AtomicSwap,
-        "test setup: a cargo-built binary is owned by no package, so the swap is the path here"
+        InstallMethod::Tarball,
+        "test setup: a cargo-built binary is owned by no package, so the tarball is the path here"
     );
 
     let server = TestServer::start(|_| TestResponse::ok(ARTIFACT))?;
@@ -58,7 +60,7 @@ async fn a_signature_that_does_not_verify_leaves_the_live_binary_untouched() -> 
     assert_eq!(std::fs::read(&target)?, LIVE, "the live binary must not have been replaced");
     assert!(!old_path(&target).exists(), "and no rollback snapshot should exist to replace it");
 
-    let staged = staged_path(&target);
+    let staged = staged_archive_path(&target);
     assert!(!staged.exists(), "the unverified bytes must be removed");
     assert!(
         !sidecar_meta_path(&staged).exists(),
@@ -92,6 +94,6 @@ async fn an_oversized_response_never_reaches_the_install() -> TestResult {
 
     assert!(outcome.is_err(), "8192 bytes against a declared 16 must abort");
     assert_eq!(std::fs::read(&target)?, LIVE);
-    assert!(!staged_path(&target).exists());
+    assert!(!staged_archive_path(&target).exists());
     Ok(())
 }

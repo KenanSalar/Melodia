@@ -26,8 +26,8 @@ fn set_mtime(path: &Path, at: SystemTime) -> std::io::Result<()> {
 }
 
 /// Every key the manifest can name, against the method it must install by. A typo in one of the
-/// six package literals falls through to `AtomicSwap`, which renames an `.rpm` over the live
-/// binary — the bug the single enum exists to prevent, and the majority of the Linux matrix.
+/// package or tarball literals falls through to `AtomicSwap`, which renames an `.rpm` or a
+/// `.tar.gz` over the live binary: the bug the single enum exists to prevent.
 #[test]
 fn every_target_key_maps_to_the_method_that_can_install_it() {
     let rpm = InstallMethod::LinuxPackage(LinuxPackageFormat::Rpm);
@@ -41,8 +41,8 @@ fn every_target_key_maps_to_the_method_that_can_install_it() {
         (Some("windows-aarch64-msi"), InstallMethod::WindowsMsi),
         (Some("linux-x86_64-appimage"), InstallMethod::AtomicSwap),
         (Some("linux-aarch64-appimage"), InstallMethod::AtomicSwap),
-        (Some("linux-x86_64-tarball"), InstallMethod::AtomicSwap),
-        (Some("linux-aarch64-tarball"), InstallMethod::AtomicSwap),
+        (Some("linux-x86_64-tarball"), InstallMethod::Tarball),
+        (Some("linux-aarch64-tarball"), InstallMethod::Tarball),
     ];
     for (key, expected) in cases {
         assert_eq!(install_method_for_key(key), expected, "wrong method for {key:?}");
