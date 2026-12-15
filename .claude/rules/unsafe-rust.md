@@ -26,8 +26,8 @@ effect would be to move every allow into a `build.rs`-shaped workaround.
 ## The one sanctioned category: platform FFI
 
 Every `unsafe` in production is a call into an OS the type system can't reach. There is
-no other kind, and the list is short enough to keep here. **Twenty-five calls, in twenty-one
-`unsafe` blocks, across nine files, under fifteen `#[allow(unsafe_code)]` attributes.** Say
+no other kind, and the list is short enough to keep here. **Twenty-six calls, in twenty-two
+`unsafe` blocks, across ten files, under sixteen `#[allow(unsafe_code)]` attributes.** Say
 which of the four you mean when you quote a number, and re-derive it the same way: they
 differ, and none of them is the count of rows below. (The attributes fall six short of the blocks
 because `dwm_titlebar.rs`'s first `#[allow]` sits on a function holding two of them, and
@@ -44,6 +44,7 @@ because `dwm_titlebar.rs`'s first `#[allow]` sits on a function holding two of t
 | `crates/melodia-playback/…/output/mmcss.rs` | `AvSetMmThreadCharacteristicsW` and `AvRevertMmThreadCharacteristics` (the exclusive writer's MMCSS registration, reverted on the same thread) |
 | `crates/melodia-playback/…/output/endpoint_com.rs` | `CoCreateInstance`, `IMMDeviceEnumerator::GetDevice` and `IMMDevice::Activate` (reaching the endpoint interfaces `wasapi` doesn't wrap), `IDeviceTopology::GetConnector` and `IConnector::GetConnectorIdConnectedTo` (the hardware behind an endpoint), and the read and `CoTaskMemFree` of the string it hands back |
 | `crates/melodia-playback/…/output/endpoint_volume.rs` | `Get`/`SetMasterVolumeLevelScalar` (the claimed device's own volume control, on the exclusive writer's thread) |
+| `crates/melodia-integrations/…/media_controls/smtc_display.rs` | `ISystemMediaTransportControlsInterop::GetForWindow` (the media card's display, for the clear souvlaki has no call for) |
 
 A new site outside that shape is a different *kind* of thing rather than one more of the
 same, and owes a justification somewhere a reviewer will read — not only in the
@@ -51,8 +52,9 @@ attribute's `reason`.
 
 Two non-FFI things that look like they'd need `unsafe` and don't: `Box::leak` (the
 `'static` speakers in `state/mod.rs`, the interned column lists in `queries/track/columns.rs`)
-is safe, and so is every `*mut c_void` that is only *stored* — `media_controls` holds an
-`HWND` across time without a single `unsafe`, because souvlaki owns the deref.
+is safe, and so is every `*mut c_void` that is only *passed along*: `win32_hwnd` hands the
+window's `HWND` to the SMTC attach and the titlebar with no `unsafe`, which sits only at the FFI
+call that uses it.
 
 ## Writing one
 
@@ -76,8 +78,8 @@ is safe, and so is every `*mut c_void` that is only *stored* — `media_controls
   first: a mistyped signature is UB the compiler will happily agree with, and it is the one
   half of an FFI site no `// SAFETY:` comment can make checkable.
   **A COM interface is the exception, and it comes from `windows`**, which is where the vtables
-  are: `windows-sys` declares none. `endpoint_com.rs` and `endpoint_volume.rs` are the sites, held
-  to the `windows` release `wasapi` and cpal already resolve, so they add no second copy.
+  are: `windows-sys` declares none. `endpoint_com.rs`, `endpoint_volume.rs` and `smtc_display.rs`
+  are the sites, all through the workspace's one `windows` line, which argues its release.
 - **`cfg`-gate at the call site *and* check the manifest.** `libc` is declared under
   `[target.'cfg(target_os = "linux")']`, so a `cfg(unix)` call site compiles on Linux
   and fails to resolve on macOS. That exact mismatch shipped once in a test.

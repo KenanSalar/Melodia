@@ -322,6 +322,10 @@ windows-sys = { version = "0.61.2", features = [
     "Win32_System_SystemServices",
     "Win32_System_Threading",
 ] }
+# The COM and WinRT interfaces `windows-sys` declares none of. Held to the release
+# `wasapi`, cpal and souvlaki resolve, since any other is a second copy; each member
+# names the features it takes.
+windows = "0.62.2"
 # `canonicalize` returns the extended-length form (`\\?\C:\...`), which lands in
 # `folders.path` and then fails to match the plain paths `read_dir` yields, greying
 # Browse rows out as disk-only. Reached through `utils::canonicalize_path`.

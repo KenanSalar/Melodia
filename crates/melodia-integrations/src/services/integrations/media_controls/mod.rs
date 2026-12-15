@@ -19,6 +19,8 @@ use melodia_engine::player::engine::event_sink::{EventSink, PlayerEvent};
 #[cfg(target_os = "linux")]
 mod mpris_backend;
 mod published;
+#[cfg(target_os = "windows")]
+mod smtc_display;
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 mod souvlaki_backend;
 

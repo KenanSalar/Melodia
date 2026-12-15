@@ -37,12 +37,12 @@ rustix.workspace = true
 # The exclusive backend on Windows. `wasapi` wraps COM over the same `windows` release cpal
 # resolves, so it adds no second copy of it. `windows-sys` supplies the WASAPI error codes and
 # the MMCSS registration the writer thread asks for. `windows` itself is named for the COM
-# interfaces `wasapi` doesn't wrap, the endpoint volume and the device topology, and is held to
-# that same release; every feature it asks for is already on through the two above it.
+# interfaces `wasapi` doesn't wrap, the endpoint volume and the device topology; every feature it
+# asks for is already on through the two above it.
 [target.'cfg(target_os = "windows")'.dependencies]
 wasapi = "0.25.0"
 windows-sys.workspace = true
-windows = { version = "0.62.2", features = [
+windows = { workspace = true, features = [
     "Win32_Media_Audio",
     "Win32_Media_Audio_Endpoints",
     "Win32_System_Com",

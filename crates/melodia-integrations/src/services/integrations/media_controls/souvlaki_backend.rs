@@ -15,14 +15,15 @@ use melodia_engine::player::engine::state::{PlayerViewModel, amplitude_to_volume
 use melodia_engine::player::engine::types::PlaybackStatus;
 
 use super::published::Published;
+#[cfg(target_os = "windows")]
+use super::smtc_display::SmtcDisplay;
 use super::{cover_url, forward};
 
 /// How often a playing position is handed over. Both panels advance their own clock between
 /// updates, so this only has to keep the two from visibly diverging.
 const TIMELINE_REFRESH: Duration = Duration::from_secs(5);
 
-/// `controls` is `None` wherever the OS controls are unavailable, leaving the handle an inert
-/// no-op.
+/// `panel` is `None` wherever the OS controls are unavailable, leaving the handle an inert no-op.
 pub struct MediaControlsHandle {
     inner: std::sync::Mutex<MediaControlsInner>,
     /// Resolves the published artwork path for the panel's cover URL.
@@ -30,12 +31,18 @@ pub struct MediaControlsHandle {
 }
 
 struct MediaControlsInner {
-    controls: Option<MediaControls>,
+    panel: Option<Panel>,
     /// Kept for `attach_smtc`, which wires the late controls into the same channel.
     #[cfg(target_os = "windows")]
     event_tx: mpsc::Sender<PlayerEvent>,
     published: Published,
     last_timeline_push: Option<Instant>,
+}
+
+struct Panel {
+    controls: MediaControls,
+    #[cfg(target_os = "windows")]
+    display: SmtcDisplay,
 }
 
 impl MediaControlsHandle {
@@ -44,23 +51,23 @@ impl MediaControlsHandle {
     /// `attach_smtc` once the Slint window is shown.
     pub(super) fn new(tx: mpsc::Sender<PlayerEvent>, paths: Arc<Paths>) -> Self {
         #[cfg(not(target_os = "windows"))]
-        let controls = {
+        let panel = {
             let controls = try_create_controls(None, tx);
             if controls.is_some() {
                 log::info!("OS media controls initialized");
             }
-            controls
+            controls.map(|controls| Panel { controls })
         };
 
         #[cfg(target_os = "windows")]
-        let controls: Option<MediaControls> = {
+        let panel: Option<Panel> = {
             log::info!("Windows SMTC init deferred until the OS window is shown");
             None
         };
 
         Self {
             inner: std::sync::Mutex::new(MediaControlsInner {
-                controls,
+                panel,
                 #[cfg(target_os = "windows")]
                 event_tx: tx,
                 published: Published::default(),
@@ -92,26 +99,39 @@ impl MediaControlsHandle {
     pub fn attach_smtc(&self, hwnd: *mut std::ffi::c_void) -> bool {
         let tx = {
             let guard = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-            if guard.controls.is_some() {
+            if guard.panel.is_some() {
                 return false;
             }
             guard.event_tx.clone()
         };
 
         // Off the lock: COM and SMTC setup shouldn't hold up `sync()` from playback threads.
-        let Some(controls) = try_create_controls(Some(hwnd), tx) else {
+        let Some(panel) = try_attach_panel(hwnd, tx) else {
             return false;
         };
 
         let mut guard = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        if guard.controls.is_some() {
+        if guard.panel.is_some() {
             // Lost a race with another `attach_smtc`.
             return false;
         }
-        guard.controls = Some(controls);
+        guard.panel = Some(panel);
         log::info!("Windows SMTC attached");
         true
     }
+}
+
+#[cfg(target_os = "windows")]
+fn try_attach_panel(hwnd: *mut std::ffi::c_void, tx: mpsc::Sender<PlayerEvent>) -> Option<Panel> {
+    let display = match SmtcDisplay::for_window(hwnd) {
+        Ok(display) => display,
+        Err(e) => {
+            log::warn!("Failed to initialize OS media controls: {}", describe(&e));
+            return None;
+        }
+    };
+    let controls = try_create_controls(Some(hwnd), tx)?;
+    Some(Panel { controls, display })
 }
 
 fn create_controls(
@@ -176,7 +196,7 @@ impl MediaControlsSync for MediaControlsHandle {
         let inner = &mut *guard;
 
         let changes = inner.published.changes(vm);
-        let Some(controls) = inner.controls.as_mut() else {
+        let Some(panel) = inner.panel.as_mut() else {
             return;
         };
 
@@ -185,17 +205,14 @@ impl MediaControlsSync for MediaControlsHandle {
             if let Some(source) = source.as_ref() {
                 let artwork_url =
                     source.artwork_path.map(|stored| cover_url(&self.paths.artwork_file(stored)));
-                publish_metadata(
-                    controls,
-                    &MediaMetadata {
-                        title: Some(source.title),
-                        artist: panel_text(source.secondary),
-                        album: panel_text(source.album),
-                        duration: source.duration_ms.map(Duration::from_millis),
-                        cover_url: artwork_url.as_deref(),
-                    },
-                );
-            } else if let Err(e) = controls.set_metadata(MediaMetadata::default()) {
+                panel.publish(&MediaMetadata {
+                    title: Some(source.title),
+                    artist: panel_text(source.secondary),
+                    album: panel_text(source.album),
+                    duration: source.duration_ms.map(Duration::from_millis),
+                    cover_url: artwork_url.as_deref(),
+                });
+            } else if let Err(e) = panel.set_metadata(&MediaMetadata::default()) {
                 log::debug!("Failed to clear media metadata: {}", describe(&e));
             }
         }
@@ -207,7 +224,7 @@ impl MediaControlsSync for MediaControlsHandle {
                 PlaybackStatus::Paused => MediaPlayback::Paused { progress },
                 PlaybackStatus::Stopped | PlaybackStatus::Loading => MediaPlayback::Stopped,
             };
-            if let Err(e) = controls.set_playback(playback) {
+            if let Err(e) = panel.controls.set_playback(playback) {
                 log::debug!("Failed to set media playback status: {}", describe(&e));
             }
             inner.last_timeline_push = Some(Instant::now());
@@ -216,7 +233,7 @@ impl MediaControlsSync for MediaControlsHandle {
         // Published back once the player took it: the panel's own request changes nothing.
         #[cfg(target_os = "macos")]
         if changes.shuffle
-            && let Err(e) = controls.set_shuffle(Some(vm.shuffle_enabled))
+            && let Err(e) = panel.controls.set_shuffle(Some(vm.shuffle_enabled))
         {
             log::debug!("Failed to set media shuffle state: {}", describe(&e));
         }
@@ -227,35 +244,51 @@ impl MediaControlsSync for MediaControlsHandle {
     fn update_position(&self, position_ms: u64) {
         let mut guard = self.inner.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
         let inner = &mut *guard;
-        let Some(controls) = inner.controls.as_mut() else {
+        let Some(panel) = inner.panel.as_mut() else {
             return;
         };
         if inner.last_timeline_push.is_some_and(|at| at.elapsed() < TIMELINE_REFRESH) {
             return;
         }
         let progress = Some(MediaPosition(Duration::from_millis(position_ms)));
-        if let Err(e) = controls.set_playback(MediaPlayback::Playing { progress }) {
+        if let Err(e) = panel.controls.set_playback(MediaPlayback::Playing { progress }) {
             log::debug!("Failed to update media position: {}", describe(&e));
         }
         inner.last_timeline_push = Some(Instant::now());
     }
 }
 
-/// SMTC opens the cover before committing any field, so one it can't open would hold the flyout on
-/// the previous track. Publishing without it leaves the old cover up: souvlaki can't clear one.
-fn publish_metadata(controls: &mut MediaControls, metadata: &MediaMetadata<'_>) {
-    let Err(e) = controls.set_metadata(metadata.clone()) else {
-        return;
-    };
-    if metadata.cover_url.is_none() {
-        log::debug!("Failed to set media metadata: {}", describe(&e));
-        return;
-    }
-    match controls.set_metadata(MediaMetadata { cover_url: None, ..*metadata }) {
-        Ok(()) => {
-            log::warn!("Media panel refused the cover, published without it: {}", describe(&e));
+impl Panel {
+    /// souvlaki opens the cover before it commits any field, so one it can't open would hold the
+    /// card on the previous track.
+    fn publish(&mut self, metadata: &MediaMetadata<'_>) {
+        let Err(e) = self.set_metadata(metadata) else {
+            return;
+        };
+        if metadata.cover_url.is_none() {
+            log::debug!("Failed to set media metadata: {}", describe(&e));
+            return;
         }
-        Err(retry_error) => log::debug!("Failed to set media metadata: {}", describe(&retry_error)),
+        match self.set_metadata(&MediaMetadata { cover_url: None, ..*metadata }) {
+            Ok(()) => {
+                log::warn!("Media panel refused the cover, published without it: {}", describe(&e));
+            }
+            Err(retry_error) => {
+                log::debug!("Failed to set media metadata: {}", describe(&retry_error));
+            }
+        }
+    }
+
+    /// souvlaki leaves the thumbnail alone for an update naming no cover, and Windows keeps it, so
+    /// there such an update goes over a cleared card.
+    fn set_metadata(&mut self, metadata: &MediaMetadata<'_>) -> Result<(), souvlaki::Error> {
+        #[cfg(target_os = "windows")]
+        if metadata.cover_url.is_none()
+            && let Err(e) = self.display.clear()
+        {
+            log::debug!("Failed to clear media metadata: {}", describe(&e));
+        }
+        self.controls.set_metadata(metadata.clone())
     }
 }
 

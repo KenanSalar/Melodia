@@ -40,6 +40,11 @@ zbus.workspace = true
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 souvlaki.workspace = true
 
+# The media card's display updater, for the clear souvlaki has no call for. Every feature it asks
+# for is already on through souvlaki.
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, features = ["Media", "Win32_Foundation", "Win32_System_WinRT"] }
+
 [dev-dependencies]
 # The submitter's drain is driven against `melodia_testkit::http::TestServer`, which is what lets
 # a rejected token or a 429 be a real response rather than a hand-built error value.

@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3 done, Phase 3.5 next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3.5 done, Phase 4 next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -436,7 +436,7 @@ took from 554 to 562.
     - `sqlite3.exe` ends each line with `\r`: strip it before testing a path, or every file reads
       as missing.
 
-### Phase 3.5: the Windows media card clears once nothing plays
+### Phase 3.5: the Windows media card clears once nothing plays (done)
 - **What you see:** stop a station, or have one fail to open, and the app reads "No track
   playing" while Windows' media card keeps the station's name and logo. The card's Play then
   starts the queue under the station, not the station it shows.
@@ -472,14 +472,22 @@ took from 554 to 562.
     title and artist.
   - A second `GetForWindow` handle's `ClearAll()` cleared what the first one had published.
   - `IsEnabled = false`: the session left the manager's list.
-- **Fix:** on Windows, the empty branch clears through the window's own SMTC handle with
-  `DisplayUpdater.ClearAll()`, then `Type = Music`, then `Update()`. macOS keeps
-  `set_metadata(MediaMetadata::default())`.
+- **Fix:** on Windows, every update that names no cover goes over a cleared card. The window's own
+  SMTC handle runs `DisplayUpdater.ClearAll()`, then `Type = Music`, then `Update()`, and
+  souvlaki's update follows. That covers the empty update for nothing playing, a coverless track,
+  and the retry after a refused cover. macOS keeps souvlaki's update alone.
+  - souvlaki's update still runs after the clear: it sets its timeline's end to zero
+    (`mod.rs:208-218`), and every `set_playback` re-sends that timeline. The order is safe because
+    the two handles drive one card: after our clear, souvlaki's next update didn't bring the
+    cleared logo back.
   - The type restore is load-bearing: souvlaki reads `MusicProperties` first in every
     `set_metadata` (`mod.rs:182`) and sets the type only in `attach` (`mod.rs:88`), so without it
     no later track would publish.
   - The handle comes from `ISystemMediaTransportControlsInterop::GetForWindow` on the HWND
     `attach_smtc` already receives, the call souvlaki makes itself (`mod.rs:61`).
+  - Found during the hand check, and older than the branch: a coverless track straight after a
+    covered one kept the previous cover (Bloom after Avalanche read 37,370 bytes, Avalanche's).
+    The same rule fixes it.
 - **Rejected:**
   - Empty strings through souvlaki leave the logo up.
   - souvlaki's `detach()` hides the card but drops its button handler (`mod.rs:146-152`). The
@@ -492,21 +500,48 @@ took from 554 to 562.
 - **Structure:**
   - `media_controls/smtc_display.rs` (new, Windows only) holds the display updater and `clear()`.
     The `GetForWindow` call is its one `unsafe` block, with its `SAFETY:` note.
-  - In `souvlaki_backend.rs`, `MediaControlsInner` holds the handle beside `controls`.
-    `attach_smtc` builds both from one HWND, and `sync`'s empty branch calls `clear()` on Windows.
-  - `windows` moves into `[workspace.dependencies]` at 0.62.2, the release souvlaki and `wasapi`
-    both resolve. Each member names its own features; this one takes a subset of souvlaki's
-    (`Media`, `Win32_Foundation`, `Win32_System_WinRT`), so no new code is built.
-- **Docs:** `.claude/rules/unsafe-rust.md`'s table gains the site, and its four counts are
-  re-derived. `publish_metadata`'s doc names souvlaki, not SMTC, as what opens the cover
-  (`mod.rs:193-206`, ahead of the commit at `:219`).
-- **Hand check**, `cargo mcp` over a scratch copy with Verbose Logging on, the session read with
-  the C# reader from Phase 3's notes:
-  - A stopped station leaves the session with no title, artist, album or thumbnail, Stopped, and
-    Quick Settings' card blank.
-  - Play on that card starts the queue, and the card shows the track.
-  - The next track and a station after a track publish in full, so the type restore holds.
-  - Nothing is logged under `Failed to set media metadata` or `Failed to clear media metadata`.
+  - In `souvlaki_backend.rs`, a `Panel` holds souvlaki's controls and, on Windows, the display,
+    so `MediaControlsInner` holds one `Option<Panel>`. `attach_smtc` builds both from one HWND,
+    ours first, since unwinding it costs nothing; a failure of either leaves the handle inert.
+    `Panel::set_metadata` carries the rule, and `publish` and `sync`'s empty branch go through it.
+  - `windows` moves into `[workspace.dependencies]` at 0.62.2, the release souvlaki, `wasapi` and
+    cpal resolve (0.62.2 is the newest 0.62.x). Each member names its own features; this one takes
+    a subset of souvlaki's (`Media`, `Win32_Foundation`, `Win32_System_WinRT`), so no new code is
+    built.
+- **Docs:** `.claude/rules/unsafe-rust.md`'s table gains the site, its four counts are
+  re-derived, and its stored-`HWND` example and `windows` sites follow. `Panel::publish`'s doc
+  names souvlaki, not SMTC, as what opens the cover (`mod.rs:193-206`, ahead of the commit at
+  `:219`).
+- **Hand check (passed 2026-12-15)**, `cargo mcp` over a scratch copy of `%APPDATA%\Melodia-dev`
+  (backups and logs left out) through `MELODIA_DATA_DIR`, with Verbose Logging on, volume 0, and
+  update checks, radio clicks and artist images off. Stop, Play and Next went through the session,
+  and the session was read with the C# reader from Phase 3's notes, now also printing the timeline:
+  - **A stopped 2MFM:** no title, artist, album or thumbnail, Stopped, type Music, end 0, and the
+    bar read "No track playing".
+  - **Quick Settings' card**, playing: "Unknown app", 2MFM and its logo. Stopped: no logo, a Play
+    button, and in the title row the dev exe's path, which the shell writes when the title is
+    empty. The title stays empty: an installed build's card header already names the app, with
+    its icon. Phase 4's MSI check reads what that build's empty title row shows.
+  - **Play on the blank card** started the queue's track and the card showed it: Chains with its
+    64,149-byte cover on the first run, the coverless Bloom on the second.
+  - **Next**, Avalanche to Beyond: each with title, artist, album, end and cover (37,370 and
+    29,288 bytes). **2MFM after Beyond:** its 108,203-byte logo, artist and album empty, end 0.
+  - **A coverless track** (Bloom) after the blank card and straight after Avalanche: no
+    thumbnail. Without the rule, the second kept Avalanche's 37,370 bytes.
+  - **Blue Loop with its cover file hidden**, after Avalanche: its own title, artist and album with
+    no thumbnail, and `Media panel refused the cover, published without it: The system cannot
+    find the file specified. (0x80070002)`. Repair then re-extracted the file byte-identical.
+  - Neither run logged `Failed to set media metadata`, `Failed to clear media metadata` or
+    `Failed to set media playback status`.
+  - **For the next hand check:**
+    - A second launch given file paths, under the same `MELODIA_DATA_DIR`, replaces the queue
+      and plays it (`open_files`): one exact track with no clicking.
+    - Quick Settings' card shows the playing session first, so close any other player before
+      reading it.
+    - The reader builds with the .NET Framework's `csc.exe` against `Windows.winmd`,
+      `System.Runtime.WindowsRuntime.dll` and the v4.8 facades `System.Runtime`,
+      `System.Threading.Tasks` and `System.IO`. Quick Settings opens with Win+A and is captured
+      under `powershell.exe`, where `System.Drawing` loads.
 
 ### Phase 4: the rename release
 **4a. Identity**
@@ -740,7 +775,8 @@ took from 554 to 562.
   - a data folder copied under the data-dir override reads its own covers
   - Windows rows with backslashes are rewritten too
 - **Phase 3.5:** on Windows, a stopped station leaves the media card blank, Play on it starts the
-  queue, and the next track and station publish in full.
+  queue, the next track and station publish in full, and a coverless track or a refused cover
+  takes the old cover down.
 - **Phase 4:**
   - The move on each platform, against a real old folder containing:
     - covers, a mosaic and a station logo
@@ -754,7 +790,8 @@ took from 554 to 562.
   - RPM and DEB upgrades, both from the old in-app helper and from dnf/apt.
   - An MSI upgrade with the old app running, and one with it hidden to the tray.
   - The media card's header names the app on an MSI install. A dev build's reads "Unknown app",
-    though the exe embeds its `FileDescription` (`crates/melodia/build.rs:22`).
+    though the exe embeds its `FileDescription` (`crates/melodia/build.rs:22`). With a station
+    stopped, note what the MSI card's empty title row shows: a dev build's shows its exe path.
   - On Windows, a folder rename refused because a log inside is open in an editor: the session
     runs from the old folder, and the next boot moves it.
   - `%LOCALAPPDATA%\Melodia` gone by the second boot after an in-app MSI upgrade.
