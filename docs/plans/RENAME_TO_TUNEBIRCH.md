@@ -25,8 +25,7 @@ library, ratings, playlists, covers, station logos, settings and scrobbling logi
 - App stores: Google Play shows "No results"; the App Store has no match.
 - Domains: whois has `.com`, `.org`, `.net`, `.io` and `.fm` unregistered. `.app`, `.dev` and
   `.music` have no DNS records.
-- Trademarks: TMview refused the scripted query, so the latest clean trademark result is still the
-  issue's check from 2026-10-07.
+- Trademarks: a hand search of TMview and USPTO in classes 9 and 42 on 2026-12-15 found nothing.
 
 ## What #115 gets wrong or misses
 
@@ -157,22 +156,11 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
 
 ## Phases
 
-### Phase 0: owner tasks, before anything public changes
-1. Trademark search by hand: TMview (EUIPO and the national offices) and USPTO, classes 9 and 42.
-2. Native readers: tr, pl, hu and de for the inflected strings, and the nine locales nobody has
-   read yet (hu, id, nl, pl, pt, pt_BR, ru, uk, vi).
-3. Claim the `tunebirch` GitHub org as a defence (the repo stays under KenanSalar). Domains are
-   optional.
-4. The logo is prepared: `~/Downloads/detailed-headphones/app-icons/headphones-studio-petrol-sand.svg`,
-   one SVG used everywhere (Phase 5).
-5. Last.fm: check whether last.fm/api/accounts lets you rename the application. The key stays
-   either way.
-6. Rehearse the redirect, because GitHub's rename docs don't mention release downloads:
-   1. Make a throwaway repo with a release and an asset.
-   2. Rename the repo.
-   3. `curl -sSL -o /dev/null -w '%{http_code} %{url_effective}\n'` the old
-      `/releases/latest/download/<asset>`; expect a 200.
-   4. Delete the throwaway repo.
+### Phase 0: owner tasks (done)
+- The trademark search is clean (Name checks).
+- The redirect needs no rehearsal: `imsnif/what`, renamed to `imsnif/bandwhich` under the same
+  owner, answers its old `/releases/latest/download/<asset>` with a 301 to the new name and then a
+  200 (2026-12-15). Phase 6 step 2 checks the real repo.
 
 ### Phase 1: the updater installs AppImage and tarball updates
 - **Fix:**
@@ -245,7 +233,9 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
 - Export tags are written as `#TUNEBIRCH-*`. Both parsers (`m3u.rs` and the stations file) also
   read `#MELODIA-*` until #116, per D2.
 - Translations: `scripts/update-translations.py`, then each inflected string and compound rewritten
-  by hand, and every catalog finished.
+  by hand, and every catalog finished. Where the name took an ending, the new line puts it beside
+  the language's word for app or player, which takes the ending instead (pl `aplikacji Tunebirch`),
+  so no line has to guess how the name declines.
 
 **4b. The move** (one call, in `main()` ahead of `Paths::resolve()`)
 - `--logs` stops creating folders.
