@@ -28,7 +28,7 @@ impl<T> Decoded<T> {
     }
 
     /// Whether this answer still holds for the file `file` names. Only a missing file that is back
-    /// says no, so naming the file and its `stat` are paid by entries that are already failures.
+    /// says no, so only an entry that already failed pays for naming the file and its `stat`.
     pub fn is_current(&self, file: impl FnOnce() -> PathBuf) -> bool {
         !matches!(self, Self::Missing) || !is_back(&file())
     }

@@ -4,6 +4,7 @@
 //! function holding an `AppState`, and the backoff was an expression inside one.
 
 use super::*;
+use crate::state::fixtures::unrooted_paths;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -15,11 +16,6 @@ const HOURS_PER_DAY: i64 = 24;
 const NOW: &str = "2026-09-05T12:00:00+00:00";
 const EARLIER: &str = "2026-09-05T11:00:00+00:00";
 const LATER: &str = "2026-09-05T13:00:00+00:00";
-
-/// Rooted nowhere: every case names its logo by absolute path, which resolves as it is.
-fn unrooted() -> Paths {
-    Paths::rooted_at(std::path::PathBuf::new())
-}
 
 /// One row of the answer table. The two fields are mutually exclusive on a row the schema wrote,
 /// which is why one case here sets both.
@@ -72,13 +68,13 @@ fn station(
 /// the last one that does not.
 #[test]
 fn a_miss_suppresses_its_url_until_the_moment_it_names() {
-    let pending = classify_logo_answer(&unrooted(), &answer(None, Some(LATER)), NOW);
+    let pending = classify_logo_answer(&unrooted_paths(), &answer(None, Some(LATER)), NOW);
     assert!(matches!(pending, LogoAnswer::Suppressed), "a retry time still ahead suppresses");
 
-    let due = classify_logo_answer(&unrooted(), &answer(None, Some(NOW)), NOW);
+    let due = classify_logo_answer(&unrooted_paths(), &answer(None, Some(NOW)), NOW);
     assert!(matches!(due, LogoAnswer::Unknown), "the moment it names is no longer suppression");
 
-    let past = classify_logo_answer(&unrooted(), &answer(None, Some(EARLIER)), NOW);
+    let past = classify_logo_answer(&unrooted_paths(), &answer(None, Some(EARLIER)), NOW);
     assert!(matches!(past, LogoAnswer::Unknown), "and nothing behind it is either");
 }
 
@@ -89,7 +85,7 @@ fn a_hit_whose_file_is_still_there_is_the_answer() -> TestResult {
     std::fs::write(&logo, b"png")?;
     let path = logo.to_string_lossy().into_owned();
 
-    let hit = classify_logo_answer(&unrooted(), &answer(Some(&path), None), NOW);
+    let hit = classify_logo_answer(&unrooted_paths(), &answer(Some(&path), None), NOW);
 
     assert!(
         matches!(&hit, LogoAnswer::Hit(found) if *found == path),
@@ -106,7 +102,7 @@ fn a_hit_whose_file_was_swept_is_asked_again_rather_than_drawn() -> TestResult {
     let dir = tempfile::tempdir()?;
     let swept = dir.path().join("gone.png").to_string_lossy().into_owned();
 
-    let answered = classify_logo_answer(&unrooted(), &answer(Some(&swept), None), NOW);
+    let answered = classify_logo_answer(&unrooted_paths(), &answer(Some(&swept), None), NOW);
 
     assert!(matches!(answered, LogoAnswer::Unknown), "a path naming nothing is not a hit");
     Ok(())
@@ -114,10 +110,10 @@ fn a_hit_whose_file_was_swept_is_asked_again_rather_than_drawn() -> TestResult {
 
 #[test]
 fn an_absent_or_empty_artwork_path_is_not_a_hit() {
-    assert!(!artwork_is_present(&unrooted(), None));
-    assert!(!artwork_is_present(&unrooted(), Some("")));
+    assert!(!artwork_is_present(&unrooted_paths(), None));
+    assert!(!artwork_is_present(&unrooted_paths(), Some("")));
 
-    let answered = classify_logo_answer(&unrooted(), &answer(Some(""), None), NOW);
+    let answered = classify_logo_answer(&unrooted_paths(), &answer(Some(""), None), NOW);
     assert!(matches!(answered, LogoAnswer::Unknown));
 }
 
@@ -130,8 +126,11 @@ fn suppression_outranks_a_path_on_the_same_row() -> TestResult {
     let logo = dir.path().join("logo.png");
     std::fs::write(&logo, b"png")?;
 
-    let answered =
-        classify_logo_answer(&unrooted(), &answer(Some(&logo.to_string_lossy()), Some(LATER)), NOW);
+    let answered = classify_logo_answer(
+        &unrooted_paths(),
+        &answer(Some(&logo.to_string_lossy()), Some(LATER)),
+        NOW,
+    );
 
     assert!(matches!(answered, LogoAnswer::Suppressed), "the backoff has the last word");
     Ok(())
@@ -310,7 +309,7 @@ async fn a_seeded_answer_is_taken_without_asking_the_table() -> TestResult {
     let seeded = AnswerSeed(std::iter::once((url.to_owned(), answer(Some(&path), None))).collect());
     let db = DbPool::test_pool().await?;
 
-    let paths = unrooted();
+    let paths = unrooted_paths();
 
     let found = stored_answer(&db, &paths, &seeded, url).await;
 

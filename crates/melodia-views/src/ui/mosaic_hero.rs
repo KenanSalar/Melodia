@@ -16,10 +16,11 @@ use melodia_core::error::describe;
 /// then returns rather than claim the set with an empty pair, so the next tick tries again.
 pub(crate) async fn compose_off_thread(
     state: &AppState,
-    paths: Vec<String>,
+    covers: &[String],
     blur: Option<BlurSpec>,
 ) -> Option<DetailPair> {
-    let sources: Vec<PathBuf> = paths.iter().map(|path| state.paths.artwork_file(path)).collect();
+    let sources: Vec<PathBuf> =
+        covers.iter().map(|cover| state.paths.artwork_file(cover)).collect();
     match state.runtime.spawn_blocking(move || compose_hero_pair(&sources, blur)).await {
         Ok(pair) => Some(pair),
         Err(e) => {

@@ -46,7 +46,7 @@ pub async fn refresh_hero(
     }
 
     let Some(pair) =
-        crate::ui::mosaic_hero::compose_off_thread(state, paths.clone(), fav_ui.hero_blur).await
+        crate::ui::mosaic_hero::compose_off_thread(state, &paths, fav_ui.hero_blur).await
     else {
         return Ok(());
     };

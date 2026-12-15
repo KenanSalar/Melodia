@@ -11,6 +11,7 @@
 //! `output::voice::SERVICE_TIMEOUT` against a mixer nobody pulls.
 
 use std::num::NonZero;
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::time::Duration;
@@ -75,6 +76,11 @@ pub(crate) fn seeded_root_with(
     mutate(&mut settings);
     write_settings(&paths, &settings)?;
     Ok((tmp, paths))
+}
+
+/// Rooted nowhere, for a suite naming every artwork file by absolute path, which resolves as it is.
+pub(crate) fn unrooted_paths() -> Paths {
+    Paths::rooted_at(PathBuf::new())
 }
 
 pub(crate) struct TestPlayback {
@@ -145,7 +151,7 @@ impl TestPlayback {
         std::fs::create_dir_all(&dir)?;
         queries::folder::insert_folder(&self.ctx.db, &dir.to_string_lossy(), true).await?;
 
-        let silence = std::path::PathBuf::from(ASSETS_DIR).join("silence.mp3");
+        let silence = PathBuf::from(ASSETS_DIR).join("silence.mp3");
         let mut ids = Vec::with_capacity(count);
         for n in 1..=count {
             let dest = dir.join(format!("track{n}.mp3"));

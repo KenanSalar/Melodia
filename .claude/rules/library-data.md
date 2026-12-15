@@ -25,11 +25,11 @@ paths:
 
 ## Scan and artwork
 
-- **An artwork column stores `<store>/<file>`, never an absolute path**: a writer turns the file
-  `store_image` or `compose_artwork` answers into it through `config::stored_artwork_path`, and
-  only a read that opens, stats or hands out the file resolves it, through `Paths::artwork_file`.
-  A cache key, a comparison and a value copied into another row keep the stored form;
-  `CoverThumbs` resolves its own keys.
+- **A writer stores an artwork column as `<store>/<file>`**: it turns the file `store_image` or
+  `compose_artwork` answers into it through `config::stored_artwork_path`, and only a read that
+  opens, stats or hands out the file resolves it, through `Paths::artwork_file`. A cache key, a
+  comparison and a value copied into another row keep the stored form; `CoverThumbs` resolves its
+  own keys.
 - **A column naming a stored file joins `queries::artwork::ARTWORK_COLUMNS` in the migration that
   adds it**, or the artwork sweep deletes what it names. An undo that writes back a row naming a
   file nothing can rebuild holds it in an `ArtworkHold` taken before the delete commits.

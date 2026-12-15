@@ -42,15 +42,14 @@ const _: () = assert!(
 static TIER: OnceLock<Arc<CoverThumbs>> = OnceLock::new();
 
 /// Builds [`tier`] over the data folder its covers resolve against, keeping the first tier on a
-/// second call. Boot calls it before any view is wired.
+/// second call.
 pub fn install_tier(paths: Arc<Paths>) -> &'static Arc<CoverThumbs> {
     TIER.get_or_init(|| {
         Arc::new(CoverThumbs::with_config(paths, GRID_COVER_FALLBACK, GRID_COVER_CAP_FALLBACK))
     })
 }
 
-/// The cover tier every card grid draws from, `None` until boot builds it. A singleton, as
-/// `ui::nav_history::nav()` is: there is one, and no view owns it.
+/// The cover tier every card grid draws from, `None` until boot builds it; no view owns it.
 pub fn tier() -> Option<&'static Arc<CoverThumbs>> {
     TIER.get()
 }

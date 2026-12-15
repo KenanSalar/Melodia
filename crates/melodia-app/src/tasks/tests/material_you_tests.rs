@@ -12,6 +12,7 @@ use std::path::PathBuf;
 use tempfile::TempDir;
 
 use super::*;
+use crate::state::fixtures::unrooted_paths;
 use melodia_core::error::AppError;
 use melodia_engine::player::engine::fixtures::{test_track, test_view_model};
 
@@ -54,8 +55,7 @@ impl Harness {
         track.artwork_path = Some(cover.to_string_lossy().into_owned());
         let (view_model_tx, view_model_rx) =
             watch::channel(Some(test_view_model(Some(Arc::new(track)), None, 200_000)));
-        // Rooted nowhere, the cover being named by its absolute path.
-        let paths = Arc::new(Paths::rooted_at(PathBuf::new()));
+        let paths = Arc::new(unrooted_paths());
 
         Ok(Self {
             coordinator: Coordinator {

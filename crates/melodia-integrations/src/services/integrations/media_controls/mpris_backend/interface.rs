@@ -72,7 +72,7 @@ impl Root {
 pub(super) struct Player {
     pub(super) published: Arc<Mutex<Published>>,
     pub(super) events: mpsc::Sender<PlayerEvent>,
-    /// What the published artwork path resolves against for `mpris:artUrl`.
+    /// Resolves the published artwork path for `mpris:artUrl`.
     pub(super) paths: Arc<Paths>,
 }
 

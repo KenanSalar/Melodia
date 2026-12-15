@@ -50,8 +50,7 @@ pub async fn refresh_artwork(
     animate: bool,
 ) {
     let Some(pair) =
-        crate::ui::mosaic_hero::compose_off_thread(state, mosaic_paths.clone(), rp_ui.hero_blur)
-            .await
+        crate::ui::mosaic_hero::compose_off_thread(state, &mosaic_paths, rp_ui.hero_blur).await
     else {
         return;
     };

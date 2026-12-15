@@ -51,8 +51,8 @@ async fn renormalize(db: &DbPool, paths: &Paths) -> AppResult<()> {
         return Ok(());
     }
 
-    // Referenced store files only, an orphan being the sweep's and an absolute value naming a
-    // file outside the stores. `store_image` re-checks the bounds, so handing it everything gives
+    // Referenced store files only: an orphan is the sweep's, and an absolute value names a file
+    // outside the stores. `store_image` re-checks the bounds, so handing it everything gives
     // pre-filtering's answer without a second copy of its rules.
     let in_stores: Vec<(String, PathBuf)> = stored
         .into_iter()

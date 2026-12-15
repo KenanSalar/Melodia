@@ -111,10 +111,11 @@ impl Paths {
         Ok(())
     }
 
-    /// The file an artwork column's value names. An absolute value comes back as it is.
+    /// The file an artwork column's value names, in native separators: Windows' media flyout loads
+    /// its cover through an API that refuses a `/`. An absolute value comes back as it is.
     #[must_use]
     pub fn artwork_file(&self, stored: impl AsRef<Path>) -> PathBuf {
-        self.data_dir.join(stored)
+        self.data_dir.join(stored).components().collect()
     }
 }
 

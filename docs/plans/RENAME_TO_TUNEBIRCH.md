@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3 done) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3 done, Phase 3's Windows validation pending) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -298,7 +298,7 @@ took from 554 to 562.
     - strace isn't installed. A short-lived thread is caught by holding its wait open: a silent
       socket client for `ipc-read`, and `kill -STOP` on the first instance for `ipc-forward`.
 
-### Phase 3: artwork paths relative to the data folder (done)
+### Phase 3: artwork paths relative to the data folder (done; Windows validation pending)
 - **Migration** `20261215000000_relative_artwork_paths.sql`:
   - It rewrites a value in any of the six `ARTWORK_COLUMNS` to `<store>/<file>`, with forward
     slashes, where the file sits directly in `artwork`, `artists` or `radio-logos`, whichever
@@ -371,6 +371,21 @@ took from 554 to 562.
       loves drain on reachability alone (`submit_loves`), so switching Last.fm off doesn't stop
       them: the first run sent one, which Last.fm refused ("Pro Required").
     - A tab or back click fades the page in, so the first screenshot after it is half drawn.
+- **Re-run after the native-separator fix (passed 2026-12-15)**: the same two runs, scrobble files
+  left out, Material You on from the start and audio on a null sink:
+  - Every view the first runs checked drew again, plus Favorites' and Recently Played's heroes,
+    Album Detail's hero, Artist Detail's photo and album strip, and Now Playing.
+  - `mpris:artUrl` followed each skip and the renamed folder, and no absolute value was left,
+    the logos Browse fetched included.
+  - Chillstep's card draws the placeholder: its row is `custom_thumbnail` with a NULL path in
+    `Melodia-dev` itself.
+- **Windows validation (pending)**: every check above ran on Linux only. On a Windows install
+  upgraded from v0.25.0:
+  - The migration rewrites the backslash-separated values to `<store>/<file>`, and covers, artist
+    photos, playlist mosaics and station logos still draw.
+  - A skip between two tracks with covers moves the media flyout's title, artist and cover, and
+    the log holds no `Failed to set media metadata` line.
+  - A data folder renamed and opened through `MELODIA_DATA_DIR` keeps its covers.
 
 ### Phase 4: the rename release
 **4a. Identity**

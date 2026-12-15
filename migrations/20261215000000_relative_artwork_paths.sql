@@ -1,8 +1,5 @@
--- Every artwork column names its file relative to the data root, as config::stored_artwork_path
--- writes it: the store's folder and the file's name, so a renamed or copied root keeps its covers
--- and logos. A value is rewritten only where its file sits directly in a store, whichever
--- separator it was written with; anything else stays absolute, which Paths::artwork_file reads as
--- it is.
+-- Rewrites every artwork column to the form config::stored_artwork_path writes. Only a file
+-- directly in a store changes, whichever separator it was written with; anything else stays.
 CREATE TEMP TABLE relative_artwork (stored TEXT PRIMARY KEY, relative TEXT NOT NULL);
 
 -- rtrim against the value stripped of every '/' drops the characters after its last '/', which

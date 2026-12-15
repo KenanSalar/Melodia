@@ -25,7 +25,7 @@ const TIMELINE_REFRESH: Duration = Duration::from_secs(5);
 /// no-op.
 pub struct MediaControlsHandle {
     inner: std::sync::Mutex<MediaControlsInner>,
-    /// What the published artwork path resolves against for the panel's cover URL.
+    /// Resolves the published artwork path for the panel's cover URL.
     paths: Arc<Paths>,
 }
 

@@ -154,6 +154,7 @@ impl Coordinator {
             .as_ref()
             .and_then(|vm| vm.current_track.as_ref())
             .and_then(|t| t.artwork_path.clone())
+            .filter(|stored| !stored.is_empty())
             .map(PathBuf::from);
 
         let should_clear = theme_id != MATERIAL3.id
