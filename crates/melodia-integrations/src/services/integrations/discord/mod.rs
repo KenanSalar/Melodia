@@ -23,7 +23,6 @@ use model::Presence;
 /// overrides it at build time for its own application.
 const DISCORD_APP_ID: &str = match non_empty_env(option_env!("MELODIA_DISCORD_APP_ID")) {
     Some(id) => id,
-    // The project's own registered application.
     None => "1530168119954374666",
 };
 

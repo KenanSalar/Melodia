@@ -136,7 +136,7 @@ Which file owns what:
 
 | Owner | What it holds |
 |---|---|
-| `melodia-core/src/brand.rs` (new) | The one spelling of the display name, the lower-case slug and the app ID: a literal-returning macro for each (`brand_name!`, `brand_slug!`, `brand_app_id!`) for the `const`, `concat!` and `include_str!` sites, and the `NAME`, `SLUG` and `APP_ID` constants built from them. |
+| `melodia-core/src/brand.rs` (new) | The one spelling of the display name, the lower-case slug and the app ID: a literal-returning macro for each (`brand_name!`, `brand_slug!`, `brand_app_id!`) for the `concat!` and `include_str!` sites, and the `NAME`, `SLUG` and `APP_ID` constants built from them. |
 | `melodia-ui/ui/globals/brand.slint` (new) | `Brand.name`, an `in` property that `boot/ui_setup/chrome.rs` fills from `brand::NAME`. The window title, the nav-title fallback, the wordmark and About read it. |
 | The root `Cargo.toml`'s `repository` | The repo URL. `about.rs`, `RELEASES_BASE`, the lrclib User-Agent and the Discord button read it through `env!("CARGO_PKG_REPOSITORY")`. |
 | `Paths` in `melodia-core/src/config.rs` | The one resolver from a stored artwork path to a file. |
@@ -258,8 +258,15 @@ left the same length and nothing later grows. The next largest is `cover_thumbs.
   - the legacy names in `backup.rs` and `desktop_integration.rs`, which name files older releases
     left behind
   - `MelodiaUpdater`, `MelodiaTray`, `SupportMelodia` and `MELODIA_REPO_ROOT` (Phase 7)
-- **No test file changed**: the unchanged suite passing is the proof of no behaviour change.
-  Phase 4 updates the tests the flip breaks.
+- **No test file changed**: the suite pins most of the renamed values and passed unchanged.
+  - The hand check below covers the MPRIS names, the tray's, the socket and the window title.
+  - Nothing pins these, so each was read against its old literal, and `RELEASES_BASE` against the
+    root `Cargo.toml`:
+    - `PIN_PLUGIN`, `RELEASES_BASE`, the helper path and the lrclib User-Agent
+    - PipeWire's and device reservation's names, ListenBrainz's `media_player` and Discord's
+      untagged-track fallback
+    - the diagnostics header and the error texts
+  - Phase 4 updates the tests the flip breaks.
 - **Docs:** `CLAUDE.md`'s untranslated brand chip is now `Brand.name`.
 - **Hand check (passed 2026-12-15)**, a `cargo mcp` build under scratch `XDG_DATA_HOME`,
   `XDG_CACHE_HOME` and `XDG_CONFIG_HOME`, seeded with `onboarding_version: 1` and
@@ -337,7 +344,7 @@ left the same length and nothing later grows. The next largest is `cover_thumbs.
 - **Names inside the data folder:**
   - the database `melodia.db` with its `-wal` and `-shm` becomes `tunebirch.db` (`config.rs:78`)
   - the backups `melodia-v<ver>.db` become `tunebirch-v<ver>.db` (`backup.rs:30`)
-  - the logs `melodia_r*.log` become `tunebirch_r*.log` (`logging.rs:120`)
+  - the logs `melodia_r*.log` become `tunebirch_r*.log` (`logging.rs:123`)
 - **Other internal names:** the socket `tunebirch-<hash>.sock`, the write probe, the staged file
   names, and the diagnostics and playlist zip names.
 - `TUNEBIRCH_*` replaces every `MELODIA_*` except `MELODIA_REPO_ROOT`, CI's env included. The move
@@ -425,7 +432,7 @@ left the same length and nothing later grows. The next largest is `cover_thumbs.
   - Every consumer points at the new file: the packaging scripts, the deb assets in
     `crates/melodia/Cargo.toml`, `desktop_integration.rs:28`, the README header,
     `gen-discord-assets.py` and the `main.wxs` recipe.
-- **The titlebar** (`custom-titlebar.slint:64`) mounts the tile without `colorize`. If Slint's
+- **The titlebar** (`custom-titlebar.slint:65`) mounts the tile without `colorize`. If Slint's
   `@image-url` won't reach outside `melodia-ui`, the file lives in
   `crates/melodia-ui/ui/assets/icons/` and the other consumers point there, so there is still one
   copy.
@@ -472,7 +479,8 @@ left the same length and nothing later grows. The next largest is `cover_thumbs.
 **5c.** The README screenshots are retaken once the logo and the theme are in.
 
 ### Phase 6: owner tasks, around the tag (after the PR with Phases 7 and 8 has merged)
-1. Rename the repo to `KenanSalar/Tunebirch` right before pushing the tag.
+1. Set `RADIO_BLOCKLIST` again from a local build of the branch, then rename the repo to
+   `KenanSalar/Tunebirch` right before pushing the tag.
 2. `curl -sSL` the old `releases/latest/download/latest.json` and its `.minisig`; both should return
    200. Every shipped client's `RELEASES_BASE` depends on that redirect.
 3. Never create a repo named Melodia on the account again. That would end the redirect.
@@ -486,7 +494,7 @@ left the same length and nothing later grows. The next largest is `cover_thumbs.
 9. Signing: nothing changes.
    - The minisign key (`assets/updater-pubkey.b64`) stays. Don't rotate it in this release.
    - The repo's secrets go with it through the rename: `MINISIGN_*`, `LASTFM_*` and
-     `RADIO_BLOCKLIST`.
+     `RADIO_BLOCKLIST` (set again in step 1).
    - No Authenticode, GPG or notarization exists.
 10. Write the date the window closes into #116.
 11. The release notes say the rename once and ask users to re-export their playlists and stations

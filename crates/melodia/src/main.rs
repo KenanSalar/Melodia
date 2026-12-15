@@ -24,8 +24,8 @@ const GLOBAL_RAYON_THREADS: usize = 2;
 
 fn main() -> AppResult<()> {
     // The updater's smoke test runs the swapped-in binary with this and wants exit 0 and a
-    // `<name> ` prefix, so dropping either breaks in-place updates for every older client. Ahead
-    // of `mallopt`, which shapes a long-lived process and would only slow the check.
+    // `brand::NAME` prefix plus a space, so dropping either breaks in-place updates for every older
+    // client. Ahead of `mallopt`, which shapes a long-lived process and would only slow the check.
     if std::env::args().nth(1).as_deref() == Some("--version") {
         use std::io::Write;
         // Not `println!`, which `clippy::print_stdout` denies. A failed write fails the

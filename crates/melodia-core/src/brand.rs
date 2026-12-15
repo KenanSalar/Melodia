@@ -1,7 +1,5 @@
-//! The app's name in its three spellings, so that renaming the app edits this file. A `const`,
-//! `concat!` or `include_str!` site takes the macro, which expands to a literal; anything else
-//! takes the constant. The `[[bin]]` name in `crates/melodia/Cargo.toml`, `kwin.rs`'s D-Bus names
-//! and the packaging files named after [`APP_ID`] spell it too, and change with it.
+//! The app's name in its three spellings. A `concat!` or `include_str!` argument takes the macro,
+//! which expands to a literal; anything else, a `const` included, takes the constant.
 
 /// The display name, which is also the binary's file name and so its log target.
 #[macro_export]
