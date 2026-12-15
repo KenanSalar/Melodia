@@ -511,7 +511,7 @@ impl AudioOutput {
     }
 
     /// Where a claim carrying the volume on the device's own control reports it was moved from
-    /// outside Melodia. The same cell for the output's life, like [`Self::lead`].
+    /// outside the app. The same cell for the output's life, like [`Self::lead`].
     pub fn external_volume(&self) -> Arc<ExternalVolume> {
         Arc::clone(&self.feed.external_volume)
     }

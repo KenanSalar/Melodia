@@ -18,10 +18,10 @@ use melodia_core::utils::atomic_file;
 use super::install_kind::{install_target, linux_pkg};
 
 const DESKTOP_ENTRY: &str =
-    include_str!("../../../../../packaging/com.github.kenansalar.melodia.desktop");
+    include_str!(concat!("../../../../../packaging/", melodia_core::brand_app_id!(), ".desktop"));
 
 /// The command a package puts on `$PATH`, which [`render_desktop`] swaps for the binary's path.
-const PACKAGED_EXEC: &str = "Exec=melodia ";
+const PACKAGED_EXEC: &str = concat!("Exec=", melodia_core::brand_slug!(), " ");
 
 /// The with-background variant, the disc belonging in launcher contexts, matching what
 /// `install-linux.sh` and `build-rpm.sh` ship.
@@ -29,8 +29,11 @@ const ICON_SVG: &[u8] = include_bytes!("../../../../../assets/icons/logo-with-ba
 
 /// So a tarball install shows in software centres with the right name, developer and licence; the
 /// file RPM/DEB ship system-wide, verbatim.
-const METAINFO_XML: &str =
-    include_str!("../../../../../packaging/com.github.kenansalar.melodia.metainfo.xml");
+const METAINFO_XML: &str = include_str!(concat!(
+    "../../../../../packaging/",
+    melodia_core::brand_app_id!(),
+    ".metainfo.xml"
+));
 
 /// Idempotently deploys the three files to `XDG_DATA_HOME`. A failed write is logged and the next
 /// still attempted, an entry without its icon beating neither. The one `Err` is an unresolvable
@@ -65,7 +68,7 @@ pub fn refresh_user_install() -> AppResult<()> {
     let exec_path = install_target()?;
     let apps_dir = data_home.join("applications");
     // Reverse-DNS, so software centres merge the entry with the `AppStream` component of that id.
-    let desktop_path = apps_dir.join("com.github.kenansalar.melodia.desktop");
+    let desktop_path = apps_dir.join(concat!(melodia_core::brand_app_id!(), ".desktop"));
     // Earlier releases' names, which show as a duplicate tile beside a system entry. Best-effort.
     for legacy in ["Melodia.desktop", "melodia.desktop"] {
         let legacy_path = apps_dir.join(legacy);
@@ -79,10 +82,14 @@ pub fn refresh_user_install() -> AppResult<()> {
             );
         }
     }
-    let icon_path =
-        data_home.join("icons").join("hicolor").join("scalable").join("apps").join("melodia.svg");
+    let icon_path = data_home
+        .join("icons")
+        .join("hicolor")
+        .join("scalable")
+        .join("apps")
+        .join(concat!(melodia_core::brand_slug!(), ".svg"));
     let metainfo_path =
-        data_home.join("metainfo").join("com.github.kenansalar.melodia.metainfo.xml");
+        data_home.join("metainfo").join(concat!(melodia_core::brand_app_id!(), ".metainfo.xml"));
 
     let desktop_body = render_desktop(DESKTOP_ENTRY, &exec_path);
 

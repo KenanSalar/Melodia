@@ -213,7 +213,10 @@ fn unfinished_temp(folder: &Path) -> AppResult<(Unlisting, NamedTempFile)> {
     let tmp = NamedTempFile::new_in(folder)?;
     let mut unfinished = unfinished();
     if unfinished.closed {
-        return Err(AppError::io_other("Melodia is quitting, so no write starts"));
+        return Err(AppError::io_other(concat!(
+            crate::brand_name!(),
+            " is quitting, so no write starts"
+        )));
     }
     unfinished.temps.push(tmp.path().to_path_buf());
     let unlist: fn(PathBuf) = |tmp| finished(&tmp);

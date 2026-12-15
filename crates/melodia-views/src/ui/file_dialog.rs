@@ -1,6 +1,6 @@
 //! Opening a native file dialog against the main window. A parentless `rfd` dialog is
 //! indistinguishable from a correct one on Linux, the XDG portal parenting OS-side, and opens
-//! *behind* Melodia on Windows and macOS, hence one helper. Its test pins this file to still
+//! *behind* the window on Windows and macOS, hence one helper. Its test pins this file to still
 //! calling `set_parent`, a deletion here reading as a simplification.
 
 use slint::ComponentHandle;

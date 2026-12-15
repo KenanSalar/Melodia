@@ -10,7 +10,7 @@ pub const REPLAYGAIN_REFERENCE_LUFS: f64 = -18.0;
 /// The integrated loudness an Opus `R128_*_GAIN` tag levels to, fixed by RFC 7845 §5.2.
 pub const R128_REFERENCE_LUFS: f64 = -23.0;
 
-/// Where a track's gains came from: the file's own tags, or Melodia's measurement of an untagged
+/// Where a track's gains came from: the file's own tags, or our own measurement of an untagged
 /// file, which plays only while measuring is switched on.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum GainOrigin {

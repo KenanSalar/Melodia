@@ -1,6 +1,7 @@
 //! GNOME backend for always-on-top, through the `window-calls` extension, GNOME Shell having no
 //! interface of its own. `zbus::blocking` inside `spawn_blocking`, as in `kwin.rs`.
 
+use melodia_core::brand;
 use melodia_core::error::AppError;
 
 use super::session_connection;
@@ -36,16 +37,20 @@ pub async fn set_always_on_top(pinned: bool) -> Result<(), AppError> {
             .find(|w| {
                 w.get("wm_class")
                     .and_then(|c| c.as_str())
-                    .is_some_and(|c| c.to_lowercase().contains("melodia"))
+                    .is_some_and(|c| c.to_lowercase().contains(brand::SLUG))
             })
             .or(pid_matches.first())
-            .ok_or_else(|| AppError::window_msg("Could not find Melodia window in GNOME"))?;
+            .ok_or_else(|| {
+                AppError::window_msg(format!("Could not find {} window in GNOME", brand::NAME))
+            })?;
 
         let window_id: u32 = window
             .get("id")
             .and_then(serde_json::Value::as_u64)
             .and_then(|id| u32::try_from(id).ok())
-            .ok_or_else(|| AppError::window_msg("Melodia window has no valid id field"))?;
+            .ok_or_else(|| {
+                AppError::window_msg(format!("{} window has no valid id field", brand::NAME))
+            })?;
 
         let method = if pinned { "MakeAbove" } else { "UnmakeAbove" };
 

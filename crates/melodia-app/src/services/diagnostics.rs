@@ -33,7 +33,7 @@ const MAX_LOG_TAIL_BYTES: u64 = 256 * 1024;
 
 /// The save dialog's pre-filled name, in local time like everything else the trio writes.
 pub fn suggested_file_name(now: &ZonedDateTime) -> String {
-    format!("melodia-diagnostics-{}.txt", now.strftime(FILE_TS_FORMAT))
+    format!("{}-diagnostics-{}.txt", melodia_core::brand::SLUG, now.strftime(FILE_TS_FORMAT))
 }
 
 /// The report's text; where it lands is the caller's.
@@ -77,10 +77,11 @@ async fn library_facts(state: &AppState) -> LibraryFacts {
 
 fn assemble(paths: &Paths, library: &LibraryFacts) -> String {
     format!(
-        "Melodia diagnostics report\n\
+        "{name} diagnostics report\n\
          {facts}\
          data dir  : {data_dir}\n\
          {library}{settings}{crashes}{logs}",
+        name = melodia_core::brand::NAME,
         facts = crash_report::system_facts(&ZonedDateTime::now()),
         // Not left to the boot log, whose tail budget drops it from the long sessions worth
         // reporting, nor to `system_facts`, which has no `Paths`.

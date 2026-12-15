@@ -12,7 +12,7 @@
 //!
 //! Where none qualifies the voices keep the level.
 //!
-//! **The curve is alsa-utils' `volume_mapping.c`**, so `alsamixer` and Melodia's slider agree:
+//! **The curve is alsa-utils' `volume_mapping.c`**, so `alsamixer` and our slider agree:
 //! linear in dB over 24 dB or less, a cube-root taper of the amplitude past it, the raw steps where
 //! the element states no dB range.
 //!
@@ -114,7 +114,7 @@ impl MixerControl {
         }
     }
 
-    /// The step whose level lands nearest `level`, so Melodia's slider and `alsamixer` agree to the
+    /// The step whose level lands nearest `level`, so our slider and `alsamixer` agree to the
     /// whole percent. Silence is the lowest step, with the switch left alone.
     fn step_for(&self, element: &Selem<'_>, level: f32) -> Result<i64, alsa::Error> {
         let (lowest, highest) = element.get_playback_volume_range();

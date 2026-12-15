@@ -106,7 +106,11 @@ pub fn suggested_file_name(playlist_name: &str) -> String {
 
 /// Dated, so a second backup doesn't open on the first one's name.
 pub fn suggested_archive_name(now: &ZonedDateTime) -> String {
-    format!("melodia-playlists-{}.{ARCHIVE_EXTENSION}", now.strftime("%Y-%m-%d"))
+    format!(
+        "{}-playlists-{}.{ARCHIVE_EXTENSION}",
+        melodia_core::brand::SLUG,
+        now.strftime("%Y-%m-%d")
+    )
 }
 
 /// Write one playlist to exactly `dest`, the save dialog having already asked before overwriting.

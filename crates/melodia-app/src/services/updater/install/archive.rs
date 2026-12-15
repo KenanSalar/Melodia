@@ -13,7 +13,7 @@ use flate2::read::GzDecoder;
 use melodia_core::error::{AppError, AppResult};
 
 /// The binary's name in the bundle `build-tarball.sh` lays out.
-const BINARY: &str = "Melodia";
+const BINARY: &str = melodia_core::brand::NAME;
 
 /// The licence texts an archive carries, each under its path relative to the install folder.
 pub(super) struct LicenceTexts(Vec<(PathBuf, Vec<u8>)>);

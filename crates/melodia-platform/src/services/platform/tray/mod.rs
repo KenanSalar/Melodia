@@ -21,8 +21,12 @@ pub use tray_icon_backend::{
     update as update_tray,
 };
 
+use melodia_core::brand;
+
 /// The tray's callback thread `try_send`s into it, and a human clicking can't outrun this many.
 pub const TRAY_ACTION_CHANNEL_CAP: usize = 16;
+
+const QUIT_LABEL: &str = concat!("Quit ", melodia_core::brand_name!());
 
 /// A menu action emitted by the tray, drained by `ui::shell::tray_bridge`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,20 +53,20 @@ pub struct TraySnapshot {
 }
 
 impl TraySnapshot {
-    /// `"Title — Artist"`, `"Title"`, or `"Melodia"`.
+    /// `"Title — Artist"`, `"Title"`, or the app's name.
     fn tooltip(&self) -> String {
         match (&self.track_title, &self.track_artist) {
             (Some(title), Some(artist)) if !artist.is_empty() => {
                 format!("{title} — {artist}")
             }
             (Some(title), _) => title.clone(),
-            (None, _) => "Melodia".to_owned(),
+            (None, _) => brand::NAME.to_owned(),
         }
     }
 
     /// The disabled track-name row at the top of the menu.
     fn menu_track_label(&self) -> String {
-        self.track_title.clone().unwrap_or_else(|| "Melodia".to_owned())
+        self.track_title.clone().unwrap_or_else(|| brand::NAME.to_owned())
     }
 
     fn play_pause_label(&self) -> &'static str {

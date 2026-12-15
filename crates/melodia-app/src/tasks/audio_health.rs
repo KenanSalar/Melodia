@@ -200,7 +200,7 @@ async fn recover(
 }
 
 /// Recognizes the devices listed at launch. An exclusive choice stays parked until the first play,
-/// so no stand-in starts the reclaim's poll for a device moved while Melodia was closed.
+/// so no stand-in starts the reclaim's poll for a device moved while the app was closed.
 fn recognize_at_launch(state: &AppState) {
     if !library::playback::DEVICE_HARDWARE_SUPPORTED {
         return;

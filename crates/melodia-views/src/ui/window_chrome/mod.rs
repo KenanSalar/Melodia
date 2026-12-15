@@ -149,7 +149,7 @@ pub fn install(app: &AppWindow, state: &AppState) -> Result<(), AppError> {
 }
 
 /// Seeds the pin's capability and persisted state, re-applies a persisted pin once the window can
-/// take one, and on Linux follows a pin moved outside Melodia.
+/// take one, and on Linux follows a pin moved outside the app.
 fn seed_always_on_top(app: &AppWindow, state: &AppState, persisted_pinned: bool) {
     let chrome = app.global::<melodia_ui::WindowChrome>();
     chrome.set_always_on_top_supported(state.always_on_top.supported);
@@ -202,8 +202,8 @@ fn seed_always_on_top(app: &AppWindow, state: &AppState, persisted_pinned: bool)
 }
 
 /// Mirror each pin the window manager reports into `WindowChrome` and the persisted setting, so
-/// `KWin`'s keep-above titlebar button moves Melodia's pin button too. A report matching the
-/// button is a toggle of Melodia's own coming back, and changes nothing. GNOME and winit report
+/// `KWin`'s keep-above titlebar button moves our pin button too. A report matching the
+/// button is a toggle of our own coming back, and changes nothing. GNOME and winit report
 /// nothing, so there a pin moved from the titlebar leaves the button behind.
 #[cfg(target_os = "linux")]
 fn follow_reported_pin(

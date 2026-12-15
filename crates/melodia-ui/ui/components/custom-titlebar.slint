@@ -1,4 +1,5 @@
 import { Theme } from "../theme.slint";
+import { Brand } from "../globals/brand.slint";
 import { DragRegion, WindowChrome } from "../globals/shell.slint";
 import { MacOsTitleBarCluster } from "macos-titlebar-cluster.slint";
 import { CaptionStyle, MinimizeCaption, MaximizeCaption, CloseCaption } from "caption-buttons.slint";
@@ -74,7 +75,7 @@ export component CustomTitleBar inherits Rectangle {
                 // Segoe UI reads as bold once focus darkens the ink.
                 Text {
                     horizontal-stretch: 0;
-                    text: "Melodia";
+                    text: Brand.name;
                     color: Theme.window-focused ? Theme.text : Theme.overlay2;
                     font-size: 12px;
                 }

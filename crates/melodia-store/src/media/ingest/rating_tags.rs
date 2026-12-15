@@ -3,8 +3,7 @@
 //!
 //! `POPM` on `ID3v2`, `RATING` in Vorbis comments and the MP4 `rate` atom all arrive as
 //! [`ItemKey::Popularimeter`], un-normalized, so both shapes are ours to know. An integer `rate`
-//! stays in `Ilst`'s remainder and imports unrated; Melodia writes text, so its own round trip
-//! holds.
+//! stays in `Ilst`'s remainder and imports unrated; we write text, so our own round trip holds.
 //!
 //! No `FMPS_Rating`: it buys precision a whole-star strip can't show, and lofty has no mapping, so
 //! reading it would take a second parse past [`crate::media::ingest::metadata::read_tags`].
@@ -24,7 +23,7 @@ pub const MAX_STARS: i32 = 5;
 /// One star's worth of the 0–100 scale Vorbis comments and the MP4 `rate` atom carry.
 const PERCENT_PER_STAR: i32 = 100 / MAX_STARS;
 
-/// What Melodia stamps on a `POPM` frame it creates: the identifier Windows' own players and most
+/// What we stamp on a `POPM` frame we create: the identifier Windows' own players and most
 /// others key on, so the widest-read choice and the frame a Windows-rated library has replaced, not
 /// duplicated.
 const POPM_EMAIL: &str = "Windows Media Player 9 Series";

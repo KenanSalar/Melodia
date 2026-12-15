@@ -8,7 +8,7 @@ use melodia_engine::player::engine::state::PlayerViewModel;
 use melodia_engine::player::engine::types::PlaybackStatus;
 
 /// Fallback album line / large-image caption when a track is untagged.
-const APP_NAME: &str = "Melodia";
+const APP_NAME: &str = melodia_core::brand::NAME;
 
 /// Discord truncates `details`/`state` past 128 characters and rejects a value
 /// shorter than 2, so we clamp both before the string leaves the model.

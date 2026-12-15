@@ -1,7 +1,7 @@
 import { PickRow } from "../models.slint";
 
 // What the picker shows behind its search box: `unreachable` is no cached list and no answer, and
-// `unreadable` a list, cached or fetched, that holds no entry Melodia can read.
+// `unreadable` a list, cached or fetched, that holds no entry we can read.
 export enum PickerPhase { loading, listing, unreachable, unreadable }
 
 // Why a pick wasn't applied, told apart by Rust from the error's variant.

@@ -5,7 +5,7 @@
 //! endpoint's rates don't move while its layout stays put, so the first claim asks and the rest
 //! read the answer.
 //!
-//! **Where they move anyway, the answer stays stale until Melodia restarts**, as a driver setting
+//! **Where they move anyway, the answer stays stale until the app restarts**, as a driver setting
 //! changed mid-session can do: a rate gained is never asked for and plays converted, and a rate
 //! lost is asked for and refused before the claim moves on.
 

@@ -199,9 +199,11 @@ fn parse_media(body: &str, base: &Url) -> Result<MediaPlaylist, AppError> {
             media_sequence = value.trim().parse().unwrap_or(0);
         } else if let Some(attrs) = line.strip_prefix(KEY_TAG) {
             if is_encrypted(attrs) {
-                return Err(AppError::network_msg(
-                    "This station's stream is encrypted and Melodia cannot play it",
-                ));
+                return Err(AppError::network_msg(concat!(
+                    "This station's stream is encrypted and ",
+                    melodia_core::brand_name!(),
+                    " cannot play it"
+                )));
             }
         } else if let Some(attrs) = line.strip_prefix(MAP_TAG) {
             // A `BYTERANGE` on the init is not honoured: the two would have to be requested

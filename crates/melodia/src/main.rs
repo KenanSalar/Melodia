@@ -9,6 +9,7 @@ mod shutdown;
 use melodia_app::services::settings::SettingsData;
 use melodia_app::state::AppState;
 use melodia_app::{library, services, tasks};
+use melodia_core::brand;
 use melodia_core::config::Paths;
 use melodia_core::error::{AppError, AppResult, describe};
 use melodia_core::utils;
@@ -23,20 +24,20 @@ const GLOBAL_RAYON_THREADS: usize = 2;
 
 fn main() -> AppResult<()> {
     // The updater's smoke test runs the swapped-in binary with this and wants exit 0 and a
-    // `Melodia ` prefix, so dropping either breaks in-place updates for every older client. Ahead
+    // `<name> ` prefix, so dropping either breaks in-place updates for every older client. Ahead
     // of `mallopt`, which shapes a long-lived process and would only slow the check.
     if std::env::args().nth(1).as_deref() == Some("--version") {
         use std::io::Write;
         // Not `println!`, which `clippy::print_stdout` denies. A failed write fails the
         // verifier's prefix check anyway.
-        let _ = writeln!(std::io::stdout().lock(), "Melodia {}", env!("CARGO_PKG_VERSION"));
+        let _ = writeln!(std::io::stdout().lock(), "{} {}", brand::NAME, env!("CARGO_PKG_VERSION"));
         return Ok(());
     }
 
     // Ahead of anything that can fail: the rest of diagnostics sits behind Settings, out of reach
-    // when Melodia won't open. Linux and macOS only, a Windows release build having no console and
+    // when the app won't open. Linux and macOS only, a Windows release build having no console and
     // one diagnostic not being worth the Win32 FFI that attaches the parent's, so `README.md` and
-    // the issue template point Windows at `%APPDATA%\Melodia\logs\`.
+    // the issue template point Windows at the `logs` folder under `%APPDATA%`.
     if std::env::args().nth(1).as_deref() == Some("--logs") {
         use std::io::Write;
         let paths = Paths::resolve()?;
@@ -110,18 +111,18 @@ fn main() -> AppResult<()> {
     app.show().map_err(|e| AppError::io("show window", e))?;
     slint::run_event_loop_until_quit().map_err(|e| AppError::io("event loop", e))?;
 
-    log::info!("Melodia shutting down — flushing player state");
+    log::info!("{} shutting down: flushing player state", brand::NAME);
     shutdown::save_state_on_exit(&app, &state, &runtime);
 
     // Before `process::exit(0)` skips destructors: an exclusive claim hands the device back with
-    // the volume it had, rather than leaving it at Melodia's.
+    // the volume it had, rather than leaving it at ours.
     state.engine.close_output();
 
     // Likewise, or `tray-icon` ghosts in the Windows notification area. On the main thread, the
     // Win/mac handle being `!Send`; Linux's drops with its subscriber task.
     ui::shell::tray_bridge::shutdown();
 
-    log::info!("Melodia shutting down — signalling tasks");
+    log::info!("{} shutting down: signalling tasks", brand::NAME);
     let shutdown_completed = shutdown::flush_tasks_and_db(&runtime, state);
     if shutdown_completed {
         log::info!("All background tasks completed; exiting");
@@ -171,7 +172,13 @@ fn prepare_process() {
     unsafe {
         std::env::set_var(
             "PIPEWIRE_ALSA",
-            "{ application.name = \"Melodia\" node.name = \"Melodia\" }",
+            concat!(
+                "{ application.name = \"",
+                melodia_core::brand_name!(),
+                "\" node.name = \"",
+                melodia_core::brand_name!(),
+                "\" }"
+            ),
         );
     }
 }
@@ -184,7 +191,7 @@ fn install_diagnostics(paths: &Paths, unenforced_reason: Option<std::io::Error>)
     platform::logging::install(paths, verbose_logging);
     // Before the runtime and before Slint, so boot panics are covered too.
     platform::crash_report::install_hook(&paths.logs_dir);
-    log::info!("Melodia starting");
+    log::info!("{} starting", brand::NAME);
     // A dev build and `MELODIA_DATA_DIR` both move the root, and nothing downstream says which
     // this boot took. The diagnostics bundle carries it too; this is a live tail's copy.
     log::info!("data directory: {}", utils::redact::redact_home(&paths.data_dir.to_string_lossy()));
@@ -207,7 +214,7 @@ fn build_runtime() -> AppResult<tokio::runtime::Runtime> {
         // tenant is `system_theme::spawn_color_watcher`.
         .max_blocking_threads(32)
         .enable_all()
-        .thread_name("melodia-bg")
+        .thread_name("bg-worker")
         .build()
         .map_err(|e| AppError::io("tokio runtime", e))?;
 
@@ -246,7 +253,7 @@ fn open_window(settings: Option<&SettingsData>) -> AppResult<AppWindow> {
 
 /// How the compositor finds our icon and label: Wayland's `app_id` and X11's `WM_CLASS` class both
 /// name the desktop file we install under this reverse-DNS id.
-const APP_ID: &str = "com.github.kenansalar.melodia";
+const APP_ID: &str = brand::APP_ID;
 
 fn select_backend(restore_maximized: bool) -> AppResult<()> {
     let backend = slint::BackendSelector::new()

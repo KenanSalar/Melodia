@@ -3,9 +3,10 @@
 
 use melodia_app::services;
 use melodia_app::state::AppState;
+use melodia_core::brand;
 use melodia_core::entities::locale::DEFAULT_LOCALE;
 use melodia_core::error::describe;
-use melodia_ui::{AppWindow, HeroBackdrop, Player, Theme};
+use melodia_ui::{AppWindow, Brand, HeroBackdrop, Player, Theme};
 use melodia_views::ui;
 use slint::ComponentHandle;
 
@@ -24,8 +25,9 @@ pub fn install_locale(
     ui::settings::locale::install_locale(app, state);
 }
 
-/// Installs `WindowChrome`; a failure is logged and the boot goes on.
+/// Names the window and installs `WindowChrome`; a failure is logged and the boot goes on.
 pub fn install_app_chrome(app: &AppWindow, state: &AppState) {
+    app.global::<Brand>().set_name(brand::NAME.into());
     if let Err(e) = ui::window_chrome::install(app, state) {
         log::warn!("window_chrome::install: {}", describe(&e));
     }

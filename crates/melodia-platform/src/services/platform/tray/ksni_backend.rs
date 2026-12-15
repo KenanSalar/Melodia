@@ -5,9 +5,10 @@ use ksni::menu::{MenuItem, StandardItem};
 use ksni::{Icon, ToolTip};
 use tokio::sync::mpsc;
 
+use melodia_core::brand;
 use melodia_core::error::describe;
 
-use super::{TrayAction, TraySnapshot};
+use super::{QUIT_LABEL, TrayAction, TraySnapshot};
 
 /// Menu callbacks `try_send`, so the D-Bus thread never stalls on a full channel; it drops the
 /// action instead, which no human clicking can trigger.
@@ -39,11 +40,11 @@ impl MelodiaTray {
 
 impl ksni::Tray for MelodiaTray {
     fn id(&self) -> String {
-        "melodia".to_owned()
+        brand::SLUG.to_owned()
     }
 
     fn title(&self) -> String {
-        "Melodia".to_owned()
+        brand::NAME.to_owned()
     }
 
     fn icon_pixmap(&self) -> Vec<Icon> {
@@ -80,7 +81,7 @@ impl ksni::Tray for MelodiaTray {
             Self::action_item_enabled("Previous", TrayAction::Previous, self.snapshot.has_previous),
             MenuItem::Separator,
             Self::action_item("Show / Hide Window", TrayAction::ShowHideWindow),
-            Self::action_item("Quit Melodia", TrayAction::Quit),
+            Self::action_item(QUIT_LABEL, TrayAction::Quit),
         ]
     }
 }

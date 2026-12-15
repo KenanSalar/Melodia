@@ -1,4 +1,4 @@
-//! MPRIS2 over zbus, answered from Melodia's own snapshot so `Position` is current whenever a
+//! MPRIS2 over zbus, answered from our own snapshot so `Position` is current whenever a
 //! client reads it.
 //!
 //! Signals leave from one thread of their own. `sync` runs wherever the state mutated, the Slint
@@ -21,7 +21,7 @@ use melodia_engine::player::engine::state::PlayerViewModel;
 use crate::services::integrations::media_controls::published::Published;
 use interface::{Player, Root, micros};
 
-const BUS_NAME: &str = "org.mpris.MediaPlayer2.melodia";
+const BUS_NAME: &str = concat!("org.mpris.MediaPlayer2.", melodia_core::brand_slug!());
 const OBJECT_PATH: &str = "/org/mpris/MediaPlayer2";
 
 /// What the signal thread announces. Each property is re-read at emission, so a burst of them
@@ -91,7 +91,7 @@ fn start(
 fn serve(player: Player) -> zbus::Result<Connection> {
     zbus::blocking::connection::Builder::session()?
         .name(BUS_NAME)?
-        // zbus offers the name up by default, so a second Melodia would take the panel from the
+        // zbus offers the name up by default, so a second instance would take the panel from the
         // first and leave it unowned on exit. Refused, the second stays inert instead.
         .allow_name_replacements(false)
         .serve_at(OBJECT_PATH, Root)?

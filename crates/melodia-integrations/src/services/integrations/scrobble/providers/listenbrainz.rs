@@ -26,8 +26,8 @@ const ERROR_MAX_BYTES: u64 = 8 * 1024;
 /// bounds a host answering with something else.
 const ANSWER_MAX_BYTES: u64 = 64 * 1024;
 
-const MEDIA_PLAYER: &str = "Melodia";
-const SUBMISSION_CLIENT: &str = "Melodia";
+const MEDIA_PLAYER: &str = melodia_core::brand::NAME;
+const SUBMISSION_CLIENT: &str = melodia_core::brand::NAME;
 const SUBMISSION_CLIENT_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Classified for the submitter's retry policy.

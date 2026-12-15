@@ -17,7 +17,7 @@ use super::minisign;
 
 /// Passed to the fetch rather than read inside it, so a test can point it at a local server.
 /// Deliberately no environment override: the fetch is the updater's trust boundary.
-pub const RELEASES_BASE: &str = "https://github.com/KenanSalar/Melodia/releases/latest/download";
+pub const RELEASES_BASE: &str = concat!(env!("CARGO_PKG_REPOSITORY"), "/releases/latest/download");
 
 /// Many times the release matrix, and still a bound: the signature is checked only after the read.
 const MANIFEST_GET: CappedGet =

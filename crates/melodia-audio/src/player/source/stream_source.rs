@@ -85,7 +85,7 @@ type StreamReader =
 
 /// The shared client, wearing the `Icy-MetaData: 1` header that makes a server interleave titles.
 /// stream-download's [`StreamClient::get`] takes no `RequestBuilder`, and a second client would
-/// mean a second pool and losing the `Melodia/<version>` User-Agent some Icecast servers gate on.
+/// mean a second pool and losing the `<name>/<version>` User-Agent some Icecast servers gate on.
 struct IcyClient(reqwest::Client);
 
 impl StreamClient for IcyClient {

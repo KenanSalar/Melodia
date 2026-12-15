@@ -17,9 +17,10 @@ pub(super) const KWIN_SERVICE: &str = "org.kde.KWin";
 const SCRIPTING_PATH: ObjectPath<'static> = ObjectPath::from_static_str_unchecked("/Scripting");
 const SCRIPTING_INTERFACE: &str = "org.kde.kwin.Scripting";
 const SCRIPT_INTERFACE: &str = "org.kde.kwin.Script";
-const PIN_PLUGIN: &str = "melodia_pin";
+const PIN_PLUGIN: &str = concat!(melodia_core::brand_slug!(), "_pin");
 
-/// Where the watcher script calls back, on the connection that loaded it.
+/// Where the watcher script calls back, on the connection that loaded it. Spelled out rather than
+/// built from `brand`, as the interface name has to be: zbus checks that one at macro expansion.
 const REPORT_PATH: &str = "/com/github/kenansalar/Melodia/KeepAbove";
 const REPORT_METHOD: &str = "Changed";
 
@@ -129,10 +130,10 @@ for (var i = 0; i < windows.length; i++) {{
 }
 
 /// Named per data root, so a relaunch replaces the script its previous run left loaded while a
-/// second Melodia on another root keeps its own.
+/// second instance on another root keeps its own.
 fn keep_above_plugin(data_dir: &Path) -> String {
     let digest = blake3::hash(data_dir.as_os_str().as_encoded_bytes());
-    format!("melodia_keep_above_{}", &digest.to_hex()[..16])
+    format!("{}_keep_above_{}", melodia_core::brand::SLUG, &digest.to_hex()[..16])
 }
 
 /// Replaces a script already loaded under `plugin`.

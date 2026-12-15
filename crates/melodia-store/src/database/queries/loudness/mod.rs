@@ -3,7 +3,7 @@
 //! **A measurement applies only while its key matches the track**: the whole-file hash and the cue
 //! span it was taken over. A replaced file stops matching once its re-read commits, and a track
 //! whose cue timing moved once its sheet is read, with no write path owing an invalidation.
-//! Melodia's own tag writes are the exception, changing the hash, not the audio ([`carry_over`]).
+//! Our own tag writes are the exception, changing the hash, not the audio ([`carry_over`]).
 //!
 //! **An album's values sit on each member's row with the album and the member count they were
 //! measured over**, so a read applies them only while the track is still on that album, and
@@ -65,7 +65,7 @@ pub struct AlbumJob {
 }
 
 /// Moves the measurements of `path`'s rows taken at `old_hash` onto the hash the rows now carry,
-/// once they have read back a file Melodia wrote only tags into, the write having held its audio
+/// once they have read back a file we wrote only tags into, the write having held its audio
 /// to the original's ([`require_same_audio`]): left alone, every rated track's album is decoded
 /// again. Never from the general ingest, where a tag write and a replaced file look the same.
 ///
@@ -81,7 +81,7 @@ pub(crate) fn carry_over(tx: &Transaction<'_>, path: &str, old_hash: &str) -> Re
     Ok(())
 }
 
-/// A file's hash as its rows recorded it before Melodia rewrote its tags, for
+/// A file's hash as its rows recorded it before we rewrote its tags, for
 /// [`carry_over_rewritten`] once a read-back outside one transaction has committed.
 pub struct HashOnRecord {
     path: String,

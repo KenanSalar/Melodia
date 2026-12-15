@@ -77,7 +77,7 @@ pub(super) fn republish_for_palette(
 
 /// Repaint a System outline against the OS's current answer.
 ///
-/// Windows lets the accent go on or off window borders with Melodia running and tells a client
+/// Windows lets the accent go on or off window borders with the app running and tells a client
 /// nothing, so a focus gain, the first thing after a trip to the Settings app, asks again.
 #[cfg(target_os = "windows")]
 pub fn refresh_system_color(ui: &AppWindow) {

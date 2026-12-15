@@ -1,4 +1,4 @@
-//! Moving a station list between Melodia and everything else. Export writes Extended-M3U8, the one
+//! Moving a station list between the app and everything else. Export writes Extended-M3U8, the one
 //! format every player reads; import takes `.m3u`, `.m3u8` and `.pls`.
 //!
 //! Not `playlist_files`, which is track-and-database shaped (BLAKE3 re-matching, a playlist row per
@@ -57,7 +57,7 @@ pub struct ImportStationFiles {
 pub struct StationEntry {
     pub name: Option<String>,
     pub url: String,
-    /// All `None` from any file that is not a Melodia export.
+    /// All `None` from any file that is not one of our exports.
     pub overrides: radio::StationOverrides,
     /// `None` from the same files, and from one of ours whose blob was hand-edited past reading.
     pub snapshot: Option<radio::NewRadioStation>,

@@ -54,7 +54,7 @@ impl Root {
 
     #[zbus(property)]
     fn identity(&self) -> &'static str {
-        "Melodia"
+        melodia_core::brand::NAME
     }
 
     #[zbus(property)]

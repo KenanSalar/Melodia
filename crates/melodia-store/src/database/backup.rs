@@ -2,13 +2,13 @@
 //! outside this module may undo:
 //!
 //! - **The copy is `VACUUM INTO` through the open connection, never a file copy.** The database
-//!   runs in WAL mode, so `melodia.db` alone is not the database.
+//!   runs in WAL mode, so its main file alone is not the database.
 //! - **It is staged under `.tmp` and renamed**, so the final name existing means the copy is
 //!   complete.
 //! - **Retention deletes only names it parses back into this module's scheme**, a hand-made backup
 //!   in the directory not being ours to retire.
 //!
-//! **Restoring** means deleting `melodia.db-wal` and `melodia.db-shm` beside the rename, with the
+//! **Restoring** means deleting the database's `-wal` and `-shm` files beside the rename, with the
 //! app closed. A boot that died in a migration never reached `DbPool::close` and leaves them, and a
 //! WAL left in place is recovered onto page numbers the vacuum already moved.
 //!
@@ -27,7 +27,7 @@ use super::{DbPool, sql};
 /// want back is the state just before the migration that broke something.
 const MAX_BACKUPS: usize = 3;
 
-const PREFIX: &str = "melodia-v";
+const PREFIX: &str = concat!(melodia_core::brand_slug!(), "-v");
 const SUFFIX: &str = ".db";
 
 /// What [`tmp_file_name`] appends to mark a copy as still in progress. Appended rather than

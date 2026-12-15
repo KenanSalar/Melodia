@@ -26,7 +26,7 @@ pub fn build_http_client() -> reqwest::Client {
         .connect_timeout(Duration::from_secs(10))
         .read_timeout(Duration::from_mins(1))
         .pool_max_idle_per_host(4)
-        .user_agent(concat!("Melodia/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!(melodia_core::brand_name!(), "/", env!("CARGO_PKG_VERSION")))
         .build()
         .unwrap_or_else(|e| {
             log::warn!(

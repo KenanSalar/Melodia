@@ -360,7 +360,8 @@ fn install_window_icon(app: &AppWindow) {
         }
         Err(e) => {
             log::warn!(
-                "Failed to load Melodia icon from EXE resource (ordinal 1): {}",
+                "Failed to load {} icon from EXE resource (ordinal 1): {}",
+                melodia_core::brand::NAME,
                 describe(&e)
             );
         }

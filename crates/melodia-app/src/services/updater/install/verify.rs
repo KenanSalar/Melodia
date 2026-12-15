@@ -7,6 +7,7 @@ use std::path::Path;
 
 use crate::services::updater::event::{UpdateFailure, UpdateResult};
 use crate::services::updater::minisign::{self, MinisignError};
+use melodia_core::brand;
 use melodia_core::error::{AppError, AppResult};
 
 #[cfg(target_os = "linux")]
@@ -33,7 +34,7 @@ fn verification_failure(e: MinisignError) -> UpdateFailure {
     }
 }
 
-/// Requires `target --version` to exit 0 within 5 s printing `Melodia <expected_version>`, the
+/// Requires `target --version` to exit 0 within 5 s printing `<name> <expected_version>`, the
 /// contract `main()`'s literal first branch keeps.
 ///
 /// The signature already vouched for the bytes, so this checks only that the kernel runs them as
@@ -43,8 +44,9 @@ pub(super) async fn verify_swapped_binary(target: &Path, expected_version: &str)
     use tokio::time::{Duration, timeout};
 
     log::info!(
-        "updater: smoke-testing swapped binary ({} --version, expecting Melodia {expected_version})",
-        target.display()
+        "updater: smoke-testing swapped binary ({} --version, expecting {} {expected_version})",
+        target.display(),
+        brand::NAME
     );
 
     let cmd = tokio::process::Command::new(target).arg("--version").output();
@@ -77,10 +79,12 @@ pub(super) async fn verify_swapped_binary(target: &Path, expected_version: &str)
 
     let stdout = String::from_utf8_lossy(&output.stdout);
     let trimmed = stdout.trim();
-    if !trimmed.starts_with("Melodia ") || !trimmed.contains(expected_version) {
+    let named = trimmed.strip_prefix(brand::NAME).is_some_and(|rest| rest.starts_with(' '));
+    if !named || !trimmed.contains(expected_version) {
         return Err(AppError::updater_msg(format!(
-            "post-swap launch verification: expected `Melodia <version>` containing \
-             {expected_version}, got: {trimmed}"
+            "post-swap launch verification: expected `{} <version>` containing \
+             {expected_version}, got: {trimmed}",
+            brand::NAME
         )));
     }
 

@@ -132,7 +132,10 @@ pub async fn recheck_list(state: &AppState, check: ListCheck) -> ListAnswer {
         Ok(ListFetch::Fresh { text, etag }) => {
             let entries = autoeq::parse_list(&text);
             if entries.is_empty() {
-                log::warn!("AutoEq's list arrived with no entry Melodia can read");
+                log::warn!(
+                    "AutoEq's list arrived with no entry {} can read",
+                    melodia_core::brand::NAME
+                );
                 return check.held.unread_answer();
             }
             let meta = ListMeta::checked(etag, now);

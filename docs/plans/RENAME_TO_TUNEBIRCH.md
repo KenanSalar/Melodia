@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 and 1 done) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 2 done) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -136,23 +136,26 @@ Which file owns what:
 
 | Owner | What it holds |
 |---|---|
-| `melodia-core/src/brand.rs` (new) | The Rust spelling of the display name, the lower-case slug and the app ID, plus a literal-returning macro for the `concat!` sites (the User-Agent, PipeWire's properties). |
-| `melodia-ui/ui/globals/brand.slint` (new) | The Slint spelling: window title, wordmark, About. |
+| `melodia-core/src/brand.rs` (new) | The one spelling of the display name, the lower-case slug and the app ID: a literal-returning macro for each (`brand_name!`, `brand_slug!`, `brand_app_id!`) for the `const`, `concat!` and `include_str!` sites, and the `NAME`, `SLUG` and `APP_ID` constants built from them. |
+| `melodia-ui/ui/globals/brand.slint` (new) | `Brand.name`, an `in` property that `boot/ui_setup/chrome.rs` fills from `brand::NAME`. The window title, the nav-title fallback, the wordmark and About read it. |
+| The root `Cargo.toml`'s `repository` | The repo URL. `about.rs`, `RELEASES_BASE`, the lrclib User-Agent and the Discord button read it through `env!("CARGO_PKG_REPOSITORY")`. |
 | `Paths` in `melodia-core/src/config.rs` | The one resolver from a stored artwork path to a file. |
 | `crates/melodia/src/boot/legacy_move.rs` (new, temporary) | The only place that knows the old folder, file names, socket prefix, backup schemes and env vars. Deleting it is #116. |
 | `updater/install/archive.rs` (new) | Getting the binary and `licenses/` out of a verified tarball. |
 | `melodia-core/src/themes/tunebirch.rs` (new) | The Tunebirch theme's variants and accents. |
 
 Duplication each phase collapses first:
-- Phase 2 routes the 94 literal occurrences and the four spellings of the app ID (`main.rs:249`,
-  `kwin.rs`, `desktop_integration.rs`, `gnome.rs`) through `brand`.
+- Phase 2 routes the name's literals through `brand`, among them the app ID in `main.rs` and the
+  four paths `desktop_integration.rs` builds from it, and the repo URL's three spellings through
+  `Cargo.toml`.
 - Phase 3 deletes the root-relocation half of `scan/repair.rs`.
 - Phase 4 deletes `backup.rs`'s `adopt_legacy` and both legacy schemes, because the move converts
   them.
 - Phase 5 deletes the logo's recolouring: its colours, spelled in both `theme.slint` and
   `palette.rs`, and the tray's light-panel repaint along with the probes only that repaint reads.
 
-No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.rs` at 554 lines.
+One file this plan touches is near the 800-line cap: `app-window.slint` at 754 lines, which Phase 2
+left the same length and nothing later grows. The next largest is `cover_thumbs.rs` at 554.
 
 ## Phases
 
@@ -234,13 +237,58 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
     - A toast can sit over Download & Install, and an MCP click there lands on the toast. Look for
       a new updater line in the log before reading the outcome.
 
-### Phase 2: spell the name once; threads by role (no behaviour change)
-- `brand.rs` and `brand.slint`. Every Rust literal, the `.slint` title, wordmark and About, and
-  `gnome.rs`'s class match go through them. `@tr` strings stay literal because the inflected forms
-  rule out interpolation.
-- Thread names, per the issue's table: `bg-worker`, `rt-drop`, `ipc-accept`, `ipc-read`,
+### Phase 2: spell the name once; threads by role (no behaviour change) (done)
+- **What changed:**
+  - Every Rust literal that names the app goes through `brand`, `gnome.rs`'s class match included.
+  - The four Slint literals read `Brand.name`.
+  - The repo URL comes from the root `Cargo.toml`.
+  - The five tray menu IDs lose their brand prefix: they never leave the process.
+  - `MELODIA_BUTTON` becomes `GET_BUTTON`, and both tray backends share one `QUIT_LABEL`.
+  - No production comment names the app any more.
+- **Thread names**, per the issue's table: `bg-worker`, `rt-drop`, `ipc-accept`, `ipc-read`,
   `ipc-forward`, `parked-loop`, `discord-rpc`. `packaging.rs`'s 15-byte test still holds them.
-- Docs: none go stale.
+- **Stays literal**, each moved by hand in the phase noted:
+  - `@tr` strings and their translator note, because the inflected forms rule out interpolation
+    (4a)
+  - the `MELODIA_*` variable names (4a)
+  - `crates/melodia/build.rs`, which doesn't link `melodia-core` (4c, 5a)
+  - KWin's D-Bus path and interface: zbus validates the interface name while the macro expands
+    (`zbus_macros-5.19.0/src/iface.rs:321-326`), so it can't be built from `brand` (4a)
+  - the export tags (D2)
+  - the legacy names in `backup.rs` and `desktop_integration.rs`, which name files older releases
+    left behind
+  - `MelodiaUpdater`, `MelodiaTray`, `SupportMelodia` and `MELODIA_REPO_ROOT` (Phase 7)
+- **No test file changed**: the unchanged suite passing is the proof of no behaviour change.
+  Phase 4 updates the tests the flip breaks.
+- **Docs:** `CLAUDE.md`'s untranslated brand chip is now `Brand.name`.
+- **Hand check (passed 2026-12-15)**, a `cargo mcp` build under scratch `XDG_DATA_HOME`,
+  `XDG_CACHE_HOME` and `XDG_CONFIG_HOME`, seeded with `onboarding_version: 1` and
+  `use_native_titlebar: false`:
+  - **What the user sees:**
+    - The titlebar wordmark and Settings → About read "Melodia".
+    - KWin reports the caption "Melodia", and `com.github.kenansalar.melodia` as both the resource
+      class and the desktop file.
+    - The tray item's `Id` is `melodia` and its `Title` "Melodia", and its menu holds "Melodia" and
+      "Quit Melodia". That Quit item quit the app cleanly.
+    - The MPRIS bus name is `org.mpris.MediaPlayer2.melodia`, with `Identity` "Melodia".
+  - **Internal names:** the data folder is `Melodia-dev` holding `melodia.db` and
+    `logs/melodia_rCURRENT.log`, and the socket is `@melodia-<hash>.sock`. The log reads "Melodia
+    starting" and "Melodia shutting down: …".
+  - **Threads:**
+    - `bg-worker` and `ipc-accept` at idle
+    - `ipc-read` while a silent client held a connection open
+    - `ipc-forward` in a second launch while the first was stopped
+    - `discord-rpc` once Rich Presence was switched on
+    - `rt-drop` lives only through quit, and `parked-loop` is Windows-only
+  - **The page-title fallback** can't be reached at runtime: `MAX_NAV_INDEX` is 10, and boot folds
+    4–7 onto 3. The generated `app-window.rs` shows its fallback reading `global_Brand.name`.
+  - **Untouched:** nothing in the real `Melodia` and `Melodia-dev` folders, `~/.cache/Melodia`,
+    the launcher, metainfo, icon and autostart folders was newer than a marker taken before launch.
+  - **For the next hand check:**
+    - KWin's `print()` reaches no log here. A script that `callDBus`es an unowned name, read with
+      `busctl --user monitor`, gets a window's caption and class out.
+    - strace isn't installed. A short-lived thread is caught by holding its wait open: a silent
+      socket client for `ipc-read`, and `kill -STOP` on the first instance for `ipc-forward`.
 
 ### Phase 3: artwork paths relative to the data folder
 - **Migration:** a new migration after `20261207000000`.
@@ -259,13 +307,22 @@ No file this plan grows is near the 800-line cap. The largest is `cover_thumbs.r
 
 ### Phase 4: the rename release
 **4a. Identity**
-- `brand` becomes `Tunebirch`, `tunebirch` and `io.github.kenansalar.Tunebirch`.
-- `--version` prints `Tunebirch <ver>`, and the updater's smoke test expects that prefix.
-  `cli_contract.rs` and the CLAUDE.md `--version` line follow.
-- The log filter adds `Tunebirch={level}`.
-- Everything that follows `brand`: the MPRIS bus name, the tray ID and menu IDs, souvlaki,
-  PipeWire, device reservation, Discord's name, ListenBrainz, both User-Agents, the "Get" button,
-  `RELEASES_BASE`, and the KWin names, path and interface.
+- `brand.rs`'s three macros become `Tunebirch`, `tunebirch` and `io.github.kenansalar.Tunebirch`.
+  The root `Cargo.toml`'s `repository` becomes `https://github.com/KenanSalar/Tunebirch`.
+- **Follows with no further edit:**
+  - `--version` prints `Tunebirch <ver>`, and the smoke test expects that prefix
+  - the log filter's binary target
+  - every data, cache, log, backup, socket, probe and staged file name below
+  - the MPRIS bus name and identity, the tray ID and texts, souvlaki, PipeWire and device
+    reservation
+  - Discord's name and asset key, and ListenBrainz
+  - both User-Agents, the "Get" button, `RELEASES_BASE` and About's link
+  - the KWin plugin names, the helper path and `PACKAGED_EXEC`
+- **By hand:**
+  - `cli_contract.rs` and the CLAUDE.md `--version` line
+  - KWin's D-Bus path and interface in `kwin.rs`
+  - the test files' own mentions: comments, fixtures such as `crash_report_tests.rs`'s thread
+    name, and test function names
 - Discord asks for the asset key `tunebirch`; the art goes up under both keys.
 - **The data folders** (`config.rs:37,41`, both resolved under `dirs::data_dir()`):
 

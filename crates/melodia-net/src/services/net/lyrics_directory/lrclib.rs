@@ -29,8 +29,14 @@ const SEARCH_ENDPOINT: &str = "https://lrclib.net/api/search";
 
 /// What the service asks clients to send: a name, a version and somewhere to complain. Only on
 /// requests to this host.
-const AGENT: &str =
-    concat!("Melodia/", env!("CARGO_PKG_VERSION"), " (https://github.com/KenanSalar/Melodia)");
+const AGENT: &str = concat!(
+    melodia_core::brand_name!(),
+    "/",
+    env!("CARGO_PKG_VERSION"),
+    " (",
+    env!("CARGO_PKG_REPOSITORY"),
+    ")"
+);
 
 /// Generous against the longest song, and still a refusal for a body that isn't a sheet.
 const MAX_BYTES: u64 = 256 * 1024;

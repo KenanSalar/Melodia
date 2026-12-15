@@ -21,7 +21,11 @@ pub async fn apply_from_list(
         .map_err(|e| AppError::validation("AutoEq's profile was refused", e))?;
     if !profile.skipped.is_empty() {
         log::warn!("AutoEq profile for {:?} refused, unused: {:?}", entry.name, profile.skipped);
-        return Err(AppError::validation_msg("AutoEq's profile holds lines Melodia can't read"));
+        return Err(AppError::validation_msg(concat!(
+            "AutoEq's profile holds lines ",
+            melodia_core::brand_name!(),
+            " can't read"
+        )));
     }
     let origin = CorrectionOrigin::AutoEq {
         model: entry.name.as_ref().into(),

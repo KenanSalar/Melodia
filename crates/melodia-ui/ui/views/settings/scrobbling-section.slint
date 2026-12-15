@@ -172,7 +172,7 @@ export component ScrobblingSection inherits Rectangle {
                 toggled(v) => { Settings.scrobble-listenbrainz-love-changed(v); }
             }
         }
-        // Melodia doesn't look these IDs up, so the loves above reach only as far as the tags
+        // The app doesn't look these IDs up, so the loves above reach only as far as the tags
         // already do; this says where the rest come from. The `max-width` keeps the copy to a
         // reading column so it can't inflate the card.
         if root.show-listenbrainz && Settings.scrobble-listenbrainz-connected: HorizontalLayout {

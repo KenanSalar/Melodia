@@ -32,7 +32,7 @@ impl PlaybackEngine {
         self.dsp.rg.set_prevent_clipping(on);
     }
 
-    /// Whether a gain Melodia measured levels its track.
+    /// Whether a gain we measured levels its track.
     pub fn set_replaygain_measured(&self, on: bool) {
         self.dsp.rg.set_measured(on);
     }

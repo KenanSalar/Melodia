@@ -66,8 +66,8 @@ pub(super) fn staged_package_path(
 ) -> AppResult<PathBuf> {
     let dir = staging_dir()?;
     let fallback = match format {
-        LinuxPackageFormat::Rpm => "melodia-update.rpm",
-        LinuxPackageFormat::Deb => "melodia-update.deb",
+        LinuxPackageFormat::Rpm => concat!(melodia_core::brand_slug!(), "-update.rpm"),
+        LinuxPackageFormat::Deb => concat!(melodia_core::brand_slug!(), "-update.deb"),
     };
     let suffix = match format {
         LinuxPackageFormat::Rpm => ".rpm",
@@ -88,7 +88,7 @@ pub(crate) fn staged_msi_path(asset_url: &str) -> AppResult<PathBuf> {
             // Windows filesystems are case-insensitive, so an `.MSI` counts.
             std::path::Path::new(n).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("msi"))
         })
-        .unwrap_or_else(|| "melodia-update.msi".to_string());
+        .unwrap_or_else(|| concat!(melodia_core::brand_slug!(), "-update.msi").to_string());
     Ok(dir.join(name))
 }
 
@@ -195,7 +195,7 @@ pub(super) fn refuse_shared_sticky_folder(target: &Path) -> AppResult<()> {
 }
 
 fn staging_root() -> Option<PathBuf> {
-    dirs::cache_dir().map(|cache| cache.join("Melodia").join("update-staging"))
+    dirs::cache_dir().map(|cache| cache.join(melodia_core::brand::NAME).join("update-staging"))
 }
 
 fn staging_dir() -> AppResult<PathBuf> {

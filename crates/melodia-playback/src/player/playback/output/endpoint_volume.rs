@@ -4,7 +4,7 @@
 //! **Only a control in hardware.** Without one the audio engine applies the volume, and an
 //! exclusive stream bypasses the engine, so such a device never reaches the calls below.
 //!
-//! **The level is Windows' own percentage**, not dB, so the system's slider and Melodia's agree at
+//! **The level is Windows' own percentage**, not dB, so the system's slider and ours agree at
 //! every position. It is Windows' audio taper rather than the voices' linear gain, so a position
 //! sounds a little different here than with the voices carrying it.
 //!

@@ -34,11 +34,11 @@ pub struct Paths {
     pub logs_dir: PathBuf,
 }
 
-const DATA_DIR_NAME: &str = "Melodia";
+const DATA_DIR_NAME: &str = crate::brand::NAME;
 
 /// A dev build's own root: a migration is irreversible, so a branch-local one would leave the
-/// installed Melodia unable to open its database.
-const DEV_DATA_DIR_NAME: &str = "Melodia-dev";
+/// installed app unable to open its database.
+const DEV_DATA_DIR_NAME: &str = concat!(crate::brand_name!(), "-dev");
 
 /// Overrides the choice. Made absolute and component-collected because `single_instance` hashes
 /// the root as spelled, and two spellings of one directory are two writers on one database; `..`
@@ -46,7 +46,7 @@ const DEV_DATA_DIR_NAME: &str = "Melodia-dev";
 pub const DATA_DIR_ENV: &str = "MELODIA_DATA_DIR";
 
 impl Paths {
-    /// Resolves every path Melodia owns, creating the directories it names.
+    /// Resolves every path the app owns, creating the directories it names.
     pub fn resolve() -> AppResult<Self> {
         let paths = Self::rooted_at(Self::data_root()?);
         paths.create_dirs()?;
@@ -75,7 +75,7 @@ impl Paths {
     #[must_use]
     pub fn rooted_at(data_dir: PathBuf) -> Self {
         Self {
-            db_path: data_dir.join("melodia.db"),
+            db_path: data_dir.join(concat!(crate::brand_slug!(), ".db")),
             settings_path: data_dir.join("settings.json"),
             eq_path: data_dir.join("eq.json"),
             view_state_path: data_dir.join("views.json"),

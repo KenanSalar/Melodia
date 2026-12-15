@@ -26,7 +26,7 @@ pub struct Gain {
     /// Against `melodia_core`'s `REPLAYGAIN_REFERENCE_LUFS`.
     pub db: f64,
     /// The loudest sample over every channel, linear with 1.0 at full scale. A sample peak, not a
-    /// true peak: the guard caps a boost at `1 / peak` to keep the samples Melodia produces under
+    /// true peak: the guard caps a boost at `1 / peak` to keep the samples we produce under
     /// full scale, which a sample peak bounds exactly.
     pub peak: f64,
 }

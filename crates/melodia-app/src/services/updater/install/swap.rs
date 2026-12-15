@@ -25,9 +25,9 @@ pub(super) fn install_via_package_manager(
     format: LinuxPackageFormat,
     staged: &Path,
 ) -> AppResult<InstallOutcome> {
-    // The polkit policy registers this path, so the prompt reads "Install Melodia update" rather
-    // than a command line. A development build has none and runs the package manager directly.
-    const HELPER: &str = "/usr/libexec/melodia-update-helper";
+    // The polkit policy registers this path, so the prompt names the app's update rather than a
+    // command line. A development build has none and runs the package manager directly.
+    const HELPER: &str = concat!("/usr/libexec/", melodia_core::brand_slug!(), "-update-helper");
     let use_helper = std::path::Path::new(HELPER).is_file();
 
     let program = linux_pkg::resolve_install_program(format).ok_or_else(|| {
@@ -63,10 +63,13 @@ pub(super) fn install_via_package_manager(
     let output = match output {
         Ok(o) => o,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
-            return Err(AppError::updater_msg(
-                "polkit (pkexec) is not installed; install polkit or run \
-                 `dnf update melodia` / `apt install ./melodia.deb` manually",
-            ));
+            return Err(AppError::updater_msg(concat!(
+                "polkit (pkexec) is not installed; install polkit or run `dnf update ",
+                melodia_core::brand_slug!(),
+                "` / `apt install ./",
+                melodia_core::brand_slug!(),
+                ".deb` manually",
+            )));
         }
         Err(e) => return Err(AppError::updater("failed to spawn pkexec", e)),
     };
@@ -105,7 +108,7 @@ const RELAUNCH_PROPERTY: &str = "MELODIA_RELAUNCH=1";
 
 /// [`install_via_package_manager`]'s Windows twin, elevated by the per-machine MSI's UAC prompt.
 ///
-/// **Normally this never returns**: Restart Manager closes Melodia partway through and the MSI
+/// **Normally this never returns**: Restart Manager closes the app partway through and the MSI
 /// reopens the new build, so the child is deliberately not `kill_on_drop`.
 ///
 /// `/qb!` has no cancel button, since cancelling mid-write with Restart Manager in play can leave
@@ -144,7 +147,7 @@ pub(super) async fn install_via_msiexec(staged: &Path) -> AppResult<InstallOutco
 }
 
 /// What msiexec's exit code came to, `None` being a failure. Both reboot codes are success: a file
-/// in use is moved aside and the new one put in its place, so restarting Melodia runs the new
+/// in use is moved aside and the new one put in its place, so restarting the app runs the new
 /// build. Only a file locked against that move waits for the Windows restart.
 #[cfg(target_os = "windows")]
 fn msiexec_outcome(code: u32) -> Option<InstallOutcome> {

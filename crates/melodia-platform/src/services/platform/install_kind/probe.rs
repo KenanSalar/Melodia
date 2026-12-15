@@ -12,7 +12,11 @@ static PROBE_SEQ: AtomicU64 = AtomicU64::new(0);
 /// `dir` is expected to exist, callers passing `install_target().parent()`.
 pub fn dir_is_writable(dir: &Path) -> bool {
     let seq = PROBE_SEQ.fetch_add(1, Ordering::Relaxed);
-    let probe = dir.join(format!(".melodia-write-probe-{}-{seq}", std::process::id()));
+    let probe = dir.join(format!(
+        ".{}-write-probe-{}-{seq}",
+        melodia_core::brand::SLUG,
+        std::process::id()
+    ));
     match std::fs::OpenOptions::new().create_new(true).write(true).open(&probe) {
         Ok(_) => {
             let _ = std::fs::remove_file(&probe);

@@ -113,7 +113,7 @@ fn on_heartbeat() {
 
 fn spawn_heartbeat() -> Option<Sender<Duration>> {
     let (tx, rx) = mpsc::channel::<Duration>();
-    let spawned = std::thread::Builder::new().name("melodia-parked".to_owned()).spawn(move || {
+    let spawned = std::thread::Builder::new().name("parked-loop".to_owned()).spawn(move || {
         for delay in rx {
             // `sleep` rather than a `recv_timeout`: std's sleep is high resolution on Windows, and a
             // channel timeout rounds to the system tick, a frame late.

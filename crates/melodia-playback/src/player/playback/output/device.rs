@@ -176,7 +176,7 @@ pub struct Feed {
     /// The user's volume, as an amplitude. The voices take theirs from the engine; this is the copy
     /// a writer thread can read, and it outlives every stream so a reopen claims at the level set.
     pub(super) volume: Arc<AtomicF64>,
-    /// Where a claim carrying the volume on the device reports it moved without Melodia.
+    /// Where a claim carrying the volume on the device reports it moved without us.
     pub(super) external_volume: Arc<ExternalVolume>,
 }
 

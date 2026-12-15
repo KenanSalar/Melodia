@@ -156,7 +156,7 @@ Three rules share the UI globs: `slint.md` general, `slint-pitfalls.md` what bui
 - **`@tr("English msgid")`**: English is the source, so there is no `en.po`. RTL is deferred.
 - **`@tr` translates literals only**: a `[string]` Rust fills renders untranslated, so the use site
   takes an inline `[@tr("A"), @tr("B")]` in the Rust order, there being no Rust-callable `tr()`.
-- **Don't translate** ligatures, asset paths, theme tokens, debug logs, brand chips (`"Melodia"`,
+- **Don't translate** ligatures, asset paths, theme tokens, debug logs, brand chips (`Brand.name`,
   `"KDE"`, `"GNOME"`, `"macOS"`, `"Windows 11"`, Catppuccin names) or `Dialog.confirm-label: "OK"`.
 - **A new, changed or removed `@tr` string means `scripts/update-translations.py`**, then finishing
   every catalog: no empty `msgstr`, no `#, fuzzy` (`translations.rs`).

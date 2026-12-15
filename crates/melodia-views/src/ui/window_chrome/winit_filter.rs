@@ -37,7 +37,7 @@ use super::resize_release::ResizeWatch;
 /// `WM_ACTIVATE` and `WM_SIZE` independently).
 const MINIMIZE_PROBE_DELAY: Duration = Duration::from_millis(250);
 
-/// Drops the visibility shadow if a focus loss was a minimize Melodia didn't drive (the native
+/// Drops the visibility shadow if a focus loss was a minimize we didn't drive (the native
 /// titlebar's button, the taskbar, "show desktop"). Wayland never tells a client it was minimized,
 /// so there `ui::visualizer::pulse` covers it.
 fn schedule_minimize_probe(weak: slint::Weak<AppWindow>) {

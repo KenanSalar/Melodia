@@ -11,16 +11,17 @@ use tokio::sync::mpsc;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
+use melodia_core::brand;
 use melodia_core::error::describe;
 
-use super::{TrayAction, TraySnapshot};
+use super::{QUIT_LABEL, TrayAction, TraySnapshot};
 
 // `muda` delivers every `MenuEvent` to one global handler, which routes by these.
-const ID_PLAY_PAUSE: &str = "melodia.tray.playpause";
-const ID_NEXT: &str = "melodia.tray.next";
-const ID_PREV: &str = "melodia.tray.previous";
-const ID_SHOW_HIDE: &str = "melodia.tray.showhide";
-const ID_QUIT: &str = "melodia.tray.quit";
+const ID_PLAY_PAUSE: &str = "tray.playpause";
+const ID_NEXT: &str = "tray.next";
+const ID_PREV: &str = "tray.previous";
+const ID_SHOW_HIDE: &str = "tray.showhide";
+const ID_QUIT: &str = "tray.quit";
 
 /// The four items are kept so `update` can relabel them and follow the transport.
 struct TrayState {
@@ -41,13 +42,13 @@ thread_local! {
 /// the icon's hidden window is pumped by winit's loop. `false` where the platform refused it.
 pub fn init(action_tx: mpsc::Sender<TrayAction>) -> bool {
     let menu = Menu::new();
-    let track_item = MenuItem::new("Melodia", false, None);
+    let track_item = MenuItem::new(brand::NAME, false, None);
     let play_pause_item = MenuItem::with_id(ID_PLAY_PAUSE, "Play", true, None);
     // Disabled, matching `TraySnapshot::default()` until the first snapshot lands.
     let next_item = MenuItem::with_id(ID_NEXT, "Next", false, None);
     let prev_item = MenuItem::with_id(ID_PREV, "Previous", false, None);
     let show_hide_item = MenuItem::with_id(ID_SHOW_HIDE, "Show / Hide Window", true, None);
-    let quit_item = MenuItem::with_id(ID_QUIT, "Quit Melodia", true, None);
+    let quit_item = MenuItem::with_id(ID_QUIT, QUIT_LABEL, true, None);
     let sep_a = PredefinedMenuItem::separator();
     let sep_b = PredefinedMenuItem::separator();
 
@@ -66,7 +67,7 @@ pub fn init(action_tx: mpsc::Sender<TrayAction>) -> bool {
     }
 
     let on_light_taskbar = taskbar_is_light();
-    let mut builder = TrayIconBuilder::new().with_menu(Box::new(menu)).with_tooltip("Melodia");
+    let mut builder = TrayIconBuilder::new().with_menu(Box::new(menu)).with_tooltip(brand::NAME);
     if let Some(icon) = icon_for(on_light_taskbar) {
         builder = builder.with_icon(icon);
     }

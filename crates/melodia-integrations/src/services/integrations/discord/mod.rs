@@ -23,7 +23,7 @@ use model::Presence;
 /// overrides it at build time for its own application.
 const DISCORD_APP_ID: &str = match non_empty_env(option_env!("MELODIA_DISCORD_APP_ID")) {
     Some(id) => id,
-    // The registered "Melodia" application.
+    // The project's own registered application.
     None => "1530168119954374666",
 };
 
@@ -203,7 +203,7 @@ impl DiscordPresenceService {
         let status = Arc::clone(&self.status);
         let connect = Arc::clone(&self.connect);
         let previous = worker.thread.take();
-        let spawned = std::thread::Builder::new().name("melodia-discord".into()).spawn(move || {
+        let spawned = std::thread::Builder::new().name("discord-rpc".into()).spawn(move || {
             // One turned off just before may still be closing its socket. Waiting for it keeps
             // one connection to Discord, and one writer of `connected`, at a time.
             if let Some(previous) = previous {

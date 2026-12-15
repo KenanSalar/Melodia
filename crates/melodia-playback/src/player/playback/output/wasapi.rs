@@ -6,7 +6,7 @@
 //! channel count or format the device lacks fails the claim, and so does a rate unless the request
 //! lets the voices convert to one the device has.
 //!
-//! **Two things users will report, and neither is a bug.** While the claim holds, Melodia is gone
+//! **Two things users will report, and neither is a bug.** While the claim holds, the app is gone
 //! from the Windows volume mixer and every other application on the device loses it, some falling
 //! silent, others moving to another output. And a device whose "Allow applications to take
 //! exclusive control of this device" box is cleared (Sound control panel, Advanced) refuses every
@@ -462,7 +462,7 @@ fn stream_mode(drive: Drive, period_hns: i64) -> StreamMode {
 struct Session {
     /// The device's own volume where it carries the level. First, so it is put back once the
     /// stream has stopped but before the client goes: released first, other applications could
-    /// resume on the device at Melodia's level.
+    /// resume on the device at our level.
     volume: Option<EndpointVolume>,
     client: AudioClient,
     render: AudioRenderClient,

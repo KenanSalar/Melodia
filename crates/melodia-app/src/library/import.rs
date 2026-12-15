@@ -96,7 +96,7 @@ pub(crate) async fn import_files(
     })
 }
 
-/// The paths Melodia takes, canonical and each once, and those it refuses.
+/// The paths the library takes, canonical and each once, and those it refuses.
 fn sort_out(file_paths: &[String]) -> (Vec<String>, Vec<String>) {
     let mut valid: Vec<String> = Vec::with_capacity(file_paths.len());
     let mut failed: Vec<String> = Vec::new();

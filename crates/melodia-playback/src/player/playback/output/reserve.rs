@@ -29,7 +29,7 @@ const INTERFACE: &str = "org.freedesktop.ReserveDevice1";
 /// Ours. Anything asking at a higher one gets the card; the session manager asks below zero.
 const PRIORITY: i32 = 0;
 
-const APPLICATION_NAME: &str = "Melodia";
+const APPLICATION_NAME: &str = melodia_core::brand::NAME;
 
 /// How long a hand-back waits for the previous holder to ask. It asks within milliseconds of
 /// losing the name; this only bounds a holder that never does.

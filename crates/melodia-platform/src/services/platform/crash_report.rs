@@ -29,7 +29,7 @@ const SUFFIX: &str = ".txt";
 /// The newest report the user has been shown, so a crash is announced once.
 ///
 /// Retired by neither sweep sharing the directory: it carries neither [`PREFIX`] nor [`SUFFIX`],
-/// so [`timestamp_of`] rejects it, and `flexi_logger`'s cleanup matches its `melodia` basename and
+/// so [`timestamp_of`] rejects it, and `flexi_logger`'s cleanup matches the logs' basename and
 /// `log` suffix.
 const LAST_SEEN_FILE: &str = "last-seen-crash.json";
 
@@ -61,7 +61,7 @@ fn file_name(now: &ZonedDateTime) -> String {
 }
 
 /// When a report was written, or `None` for a name this module didn't write. Pruning is gated on
-/// this, so it is the whole of what keeps the sweep off `melodia_rCURRENT.log` beside it.
+/// this, so it is the whole of what keeps the sweep off the live log beside it.
 fn timestamp_of(name: &str) -> Option<civil::DateTime> {
     parse_stamp(name.strip_prefix(PREFIX)?.strip_suffix(SUFFIX)?)
 }
@@ -119,7 +119,7 @@ fn format_report(
     backtrace: &str,
 ) -> String {
     format!(
-        "Melodia crash report\n\
+        "{name} crash report\n\
          {facts}\
          thread    : {thread}\n\
          location  : {location}\n\
@@ -127,6 +127,7 @@ fn format_report(
          \n\
          backtrace\n\
          {backtrace}\n",
+        name = melodia_core::brand::NAME,
         facts = system_facts(now),
         thread = thread.unwrap_or("<unnamed>"),
         location = location.unwrap_or("<unknown>"),

@@ -3,7 +3,7 @@
 //! `hw:` has nothing in between to convert, so a channel count or format the card lacks fails the
 //! claim, and so does a rate unless the request lets the voices convert to another of the card's.
 //!
-//! **Two things users will report, and neither is a bug.** While the claim holds, Melodia is gone
+//! **Two things users will report, and neither is a bug.** While the claim holds, the app is gone
 //! from the sound server's mixer and every other application on the card falls silent. And
 //! `PIPEWIRE_ALSA`, set in `main.rs` for the shared stream, configures `PipeWire`'s ALSA plugin,
 //! which `hw:` never goes through.

@@ -38,7 +38,7 @@ pub(crate) use swap::old_path;
 static INSTALLED: Mutex<Option<String>> = Mutex::new(None);
 
 /// Up while Windows Installer replaces this binary. Restart Manager closes the window as a user
-/// would, and one hidden to the tray instead keeps `Melodia.exe` in use until a reboot.
+/// would, and one hidden to the tray instead keeps the exe in use until a reboot.
 static INSTALLER_RUNNING: AtomicBool = AtomicBool::new(false);
 
 /// What an install that didn't fail came to.

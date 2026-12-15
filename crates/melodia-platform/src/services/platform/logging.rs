@@ -1,6 +1,6 @@
 //! The file log sink.
 //!
-//! Every run writes `logs/melodia_rCURRENT.log` with no env var set: a `.desktop`, tray or Windows
+//! Every run writes a file under `logs/` with no env var set: a `.desktop`, tray or Windows
 //! GUI launch leaves no console to capture stderr from, and nobody re-runs under `RUST_LOG` after
 //! the crash they already had.
 //!
@@ -27,6 +27,7 @@ use flexi_logger::{
     LogSpecification, LogfileSelector, Logger, LoggerHandle, Naming, WriteMode, detailed_format,
 };
 
+use melodia_core::brand;
 use melodia_core::config::Paths;
 
 /// What our own targets log at with Verbose Logging off.
@@ -52,9 +53,9 @@ const SPEC_TAIL: &str = "symphonia_bundle_mp3::layer3=error, \
 /// the rotation budget on every crate in the graph. `RUST_LOG` overrides it.
 ///
 /// **`melodia` is a prefix, not a target**: directives match by `starts_with`, so one token covers
-/// every `melodia_*` member. `Melodia` is the binary, the match being case-sensitive.
+/// every `melodia_*` member. [`brand::NAME`] is the binary, the match being case-sensitive.
 fn spec_for(level: &str) -> String {
-    format!("warn, melodia={level}, Melodia={level}, {SPEC_TAIL}")
+    format!("warn, melodia={level}, {binary}={level}, {SPEC_TAIL}", binary = brand::NAME)
 }
 
 /// Rotate at 2 MiB or the turn of the day; `Cleanup` never counts the live file, so the ceiling is
@@ -75,7 +76,7 @@ static ENV_SPEC_WINS: OnceLock<bool> = OnceLock::new();
 
 /// Starts logging, as early in `main` as a [`Paths`] exists.
 ///
-/// **Infallible on purpose**: it degrades to stderr-only rather than refusing to start Melodia
+/// **Infallible on purpose**: it degrades to stderr-only rather than refusing to start the app
 /// over a log file. `verbose` is an argument because the flag lives in `settings.json`, a file
 /// above this layer, and it has to apply at boot, a boot going wrong being what the switch is for.
 pub fn install(paths: &Paths, verbose: bool) {
@@ -117,7 +118,10 @@ fn base_logger(spec: &str) -> Logger {
 fn start_to_file(paths: &Paths, spec: &str) -> Result<LoggerHandle, FlexiLoggerError> {
     base_logger(spec)
         .log_to_file(
-            FileSpec::default().directory(&paths.logs_dir).basename("melodia").suppress_timestamp(),
+            FileSpec::default()
+                .directory(&paths.logs_dir)
+                .basename(brand::SLUG)
+                .suppress_timestamp(),
         )
         // Without it a restart truncates, and the run that crashed is gone by the time the folder
         // is opened.

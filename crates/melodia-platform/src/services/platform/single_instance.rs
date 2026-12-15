@@ -55,11 +55,11 @@ pub const RESPAWN_ENV: &str = "MELODIA_RESPAWN";
 const RESPAWN_WAIT: Duration = Duration::from_secs(5);
 const RESPAWN_POLL: Duration = Duration::from_millis(50);
 
-/// The outcome of asking to be the only Melodia over a given data directory.
+/// The outcome of asking to be the only instance over a given data directory.
 pub enum Claim {
     /// Hand the listener to [`serve`] once there is a window to raise.
     Primary(Listener),
-    /// A live Melodia took the paths; return without booting.
+    /// A live instance took the paths; return without booting.
     Secondary,
     /// Not bindable, and not because a primary holds it. Boot anyway: refusing to start over a
     /// socket costs more than the duplicate window it prevents.
@@ -108,7 +108,7 @@ pub fn claim(data_dir: &Path, files: &[PathBuf]) -> Claim {
     }
 }
 
-/// Whether a bind failed because another Melodia holds the name, which `interprocess` spells two
+/// Whether a bind failed because another instance holds the name, which `interprocess` spells two
 /// ways. Unix `bind` says `EADDRINUSE`; a Windows named pipe under `FILE_FLAG_FIRST_PIPE_INSTANCE`
 /// fails its second instance with `ERROR_ACCESS_DENIED`, `PermissionDenied` to std. Reading only
 /// the first leaves every Windows launch [`Claim::Unenforced`]. A real ACL denial takes the same
@@ -125,10 +125,10 @@ fn name_is_taken_on(e: &io::Error, windows: bool) -> bool {
 }
 
 /// Accepts forwarded launches for the rest of the process's life. `on_launch` gets each one's
-/// paths, empty when someone simply started Melodia again, which still wants the window raised.
+/// paths, empty when someone simply started the app again, which still wants the window raised.
 pub fn serve(listener: Listener, on_launch: impl Fn(Vec<String>) + Send + Sync + 'static) {
     let spawned = std::thread::Builder::new()
-        .name("melodia-open".to_owned())
+        .name("ipc-accept".to_owned())
         .spawn(move || accept_loop(&listener, on_launch));
 
     if let Err(e) = spawned {
@@ -184,7 +184,7 @@ where
 
     let reader = {
         let on_launch = Arc::clone(on_launch);
-        std::thread::Builder::new().name("melodia-read".to_owned()).spawn(move || {
+        std::thread::Builder::new().name("ipc-read".to_owned()).spawn(move || {
             let paths = read_payload(stream).unwrap_or_else(|e| {
                 log::warn!("single_instance: forwarded launch unreadable: {}", describe(&e));
                 Vec::new()
@@ -228,12 +228,13 @@ impl Drop for ReadSlot {
 /// being shared; half a digest is far inside the namespace's 107-byte budget.
 fn socket_name(data_dir: &Path) -> io::Result<Name<'static>> {
     let digest = blake3::hash(data_dir.as_os_str().as_encoded_bytes());
-    format!("melodia-{}.sock", &digest.to_hex()[..32]).to_ns_name::<GenericNamespaced>()
+    format!("{}-{}.sock", melodia_core::brand::SLUG, &digest.to_hex()[..32])
+        .to_ns_name::<GenericNamespaced>()
 }
 
 /// Tolerates a transport with no I/O deadline: Windows named pipes refuse one with `Unsupported`,
 /// and propagating that would make [`claim`] read the [`forward`] as `Unenforced` and boot a
-/// second Melodia over one database. Every other failure still propagates. What the deadline was
+/// second instance over one database. Every other failure still propagates. What the deadline was
 /// for is held by [`spawn_reader`] and [`wait_for_close`] on every transport.
 fn allow_missing_timeout(applied: io::Result<()>) -> io::Result<()> {
     match applied {
@@ -261,7 +262,7 @@ fn forward(name: Name<'_>, files: &[PathBuf]) -> io::Result<()> {
 /// the frame is already written.
 fn wait_for_close(mut stream: Stream) {
     let (closed_tx, closed_rx) = mpsc::channel();
-    let waiter = std::thread::Builder::new().name("melodia-forward".to_owned()).spawn(move || {
+    let waiter = std::thread::Builder::new().name("ipc-forward".to_owned()).spawn(move || {
         let mut ack = [0_u8; 1];
         let _ = stream.read(&mut ack);
         let _ = closed_tx.send(());

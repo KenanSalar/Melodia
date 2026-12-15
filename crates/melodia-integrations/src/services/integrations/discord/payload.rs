@@ -6,7 +6,7 @@ use serde::Serialize;
 use super::model::Presence;
 
 // Art Asset keys, uploaded under these names to the Discord application.
-const ASSET_LOGO: &str = "melodia";
+const ASSET_LOGO: &str = melodia_core::brand::SLUG;
 const ASSET_PAUSED: &str = "paused";
 const ASSET_PLAYING: &str = "playing";
 const PAUSED_TEXT: &str = "Paused";
@@ -14,8 +14,10 @@ const PLAYING_TEXT: &str = "Playing";
 
 /// Fixed rather than the album's link, so it has no per-track state and can never point somewhere
 /// wrong. English-only, like the tray labels. Discord hides it from the profile's owner.
-const MELODIA_BUTTON: ButtonDto =
-    ButtonDto { label: "Get Melodia", url: "https://github.com/KenanSalar/Melodia" };
+const GET_BUTTON: ButtonDto = ButtonDto {
+    label: concat!("Get ", melodia_core::brand_name!()),
+    url: env!("CARGO_PKG_REPOSITORY"),
+};
 
 /// Activity type 2 = "Listening" — the only value that renders "Listening to …"
 /// and permits an `end` timestamp (the progress bar).
@@ -109,7 +111,7 @@ fn activity_dto(p: &Presence) -> ActivityDto<'_> {
             small_image,
             small_text,
         },
-        buttons: [MELODIA_BUTTON],
+        buttons: [GET_BUTTON],
     }
 }
 

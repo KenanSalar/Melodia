@@ -113,7 +113,11 @@ fn create_controls(
     hwnd: Option<*mut std::ffi::c_void>,
     tx: mpsc::Sender<PlayerEvent>,
 ) -> Result<MediaControls, souvlaki::Error> {
-    let config = PlatformConfig { dbus_name: "melodia", display_name: "Melodia", hwnd };
+    let config = PlatformConfig {
+        dbus_name: melodia_core::brand::SLUG,
+        display_name: melodia_core::brand::NAME,
+        hwnd,
+    };
 
     let mut controls = MediaControls::new(config)?;
 

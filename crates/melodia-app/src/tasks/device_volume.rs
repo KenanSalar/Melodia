@@ -1,5 +1,5 @@
 //! Carries the system moving the device's own volume control into the player, while an exclusive
-//! claim has that control carry the volume. Without it Melodia's slider goes on showing a level the
+//! claim has that control carry the volume. Without it our slider goes on showing a level the
 //! device no longer plays at, and the next touch of it jumps the device back.
 //!
 //! A move takes the path an OS media panel's does, `player_set_volume_committed`, so the state, the

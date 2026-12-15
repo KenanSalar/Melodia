@@ -21,8 +21,8 @@ pub fn host_desktop() -> HostDesktop {
     HostDesktop::Other
 }
 
-/// `XDG_CURRENT_DESKTOP` is a colon-separated list (`ubuntu:GNOME`), and the first name Melodia
-/// knows decides.
+/// `XDG_CURRENT_DESKTOP` is a colon-separated list (`ubuntu:GNOME`), and the first name we know
+/// decides.
 #[cfg(target_os = "linux")]
 fn desktop_named(value: &str) -> HostDesktop {
     value

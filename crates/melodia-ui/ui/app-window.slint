@@ -7,6 +7,7 @@ import { Theme } from "theme.slint";
 import { Settings } from "settings.slint";
 import { Albums, AlbumDetail } from "globals/albums.slint";
 import { Artists, ArtistDetail } from "globals/artists.slint";
+import { Brand } from "globals/brand.slint";
 import { Crossfeed, Equalizer, HeadphoneCorrection, HeardDeviceUi, ReplayGain, Visualizer } from "globals/audio.slint";
 import { HeadphonePicker } from "globals/correction-dialogs.slint";
 import { Favorites, RecentlyPlayed } from "globals/curated.slint";
@@ -83,7 +84,7 @@ import { ViewTransition } from "components/view-transition.slint";
 // through the main file. The only place the full list appears: `globals/` has no barrel, every
 // consumer importing the file it needs, so an import above that only feeds this block is not dead.
 export {
-    Theme, Settings, SettingsPage, Player, HeroBackdrop, HeroChips, Equalizer, HeardDeviceUi, HeadphoneCorrection, Crossfeed, HeadphonePicker, ParametricImport, ReplayGain, Visualizer, SignalPathUi, ScrobbleUi, SmartEditor, TagEditor, TagLock, DuplicatesUi, KeptOutUi, Nav, CompositeScroll, MiniPlayer, MyLibrary, Tracks, Browse, LibrarySettings, Dialog, WindowChrome, Queue, Notifications, UndoText, UndoSettings, NowPlaying, Favorites, RecentlyPlayed, Albums, AlbumDetail, Artists, ArtistDetail, Genres, GenreDetail, Playlists, PlaylistDetail, Search, MelodiaUpdater, RowCovers, Radio, RadioForm, Onboarding, Lyrics, LyricsFinder, LyricsTiming, TrackColumnSizing, CardSelection, CardActions, CopyActions, FavoriteActions, Selection, Drag, DragOrigin, FileDrag, FileDropTarget, WindowRect,
+    Brand, Theme, Settings, SettingsPage, Player, HeroBackdrop, HeroChips, Equalizer, HeardDeviceUi, HeadphoneCorrection, Crossfeed, HeadphonePicker, ParametricImport, ReplayGain, Visualizer, SignalPathUi, ScrobbleUi, SmartEditor, TagEditor, TagLock, DuplicatesUi, KeptOutUi, Nav, CompositeScroll, MiniPlayer, MyLibrary, Tracks, Browse, LibrarySettings, Dialog, WindowChrome, Queue, Notifications, UndoText, UndoSettings, NowPlaying, Favorites, RecentlyPlayed, Albums, AlbumDetail, Artists, ArtistDetail, Genres, GenreDetail, Playlists, PlaylistDetail, Search, MelodiaUpdater, RowCovers, Radio, RadioForm, Onboarding, Lyrics, LyricsFinder, LyricsTiming, TrackColumnSizing, CardSelection, CardActions, CopyActions, FavoriteActions, Selection, Drag, DragOrigin, FileDrag, FileDropTarget, WindowRect,
     TrackSummaryRow, TrackListRow, PlayerVm, QueueVm, QueueRow, FolderListRow, LyricRow, TimingRow, LiftedRun,
     TrackColumns, TrackColumnLayout, TrackColumn,
     BrowseFolderRow, BreadcrumbRow, NotificationRow, TrackMetaRow,
@@ -93,7 +94,7 @@ export {
 }
 
 export component AppWindow inherits Window {
-    title: "Melodia";
+    title: Brand.name;
     // No preferred size: `geometry::restore`'s `set_size` sets winit's `has_explicit_size`, the one
     // thing stopping Slint snapping to a preferred size on first show. The floor is the
     // miniplayer's, so a drag goes straight into it.
@@ -163,8 +164,7 @@ export component AppWindow inherits Window {
         if (idx == 8) { return @tr("Recently Played"); }
         if (idx == 9) { return @tr("Settings"); }
         if (idx == 10) { return @tr("Radio"); }
-        // A proper noun, never translated.
-        return "Melodia";
+        return Brand.name;
     }
 
     // Up here because `SettingsView` is unmounted before a handler inside it could see the leaving

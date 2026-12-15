@@ -20,24 +20,24 @@ use super::device::Feed;
 /// thread with a period to refill, so a slider drag mustn't cost one per period.
 const FOLLOW_INTERVAL: Duration = Duration::from_millis(20);
 
-/// How often the device is asked whether something else moved it. Quick enough that Melodia's
+/// How often the device is asked whether something else moved it. Quick enough that our
 /// slider follows the system's while it is dragged, and rare enough to cost the writer nothing.
 const WATCH_INTERVAL: Duration = Duration::from_millis(250);
 
 /// How far the device's level has to move to count as someone moving it: well under the whole
-/// percent the system's slider steps in, and well over any rounding of a level Melodia set.
+/// percent the system's slider steps in, and well over any rounding of a level we set.
 const MOVE_THRESHOLD: f32 = 0.001;
 
 /// How near the device has to sit to a volume already for setting it to be skipped: under the half
 /// percent a followed move comes back rounded to.
 const FOLLOWED_TOLERANCE: f32 = 0.005;
 
-/// Each device's level from before Melodia first claimed it, by device id, until a release has put
+/// Each device's level from before we first claimed it, by device id, until a release has put
 /// it back.
 static ORIGINAL_LEVELS: Mutex<Vec<(String, f32)>> = Mutex::new(Vec::new());
 
 /// The level a release last put each device back to, by device id. A claim finding the device
-/// still there is resuming Melodia's own hand-back rather than meeting a level the system chose.
+/// still there is resuming our own hand-back rather than meeting a level the system chose.
 static RESTORED_LEVELS: Mutex<Vec<(String, f32)>> = Mutex::new(Vec::new());
 
 /// A device's own volume control, read and set as the fraction the system's slider shows for it.
@@ -60,7 +60,7 @@ pub(super) struct HardwareVolume<C: VolumeControl> {
     reported: f32,
     /// When the device was last asked whether something else moved it.
     watched: Instant,
-    /// The level the claim kept the device at, where Melodia's volume was higher.
+    /// The level the claim kept the device at, where our volume was higher.
     lowered: Option<f64>,
 }
 
@@ -89,14 +89,14 @@ impl<C: VolumeControl> HardwareVolume<C> {
         Ok(taken)
     }
 
-    /// The level the claim kept the device at rather than raise it to Melodia's, for the slider
-    /// to follow down. `None` where the device took Melodia's level.
+    /// The level the claim kept the device at rather than raise it to ours, for the slider to
+    /// follow down. `None` where the device took our level.
     pub(super) fn lowered(&self) -> Option<f64> {
         self.lowered
     }
 
     /// A writer's turn, once per period after its write, where the period's slack is: follow the
-    /// slider, then hand back a move made outside Melodia.
+    /// slider, then hand back a move made outside the app.
     pub(super) fn sync(&mut self, feed: &Feed) -> Result<(), C::Error> {
         self.follow(feed.volume.load())?;
         if let Some(level) = self.take_move()? {
@@ -127,7 +127,7 @@ impl<C: VolumeControl> HardwareVolume<C> {
         self.set(volume, now)
     }
 
-    /// The level something outside Melodia moved the device to since the last call, looked for at
+    /// The level something outside the app moved the device to since the last call, looked for at
     /// most once per [`WATCH_INTERVAL`].
     fn take_move(&mut self) -> Result<Option<f64>, C::Error> {
         self.take_move_at(Instant::now())

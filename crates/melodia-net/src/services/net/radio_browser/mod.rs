@@ -1,7 +1,7 @@
 //! Client for the [radio-browser.info](https://www.radio-browser.info) station directory: mirror
 //! discovery, station search, and the facet lists the filter chips are built from.
 //!
-//! Takes the shared client, whose `Melodia/<version>` is the descriptive `User-Agent` the
+//! Takes the shared client, whose `<name>/<version>` is the descriptive `User-Agent` the
 //! directory asks for. Nothing outside `library::radio` should reach here: that facade is where
 //! the setting that turns radio off is enforced.
 
