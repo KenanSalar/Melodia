@@ -2,7 +2,7 @@
 //!
 //! `std::env::current_exe` is a bare `readlink("/proc/self/exe")` on Linux, and the kernel
 //! appends a literal `" (deleted)"` once the dentry is unlinked — which an RPM or DEB upgrade
-//! does to `/usr/bin/Melodia` mid-session, and cargo does to `target/debug/Melodia` on every
+//! does to `/usr/bin/Tunebirch` mid-session, and cargo does to `target/debug/Tunebirch` on every
 //! re-uplift. The helper resolves that rather than trimming it.
 
 use melodia_testkit::spellings_outside;

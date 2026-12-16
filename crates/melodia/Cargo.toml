@@ -1,5 +1,5 @@
 [package]
-# Lowercase, against the artifact being `Melodia`: `-p melodia` and
+# Lowercase, against the artifact being `Tunebirch`: `-p melodia` and
 # `cargo wix --package melodia` want a name nobody has to remember the case of,
 # and `[[bin]]` below is what keeps the file itself spelled the way every
 # download URL, `.desktop` Exec= line and MSI registry key already is.
@@ -16,16 +16,16 @@ categories = ["multimedia::audio"]
 # `melodia-ui` is depended on by path with no version, so a publish could never work.
 publish = false
 
-# The artifact name is load-bearing and is not the package name: `target/release/Melodia`
+# The artifact name is load-bearing and is not the package name: `target/release/Tunebirch`
 # is spelled in the three packaging scripts, `release-build.yml`'s BINARY,
 # `melodia_core::brand_name!` (the log filter's target, the tarball unpack's file), and
-# `wix/main.wxs`'s `Melodia.exe` File, RestartResource and
-# `HKLM\Software\Classes\Applications\Melodia.exe` keys — which are what an in-place MSI
-# upgrade matches on, so a rename strands the file associations of everyone already
-# installed. `path` is required rather than inferable: cargo only guesses `src/main.rs`
-# for a bin named after its package.
+# `wix/main.wxs`'s `Tunebirch.exe` File, RestartResource and
+# `HKLM\Software\Classes\Applications\Tunebirch.exe` keys. An in-place MSI upgrade matches
+# on those keys, so a rename strands the file associations of everyone already installed.
+# `path` is required rather than inferable: cargo only guesses `src/main.rs` for a bin
+# named after its package.
 [[bin]]
-name = "Melodia"
+name = "Tunebirch"
 path = "src/main.rs"
 
 # Drives the `.deb` in release CI; the polkit helper and policy are what
@@ -108,6 +108,8 @@ async-compat.workspace = true
 log.workspace = true
 # Only to shape rayon's global pool before its first use, which nothing later can.
 rayon.workspace = true
+# Only for the old app's folders the rename's move finds, which no member's API names.
+dirs.workspace = true
 
 [target.'cfg(target_os = "windows")'.build-dependencies]
 winresource.workspace = true

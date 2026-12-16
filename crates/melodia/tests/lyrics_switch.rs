@@ -172,7 +172,7 @@ const WELCOME_CARD: &str =
 #[test]
 fn the_lyrics_switch_reads_the_same_on_both_cards() {
     const LABEL: &str = r#"@tr("Look up lyrics online")"#;
-    const DESCRIPTION: &str = r#"@tr("Let Melodia ask lrclib.net for lyrics")"#;
+    const DESCRIPTION: &str = r#"@tr("Let Tunebirch ask lrclib.net for lyrics")"#;
 
     assert!(SETTINGS_CARD.contains(LABEL), "the Settings card no longer spells the label");
     assert!(WELCOME_CARD.contains(LABEL), "the welcome card no longer spells the label");

@@ -72,12 +72,12 @@ export component OutputSection inherits Rectangle {
     }
 
     property <string> mode-label: @tr("Output Mode");
-    property <string> mode-desc: @tr("Exclusive gives Melodia the audio device alone: other apps can't play through it while Melodia plays, and the system mixer can't change the sound");
+    property <string> mode-desc: @tr("Exclusive gives Tunebirch the audio device alone: other apps can't play through it while Tunebirch plays, and the system mixer can't change the sound");
 
     property <string> device-label: Settings.shared-device-supported ? @tr("Output Device")
         : @tr("Exclusive Device");
     property <string> device-desc: Settings.shared-device-supported
-        ? @tr("The sound card Melodia plays through")
+        ? @tr("The sound card Tunebirch plays through")
         : @tr("The sound card exclusive output takes");
 
     property <string> rate-fallback-label: @tr("Unsupported Sample Rates");
@@ -90,7 +90,7 @@ export component OutputSection inherits Rectangle {
     property <string> polling-desc: @tr("Top the device up on a timer instead of waiting for it to ask. Try it if a USB device stutters or crackles in exclusive mode");
 
     property <string> hardware-volume-label: @tr("Hardware Volume");
-    property <string> hardware-volume-desc: @tr("Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Melodia lets go of the device. Devices without one keep Melodia's own volume");
+    property <string> hardware-volume-desc: @tr("Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Tunebirch lets go of the device. Devices without one keep Tunebirch's own volume");
 
     property <string> release-label: @tr("Give the Device Back When Paused");
     property <string> release-desc: @tr("After five minutes paused, hand the device back so other apps can play through it. Pressing play takes it again");
@@ -383,7 +383,7 @@ export component OutputSection inherits Rectangle {
                     }
                     Dialog.kind = DialogKind.bit-perfect-exclusive;
                     Dialog.title = @tr("Switch to Exclusive Output?");
-                    Dialog.message = @tr("Bit-perfect playback needs exclusive output. Other apps can't play through the device while Melodia does, and the system volume stops applying: Melodia's own volume goes to full unless Hardware Volume is on.");
+                    Dialog.message = @tr("Bit-perfect playback needs exclusive output. Other apps can't play through the device while Tunebirch does, and the system volume stops applying: Tunebirch's own volume goes to full unless Hardware Volume is on.");
                     Dialog.confirm-label = @tr("Switch");
                     Dialog.cancel-label = @tr("Cancel");
                     Dialog.destructive = false;

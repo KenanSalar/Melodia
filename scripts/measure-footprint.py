@@ -128,7 +128,7 @@ SCENARIO_SETUP = {
 DEFAULT_SCENARIOS = list(SCENARIO_SETUP)
 # Both past the database pool's reap, the first counted from the launch and the second from each
 # prompt, so neither startup's reads nor a switch's reach a window. Every connection maps
-# melodia.db, and the reaper closes one a minute after its last query (IDLE_TIMEOUT in
+# tunebirch.db, and the reaper closes one a minute after its last query (IDLE_TIMEOUT in
 # melodia-store's database/pool/lane.rs). The launch's also clears the heap trim that follows the
 # boot's closes (AFTER_POOL_CLOSES in melodia-app's tasks/heap_trim.rs); pausing or stopping
 # playback sets off another inside the window, which no default scenario does.
@@ -195,7 +195,7 @@ def parse_settings(argv: list[str] | None) -> Settings:
     parser.add_argument(
         "--data-dir",
         metavar="DIR",
-        help="Data root to launch against, passed as MELODIA_DATA_DIR, so every run sees the "
+        help="Data root to launch against, passed as TUNEBIRCH_DATA_DIR, so every run sees the "
         "same library.",
     )
     parser.add_argument(
@@ -266,7 +266,7 @@ def parse_settings(argv: list[str] | None) -> Settings:
     if to_microseconds(interval) > to_microseconds(duration):
         raise Failure("--interval-seconds must not exceed --duration-seconds.")
 
-    binary = "Melodia.exe" if WINDOWS else "Melodia"
+    binary = "Tunebirch.exe" if WINDOWS else "Tunebirch"
     exe = Path(args.exe) if args.exe else REPO_ROOT / "target" / "release" / binary
     out_dir = (
         Path(args.out_dir)
@@ -422,7 +422,7 @@ def launch(settings: Settings) -> Target:
         **detached,
     )
     origin = (
-        f"launched with MELODIA_DATA_DIR={settings.data_dir}"
+        f"launched with TUNEBIRCH_DATA_DIR={settings.data_dir}"
         if settings.data_dir
         else "launched against its default data root"
     )
@@ -432,7 +432,7 @@ def launch(settings: Settings) -> Target:
 def melodia_environment(settings: Settings) -> dict[str, str]:
     environment = dict(os.environ)
     if settings.data_dir:
-        environment["MELODIA_DATA_DIR"] = str(Path(settings.data_dir).resolve())
+        environment["TUNEBIRCH_DATA_DIR"] = str(Path(settings.data_dir).resolve())
     return environment
 
 
@@ -661,7 +661,7 @@ class Run:
             )
             first_line = answer.stdout.splitlines()[:1]
             if answer.returncode == 0 and first_line:
-                version = first_line[0].removeprefix("Melodia ")
+                version = first_line[0].removeprefix("Tunebirch ")
         except (OSError, subprocess.TimeoutExpired):
             pass
         return f"{shown}, version {version}, built {built:%Y-%m-%d %H:%M}"

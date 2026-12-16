@@ -14,11 +14,11 @@ component SkippedLineItem inherits Rectangle {
 
     property <string> reason:
         root.row-data.reason == SkipWhy.off ? @tr("Switched off")
-        : root.row-data.reason == SkipWhy.unsupported ? @tr("A filter type Melodia doesn't run")
+        : root.row-data.reason == SkipWhy.unsupported ? @tr("A filter type Tunebirch doesn't run")
         : root.row-data.reason == SkipWhy.frequency ? @tr("Frequency out of range")
         : root.row-data.reason == SkipWhy.gain ? @tr("Gain out of range")
         : root.row-data.reason == SkipWhy.q ? @tr("Q out of range")
-        : @tr("Not a line Melodia can read");
+        : @tr("Not a line Tunebirch can read");
 
     height: layout.preferred-height;
 
@@ -86,10 +86,10 @@ export component ParametricImportBody inherits VerticalLayout {
             : ParametricImport.refusal == ImportRefusal.too-large
             ? @tr("That's larger than a parametric EQ profile can be.")
             : ParametricImport.refusal == ImportRefusal.one-ear
-            ? @tr("This profile sets each ear apart, and Melodia applies one curve to both.")
+            ? @tr("This profile sets each ear apart, and Tunebirch applies one curve to both.")
             : ParametricImport.refusal == ImportRefusal.no-filters
-            ? @tr("There's no filter here Melodia can run.")
-            : @tr("This profile holds {n} filter, more than Melodia can run." | "This profile holds {n} filters, more than Melodia can run." % ParametricImport.refused-count);
+            ? @tr("There's no filter here Tunebirch can run.")
+            : @tr("This profile holds {n} filter, more than Tunebirch can run." | "This profile holds {n} filters, more than Tunebirch can run." % ParametricImport.refused-count);
         color: Theme.danger;
         font-size: Theme.font-size-sm;
         wrap: word-wrap;

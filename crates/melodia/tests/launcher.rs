@@ -5,7 +5,7 @@
 //! daemonise — and macOS and Windows both return immediately, so a blocking call is correct on
 //! the platform it is reviewed on and wrong on the one it is not. What it costs here is a slot
 //! in the 32-wide blocking pool, held until the user closes a window that has nothing to do
-//! with Melodia.
+//! with Tunebirch.
 //!
 //! A walk rather than a list of call sites, for `file_dialog.rs`' reason: `that` is the name
 //! that autocompletes and the one every example on the internet spells, so what this guards

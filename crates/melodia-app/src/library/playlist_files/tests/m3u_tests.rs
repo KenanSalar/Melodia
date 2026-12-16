@@ -3,7 +3,7 @@ use melodia_core::entities::cue::CueTrack;
 use melodia_core::entities::track::PlaylistExportRow;
 use melodia_testkit::random_input::{Corpus, Sweep, UNCAPPED};
 
-/// Another player's playlist: no `#PLAYLIST`, no `#MELODIA-HASH`, and comments of its own.
+/// Another player's playlist: no `#PLAYLIST`, no `#TUNEBIRCH-HASH`, and comments of its own.
 const FOREIGN_PLAYLIST: &str = "#EXTM3U
 #EXTINF:181,Some Artist - Some Title
 #EXTVLCOPT:network-caching=1000
@@ -39,7 +39,7 @@ fn serialize_emits_header_name_and_tags() {
     assert!(text.starts_with("#EXTM3U\n"));
     assert!(text.contains("#PLAYLIST:Roadtrip\n"));
     assert!(text.contains("#EXTINF:248,Daft Punk - Get Lucky\n"));
-    assert!(text.contains("#MELODIA-HASH:abc123\n"));
+    assert!(text.contains("#TUNEBIRCH-HASH:abc123\n"));
     assert!(text.contains("/music/Song.flac\n"));
     assert!(text.ends_with('\n'));
 }
@@ -51,7 +51,7 @@ fn serialize_omits_artist_and_hash_when_absent() {
 
     // No artist => title only; unknown duration => -1; no hash line.
     assert!(text.contains("#EXTINF:-1,Untitled\n"));
-    assert!(!text.contains("#MELODIA-HASH"));
+    assert!(!text.contains("#TUNEBIRCH-HASH"));
     assert!(!text.contains(" - "));
 }
 
@@ -154,13 +154,13 @@ fn cue_row(number: i64) -> PlaylistExportRow {
 #[test]
 fn a_cue_track_is_exported_with_its_number_above_its_path() {
     let text = serialize("X", &[cue_row(2)]);
-    assert!(text.ends_with("#MELODIA-HASH:H\n#MELODIA-CUE-TRACK:2\n/m/disc.flac\n"), "{text}");
+    assert!(text.ends_with("#TUNEBIRCH-HASH:H\n#TUNEBIRCH-CUE-TRACK:2\n/m/disc.flac\n"), "{text}");
 }
 
 #[test]
 fn a_whole_file_is_exported_with_no_number() {
     let text = serialize("X", &[row("/m/a.flac", None, "A", None, 1000)]);
-    assert!(!text.contains("#MELODIA-CUE-TRACK"), "{text}");
+    assert!(!text.contains("#TUNEBIRCH-CUE-TRACK"), "{text}");
 }
 
 #[test]
@@ -176,7 +176,7 @@ fn each_cue_track_reads_back_its_own_number() {
 
 #[test]
 fn a_cue_track_number_out_of_range_or_unread_names_the_whole_file() {
-    for tag in ["#MELODIA-CUE-TRACK:100", "#MELODIA-CUE-TRACK:-1", "#MELODIA-CUE-TRACK:two"] {
+    for tag in ["#TUNEBIRCH-CUE-TRACK:100", "#TUNEBIRCH-CUE-TRACK:-1", "#TUNEBIRCH-CUE-TRACK:two"] {
         let parsed = parse(&format!("#EXTM3U\n{tag}\n/m/disc.flac\n"));
         assert_eq!(parsed.entries.first().map(|entry| entry.cue_track), Some(None), "{tag}");
     }
@@ -198,8 +198,8 @@ fn no_playlist_file_panics_its_parse() {
             "#EXTM3U",
             "#EXTINF:",
             "#PLAYLIST:",
-            "#MELODIA-HASH:",
-            "#MELODIA-CUE-TRACK:",
+            "#TUNEBIRCH-HASH:",
+            "#TUNEBIRCH-CUE-TRACK:",
             "#EXTVLCOPT:",
             "#",
             ",",

@@ -10,7 +10,7 @@ const TARGET: &str = "linux-x86_64-tarball";
 
 fn asset() -> PlatformAsset {
     PlatformAsset {
-        url: "https://example.test/melodia-0.3.0-x86_64-linux.tar.gz".into(),
+        url: "https://example.test/tunebirch-0.3.0-x86_64-linux.tar.gz".into(),
         signature: "untrusted comment: signature\nRWQ=\ntrusted comment: version=0.3.0\nRWQ=\n"
             .into(),
         size: 52_428_800,
@@ -79,7 +79,7 @@ fn a_version_that_is_not_an_upgrade_is_up_to_date() -> UpdateResult<()> {
     Ok(())
 }
 
-/// An unpackaged host: Melodia runs, but no release asset can be named for it. Nothing to install
+/// An unpackaged host: the app runs, but no release asset can be named for it. Nothing to install
 /// rather than a failure.
 #[test]
 fn a_host_with_no_target_key_has_no_asset_to_offer() -> UpdateResult<()> {

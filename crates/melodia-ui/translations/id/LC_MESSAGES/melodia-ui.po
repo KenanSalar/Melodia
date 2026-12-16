@@ -417,8 +417,8 @@ msgid "Couldn't reach AutoEq. Check your connection and try again."
 msgstr "Tidak dapat menjangkau AutoEq. Periksa koneksi Anda lalu coba lagi."
 
 #: ui/components/dialog/headphone-picker-body.slint
-msgid "AutoEq's profile for this model holds lines Melodia can't read."
-msgstr "Profil AutoEq untuk model ini berisi baris yang tidak dapat dibaca Melodia."
+msgid "AutoEq's profile for this model holds lines Tunebirch can't read."
+msgstr "Profil AutoEq untuk model ini berisi baris yang tidak dapat dibaca Tunebirch."
 
 #: ui/components/dialog/headphone-picker-body.slint
 msgid "Couldn't apply the correction. See the log for details."
@@ -492,8 +492,8 @@ msgid "Searching…"
 msgstr "Mencari…"
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "lrclib.net asked Melodia to wait"
-msgstr "lrclib.net meminta Melodia menunggu"
+msgid "lrclib.net asked Tunebirch to wait"
+msgstr "lrclib.net meminta Tunebirch menunggu"
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "Couldn't search lrclib.net"
@@ -504,8 +504,8 @@ msgid "No lyrics match"
 msgstr "Tidak ada lirik yang cocok"
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "Turning it on lets Melodia ask lrclib.net for this track, and for any track without lyrics of its own."
-msgstr "Jika diaktifkan, Melodia meminta lirik lagu ini dari lrclib.net, juga untuk lagu apa pun yang tidak menyertakan liriknya sendiri."
+msgid "Turning it on lets Tunebirch ask lrclib.net for this track, and for any track without lyrics of its own."
+msgstr "Jika diaktifkan, Tunebirch meminta lirik lagu ini dari lrclib.net, juga untuk lagu apa pun yang tidak menyertakan liriknya sendiri."
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "Press Enter to search again in a minute."
@@ -548,8 +548,8 @@ msgid "Switched off"
 msgstr "Dimatikan"
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "A filter type Melodia doesn't run"
-msgstr "Jenis filter yang tidak dijalankan Melodia"
+msgid "A filter type Tunebirch doesn't run"
+msgstr "Jenis filter yang tidak dijalankan Tunebirch"
 
 #: ui/components/dialog/parametric-import-body.slint
 msgid "Frequency out of range"
@@ -564,8 +564,8 @@ msgid "Q out of range"
 msgstr "Q di luar rentang"
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "Not a line Melodia can read"
-msgstr "Bukan baris yang dapat dibaca Melodia"
+msgid "Not a line Tunebirch can read"
+msgstr "Bukan baris yang dapat dibaca Tunebirch"
 
 #. Translators: {} is the line's number in the file, then why it goes unused.
 #: ui/components/dialog/parametric-import-body.slint
@@ -589,17 +589,17 @@ msgid "That's larger than a parametric EQ profile can be."
 msgstr "Ukurannya lebih besar daripada yang dapat dimiliki profil EQ parametrik."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "This profile sets each ear apart, and Melodia applies one curve to both."
-msgstr "Profil ini mengatur tiap telinga secara terpisah, sedangkan Melodia menerapkan satu kurva untuk keduanya."
+msgid "This profile sets each ear apart, and Tunebirch applies one curve to both."
+msgstr "Profil ini mengatur tiap telinga secara terpisah, sedangkan Tunebirch menerapkan satu kurva untuk keduanya."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "There's no filter here Melodia can run."
-msgstr "Tidak ada filter di sini yang dapat dijalankan Melodia."
+msgid "There's no filter here Tunebirch can run."
+msgstr "Tidak ada filter di sini yang dapat dijalankan Tunebirch."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "This profile holds {n} filter, more than Melodia can run."
-msgid_plural "This profile holds {n} filters, more than Melodia can run."
-msgstr[0] "Profil ini berisi {n} filter, lebih banyak daripada yang dapat dijalankan Melodia."
+msgid "This profile holds {n} filter, more than Tunebirch can run."
+msgid_plural "This profile holds {n} filters, more than Tunebirch can run."
+msgstr[0] "Profil ini berisi {n} filter, lebih banyak daripada yang dapat dijalankan Tunebirch."
 
 #. Translators: {} is the imported file's name.
 #: ui/components/dialog/parametric-import-body.slint
@@ -656,12 +656,12 @@ msgid "{} of {} already added"
 msgstr "{} dari {} sudah ditambahkan"
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
-msgid "Click Open Last.fm to approve Melodia in your browser."
-msgstr "Klik Buka Last.fm untuk menyetujui Melodia di peramban Anda."
+msgid "Click Open Last.fm to approve Tunebirch in your browser."
+msgstr "Klik Buka Last.fm untuk menyetujui Tunebirch di peramban Anda."
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
-msgid "After approving Melodia in your browser, click Finish."
-msgstr "Setelah menyetujui Melodia di peramban Anda, klik Selesai."
+msgid "After approving Tunebirch in your browser, click Finish."
+msgstr "Setelah menyetujui Tunebirch di peramban Anda, klik Selesai."
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
 #: ui/components/dialog/scrobble-listenbrainz-body.slint
@@ -1652,8 +1652,8 @@ msgid "Appearance"
 msgstr "Tampilan"
 
 #: ui/components/onboarding/appearance-panel.slint
-msgid "Pick how Melodia looks. Every change applies as you make it."
-msgstr "Pilih tampilan Melodia. Setiap perubahan langsung diterapkan."
+msgid "Pick how Tunebirch looks. Every change applies as you make it."
+msgstr "Pilih tampilan Tunebirch. Setiap perubahan langsung diterapkan."
 
 #: ui/components/onboarding/appearance-panel.slint
 #: ui/views/settings/appearance-section.slint
@@ -1692,16 +1692,16 @@ msgstr "Periksa pembaruan secara otomatis"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/update-section.slint
-msgid "Once a day, Melodia asks GitHub whether a newer version is out."
-msgstr "Sekali sehari, Melodia menanyakan ke GitHub apakah ada versi yang lebih baru."
+msgid "Once a day, Tunebirch asks GitHub whether a newer version is out."
+msgstr "Sekali sehari, Tunebirch menanyakan ke GitHub apakah ada versi yang lebih baru."
 
 #: ui/components/onboarding/features-panel.slint
-msgid "What Melodia can reach"
-msgstr "Yang dapat dijangkau Melodia"
+msgid "What Tunebirch can reach"
+msgstr "Yang dapat dijangkau Tunebirch"
 
 #: ui/components/onboarding/features-panel.slint
-msgid "Melodia works offline. These are the parts that reach out."
-msgstr "Melodia bekerja secara offline. Inilah bagian-bagian yang terhubung ke luar."
+msgid "Tunebirch works offline. These are the parts that reach out."
+msgstr "Tunebirch bekerja secara offline. Inilah bagian-bagian yang terhubung ke luar."
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/radio-section.slint
@@ -1720,8 +1720,8 @@ msgstr "Tampilkan lagu yang sedang Anda putar di profil Discord Anda"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/lyrics-section.slint
-msgid "Let Melodia ask lrclib.net for lyrics"
-msgstr "Izinkan Melodia meminta lirik dari lrclib.net"
+msgid "Let Tunebirch ask lrclib.net for lyrics"
+msgstr "Izinkan Tunebirch meminta lirik dari lrclib.net"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/scrobbling-section.slint
@@ -1741,8 +1741,8 @@ msgid "Your music"
 msgstr "Musik Anda"
 
 #: ui/components/onboarding/music-panel.slint
-msgid "Add the folders your music lives in. Melodia picks up changes to them on its own."
-msgstr "Tambahkan folder tempat musik Anda disimpan. Melodia mendeteksi perubahan di dalamnya dengan sendirinya."
+msgid "Add the folders your music lives in. Tunebirch picks up changes to them on its own."
+msgstr "Tambahkan folder tempat musik Anda disimpan. Tunebirch mendeteksi perubahan di dalamnya dengan sendirinya."
 
 #: ui/components/onboarding/music-panel.slint
 msgid "{n} folder in your library"
@@ -1771,14 +1771,14 @@ msgstr "Tambahkan Folder"
 msgid "Choose Another Folder"
 msgstr "Pilih Folder Lain"
 
-#. Translators: Melodia is the product name and stays as is
+#. Translators: Tunebirch is the product name and stays as is
 #: ui/components/onboarding/onboarding-overlay.slint
-msgid "Welcome to Melodia"
-msgstr "Selamat datang di Melodia"
+msgid "Welcome to Tunebirch"
+msgstr "Selamat datang di Tunebirch"
 
 #: ui/components/onboarding/onboarding-overlay.slint
-msgid "Three quick steps to set Melodia up. You can change any of it later in Settings."
-msgstr "Tiga langkah singkat untuk menyiapkan Melodia. Semuanya dapat diubah nanti di Pengaturan."
+msgid "Three quick steps to set Tunebirch up. You can change any of it later in Settings."
+msgstr "Tiga langkah singkat untuk menyiapkan Tunebirch. Semuanya dapat diubah nanti di Pengaturan."
 
 #: ui/components/onboarding/onboarding-overlay.slint
 msgid "Skip"
@@ -1998,8 +1998,8 @@ msgid "Enable ReplayGain"
 msgstr "Aktifkan ReplayGain"
 
 #: ui/components/settings/replaygain-controls.slint
-msgid "Evens out the volume between tracks using their loudness tags. Add them with a tool like rsgain or loudgain, or have Melodia measure the tracks that lack them."
-msgstr "Menyamakan volume antarlagu berdasarkan tag kenyaringannya. Tambahkan tag dengan alat seperti rsgain atau loudgain, atau biarkan Melodia mengukur lagu yang belum memilikinya."
+msgid "Evens out the volume between tracks using their loudness tags. Add them with a tool like rsgain or loudgain, or have Tunebirch measure the tracks that lack them."
+msgstr "Menyamakan volume antarlagu berdasarkan tag kenyaringannya. Tambahkan tag dengan alat seperti rsgain atau loudgain, atau biarkan Tunebirch mengukur lagu yang belum memilikinya."
 
 #: ui/components/settings/replaygain-controls.slint
 msgid "Normalization mode"
@@ -2209,8 +2209,8 @@ msgid "Look up artist pictures online"
 msgstr "Cari gambar artis secara online"
 
 #: ui/globals/artist-images-text.slint
-msgid "Let Melodia ask deezer.com for pictures of your artists"
-msgstr "Izinkan Melodia meminta gambar artis Anda dari deezer.com"
+msgid "Let Tunebirch ask deezer.com for pictures of your artists"
+msgstr "Izinkan Tunebirch meminta gambar artis Anda dari deezer.com"
 
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
@@ -2226,8 +2226,8 @@ msgid "Couldn't reach the service. Check your connection and try again."
 msgstr "Tidak dapat menjangkau layanan. Periksa koneksi Anda lalu coba lagi."
 
 #: ui/globals/dialog-forms.slint
-msgid "Not approved yet. Approve Melodia in your browser, then click Finish."
-msgstr "Belum disetujui. Setujui Melodia di peramban Anda, lalu klik Selesai."
+msgid "Not approved yet. Approve Tunebirch in your browser, then click Finish."
+msgstr "Belum disetujui. Setujui Tunebirch di peramban Anda, lalu klik Selesai."
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't save your credentials."
@@ -2246,8 +2246,8 @@ msgid "Couldn't reach that address. Check the URL and your connection."
 msgstr "Tidak dapat menjangkau alamat itu. Periksa URL dan koneksi Anda."
 
 #: ui/globals/dialog-forms.slint
-msgid "That address doesn't play as audio Melodia can decode."
-msgstr "Alamat itu tidak memutar audio yang dapat didekode Melodia."
+msgid "That address doesn't play as audio Tunebirch can decode."
+msgstr "Alamat itu tidak memutar audio yang dapat didekode Tunebirch."
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't save the station."
@@ -2647,16 +2647,16 @@ msgid "Restoring cover art"
 msgstr "Memulihkan sampul"
 
 #: ui/settings.slint
-msgid "Some cover art was missing. Melodia is restoring it from your music files."
-msgstr "Beberapa sampul hilang. Melodia sedang memulihkannya dari berkas musik Anda."
+msgid "Some cover art was missing. Tunebirch is restoring it from your music files."
+msgstr "Beberapa sampul hilang. Tunebirch sedang memulihkannya dari berkas musik Anda."
 
 #: ui/settings.slint
 msgid "Update available"
 msgstr "Pembaruan tersedia"
 
 #: ui/settings.slint
-msgid "Melodia {} is ready to install."
-msgstr "Melodia {} siap diinstal."
+msgid "Tunebirch {} is ready to install."
+msgstr "Tunebirch {} siap diinstal."
 
 #: ui/settings.slint
 msgid "Install"
@@ -2667,8 +2667,8 @@ msgid "Update installed"
 msgstr "Pembaruan terinstal"
 
 #: ui/settings.slint
-msgid "Restart Melodia to start using the new version."
-msgstr "Mulai ulang Melodia untuk mulai menggunakan versi baru."
+msgid "Restart Tunebirch to start using the new version."
+msgstr "Mulai ulang Tunebirch untuk mulai menggunakan versi baru."
 
 #: ui/settings.slint ui/views/settings/appearance-section.slint
 #: ui/views/settings/window-chrome-section.slint
@@ -2712,20 +2712,20 @@ msgid "Couldn't save the diagnostics report"
 msgstr "Tidak dapat menyimpan laporan diagnostik"
 
 #: ui/settings.slint
-msgid "Melodia crashed last time"
-msgstr "Melodia berhenti mendadak terakhir kali"
+msgid "Tunebirch crashed last time"
+msgstr "Tunebirch berhenti mendadak terakhir kali"
 
 #: ui/settings.slint
 msgid "A crash report was written. Open the log folder to find it."
 msgstr "Laporan crash telah ditulis. Buka folder log untuk menemukannya."
 
 #: ui/settings.slint
-msgid "Enjoying Melodia?"
-msgstr "Suka dengan Melodia?"
+msgid "Enjoying Tunebirch?"
+msgstr "Suka dengan Tunebirch?"
 
 #: ui/settings.slint
 msgid "It's free and open source, built in my spare time. If it's useful to you, you can support me. You'll only see this once."
-msgstr "Melodia gratis dan sumber terbuka, dibuat di waktu luang saya. Jika bermanfaat bagi Anda, Anda dapat mendukung saya. Pesan ini hanya muncul sekali."
+msgstr "Tunebirch gratis dan sumber terbuka, dibuat di waktu luang saya. Jika bermanfaat bagi Anda, Anda dapat mendukung saya. Pesan ini hanya muncul sekali."
 
 #: ui/settings.slint
 msgid "Support"
@@ -2736,8 +2736,8 @@ msgid "Audio device disconnected"
 msgstr "Perangkat audio terputus"
 
 #: ui/settings.slint
-msgid "Playback won't be audible until you reconnect it and restart Melodia."
-msgstr "Pemutaran tidak akan terdengar sampai Anda menyambungkannya kembali dan memulai ulang Melodia."
+msgid "Playback won't be audible until you reconnect it and restart Tunebirch."
+msgstr "Pemutaran tidak akan terdengar sampai Anda menyambungkannya kembali dan memulai ulang Tunebirch."
 
 #: ui/settings.slint
 msgid "{n} playlist imported"
@@ -2847,12 +2847,12 @@ msgid "Exclusive output unavailable"
 msgstr "Output eksklusif tidak tersedia"
 
 #: ui/settings.slint
-msgid "Exclusive output was refused, so Melodia is playing shared for now. The Output section of Settings says why."
-msgstr "Output eksklusif ditolak, jadi untuk sementara Melodia memutar dalam mode bersama. Bagian Output di Pengaturan menjelaskan alasannya."
+msgid "Exclusive output was refused, so Tunebirch is playing shared for now. The Output section of Settings says why."
+msgstr "Output eksklusif ditolak, jadi untuk sementara Tunebirch memutar dalam mode bersama. Bagian Output di Pengaturan menjelaskan alasannya."
 
 #: ui/settings.slint
-msgid "{} refused exclusive output, so Melodia is playing shared for now. The Output section of Settings says why."
-msgstr "{} menolak output eksklusif, jadi untuk sementara Melodia memutar dalam mode bersama. Bagian Output di Pengaturan menjelaskan alasannya."
+msgid "{} refused exclusive output, so Tunebirch is playing shared for now. The Output section of Settings says why."
+msgstr "{} menolak output eksklusif, jadi untuk sementara Tunebirch memutar dalam mode bersama. Bagian Output di Pengaturan menjelaskan alasannya."
 
 #: ui/settings.slint ui/views/settings/appearance-section.slint
 #: ui/views/settings/window-chrome-section.slint
@@ -2860,8 +2860,8 @@ msgid "Restart Required"
 msgstr "Perlu Mulai Ulang"
 
 #: ui/settings.slint
-msgid "Melodia couldn't relaunch itself. Close and reopen it to apply the change."
-msgstr "Melodia tidak dapat memulai ulang dirinya sendiri. Tutup lalu buka kembali untuk menerapkan perubahan."
+msgid "Tunebirch couldn't relaunch itself. Close and reopen it to apply the change."
+msgstr "Tunebirch tidak dapat memulai ulang dirinya sendiri. Tutup lalu buka kembali untuk menerapkan perubahan."
 
 #: ui/settings.slint
 msgid "Folder watch limit reached"
@@ -2869,8 +2869,8 @@ msgstr "Batas pemantauan folder tercapai"
 
 #. Translators: keep fs.inotify.max_user_watches as is, a Linux setting.
 #: ui/settings.slint
-msgid "Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Melodia."
-msgstr "Perubahan di beberapa folder pustaka baru muncul setelah pemindaian berikutnya. Naikkan fs.inotify.max_user_watches, lalu mulai ulang Melodia."
+msgid "Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Tunebirch."
+msgstr "Perubahan di beberapa folder pustaka baru muncul setelah pemindaian berikutnya. Naikkan fs.inotify.max_user_watches, lalu mulai ulang Tunebirch."
 
 #: ui/settings.slint
 msgid "Can't watch a folder"
@@ -3414,12 +3414,12 @@ msgstr "Dibuat oleh {}"
 
 #. Translators: support as in funding the project, not technical support
 #: ui/views/settings/about-section.slint
-msgid "Support Melodia"
-msgstr "Dukung Melodia"
+msgid "Support Tunebirch"
+msgstr "Dukung Tunebirch"
 
 #: ui/views/settings/about-section.slint
-msgid "Melodia is free and open source. Support helps keep it going."
-msgstr "Melodia gratis dan sumber terbuka. Dukungan Anda membantunya terus berjalan."
+msgid "Tunebirch is free and open source. Support helps keep it going."
+msgstr "Tunebirch gratis dan sumber terbuka. Dukungan Anda membantunya terus berjalan."
 
 #: ui/views/settings/about-section.slint
 msgid "License"
@@ -3492,8 +3492,8 @@ msgid "Aurora Backdrop"
 msgstr "Latar Aurora"
 
 #: ui/views/settings/appearance-section.slint
-msgid "Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Melodia stays lighter. Restart required to apply."
-msgstr "Warnai header album, playlist, dan Sedang Diputar dengan sapuan warna album itu sendiri, alih-alih salinan sampulnya yang diburamkan. Tidak ada yang perlu diburamkan, jadi header muncul lebih cepat dan Melodia tetap ringan. Perlu mulai ulang untuk menerapkan."
+msgid "Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Tunebirch stays lighter. Restart required to apply."
+msgstr "Warnai header album, playlist, dan Sedang Diputar dengan sapuan warna album itu sendiri, alih-alih salinan sampulnya yang diburamkan. Tidak ada yang perlu diburamkan, jadi header muncul lebih cepat dan Tunebirch tetap ringan. Perlu mulai ulang untuk menerapkan."
 
 #: ui/views/settings/appearance-section.slint
 msgid "Tonal Spot"
@@ -3524,8 +3524,8 @@ msgid "Monochrome"
 msgstr "Monokrom"
 
 #: ui/views/settings/appearance-section.slint
-msgid "Changing the backdrop style requires restarting Melodia. Restart now?"
-msgstr "Mengubah gaya latar memerlukan mulai ulang Melodia. Mulai ulang sekarang?"
+msgid "Changing the backdrop style requires restarting Tunebirch. Restart now?"
+msgstr "Mengubah gaya latar memerlukan mulai ulang Tunebirch. Mulai ulang sekarang?"
 
 #: ui/views/settings/diagnostics-section.slint
 msgid "Diagnostics"
@@ -3536,8 +3536,8 @@ msgid "Logs"
 msgstr "Log"
 
 #: ui/views/settings/diagnostics-section.slint
-msgid "Where Melodia writes its log files and crash reports."
-msgstr "Tempat Melodia menyimpan berkas log dan laporan crash."
+msgid "Where Tunebirch writes its log files and crash reports."
+msgstr "Tempat Tunebirch menyimpan berkas log dan laporan crash."
 
 #: ui/views/settings/diagnostics-section.slint
 msgid "Diagnostics report"
@@ -3737,8 +3737,8 @@ msgid "Output Mode"
 msgstr "Mode Output"
 
 #: ui/views/settings/output-section.slint
-msgid "Exclusive gives Melodia the audio device alone: other apps can't play through it while Melodia plays, and the system mixer can't change the sound"
-msgstr "Eksklusif memberi Melodia perangkat audio sepenuhnya: aplikasi lain tidak dapat memutar melaluinya selama Melodia memutar, dan mixer sistem tidak dapat mengubah suaranya"
+msgid "Exclusive gives Tunebirch the audio device alone: other apps can't play through it while Tunebirch plays, and the system mixer can't change the sound"
+msgstr "Eksklusif memberi Tunebirch perangkat audio sepenuhnya: aplikasi lain tidak dapat memutar melaluinya selama Tunebirch memutar, dan mixer sistem tidak dapat mengubah suaranya"
 
 #: ui/views/settings/output-section.slint
 msgid "Output Device"
@@ -3749,8 +3749,8 @@ msgid "Exclusive Device"
 msgstr "Perangkat Eksklusif"
 
 #: ui/views/settings/output-section.slint
-msgid "The sound card Melodia plays through"
-msgstr "Kartu suara yang dipakai Melodia untuk memutar"
+msgid "The sound card Tunebirch plays through"
+msgstr "Kartu suara yang dipakai Tunebirch untuk memutar"
 
 #: ui/views/settings/output-section.slint
 msgid "The sound card exclusive output takes"
@@ -3785,8 +3785,8 @@ msgid "Hardware Volume"
 msgstr "Volume Perangkat Keras"
 
 #: ui/views/settings/output-section.slint
-msgid "Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Melodia lets go of the device. Devices without one keep Melodia's own volume"
-msgstr "Atur kontrol volume milik perangkat alih-alih menskalakan sampel, sehingga penggeser volume menjaga suara tetap bit-perfect. Kontrol itu adalah volume sistem perangkat, dan dikembalikan saat Melodia melepaskan perangkat. Perangkat tanpa kontrol tersebut tetap memakai volume Melodia sendiri"
+msgid "Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Tunebirch lets go of the device. Devices without one keep Tunebirch's own volume"
+msgstr "Atur kontrol volume milik perangkat alih-alih menskalakan sampel, sehingga penggeser volume menjaga suara tetap bit-perfect. Kontrol itu adalah volume sistem perangkat, dan dikembalikan saat Tunebirch melepaskan perangkat. Perangkat tanpa kontrol tersebut tetap memakai volume Tunebirch sendiri"
 
 #: ui/views/settings/output-section.slint
 msgid "Give the Device Back When Paused"
@@ -3933,8 +3933,8 @@ msgid "Switch to Exclusive Output?"
 msgstr "Beralih ke Output Eksklusif?"
 
 #: ui/views/settings/output-section.slint
-msgid "Bit-perfect playback needs exclusive output. Other apps can't play through the device while Melodia does, and the system volume stops applying: Melodia's own volume goes to full unless Hardware Volume is on."
-msgstr "Pemutaran bit-perfect memerlukan output eksklusif. Aplikasi lain tidak dapat memutar melalui perangkat selama Melodia memutar, dan volume sistem tidak lagi berlaku: volume Melodia sendiri menjadi penuh kecuali Volume Perangkat Keras aktif."
+msgid "Bit-perfect playback needs exclusive output. Other apps can't play through the device while Tunebirch does, and the system volume stops applying: Tunebirch's own volume goes to full unless Hardware Volume is on."
+msgstr "Pemutaran bit-perfect memerlukan output eksklusif. Aplikasi lain tidak dapat memutar melalui perangkat selama Tunebirch memutar, dan volume sistem tidak lagi berlaku: volume Tunebirch sendiri menjadi penuh kecuali Volume Perangkat Keras aktif."
 
 #: ui/views/settings/output-section.slint
 msgid "Switch"
@@ -4284,8 +4284,8 @@ msgid "Keep the notice up"
 msgstr "Lama pemberitahuan tampil"
 
 #: ui/views/settings/undo-section.slint
-msgid "How long the notice waits for a press. It also waits while the pointer is over it or Melodia is in the background."
-msgstr "Berapa lama pemberitahuan menunggu ditekan. Pemberitahuan juga menunggu selama penunjuk berada di atasnya atau Melodia berjalan di latar belakang."
+msgid "How long the notice waits for a press. It also waits while the pointer is over it or Tunebirch is in the background."
+msgstr "Berapa lama pemberitahuan menunggu ditekan. Pemberitahuan juga menunggu selama penunjuk berada di atasnya atau Tunebirch berjalan di latar belakang."
 
 #: ui/views/settings/update-section.slint
 msgid "Software Updates"
@@ -4300,24 +4300,24 @@ msgid "You're up to date!"
 msgstr "Anda sudah menggunakan versi terbaru!"
 
 #: ui/views/settings/update-section.slint
-msgid "Melodia {} is the latest version."
-msgstr "Melodia {} adalah versi terbaru."
+msgid "Tunebirch {} is the latest version."
+msgstr "Tunebirch {} adalah versi terbaru."
 
 #: ui/views/settings/update-section.slint
 msgid "Update Installed"
 msgstr "Pembaruan Terinstal"
 
 #: ui/views/settings/update-section.slint
-msgid "Restart Melodia to apply the update"
-msgstr "Mulai ulang Melodia untuk menerapkan pembaruan"
+msgid "Restart Tunebirch to apply the update"
+msgstr "Mulai ulang Tunebirch untuk menerapkan pembaruan"
 
 #: ui/views/settings/update-section.slint
 msgid "Version {} Available"
 msgstr "Versi {} Tersedia"
 
 #: ui/views/settings/update-section.slint
-msgid "Updates are installed outside Melodia"
-msgstr "Pembaruan diinstal di luar Melodia"
+msgid "Updates are installed outside Tunebirch"
+msgstr "Pembaruan diinstal di luar Tunebirch"
 
 #: ui/views/settings/update-section.slint
 msgid "Install the new version the same way you installed this one."
@@ -4432,28 +4432,28 @@ msgid "System Tray Icon"
 msgstr "Ikon Baki Sistem"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Show a Melodia icon in the system tray with playback controls."
-msgstr "Tampilkan ikon Melodia di baki sistem dengan kontrol pemutaran."
+msgid "Show a Tunebirch icon in the system tray with playback controls."
+msgstr "Tampilkan ikon Tunebirch di baki sistem dengan kontrol pemutaran."
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Close to Tray"
 msgstr "Tutup ke Baki"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Keep Melodia running in the system tray when you close the window, instead of quitting."
-msgstr "Biarkan Melodia tetap berjalan di baki sistem saat Anda menutup jendela, alih-alih keluar."
+msgid "Keep Tunebirch running in the system tray when you close the window, instead of quitting."
+msgstr "Biarkan Tunebirch tetap berjalan di baki sistem saat Anda menutup jendela, alih-alih keluar."
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Available only while the system tray icon is active."
 msgstr "Hanya tersedia saat ikon baki sistem aktif."
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Switching to the native title bar requires restarting Melodia. Restart now?"
-msgstr "Beralih ke bilah judul bawaan memerlukan mulai ulang Melodia. Mulai ulang sekarang?"
+msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
+msgstr "Beralih ke bilah judul bawaan memerlukan mulai ulang Tunebirch. Mulai ulang sekarang?"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Switching to the custom title bar requires restarting Melodia. Restart now?"
-msgstr "Beralih ke bilah judul kustom memerlukan mulai ulang Melodia. Mulai ulang sekarang?"
+msgid "Switching to the custom title bar requires restarting Tunebirch. Restart now?"
+msgstr "Beralih ke bilah judul kustom memerlukan mulai ulang Tunebirch. Mulai ulang sekarang?"
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Square"
@@ -4468,5 +4468,5 @@ msgid "Right"
 msgstr "Kanan"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Changing the system tray icon requires restarting Melodia. Restart now?"
-msgstr "Mengubah ikon baki sistem memerlukan mulai ulang Melodia. Mulai ulang sekarang?"
+msgid "Changing the system tray icon requires restarting Tunebirch. Restart now?"
+msgstr "Mengubah ikon baki sistem memerlukan mulai ulang Tunebirch. Mulai ulang sekarang?"

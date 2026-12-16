@@ -5,8 +5,8 @@ use super::{TrayAction, TraySnapshot};
 #[test]
 fn tooltip_falls_back_to_brand_when_idle() {
     let snap = TraySnapshot::default();
-    assert_eq!(snap.tooltip(), "Melodia");
-    assert_eq!(snap.menu_track_label(), "Melodia");
+    assert_eq!(snap.tooltip(), "Tunebirch");
+    assert_eq!(snap.menu_track_label(), "Tunebirch");
 }
 
 #[test]

@@ -9,9 +9,8 @@ use super::{NORMAL_LEVEL, VERBOSE_LEVEL, newest_first, spec_for};
 
 /// The spec is a string, so a typo in a target name parses cleanly and matches
 /// nothing — the app keeps logging and only the directive silently stops
-/// applying. `melodia` vs `Melodia` is the live example: they are the lib and
-/// bin targets, one character apart, and dropping either loses half the
-/// narrative.
+/// applying. `melodia` and `Tunebirch` are the live example: they are the lib
+/// and bin targets, and dropping either loses half the narrative.
 ///
 /// Both levels, since the switch reaches the second at runtime and nothing else
 /// would notice it malformed. The mutation that matters is a verbose spec built
@@ -35,7 +34,7 @@ fn both_specs_parse_into_the_directives_they_spell() {
 
         assert_eq!(level_of(None), Some(LevelFilter::Warn), "{level}: dependency floor");
         assert_eq!(level_of(Some("melodia")), Some(expected), "{level}: lib target");
-        assert_eq!(level_of(Some("Melodia")), Some(expected), "{level}: bin target");
+        assert_eq!(level_of(Some("Tunebirch")), Some(expected), "{level}: bin target");
         assert_eq!(
             level_of(Some("symphonia_bundle_mp3::layer3")),
             Some(LevelFilter::Error),
@@ -64,24 +63,27 @@ fn the_verbose_level_is_louder_than_the_normal_one() {
 /// the whole contract. `LoggerHandle::existing_log_files` ends with a plain
 /// `sort()`, so the rotated files arrive **oldest** first however `FileSpec`
 /// happens to have ordered them — the mutation to catch is the `reverse()`
-/// going missing, which leaves the budget on the oldest log Melodia still has.
+/// going missing, which leaves the budget on the oldest log the app still has.
 #[test]
 fn the_rotated_files_follow_the_live_one_newest_first() {
     let path = |name: &str| PathBuf::from("/logs").join(name);
     // What the handle hands back: ascending, and under `Naming::Numbers` a
     // higher index is the newer file.
-    let rotated =
-        vec![path("melodia_r00000.log"), path("melodia_r00001.log"), path("melodia_r00002.log")];
+    let rotated = vec![
+        path("tunebirch_r00000.log"),
+        path("tunebirch_r00001.log"),
+        path("tunebirch_r00002.log"),
+    ];
 
-    let ordered = newest_first(vec![path("melodia_rCURRENT.log")], rotated);
+    let ordered = newest_first(vec![path("tunebirch_rCURRENT.log")], rotated);
 
     assert_eq!(
         ordered,
         [
-            path("melodia_rCURRENT.log"),
-            path("melodia_r00002.log"),
-            path("melodia_r00001.log"),
-            path("melodia_r00000.log"),
+            path("tunebirch_rCURRENT.log"),
+            path("tunebirch_r00002.log"),
+            path("tunebirch_r00001.log"),
+            path("tunebirch_r00000.log"),
         ]
     );
 }
@@ -110,7 +112,7 @@ fn the_recorded_reason_carries_the_io_cause() {
 /// neither half — neither may cost the list its shape.
 #[test]
 fn a_missing_half_is_not_a_problem() {
-    let current = PathBuf::from("/logs/melodia_rCURRENT.log");
+    let current = PathBuf::from("/logs/tunebirch_rCURRENT.log");
 
     assert_eq!(newest_first(vec![current.clone()], Vec::new()), [current]);
     assert_eq!(newest_first(Vec::new(), Vec::new()), [] as [PathBuf; 0]);

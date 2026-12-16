@@ -1,4 +1,4 @@
-//! Opt-in memory sampler: with `MELODIA_RSS_SAMPLE` set to anything, logs `/proc/self/status`'s
+//! Opt-in memory sampler: with `TUNEBIRCH_RSS_SAMPLE` set to anything, logs `/proc/self/status`'s
 //! resident breakdown and the current view every 500 ms, so a memory move can be matched to what
 //! the user did. Linux only.
 //!
@@ -19,7 +19,7 @@ const SAMPLE_INTERVAL: Duration = Duration::from_millis(500);
 pub fn sampler(
     view_tag: impl Fn() -> Option<String> + 'static,
 ) -> Option<impl Future<Output = ()>> {
-    if std::env::var_os("MELODIA_RSS_SAMPLE").is_none_or(|v| v.is_empty()) {
+    if std::env::var_os("TUNEBIRCH_RSS_SAMPLE").is_none_or(|v| v.is_empty()) {
         return None;
     }
 

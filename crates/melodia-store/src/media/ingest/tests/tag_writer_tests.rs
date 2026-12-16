@@ -612,7 +612,7 @@ fn wav_round_trips_a_full_edit_through_a_fresh_id3v2_tag() -> Result<(), AppErro
 // FLAC and WAV prove the *key mappings* for VorbisComments and ID3v2, but a tag
 // type says nothing about the container writer wrapped around it — OGG rewrites
 // pages and AIFF writes an ID3 chunk, and those are separate code paths in lofty.
-// These two cover the rest of what Melodia scans.
+// These two cover the rest of what Tunebirch scans.
 
 #[test]
 fn ogg_round_trips_a_full_edit() -> Result<(), AppError> {

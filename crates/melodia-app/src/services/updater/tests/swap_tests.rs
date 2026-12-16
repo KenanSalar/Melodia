@@ -14,7 +14,7 @@ fn same_dir_swap_succeeds() -> TestResult {
     // from the v1 plan. By staying inside one `tempdir()`, both files
     // share a filesystem and the rename must succeed.
     let dir = tempdir()?;
-    let target = dir.path().join("melodia");
+    let target = dir.path().join("tunebirch");
     let staged = staged_path(&target);
     fs::write(&target, b"OLD BINARY BYTES")?;
     fs::write(&staged, b"NEW BINARY BYTES")?;
@@ -34,7 +34,7 @@ fn same_dir_swap_succeeds() -> TestResult {
 #[test]
 fn swap_retains_old_snapshot_for_rollback() -> TestResult {
     let dir = tempdir()?;
-    let target = dir.path().join("Melodia");
+    let target = dir.path().join("Tunebirch");
     let staged = staged_path(&target);
     let old = old_path(&target);
     fs::write(&target, b"v0.1.0 OLD")?;
@@ -55,7 +55,7 @@ fn swap_retains_old_snapshot_for_rollback() -> TestResult {
 #[test]
 fn swap_clears_stale_old_before_retaining_fresh_snapshot() -> TestResult {
     let dir = tempdir()?;
-    let target = dir.path().join("Melodia");
+    let target = dir.path().join("Tunebirch");
     let staged = staged_path(&target);
     let old = old_path(&target);
     fs::write(&target, b"v0.2.0")?;
@@ -82,7 +82,7 @@ fn swap_clears_stale_old_before_retaining_fresh_snapshot() -> TestResult {
 #[test]
 fn a_failed_second_rename_puts_the_live_binary_back() -> TestResult {
     let dir = tempdir()?;
-    let target = dir.path().join("Melodia");
+    let target = dir.path().join("Tunebirch");
     let staged = staged_path(&target);
     let old = old_path(&target);
     std::fs::write(&target, b"v0.2.0 LIVE")?;
@@ -105,7 +105,7 @@ fn a_failed_second_rename_puts_the_live_binary_back() -> TestResult {
 #[test]
 fn the_reported_error_is_the_rename_failure_not_the_rollback() -> TestResult {
     let dir = tempdir()?;
-    let target = dir.path().join("Melodia");
+    let target = dir.path().join("Tunebirch");
     std::fs::write(&target, b"v0.2.0 LIVE")?;
 
     let outcome = swap_in_place(&target, &staged_path(&target));
@@ -122,7 +122,7 @@ fn the_reported_error_is_the_rename_failure_not_the_rollback() -> TestResult {
 fn the_staged_file_takes_the_live_binarys_mode() -> TestResult {
     for live_mode in [0o755, 0o700] {
         let dir = tempdir()?;
-        let target = dir.path().join("Melodia");
+        let target = dir.path().join("Tunebirch");
         let staged = staged_path(&target);
         fs::write(&target, b"v0.2.0 LIVE")?;
         fs::set_permissions(&target, Permissions::from_mode(live_mode))?;

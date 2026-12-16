@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3.5 done, Phase 4 next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3.5 done; Phase 4 round 1 built, its hand check next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -141,7 +141,9 @@ Which file owns what:
 | The root `Cargo.toml`'s `repository` | The repo URL. `about.rs`, `RELEASES_BASE`, the lrclib User-Agent and the Discord button read it through `env!("CARGO_PKG_REPOSITORY")`. |
 | `melodia-core/src/config.rs` | `Paths::artwork_file`, the one resolver from a stored artwork path to a file, and its inverse `stored_artwork_path`. |
 | `melodia-integrations/…/media_controls/smtc_display.rs` (new, Windows) | The window's own handle to SMTC's display updater, for the clear souvlaki has no call for. |
-| `crates/melodia/src/boot/legacy_move.rs` (new, temporary) | The only place that knows the old folder, file names, socket prefix, backup schemes and env vars. Deleting it is #116. |
+| `crates/melodia/src/boot/legacy_move/` (new, temporary) | The only place that knows the old folder, file names, socket prefix, backup schemes and env vars: `mod.rs` the sequence and its report, `inside.rs` the renames inside the old folder, `commit.rs` the folder rename or merge. Deleting it is #116. |
+| `melodia-app/src/library/export_tag.rs` (new) | The export tags' one prefix, written `#TUNEBIRCH-` and read in either spelling; #116 drops the old one. |
+| `single_instance::Instance` | A socket prefix and respawn variable, so the move claims the old app's pair; #116 folds it back into `claim`. |
 | `updater/install/archive.rs` (new) | Getting the binary and `licenses/` out of a verified tarball. |
 | `melodia-core/src/themes/tunebirch.rs` (new) | The Tunebirch theme's variants and accents. |
 
@@ -544,6 +546,21 @@ took from 554 to 562.
       under `powershell.exe`, where `System.Drawing` loads.
 
 ### Phase 4: the rename release
+**Two rounds**, landing together in the one PR:
+- **Round 1 (built):** 4a and 4b, plus two slices of 4c.
+  - The `[[bin]]` name and `build.rs`'s `APP_NAME`, because the log filter matches the binary's
+    target, and that target is the `[[bin]]` name.
+  - The `.desktop` and metainfo files with `desktop_integration`'s legacy list, because
+    `desktop_integration.rs` runs `include_str!` on both by app ID.
+  - 4a and 4b land together: a first `cargo mcp` on the flip alone would make an empty
+    `Tunebirch-dev`, which the guard then refuses to move into.
+- **Round 2:** the rest of 4c, then 4d's prose. Until it lands these stay out of step, and no
+  release is cut from the branch:
+  - the packaging scripts, the deb assets, `release-build.yml`'s `BINARY` and globs, and WiX
+  - the polkit policy and helper (`swap.rs`'s `HELPER` flipped through brand)
+  - `MELODIA_RELAUNCH` and `MELODIA_INSTALL_DIR`, each moving with the WiX or install script that
+    reads it
+
 **4a. Identity**
 - `brand.rs`'s three macros become `Tunebirch`, `tunebirch` and `io.github.kenansalar.Tunebirch`.
   The root `Cargo.toml`'s `repository` becomes `https://github.com/KenanSalar/Tunebirch`.
@@ -587,21 +604,26 @@ took from 554 to 562.
   the language's word for app or player, which takes the ending instead (pl `aplikacji Tunebirch`),
   so no line has to guess how the name declines.
 
-**4b. The move** (one call, in `main()` ahead of `Paths::resolve()`)
+**4b. The move** (one call, in `main()` ahead of the folders' creation)
 - `--logs` stops creating folders.
 - **It moves whichever folder the running build uses:** `Melodia` to `Tunebirch` for an installed
   build, and `Melodia-dev` to `Tunebirch-dev` for a dev build, decided by the same
   `is_dev_build()` that `config.rs` asks. A dev build that skipped the move would start on an empty
   `Tunebirch-dev`.
 - Order, everything inside the old folder first:
-  1. `melodia.db`, `melodia.db-wal` and `melodia.db-shm` to `tunebirch.db*`, as a set
+  1. `melodia.db`, `melodia.db-wal` and `melodia.db-shm` to `tunebirch.db*`, as a set: the sidecars
+     first, so the database never opens under a name its `-wal` doesn't share. A failure puts the
+     set back and runs the session from the old folder under the old name; a failure to put it
+     back stops the boot, and the next one finishes the set.
   2. the backups in all three schemes to `tunebirch-v<ver>.db`, each version parsed out of the name,
      never matched by prefix
-  3. `melodia_r*.log` to `tunebirch_r*.log`
+  3. `melodia_r*.log` to `tunebirch_r*.log`, best effort: a log that won't move keeps its name and
+     is reported
   4. a tarball install's `Melodia` binary to `Tunebirch`, and the updater's `Melodia.old`,
      `Melodia.new` and `Melodia.new.tar.gz`, with both `.meta.json` sidecars, removed by name: once
      renamed, the updater only reaps `Tunebirch.*` names
-  5. the folder itself, which is the commit point
+  5. the folder itself, which is the commit point. Where a tarball install already made the new
+     folder, each entry moves into it instead, and a failure moves back what went.
   6. the `~/.local/bin/melodia` symlink, repointed if it points into the old folder
 - **The old update cache is swept on every boot of the window**, not once with the move:
   - `<cache>/Melodia/update-staging` best effort, then `<cache>/Melodia` if that leaves it empty.
@@ -612,21 +634,62 @@ took from 554 to 562.
     knows only `<cache>/Tunebirch`.
 - Guards:
   - The old socket is held: forward and exit. A respawn waits, honouring the old `MELODIA_RESPAWN`.
-  - The new folder exists: stop and log, unless it holds only a tarball install's binary, `LICENSE`
-    and `licenses/`. A tarball user who installs the rename release by hand runs its
-    `install-linux.sh` first, which creates `$DATA_HOME/Tunebirch`, so the move puts the data in
-    beside them, dropping the old binary rather than renaming it over the new one (step 4).
+  - The new folder exists: stop and log if anything the move would put there is already there.
+    - A tarball user who installs the rename release by hand runs its `install-linux.sh` first,
+      which creates `$DATA_HOME/Tunebirch`. Its binary, `LICENSE` and `licenses/` never collide:
+      the move drops the old copies rather than landing them (step 4), and puts the data in beside
+      them.
+    - A folder a session already used collides on its store folders.
+    - This replaced "holds only the tarball files", which an interrupted merge would fail: what it
+      already moved has left the old folder, so it collides with nothing.
   - **Windows refuses the folder rename (step 5) while any file inside is open.** A scratchpad
     probe on 2026-12-15 confirmed it, with delete sharing and for a file in a subfolder too.
     - Retry briefly. If Windows still refuses, run the session from the old folder, whose files
       already carry the new names, and move on the next boot.
-    - Nothing may reach `Paths::resolve()`'s create while the old folder exists. Otherwise the
-      guard above refuses every later move, and the library comes up empty.
+    - Nothing may create the new folder while the old one exists. Otherwise the guard above
+      refuses every later move, and the library comes up empty.
   - `TUNEBIRCH_DATA_DIR` is set: skip the move. The old `MELODIA_DATA_DIR` is logged when present.
-- `backup.rs` drops `adopt_legacy`. The module's `//!` gives the date the window closes.
+- `backup.rs` drops `adopt_legacy` and its legacy paragraph. `legacy_move`'s `//!` names #116,
+  which carries the date the window closes once the release sets it (Phase 6, step 10).
+- **Pins round 1 removed, which Phase 8 restores first.** Nothing holds these until then:
+  - `backup_tests.rs`'s `legacy_backups_are_adopted_and_then_pruned` went with `adopt_legacy`
+    (`git log -S legacy_backups_are_adopted` finds it). It is rewritten against
+    `legacy_move::inside`'s backup renames, fixture and all: the loose names, the live database and
+    a hand-made backup as decoys, and a version already kept. Pruning stays pinned in `backup.rs`.
+  - The export parsers' fixtures now spell `#TUNEBIRCH-`, so nothing reads an old `#MELODIA-`
+    export (D2).
+- **Hand check, Linux (passed 2026-12-16).** The Windows half is still open.
+  - **The real dev move:** the first `cargo mcp` moved `Melodia-dev` to `Tunebirch-dev`, then
+    backed up, migrated (Phase 3's migration, first time on this database) and compacted it.
+    - The counts matched before and after: 51,025 tracks, 4,847 albums, 3,142 artists, 6
+      playlists, 3 stations and 229 ratings. No absolute artwork path was left.
+    - Covers, the mosaic and the queue drew.
+    - About read Tunebirch, in Polish as "Wesprzyj aplikację Tunebirch".
+    - MPRIS `Identity`, the tray's `Id` and `Title`, KWin's caption, class and desktop file all
+      carried the new names. The tray's "Quit Tunebirch" quit cleanly.
+    - `kwin_keep_above.js` was regenerated for the new D-Bus path.
+  - **Fixtures, under scratch `HOME` and `XDG_*`, with a real uncheckpointed `-wal` row:**
+    - A full normal move: the row survived. All three backup schemes were converted, a kept
+      version's copy was dropped, the `.tmp` and both decoys were handled, logs were renamed,
+      and the tarball binary and its staged files followed. `~/.local/bin/melodia` was repointed.
+    - Each interrupted state finished on the next boot: a half-renamed database set, renamed
+      files in an unmoved folder, and a half-done merge.
+    - A merge into a tarball install kept the new binary and licences.
+    - A used `Tunebirch-dev` was refused with the old folder untouched.
+    - `TUNEBIRCH_DATA_DIR` skipped the move and logged a set `MELODIA_DATA_DIR`.
+    - `--logs` created nothing.
+  - **The release build:**
+    - The installed move worked.
+    - `<cache>/Melodia` was swept.
+    - The three old launcher names, `melodia.svg` and the old metainfo were removed, and the new
+      ones were written with `Exec=` at the binary.
+    - With v0.25.0 running on the same folder, the new build forwarded and exited 0 in 52 ms,
+      creating nothing.
+  - **Not run:** the halt after a failed put-back (needs a fault injected), and a respawn timing
+    out on the old socket.
 
 **4c. Packaging and CI**
-- `[[bin]] name = "Tunebirch"`; `build.rs` ProductName and FileDescription.
+- `[[bin]] name = "Tunebirch"`; `build.rs` ProductName and FileDescription (round 1).
 - **RPM:**
   - `Name: tunebirch`, `Obsoletes: melodia < <rename ver>`,
     `Provides: melodia = %{version}-%{release}`.
@@ -650,10 +713,12 @@ took from 554 to 562.
 - **AppImage and tarball:** new file and folder names; `install-linux.sh` and `uninstall-linux.sh`
   install into `$DATA_HOME/Tunebirch`.
 - **Desktop files:**
-  - The `.desktop`, metainfo and policy files are renamed to the new ID.
-  - The metainfo gets the new `<id>`, launchable and URLs, plus `<provides>` and `<replaces>` naming
-    the old ID.
-  - `desktop_integration`'s legacy list gains the old `.desktop`, `melodia.svg` and the old metainfo.
+  - The `.desktop` and metainfo files are renamed to the new ID (round 1), and the policy file
+    (round 2, with the helper).
+  - The metainfo gets the new `<id>`, developer id, launchable and URLs, plus `<provides>` and
+    `<replaces>` naming the old ID (round 1).
+  - `desktop_integration`'s legacy list gains the old `.desktop`, `melodia.svg` and the old
+    metainfo (round 1).
 - **Release tooling:**
   - The URL in `build-latest-json.py:261-264`.
   - The `melodia-*` globs and `BINARY` in `release-build.yml`. Rename the globs in one commit: the
@@ -749,7 +814,9 @@ took from 554 to 562.
     before the window closes (D2). They also tell AppImage and tarball users to download this
     release by hand, and that in-app updates work for them after it. Windows users are told that
     their file defaults, taskbar pins and the app's sound settings reset once. Windows ties the
-    last two to the exe's path, which changes.
+    last two to the exe's path, which changes. On Linux the app's own volume in the system mixer
+    resets once too: WirePlumber keeps it under the app's name (seen in its `stream-properties`
+    after the first run, 2026-12-16).
 
 ### Phase 7: the crates pass (no behaviour change)
 - The 14 crates and their folders, and `-p` in the workflows and scripts.
@@ -760,6 +827,7 @@ took from 554 to 562.
 - `MelodiaUpdater`, `MelodiaTray` and `SupportMelodia`/`support-melodia`.
 
 ### Phase 8: Tests
+- Starts with the pins Phase 4 lists as removed.
 
 ## Verification
 - **Every phase with a source edit:** `cargo fmt --all`, then

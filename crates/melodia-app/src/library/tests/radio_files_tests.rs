@@ -42,7 +42,7 @@ async fn import_text(db: &DbPool, text: &str) -> Result<ImportStationsResult, Ap
 }
 
 /// One entry, spelled the way the assertions read. Nothing but the name and the URL: every
-/// `#MELODIA-*` tag is a Melodia export's alone, and the formats these tests mostly cover have
+/// `#TUNEBIRCH-*` tag is a Tunebirch export's alone, and the formats these tests mostly cover have
 /// never heard of any of them.
 fn entry(name: Option<&str>, url: &str) -> StationEntry {
     StationEntry {
@@ -95,7 +95,7 @@ fn station(name: &str, stream_url: &str) -> RadioStation {
     }
 }
 
-/// The format Melodia writes, read back by the parser it ships. A round trip is the one assertion
+/// The format Tunebirch writes, read back by the parser it ships. A round trip is the one assertion
 /// that catches a writer and a reader drifting apart, which is the failure neither can see alone.
 #[test]
 fn what_the_writer_emits_is_what_the_parser_reads_back() {
@@ -132,8 +132,8 @@ fn an_export_keeps_the_directory_s_account_apart_from_the_user_s_answers() {
 
     let text = serialize(&[mine.clone(), theirs.clone()]);
     assert!(
-        !text.contains("#MELODIA-GENRE:Jazz")
-            && !text.contains("#MELODIA-WEBSITE:https://listed.example/"),
+        !text.contains("#TUNEBIRCH-GENRE:Jazz")
+            && !text.contains("#TUNEBIRCH-WEBSITE:https://listed.example/"),
         "a directory value must not travel as one of the user's own tags: {text}"
     );
 
@@ -163,7 +163,7 @@ fn an_export_keeps_the_directory_s_account_apart_from_the_user_s_answers() {
 fn a_reader_that_does_not_know_the_website_tag_still_reads_the_station() {
     let text = "#EXTM3U\n\
                 #EXTINF:-1,Nidaa FM\n\
-                #MELODIA-WEBSITE:https://nidaa.fm/\n\
+                #TUNEBIRCH-WEBSITE:https://nidaa.fm/\n\
                 #SOMETHING-ELSE:ignored\n\
                 https://example.test/one\n";
     assert_eq!(
@@ -182,7 +182,7 @@ fn a_reader_that_does_not_know_the_website_tag_still_reads_the_station() {
     // And an entry with no tag above it must not inherit the previous one's.
     let two = "#EXTM3U\n\
                #EXTINF:-1,One\n\
-               #MELODIA-WEBSITE:https://one.example/\n\
+               #TUNEBIRCH-WEBSITE:https://one.example/\n\
                https://example.test/one\n\
                #EXTINF:-1,Two\n\
                https://example.test/two\n";
@@ -317,9 +317,9 @@ fn no_station_list_panics_its_parse() {
         tokens: &[
             "#EXTM3U",
             "#EXTINF:-1,",
-            "#MELODIA-STATION:",
-            "#MELODIA-WEBSITE:",
-            "#MELODIA-GENRE:",
+            "#TUNEBIRCH-STATION:",
+            "#TUNEBIRCH-WEBSITE:",
+            "#TUNEBIRCH-GENRE:",
             "{",
             "}",
             "\"name\":",
@@ -523,7 +523,7 @@ async fn an_unreadable_station_block_still_imports_the_station() -> Result<(), A
     let text = concat!(
         "#EXTM3U\n",
         "#EXTINF:-1,Nidaa FM\n",
-        "#MELODIA-STATION:{\"station_uuid\":\"uuid-1\",\n",
+        "#TUNEBIRCH-STATION:{\"station_uuid\":\"uuid-1\",\n",
         "https://example.test/one\n",
     );
 
@@ -551,10 +551,10 @@ async fn blank_uuids_in_a_blob_do_not_collapse_onto_one_row() -> Result<(), AppE
     let text = concat!(
         "#EXTM3U\n",
         "#EXTINF:-1,First\n",
-        "#MELODIA-STATION:{\"station_uuid\":\"\",\"name\":\"First\"}\n",
+        "#TUNEBIRCH-STATION:{\"station_uuid\":\"\",\"name\":\"First\"}\n",
         "https://example.test/one\n",
         "#EXTINF:-1,Second\n",
-        "#MELODIA-STATION:{\"station_uuid\":\"\",\"name\":\"Second\"}\n",
+        "#TUNEBIRCH-STATION:{\"station_uuid\":\"\",\"name\":\"Second\"}\n",
         "https://example.test/two\n",
     );
 

@@ -46,7 +46,7 @@ fn a_known_term_keeps_its_fingerprint() {
     // Pinned so a change to the fold, the key derivation or the hash fails here
     // rather than silently unblocking every term in every install.
     let key = source::key_from(Some("test-key"));
-    assert_eq!(source::fingerprint(&key, TermKind::Tag, "jazz"), 6_603_931_626_869_841_344);
+    assert_eq!(source::fingerprint(&key, TermKind::Tag, "jazz"), 14_756_789_513_488_371_446);
 }
 
 #[test]

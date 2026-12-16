@@ -55,7 +55,7 @@ jobs:
       LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
       LASTFM_SHARED_SECRET: ${{ secrets.LASTFM_SHARED_SECRET }}
       # Read by `build.rs` on the same terms: absent means no source, not failure.
-      MELODIA_RADIO_BLOCKLIST: ${{ secrets.RADIO_BLOCKLIST }}
+      TUNEBIRCH_RADIO_BLOCKLIST: ${{ secrets.RADIO_BLOCKLIST }}
       # `--target <triple>` moves the binary off the path the packaging scripts assume.
       BINARY: target/${{ inputs.target }}/release/Melodia
     steps:

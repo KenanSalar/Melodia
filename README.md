@@ -408,7 +408,7 @@ git clone https://github.com/KenanSalar/Melodia.git
 cd Melodia
 
 cargo run -p melodia                                     # debug build, runs the app
-cargo build --release -p melodia                         # release → target/release/Melodia
+cargo build --release -p melodia                         # release → target/release/Tunebirch
 cargo clippy --all-targets --workspace -- -D warnings    # lint
 cargo test --workspace                                   # tests
 ```
@@ -416,9 +416,9 @@ cargo test --workspace                                   # tests
 <details>
 <summary>Build notes: the dev data folder, the vendored winit, and API keys</summary>
 
-A source build keeps its own library under `Melodia-dev`, beside an installed copy's folder rather
+A source build keeps its own library under `Tunebirch-dev`, beside an installed copy's folder rather
 than inside it, so a schema migration still on a branch can't leave an installed Melodia unable to
-open its database, and the two can run at once. `MELODIA_DATA_DIR` points either build at a
+open its database, and the two can run at once. `TUNEBIRCH_DATA_DIR` points either build at a
 directory of your choosing.
 
 `winit/` is a checked-in copy of winit 0.30.13 plus an unmerged Wayland file drag-and-drop fix
@@ -431,7 +431,7 @@ shared secret, which identify the app rather than any account. They are read at 
 `LASTFM_API_KEY` / `LASTFM_SHARED_SECRET`, so nothing secret lives in the repo; for local builds,
 copy `.env.example` to `.env` and `build.rs` bakes them in. A build without them is fully
 functional, ListenBrainz included, and the Last.fm Connect button reports "not configured in this
-build". A fork wanting its own Discord presence sets `MELODIA_DISCORD_APP_ID`.
+build". A fork wanting its own Discord presence sets `TUNEBIRCH_DISCORD_APP_ID`.
 
 [winit#1881]: https://github.com/rust-windowing/winit/issues/1881
 
@@ -456,15 +456,15 @@ chosen over the alternatives.
 
 ## Data and Logs
 
-Everything lives under the OS application-data directory, `~/.local/share/Melodia` on Linux and
-`%APPDATA%\Melodia` on Windows, and `MELODIA_DATA_DIR` moves the whole folder somewhere else.
+Everything lives under the OS application-data directory, `~/.local/share/Tunebirch` on Linux and
+`%APPDATA%\Tunebirch` on Windows, and `TUNEBIRCH_DATA_DIR` moves the whole folder somewhere else.
 
 <details>
 <summary>What the folder holds</summary>
 
 | File / folder | Purpose |
 |---------------|---------|
-| `melodia.db` | The music library (SQLite, WAL + FTS5) |
+| `tunebirch.db` | The music library (SQLite, WAL + FTS5) |
 | `settings.json`, `views.json`, `queue.json` | Preferences, per-view UI state, and the queue with the station tuned over it |
 | `eq.json` | Each output device's equalizer curves (the ten bands with their preset, the parametric filters, each mode's preamp, and which mode plays) and headphone correction, and the hardware each device was seen as, so its settings follow it to another USB port |
 | `scrobble_*.json` | Last.fm session key and ListenBrainz token (`0600` on Unix), plus the offline queue |
@@ -477,17 +477,17 @@ Everything lives under the OS application-data directory, `~/.local/share/Melodi
 </details>
 
 Melodia writes a log on every run, with no environment variable and no terminal needed, and leaves a
-crash report beside it if it ever panics. The current log is `melodia_rCURRENT.log`; it rotates at
+crash report beside it if it ever panics. The current log is `tunebirch_rCURRENT.log`; it rotates at
 2 MiB and keeps the 7 most recent, so `logs/` stays under about 16 MiB.
 
-**Settings → About → Diagnostics** opens that folder, saves a single `melodia-diagnostics-*.txt` to
+**Settings → About → Diagnostics** opens that folder, saves a single `tunebirch-diagnostics-*.txt` to
 attach to a bug report, and toggles verbose logging. The report carries your version, OS, desktop
 session and install method, your library's size, a short fixed list of settings, recent crash
 reports, and the tail of the logs. Home directory paths are shortened to `~`, and **no credentials,
 tokens or session keys are ever included**; those live in a separate file the report doesn't read.
 
 If Melodia won't start at all, `melodia --logs` prints the log directory and exits. That covers Linux
-and macOS: a Windows build runs with no console attached, so use `%APPDATA%\Melodia\logs\` directly.
+and macOS: a Windows build runs with no console attached, so use `%APPDATA%\Tunebirch\logs\` directly.
 For finer control than the verbose switch, `RUST_LOG=debug melodia` overrides the filter for both the
 log file and the terminal.
 

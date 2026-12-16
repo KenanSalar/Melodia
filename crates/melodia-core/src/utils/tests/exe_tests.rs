@@ -8,7 +8,7 @@ use super::undeleted_exe;
 #[test]
 fn a_path_without_the_marker_costs_no_filesystem_question() {
     let asked = std::cell::Cell::new(0_u32);
-    let exe = PathBuf::from("/usr/bin/Melodia");
+    let exe = PathBuf::from("/usr/bin/Tunebirch");
 
     let resolved = undeleted_exe(exe.clone(), |_| {
         asked.set(asked.get() + 1);
@@ -24,7 +24,7 @@ fn a_path_without_the_marker_costs_no_filesystem_question() {
 /// guard is the only thing separating the two cases, both of which end in the marker.
 #[test]
 fn a_live_file_named_deleted_keeps_its_own_path() {
-    let odd = PathBuf::from("/srv/builds/Melodia (deleted)");
+    let odd = PathBuf::from("/srv/builds/Tunebirch (deleted)");
 
     // Both it and its would-be sibling exist; the suffixed one wins.
     let resolved = undeleted_exe(odd.clone(), |_| true);
@@ -37,9 +37,10 @@ fn a_live_file_named_deleted_keeps_its_own_path() {
 /// respawn relaunch what the user now has installed rather than dying.
 #[test]
 fn an_unlinked_binary_resolves_to_the_file_that_replaced_it() {
-    let replacement = Path::new("/usr/bin/Melodia");
+    let replacement = Path::new("/usr/bin/Tunebirch");
 
-    let resolved = undeleted_exe(PathBuf::from("/usr/bin/Melodia (deleted)"), |p| p == replacement);
+    let resolved =
+        undeleted_exe(PathBuf::from("/usr/bin/Tunebirch (deleted)"), |p| p == replacement);
 
     assert_eq!(resolved, replacement);
 }
@@ -48,7 +49,7 @@ fn an_unlinked_binary_resolves_to_the_file_that_replaced_it() {
 /// kernel's own string keeps the caller's error report honest about what it was told.
 #[test]
 fn an_unresolvable_marker_comes_back_verbatim() {
-    let reported = PathBuf::from("/usr/bin/Melodia (deleted)");
+    let reported = PathBuf::from("/usr/bin/Tunebirch (deleted)");
 
     let resolved = undeleted_exe(reported.clone(), |_| false);
 

@@ -4,9 +4,9 @@
 use super::APP_ID;
 
 const DESKTOP_ENTRY: &str =
-    include_str!("../../../../packaging/com.github.kenansalar.melodia.desktop");
+    include_str!(concat!("../../../../packaging/", melodia_core::brand_app_id!(), ".desktop"));
 const METAINFO: &str =
-    include_str!("../../../../packaging/com.github.kenansalar.melodia.metainfo.xml");
+    include_str!(concat!("../../../../packaging/", melodia_core::brand_app_id!(), ".metainfo.xml"));
 
 /// X11 matches a window to its entry by the `WM_CLASS` class, which Slint fills with the app id.
 /// Matched to none, KDE gives the window a taskbar entry apart from its launcher's.

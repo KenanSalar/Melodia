@@ -35,6 +35,16 @@ const METAINFO_XML: &str = include_str!(concat!(
     ".metainfo.xml"
 ));
 
+/// What earlier releases deployed, relative to `XDG_DATA_HOME`. Left in place, an entry shows as a
+/// second launcher tile and a metainfo as a second software-centre listing.
+const LEGACY_FILES: &[&str] = &[
+    "applications/Melodia.desktop",
+    "applications/melodia.desktop",
+    "applications/com.github.kenansalar.melodia.desktop",
+    "icons/hicolor/scalable/apps/melodia.svg",
+    "metainfo/com.github.kenansalar.melodia.metainfo.xml",
+];
+
 /// Idempotently deploys the three files to `XDG_DATA_HOME`. A failed write is logged and the next
 /// still attempted, an entry without its icon beating neither. The one `Err` is an unresolvable
 /// `$XDG_DATA_HOME`.
@@ -69,19 +79,7 @@ pub fn refresh_user_install() -> AppResult<()> {
     let apps_dir = data_home.join("applications");
     // Reverse-DNS, so software centres merge the entry with the `AppStream` component of that id.
     let desktop_path = apps_dir.join(concat!(melodia_core::brand_app_id!(), ".desktop"));
-    // Earlier releases' names, which show as a duplicate tile beside a system entry. Best-effort.
-    for legacy in ["Melodia.desktop", "melodia.desktop"] {
-        let legacy_path = apps_dir.join(legacy);
-        if let Err(e) = std::fs::remove_file(&legacy_path)
-            && e.kind() != std::io::ErrorKind::NotFound
-        {
-            log::debug!(
-                "desktop_integration: legacy {} remove failed: {}",
-                legacy_path.display(),
-                describe(&e)
-            );
-        }
-    }
+    remove_legacy_files(&data_home);
     let icon_path = data_home
         .join("icons")
         .join("hicolor")
@@ -127,6 +125,22 @@ pub fn refresh_user_install() -> AppResult<()> {
         log::info!("desktop_integration: on-disk copies match compiled-in payloads");
     }
     Ok(())
+}
+
+/// Best-effort, a leftover costing a duplicate entry rather than a broken one.
+fn remove_legacy_files(data_home: &Path) {
+    for legacy in LEGACY_FILES {
+        let path = data_home.join(legacy);
+        if let Err(e) = std::fs::remove_file(&path)
+            && e.kind() != std::io::ErrorKind::NotFound
+        {
+            log::debug!(
+                "desktop_integration: legacy {} remove failed: {}",
+                path.display(),
+                describe(&e)
+            );
+        }
+    }
 }
 
 pub(crate) fn render_desktop(entry: &str, exec: &Path) -> String {

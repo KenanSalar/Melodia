@@ -49,7 +49,7 @@ fn reports_are_handled_in_the_order_kwin_sends_them() {
     assert!(!KeepAboveReports { reports }.spawn_tasks_for_methods());
 }
 
-/// The report goes to Melodia's own bus name, so a window of any other process would tell this
+/// The report goes to the app's own bus name, so a window of any other process would tell this
 /// one about a pin it never had.
 #[test]
 fn the_script_follows_only_this_process() {
@@ -74,7 +74,7 @@ fn the_script_tracks_windows_added_later_under_either_plasma_name() {
 /// between launches would leave the old script behind, calling a bus name nobody owns.
 #[test]
 fn a_data_root_names_its_watcher_the_same_on_every_launch() {
-    let root = Path::new("/home/user/.local/share/Melodia");
+    let root = Path::new("/home/user/.local/share/Tunebirch");
 
     assert_eq!(keep_above_plugin(root), keep_above_plugin(root));
 }
@@ -83,8 +83,8 @@ fn a_data_root_names_its_watcher_the_same_on_every_launch() {
 /// launch would unload the other's watcher.
 #[test]
 fn two_data_roots_name_separate_watchers() {
-    let installed = keep_above_plugin(Path::new("/home/user/.local/share/Melodia"));
-    let dev = keep_above_plugin(Path::new("/home/user/.local/share/Melodia-dev"));
+    let installed = keep_above_plugin(Path::new("/home/user/.local/share/Tunebirch"));
+    let dev = keep_above_plugin(Path::new("/home/user/.local/share/Tunebirch-dev"));
 
     assert_ne!(installed, dev);
 }

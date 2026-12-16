@@ -43,26 +43,31 @@ const DEV_DATA_DIR_NAME: &str = concat!(crate::brand_name!(), "-dev");
 /// Overrides the choice. Made absolute and component-collected because `single_instance` hashes
 /// the root as spelled, and two spellings of one directory are two writers on one database; `..`
 /// and symlinks survive, `canonicalize` not being worth the disk touch.
-pub const DATA_DIR_ENV: &str = "MELODIA_DATA_DIR";
+pub const DATA_DIR_ENV: &str = "TUNEBIRCH_DATA_DIR";
 
 impl Paths {
-    /// Resolves every path the app owns, creating the directories it names.
-    pub fn resolve() -> AppResult<Self> {
-        let paths = Self::rooted_at(Self::data_root()?);
-        paths.create_dirs()?;
-        Ok(paths)
+    /// The root the app owns: [`DATA_DIR_ENV`]'s when set, else the build's own under the user's
+    /// data directory. Nothing is created, so a caller can still move a folder into place first.
+    pub fn data_root() -> AppResult<PathBuf> {
+        Self::data_root_for(crate::utils::exe::is_dev_build())
     }
 
-    fn data_root() -> AppResult<PathBuf> {
-        Self::data_root_for(crate::utils::exe::is_dev_build())
+    /// The root [`DATA_DIR_ENV`] names, if it names one.
+    pub fn data_root_override() -> AppResult<Option<PathBuf>> {
+        std::env::var_os(DATA_DIR_ENV)
+            .filter(|root| !root.is_empty())
+            .map(|root| -> AppResult<PathBuf> {
+                Ok(std::path::absolute(root)?.components().collect())
+            })
+            .transpose()
     }
 
     /// The half a test drives, [`is_dev_build`](crate::utils::exe::is_dev_build) being pinned to
     /// `true` in a test binary. The environment read stays inside, so a test still proves
     /// [`DATA_DIR_ENV`] is the variable consulted.
     fn data_root_for(is_dev: bool) -> AppResult<PathBuf> {
-        if let Some(root) = std::env::var_os(DATA_DIR_ENV).filter(|root| !root.is_empty()) {
-            return Ok(std::path::absolute(root)?.components().collect());
+        if let Some(root) = Self::data_root_override()? {
+            return Ok(root);
         }
         let name = if is_dev { DEV_DATA_DIR_NAME } else { DATA_DIR_NAME };
         Ok(dirs::data_dir()

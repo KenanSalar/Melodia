@@ -2,14 +2,14 @@ use std::path::Path;
 
 use rusqlite::{Connection, OpenFlags};
 
-use super::{MAX_BACKUPS, create, file_name, maintain, prune};
+use super::{create, file_name, prune};
 use crate::database::queries;
 use crate::database::queries::fixtures::insert_test_track;
 use crate::database::{DbPool, sql};
 use melodia_core::config::Paths;
 use melodia_core::error::AppError;
 
-/// A [`Paths`] rooted in a throwaway directory, with the subdirectories [`Paths::resolve`]
+/// A [`Paths`] rooted in a throwaway directory, with the subdirectories [`Paths::create_dirs`]
 /// creates already in place. Creation is best-effort — a failure surfaces as a missing-file
 /// error in the test body.
 ///
@@ -53,8 +53,8 @@ fn tracks_in(path: &Path) -> Result<i64, AppError> {
 /// a database you could restore from?
 ///
 /// The track is inserted and never checkpointed, so at the moment of the backup
-/// it lives in the `-wal` sidecar rather than in `melodia.db` — copying that one
-/// file would lose it. Counting it back out of the copy is what says `VACUUM
+/// it lives in the `-wal` sidecar rather than in `tunebirch.db`, and copying that
+/// one file would lose it. Counting it back out of the copy is what says `VACUUM
 /// INTO` folded the WAL in, and that the result stands alone with no sidecars of
 /// its own.
 #[tokio::test]
@@ -65,13 +65,13 @@ async fn a_backup_round_trips_as_an_openable_database() -> Result<(), AppError> 
     insert_test_track(&db, "/test/song.mp3", "Song", "Art", "Alb", "Pop").await?;
 
     // A 32-byte WAL is the header alone. Anything past it is a frame a copy of
-    // `melodia.db` on its own would have lost — assert it, or a checkpoint
+    // `tunebirch.db` on its own would have lost. Assert it, or a checkpoint
     // landing here first would leave the test passing and proving nothing.
-    let wal = std::fs::metadata(tmp.path().join("melodia.db-wal"))?.len();
+    let wal = std::fs::metadata(tmp.path().join("tunebirch.db-wal"))?.len();
     assert!(wal > 32, "nothing was left in the WAL for the backup to fold in");
 
     let path = create(&db, &paths.backups_dir, 20_260_514_000_000).await?;
-    assert_eq!(entry_names(&paths.backups_dir)?, ["melodia-v20260514000000.db"],);
+    assert_eq!(entry_names(&paths.backups_dir)?, ["tunebirch-v20260514000000.db"],);
     db.close().await;
 
     assert_eq!(tracks_in(&path)?, 1);
@@ -82,7 +82,7 @@ async fn a_backup_round_trips_as_an_openable_database() -> Result<(), AppError> 
 /// statement, the first one would close the literal early and `SQLite` refuse the statement,
 /// which `main` treats as fatal: no launch at all once a migration is pending.
 ///
-/// Not a hypothetical directory: `MELODIA_DATA_DIR` makes the root the user's choice, and an
+/// Not a hypothetical directory: `TUNEBIRCH_DATA_DIR` makes the root the user's choice, and an
 /// apostrophe in a home folder name is ordinary on Windows and macOS. Every other test here
 /// roots in a bare `tempdir`, which never produces one.
 #[tokio::test]
@@ -154,7 +154,7 @@ fn prune_keeps_the_newest_and_deletes_the_rest() -> Result<(), AppError> {
 
     prune(tmp.path());
 
-    assert_eq!(entry_names(tmp.path())?, ["melodia-v3.db", "melodia-v4.db", "melodia-v5.db"],);
+    assert_eq!(entry_names(tmp.path())?, ["tunebirch-v3.db", "tunebirch-v4.db", "tunebirch-v5.db"],);
     Ok(())
 }
 
@@ -165,12 +165,12 @@ fn prune_keeps_the_newest_and_deletes_the_rest() -> Result<(), AppError> {
 fn prune_never_touches_a_name_it_did_not_write() -> Result<(), AppError> {
     let tmp = tempfile::tempdir()?;
     let decoys = [
-        "melodia.db",
-        "melodia.db-wal",
-        "melodia.db-shm",
-        "melodia.db.backup-checksum-20260803-015933",
-        "melodia-vNOPE.db",
-        "melodia-vNOPE.db.tmp",
+        "tunebirch.db",
+        "tunebirch.db-wal",
+        "tunebirch.db-shm",
+        "tunebirch.db.backup-checksum-20260803-015933",
+        "tunebirch-vNOPE.db",
+        "tunebirch-vNOPE.db.tmp",
         "notes.txt",
     ];
     for name in decoys {
@@ -188,73 +188,6 @@ fn prune_never_touches_a_name_it_did_not_write() -> Result<(), AppError> {
     Ok(())
 }
 
-/// Loose backups from the version that kept them beside the live database come
-/// under the policy rather than being orphaned by it — including the one written
-/// before any migration had been applied, which maps to version 0 and is
-/// therefore the first thing retention retires.
-///
-/// The live database sits in the very directory this sweep walks, and its name
-/// is the legacy prefix minus one segment, so the decoys matter more here than
-/// they do for `prune`: a matcher loosened to `melodia.db.` would move the
-/// library out from under the running app and every other assertion would still
-/// pass.
-#[test]
-fn legacy_backups_are_adopted_and_then_pruned() -> Result<(), AppError> {
-    let tmp = tempfile::tempdir()?;
-    let data_dir = tmp.path();
-    let backups_dir = data_dir.join("backups");
-    std::fs::create_dir_all(&backups_dir)?;
-
-    let legacy = [
-        "melodia.db.pre-migration-backup",
-        "melodia.db.backup-v20260514000000",
-        "melodia.db.backup-v20260612000000",
-        "melodia.db.backup-v20260705000000",
-        "melodia.db.backup-v20260708000000",
-        "melodia.db.backup-v20260802000000",
-    ];
-    for name in legacy {
-        std::fs::write(data_dir.join(name), b"x")?;
-    }
-    // The database the app is running on, plus the sidecars an unclean exit
-    // leaves beside it.
-    let live = ["melodia.db", "melodia.db-wal", "melodia.db-shm"];
-    for name in live {
-        std::fs::write(data_dir.join(name), b"x")?;
-    }
-    // Made by hand, so neither ours to move nor ours to delete.
-    let manual = data_dir.join("melodia.db.backup-checksum-20260803-015933");
-    std::fs::write(&manual, b"x")?;
-    // Adopted on an earlier launch. Renaming onto an existing path fails on
-    // Windows, so the loose copy of that same version is dropped and this one
-    // stands — the branch that deletes rather than moves.
-    let already = backups_dir.join(file_name(20_260_802_000_000));
-    std::fs::write(&already, b"the copy already in backups")?;
-
-    maintain(data_dir, &backups_dir);
-
-    for name in legacy {
-        assert!(!data_dir.join(name).exists(), "{name} was left loose");
-    }
-    for name in live {
-        assert!(data_dir.join(name).exists(), "the sweep took {name}");
-    }
-    assert!(manual.exists(), "a hand-made backup was swept up");
-    assert_eq!(
-        std::fs::read(&already)?,
-        b"the copy already in backups",
-        "adoption overwrote the copy already under the policy",
-    );
-
-    let kept = entry_names(&backups_dir)?;
-    assert_eq!(kept.len(), MAX_BACKUPS);
-    assert_eq!(
-        kept,
-        ["melodia-v20260705000000.db", "melodia-v20260708000000.db", "melodia-v20260802000000.db",],
-    );
-    Ok(())
-}
-
 /// `VACUUM INTO` fills its target incrementally, so a crash part-way leaves a
 /// partial file. Staging it under `.tmp` is what keeps that file from wearing a
 /// name that reads as a complete backup — which `create` would then skip over
@@ -264,8 +197,8 @@ async fn an_interrupted_backup_leaves_nothing_to_restore_from() -> Result<(), Ap
     let tmp = tempfile::tempdir()?;
     let (paths, db) = open_db(tmp.path()).await?;
 
-    let retried = paths.backups_dir.join("melodia-v7.db.tmp");
-    let abandoned = paths.backups_dir.join("melodia-v9.db.tmp");
+    let retried = paths.backups_dir.join("tunebirch-v7.db.tmp");
+    let abandoned = paths.backups_dir.join("tunebirch-v9.db.tmp");
     std::fs::write(&retried, b"not a database")?;
     std::fs::write(&abandoned, b"not a database")?;
 
@@ -276,7 +209,7 @@ async fn an_interrupted_backup_leaves_nothing_to_restore_from() -> Result<(), Ap
     // Nobody retried version 9, so retention is what collects it — and it never
     // counted toward the retention limit on the way.
     prune(&paths.backups_dir);
-    assert_eq!(entry_names(&paths.backups_dir)?, ["melodia-v7.db"]);
+    assert_eq!(entry_names(&paths.backups_dir)?, ["tunebirch-v7.db"]);
     Ok(())
 }
 

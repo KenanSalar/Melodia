@@ -2,7 +2,7 @@ use super::{reading_env, with_env_set};
 
 /// Names nothing real, so a leak is unambiguous and no sibling test can be the
 /// one that set it.
-const PROBE: &str = "MELODIA_ENV_SUPPORT_PROBE";
+const PROBE: &str = "TUNEBIRCH_ENV_SUPPORT_PROBE";
 
 #[test]
 fn a_panicking_body_still_restores_what_it_was_handed() {

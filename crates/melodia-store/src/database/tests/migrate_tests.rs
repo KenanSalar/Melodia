@@ -449,14 +449,14 @@ const WINDOWS_ARTWORK_ROWS: &str = r"
     INSERT INTO folders (id, path, added_at) VALUES (1, 'D:\Music', 'then');
     INSERT INTO tracks (id, file_path, file_name, title, folder_id, date_added, artwork_path)
         VALUES (5, 'D:\Music\a.flac', 'a.flac', 'A', 1, 'then',
-                'C:\Users\someone\AppData\Roaming\Melodia\artwork\0123456789abcdef.jpg'),
+                'C:\Users\someone\AppData\Roaming\Tunebirch\artwork\0123456789abcdef.jpg'),
                (9, 'D:\Music\b.flac', 'b.flac', 'B', 1, 'then', 'D:\Music\Album\cover.jpg');
     INSERT INTO artists (id, name, image_path)
         VALUES (50, 'Artist',
-                'C:\Users\someone\AppData\Roaming\Melodia\artists\fedcba9876543210.jpg');
+                'C:\Users\someone\AppData\Roaming\Tunebirch\artists\fedcba9876543210.jpg');
     INSERT INTO radio_stations (id, name, stream_url, date_added, artwork_path)
         VALUES (3, 'Station', 'https://radio.test/live', 'then',
-                'C:\Users\someone\AppData\Roaming\Melodia\radio-logos\00112233aabbccdd.png');";
+                'C:\Users\someone\AppData\Roaming\Tunebirch\radio-logos\00112233aabbccdd.png');";
 
 fn migrated_windows_artwork() -> Result<Connection, AppError> {
     let mut conn = Connection::open_in_memory()?;

@@ -21,7 +21,7 @@ use model::Presence;
 
 /// **Public**, shipping in every payload, so unlike the Last.fm keys it needs no secret. A fork
 /// overrides it at build time for its own application.
-const DISCORD_APP_ID: &str = match non_empty_env(option_env!("MELODIA_DISCORD_APP_ID")) {
+const DISCORD_APP_ID: &str = match non_empty_env(option_env!("TUNEBIRCH_DISCORD_APP_ID")) {
     Some(id) => id,
     None => "1530168119954374666",
 };

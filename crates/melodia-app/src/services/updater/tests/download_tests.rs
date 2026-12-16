@@ -145,7 +145,7 @@ fn seed_partial(
     url: &str,
     etag: Option<&str>,
 ) -> std::io::Result<PathBuf> {
-    let dest = dir.join("Melodia.new");
+    let dest = dir.join("Tunebirch.new");
     std::fs::write(&dest, bytes)?;
     let meta = StagedMeta {
         version: VERSION.to_owned(),
@@ -189,7 +189,7 @@ async fn a_partial_content_response_appends_from_the_offset() -> TestResult {
     })?;
 
     let dir = staging()?;
-    let url = format!("{}/melodia.tar.gz", server.base_url());
+    let url = format!("{}/tunebirch.tar.gz", server.base_url());
     let dest = seed_partial(dir.path(), &ARTIFACT[..4], &url, Some(ETAG))?;
 
     let log = ProgressLog::default();
@@ -214,7 +214,7 @@ async fn a_full_response_to_a_range_request_restarts_from_zero() -> TestResult {
     let server = TestServer::start(|_| TestResponse::ok(ARTIFACT).header("ETag", "\"v4\""))?;
 
     let dir = staging()?;
-    let url = format!("{}/melodia.tar.gz", server.base_url());
+    let url = format!("{}/tunebirch.tar.gz", server.base_url());
     let dest = seed_partial(dir.path(), &ARTIFACT[..4], &url, Some(ETAG))?;
 
     let log = ProgressLog::default();
@@ -233,8 +233,8 @@ async fn the_size_bound_abort_removes_the_partial_file() -> TestResult {
     let server = TestServer::start(|_| TestResponse::ok(vec![b'x'; 4096]))?;
 
     let dir = staging()?;
-    let url = format!("{}/melodia.tar.gz", server.base_url());
-    let dest = dir.path().join("Melodia.new");
+    let url = format!("{}/tunebirch.tar.gz", server.base_url());
+    let dest = dir.path().join("Tunebirch.new");
 
     let log = ProgressLog::default();
     let outcome =
@@ -252,7 +252,7 @@ async fn a_complete_staged_file_is_skipped_without_a_request() -> TestResult {
     let server = TestServer::start(|_| TestResponse::ok(ARTIFACT))?;
 
     let dir = staging()?;
-    let url = format!("{}/melodia.tar.gz", server.base_url());
+    let url = format!("{}/tunebirch.tar.gz", server.base_url());
     let dest = seed_partial(dir.path(), ARTIFACT, &url, Some(ETAG))?;
 
     let log = ProgressLog::default();
@@ -275,7 +275,7 @@ async fn progress_is_measured_against_the_manifest_size() -> TestResult {
     })?;
 
     let dir = staging()?;
-    let url = format!("{}/melodia.tar.gz", server.base_url());
+    let url = format!("{}/tunebirch.tar.gz", server.base_url());
     let dest = seed_partial(dir.path(), &ARTIFACT[..8], &url, Some(ETAG))?;
 
     let log = ProgressLog::default();
@@ -294,8 +294,8 @@ async fn a_partial_with_no_sidecar_is_discarded_rather_than_resumed() -> TestRes
     let server = TestServer::start(|_| TestResponse::ok(ARTIFACT))?;
 
     let dir = staging()?;
-    let url = format!("{}/melodia.tar.gz", server.base_url());
-    let dest = dir.path().join("Melodia.new");
+    let url = format!("{}/tunebirch.tar.gz", server.base_url());
+    let dest = dir.path().join("Tunebirch.new");
     std::fs::write(&dest, &ARTIFACT[..4])?;
 
     let log = ProgressLog::default();
@@ -315,8 +315,8 @@ async fn a_failed_response_is_reported_as_a_network_error() -> TestResult {
     let server = TestServer::start(|_| TestResponse::status(403))?;
 
     let dir = staging()?;
-    let url = format!("{}/melodia.tar.gz", server.base_url());
-    let dest = dir.path().join("Melodia.new");
+    let url = format!("{}/tunebirch.tar.gz", server.base_url());
+    let dest = dir.path().join("Tunebirch.new");
 
     let log = ProgressLog::default();
     let outcome =

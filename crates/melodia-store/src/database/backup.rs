@@ -11,11 +11,6 @@
 //! **Restoring** means deleting the database's `-wal` and `-shm` files beside the rename, with the
 //! app closed. A boot that died in a migration never reached `DbPool::close` and leaves them, and a
 //! WAL left in place is recovered onto page numbers the vacuum already moved.
-//!
-//! **The sweep walks the live database's directory.** Older versions wrote backups loose beside
-//! `melodia.db` (`melodia.db.backup-v…`), and [`adopt_legacy`] moves them under retention, so
-//! [`legacy_version_of`] is all that keeps it off the database itself. It parses a version out
-//! rather than testing a prefix, since `melodia.db.` would move the database out from under the app.
 
 use std::path::{Path, PathBuf};
 
@@ -33,10 +28,6 @@ const SUFFIX: &str = ".db";
 /// What [`tmp_file_name`] appends to mark a copy as still in progress. Appended rather than
 /// replacing `SUFFIX`, so a half-written file can never satisfy [`version_of`].
 const TMP_SUFFIX: &str = ".tmp";
-
-// The pre-`backups/` names, loose beside the live database.
-const LEGACY_PREFIX: &str = "melodia.db.backup-v";
-const LEGACY_INITIAL: &str = "melodia.db.pre-migration-backup";
 
 /// The one definition of the naming scheme; [`version_of`] is its inverse.
 fn file_name(version: i64) -> String {
@@ -58,15 +49,6 @@ fn version_of(name: &str) -> Option<i64> {
 /// [`version_of`] gates the rest.
 fn tmp_version_of(name: &str) -> Option<i64> {
     version_of(name.strip_suffix(TMP_SUFFIX)?)
-}
-
-/// Same, for the two pre-`backups/` names.
-fn legacy_version_of(name: &str) -> Option<i64> {
-    if name == LEGACY_INITIAL {
-        // No migrations applied is version 0, the empty schema retention retires first.
-        return Some(0);
-    }
-    name.strip_prefix(LEGACY_PREFIX)?.parse().ok()
 }
 
 /// Copies the database as it stands at `version` into `backups_dir`, returning the path written.
@@ -111,55 +93,13 @@ pub(super) async fn create(
     Ok(final_path)
 }
 
-/// Adopts loose legacy backups, then cuts the directory back to [`MAX_BACKUPS`]. Best-effort, only
-/// disk space being at stake.
+/// Cuts the directory back to [`MAX_BACKUPS`]. Best-effort, only disk space being at stake.
 ///
 /// Every launch, since a current schema has no migration to trigger a sweep. Synchronous: it walks
 /// a handful of entries, and a plain `fn` stays testable without a runtime.
-pub(super) fn maintain(data_dir: &Path, backups_dir: &Path) {
+pub(super) fn maintain(backups_dir: &Path) {
     let _ = std::fs::create_dir_all(backups_dir);
-    adopt_legacy(data_dir, backups_dir);
     prune(backups_dir);
-}
-
-fn adopt_legacy(data_dir: &Path, backups_dir: &Path) {
-    let Ok(entries) = std::fs::read_dir(data_dir) else {
-        return;
-    };
-
-    for entry in entries.flatten() {
-        let file_name_os = entry.file_name();
-        let Some(name) = file_name_os.to_str() else {
-            continue;
-        };
-        let Some(version) = legacy_version_of(name) else {
-            continue;
-        };
-
-        let source = entry.path();
-        let target = backups_dir.join(file_name(version));
-        // `rename` onto an existing path fails on Windows, and that file holds this version already.
-        let superseded = target.exists();
-        let outcome = if superseded {
-            std::fs::remove_file(&source)
-        } else {
-            std::fs::rename(&source, &target)
-        };
-
-        match (outcome, superseded) {
-            (Ok(()), false) => log::info!("Adopted legacy database backup {name}"),
-            (Ok(()), true) => {
-                log::info!("Dropped legacy backup {name} — v{version} is already under retention");
-            }
-            (Err(e), _) => {
-                log::warn!(
-                    "Could not retire the legacy backup {}: {}",
-                    source.display(),
-                    describe(&e)
-                );
-            }
-        }
-    }
 }
 
 /// Deletes all but the [`MAX_BACKUPS`] newest backups, and any `.tmp` an interrupted [`create`]

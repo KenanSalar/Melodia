@@ -69,7 +69,7 @@ impl VolumeControl for FakeDevice {
 }
 
 /// The fraction goes over as it is, so the percentage the system shows for the device is the one
-/// Melodia's slider shows. Anything outside `0..=1` is held to it, since the device refuses a level
+/// Tunebirch's slider shows. Anything outside `0..=1` is held to it, since the device refuses a level
 /// past its ends rather than taking the nearest.
 #[test]
 fn the_slider_fraction_is_the_level_the_system_shows() {
@@ -91,7 +91,7 @@ fn the_slider_fraction_is_the_level_the_system_shows() {
 
 /// A system move comes back as the slider's whole-percent rounding of it, and writing that back
 /// would undo a move made meanwhile, so inside half a percent the device is already there. A whole
-/// step of Melodia's own slider must never count, or the slider would stop moving the device.
+/// step of Tunebirch's own slider must never count, or the slider would stop moving the device.
 #[test]
 fn only_the_sliders_own_rounding_counts_as_the_device_already_being_there() {
     let rows = [
@@ -136,7 +136,7 @@ fn a_lowered_claim_is_not_raised_by_the_volume_it_was_asked_at() -> Result<(), R
     Ok(())
 }
 
-/// Within half a percent of the system's level, the rounding both sliders share, taking Melodia's
+/// Within half a percent of the system's level, the rounding both sliders share, taking Tunebirch's
 /// level is no raise anyone can hear, so the slider isn't dragged down to match. Past it, it is.
 #[test]
 fn a_volume_within_the_sliders_rounding_of_the_system_is_not_a_raise() -> Result<(), Refused> {
@@ -154,7 +154,7 @@ fn a_volume_within_the_sliders_rounding_of_the_system_is_not_a_raise() -> Result
 }
 
 #[test]
-fn a_claim_quieter_than_the_system_takes_melodias_level() -> Result<(), Refused> {
+fn a_claim_quieter_than_the_system_takes_the_apps_level() -> Result<(), Refused> {
     let device = FakeDevice::at(0.7);
 
     let claim = HardwareVolume::take(device.clone(), "quieter", 0.3)?;
@@ -165,9 +165,9 @@ fn a_claim_quieter_than_the_system_takes_melodias_level() -> Result<(), Refused>
 }
 
 /// Every reopen releases first, so capping a device still at the level the release put back would
-/// drag the slider down at each rate change. That device is resuming, and takes Melodia's level.
+/// drag the slider down at each rate change. That device is resuming, and takes Tunebirch's level.
 #[test]
-fn a_device_still_at_the_level_a_release_put_back_resumes_melodias() -> Result<(), Refused> {
+fn a_device_still_at_the_level_a_release_put_back_resumes_the_apps() -> Result<(), Refused> {
     let device = FakeDevice::at(0.5);
     drop(HardwareVolume::take(device.clone(), "resume", 0.3)?);
     assert_eq!(device.level.get().to_bits(), 0.5_f32.to_bits(), "the release put nothing back");
@@ -194,7 +194,7 @@ fn a_level_the_system_chose_after_a_release_caps_the_next_claim() -> Result<(), 
     Ok(())
 }
 
-/// A device unplugged mid-claim can't be put back, and replugged it can report Melodia's level as
+/// A device unplugged mid-claim can't be put back, and replugged it can report Tunebirch's level as
 /// its own. The level from before the first claim is what the next release restores.
 #[test]
 fn a_restore_that_fails_is_kept_for_the_next_claim() -> Result<(), Refused> {
@@ -262,10 +262,10 @@ fn a_followed_move_is_not_written_back_over_the_system() -> Result<(), Refused> 
     Ok(())
 }
 
-/// A device rounds a level Melodia set to its own steps, and reading that back must not count as
+/// A device rounds a level Tunebirch set to its own steps, and reading that back must not count as
 /// the system moving it. A real move is reported once, and only once the watch is due.
 #[test]
-fn only_a_move_made_outside_melodia_is_reported_and_only_once() -> Result<(), Refused> {
+fn only_a_move_made_outside_the_app_is_reported_and_only_once() -> Result<(), Refused> {
     let device = FakeDevice::with_steps(0.5, 87.0);
     let mut claim = HardwareVolume::take(device.clone(), "move-watch", 0.3)?;
     let first = Instant::now() + WATCH_INTERVAL;
@@ -276,7 +276,7 @@ fn only_a_move_made_outside_melodia_is_reported_and_only_once() -> Result<(), Re
     let moved = claim.take_move_at(first + WATCH_INTERVAL)?;
     let again = claim.take_move_at(first + WATCH_INTERVAL * 2)?;
 
-    assert_eq!(own_set, None, "the read-back of Melodia's own set was reported");
+    assert_eq!(own_set, None, "the read-back of Tunebirch's own set was reported");
     assert_eq!(too_soon, None, "the device was asked inside the watch interval");
     assert_eq!(moved, Some(f64::from(0.6_f32)));
     assert_eq!(again, None, "one move was reported twice");
@@ -284,7 +284,7 @@ fn only_a_move_made_outside_melodia_is_reported_and_only_once() -> Result<(), Re
 }
 
 /// Either side of the threshold. The system's slider steps in whole percents, so a move under a
-/// tenth of one is noise in what the device reports, and following it would nudge Melodia's slider
+/// tenth of one is noise in what the device reports, and following it would nudge Tunebirch's slider
 /// with nobody touching either.
 #[test]
 fn only_a_move_past_the_threshold_is_reported() -> Result<(), Refused> {

@@ -84,7 +84,7 @@ pub async fn init_database(paths: &Paths) -> Result<DbPool, AppError> {
     } else {
         None
     };
-    backup::maintain(&paths.data_dir, &paths.backups_dir);
+    backup::maintain(&paths.backups_dir);
 
     let migrated = db.write(move |conn| migrate::apply(conn, pending)).await;
     if let Err(e) = migrated {

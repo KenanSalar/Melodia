@@ -222,7 +222,7 @@ export global ScrobbleUi {
     }
     pure callback err-not-authorized() -> string;
     err-not-authorized => {
-        return @tr("Not approved yet. Approve Melodia in your browser, then click Finish.");
+        return @tr("Not approved yet. Approve Tunebirch in your browser, then click Finish.");
     }
     pure callback err-save-failed() -> string;
     err-save-failed => {
@@ -311,7 +311,7 @@ export global RadioForm {
     }
     pure callback err-not-audio() -> string;
     err-not-audio => {
-        return @tr("That address doesn't play as audio Melodia can decode.");
+        return @tr("That address doesn't play as audio Tunebirch can decode.");
     }
     pure callback err-save-failed() -> string;
     err-save-failed => {

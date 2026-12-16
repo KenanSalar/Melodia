@@ -23,7 +23,7 @@ export component HeadphonePickerBody inherits PickList {
         : HeadphonePicker.failure == ApplyFailure.unreachable
         ? @tr("Couldn't reach AutoEq. Check your connection and try again.")
         : HeadphonePicker.failure == ApplyFailure.refused
-        ? @tr("AutoEq's profile for this model holds lines Melodia can't read.")
+        ? @tr("AutoEq's profile for this model holds lines Tunebirch can't read.")
         : @tr("Couldn't apply the correction. See the log for details.");
 
     filter-changed(needle) => { HeadphonePicker.filter-changed(needle); }

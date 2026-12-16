@@ -195,7 +195,7 @@ async fn a_fresh_body_comes_back_with_the_tag_to_revalidate_it_by() -> TestResul
 /// The only thing a third-party host learns about who is asking. A default agent is what gets a
 /// fetcher blocked, and the version is what makes one install's traffic tellable from another's.
 #[tokio::test]
-async fn the_shared_client_names_melodia_and_its_version() -> TestResult {
+async fn the_shared_client_names_the_app_and_its_version() -> TestResult {
     let server = TestServer::start(|_| TestResponse::ok(""))?;
     let url = reqwest::Url::parse(&server.base_url())?;
 
@@ -203,6 +203,6 @@ async fn the_shared_client_names_melodia_and_its_version() -> TestResult {
 
     let sent = server.requests();
     let agent = sent.first().and_then(|request| request.header("user-agent"));
-    assert_eq!(agent, Some(concat!("Melodia/", env!("CARGO_PKG_VERSION"))));
+    assert_eq!(agent, Some(concat!("Tunebirch/", env!("CARGO_PKG_VERSION"))));
     Ok(())
 }

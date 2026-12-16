@@ -44,7 +44,7 @@ fn sources() -> Vec<(String, String)> {
     rust_sources()
 }
 
-/// The parenting is what stops the OS picker opening *behind* Melodia on Windows
+/// The parenting is what stops the OS picker opening *behind* Tunebirch on Windows
 /// and macOS, and it is unobservable on Linux — the XDG portal parents OS-side
 /// whatever we hand it. So a call site that builds its own dialog is correct on
 /// the platform it is written and reviewed on, and wrong on the two it is not.

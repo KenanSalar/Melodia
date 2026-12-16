@@ -48,11 +48,11 @@ export component LyricsFinderBody inherits Rectangle {
                 : "search_off";
             state-title: root.lookup-off ? @tr("\"Look up lyrics online\" is off")
                 : root.searching ? @tr("Searching…")
-                : root.rate-limited ? @tr("lrclib.net asked Melodia to wait")
+                : root.rate-limited ? @tr("lrclib.net asked Tunebirch to wait")
                 : root.failed ? @tr("Couldn't search lrclib.net")
                 : @tr("No lyrics match");
             state-body: root.lookup-off
-                ? @tr("Turning it on lets Melodia ask lrclib.net for this track, and for any track without lyrics of its own.")
+                ? @tr("Turning it on lets Tunebirch ask lrclib.net for this track, and for any track without lyrics of its own.")
                 : root.searching ? ""
                 : root.rate-limited ? @tr("Press Enter to search again in a minute.")
                 : root.failed ? @tr("Check your connection, then press Enter to search again.")

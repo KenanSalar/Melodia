@@ -175,7 +175,7 @@ fn each_spec_name_comes_in_as_its_repeat_mode() {
 /// The names a client could plausibly send that the spec does not define.
 #[test]
 fn a_loop_status_outside_the_spec_names_no_mode() {
-    assert_eq!(parse_loop_status("Off"), None, "Melodia's own name for it");
+    assert_eq!(parse_loop_status("Off"), None, "Tunebirch's own name for it");
     assert_eq!(parse_loop_status("playlist"), None, "the spec's name in the wrong case");
     assert_eq!(parse_loop_status(""), None, "nothing");
 }

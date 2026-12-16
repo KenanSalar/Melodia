@@ -51,7 +51,7 @@ fn separated(value: u64) -> String {
 const BLOCKLIST_FILE: &str = ".env.radio.local";
 
 /// The source's *contents*, which is how CI hands over a secret it has no file for.
-const BLOCKLIST_ENV: &str = "MELODIA_RADIO_BLOCKLIST";
+const BLOCKLIST_ENV: &str = "TUNEBIRCH_RADIO_BLOCKLIST";
 
 /// The pre-hashed form, beside the source and under the same ignore rule.
 const BLOCKLIST_HASHED_FILE: &str = ".env.radio.hashed.local";

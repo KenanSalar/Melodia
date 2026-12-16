@@ -49,7 +49,7 @@ const MAX_CONSECUTIVE_ACCEPT_FAILURES: u32 = 16;
 /// `shutdown::spawn_detached` leaves parent and child alive together, and a child that forwarded
 /// and exited would go down with the parent behind it. Not set on the `exec` arm, where CLOEXEC
 /// frees the name and the variable would be inherited by everything the restart spawns.
-pub const RESPAWN_ENV: &str = "MELODIA_RESPAWN";
+pub const RESPAWN_ENV: &str = "TUNEBIRCH_RESPAWN";
 
 /// Generous against a slow shutdown, short enough not to read as a hang.
 const RESPAWN_WAIT: Duration = Duration::from_secs(5);
@@ -79,32 +79,56 @@ pub fn library_files_from_argv() -> Vec<PathBuf> {
         .collect()
 }
 
+/// An app as its launches find each other: the prefix of its socket name and the variable a
+/// detached restart of it sets. Boot's move off the old name claims the old app's, until #116.
+pub struct Instance {
+    pub slug: &'static str,
+    pub respawn_env: &'static str,
+}
+
+const CURRENT: Instance = Instance { slug: melodia_core::brand::SLUG, respawn_env: RESPAWN_ENV };
+
 /// Claims `data_dir`, or hands `files` to the process that already holds it.
 pub fn claim(data_dir: &Path, files: &[PathBuf]) -> Claim {
-    let name = match socket_name(data_dir) {
-        Ok(name) => name,
-        Err(e) => return Claim::Unenforced(e),
-    };
-    let restarting = std::env::var_os(RESPAWN_ENV).is_some();
-    let give_up_at = Instant::now() + RESPAWN_WAIT;
+    CURRENT.claim(data_dir, files)
+}
 
-    loop {
-        let taken = match ListenerOptions::new().name(name.borrow()).create_sync() {
-            Ok(listener) => return Claim::Primary(listener),
-            Err(e) if name_is_taken(&e) => e,
+impl Instance {
+    /// Claims `data_dir` under this app's socket name, or hands `files` to the copy holding it.
+    pub fn claim(&self, data_dir: &Path, files: &[PathBuf]) -> Claim {
+        let name = match self.socket_name(data_dir) {
+            Ok(name) => name,
             Err(e) => return Claim::Unenforced(e),
         };
+        let restarting = std::env::var_os(self.respawn_env).is_some();
+        let give_up_at = Instant::now() + RESPAWN_WAIT;
 
-        if !restarting {
-            return match forward(name.borrow(), files) {
-                Ok(()) => Claim::Secondary,
-                Err(e) => Claim::Unenforced(e),
+        loop {
+            let taken = match ListenerOptions::new().name(name.borrow()).create_sync() {
+                Ok(listener) => return Claim::Primary(listener),
+                Err(e) if name_is_taken(&e) => e,
+                Err(e) => return Claim::Unenforced(e),
             };
+
+            if !restarting {
+                return match forward(name.borrow(), files) {
+                    Ok(()) => Claim::Secondary,
+                    Err(e) => Claim::Unenforced(e),
+                };
+            }
+            if Instant::now() >= give_up_at {
+                return Claim::Unenforced(taken);
+            }
+            std::thread::sleep(RESPAWN_POLL);
         }
-        if Instant::now() >= give_up_at {
-            return Claim::Unenforced(taken);
-        }
-        std::thread::sleep(RESPAWN_POLL);
+    }
+
+    /// Keyed on the data directory, the database and the JSON files being what must not have two
+    /// writers. Hashed so the name is per user, the Linux abstract namespace and `\\.\pipe\` both
+    /// being shared; half a digest is far inside the namespace's 107-byte budget.
+    fn socket_name(&self, data_dir: &Path) -> io::Result<Name<'static>> {
+        let digest = blake3::hash(data_dir.as_os_str().as_encoded_bytes());
+        format!("{}-{}.sock", self.slug, &digest.to_hex()[..32]).to_ns_name::<GenericNamespaced>()
     }
 }
 
@@ -221,15 +245,6 @@ impl Drop for ReadSlot {
     fn drop(&mut self) {
         self.0.fetch_sub(1, Ordering::Relaxed);
     }
-}
-
-/// Keyed on the data directory, the database and the JSON files being what must not have two
-/// writers. Hashed so the name is per user, the Linux abstract namespace and `\\.\pipe\` both
-/// being shared; half a digest is far inside the namespace's 107-byte budget.
-fn socket_name(data_dir: &Path) -> io::Result<Name<'static>> {
-    let digest = blake3::hash(data_dir.as_os_str().as_encoded_bytes());
-    format!("{}-{}.sock", melodia_core::brand::SLUG, &digest.to_hex()[..32])
-        .to_ns_name::<GenericNamespaced>()
 }
 
 /// Tolerates a transport with no I/O deadline: Windows named pipes refuse one with `Unsupported`,

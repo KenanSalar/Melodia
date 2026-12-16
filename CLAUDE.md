@@ -39,12 +39,12 @@ hit, so this table finds them. A rule missed where needed gets a wider glob, nev
 ```bash
 cargo run -p melodia                       # debug
 cargo mcp                                  # debug (preferred), with Slint's MCP server on 127.0.0.1:9315
-cargo build --release -p melodia && target/release/Melodia
+cargo build --release -p melodia && target/release/Tunebirch
 cargo fmt --all                            # CI gates it with --check
 cargo clippy --all-targets --locked --workspace -- -D warnings   # the whole gate; never cargo check
 cargo test --locked --workspace            # no doctests: `[lib] doctest = false`
 cargo llvm-cov --workspace --html          # coverage → target/llvm-cov/html/
-/usr/bin/time -v target/release/Melodia    # peak RSS (release only)
+/usr/bin/time -v target/release/Tunebirch  # peak RSS (release only)
 ```
 
 ## Prohibitions violable from anywhere
@@ -187,7 +187,7 @@ Three rules share the UI globs: `slint.md` general, `slint-pitfalls.md` what bui
 
 - **Memory is a product requirement** (`docs/adr/`): check peak RSS with `/usr/bin/time -v` after
   notable changes, and a feature adding over 20 MB idle RSS gets `heaptrack` before it merges.
-- **`RUST_LOG=info MELODIA_RSS_SAMPLE=1`** logs `VmRSS`, `RssAnon` and `RssFile` tagged with the
+- **`RUST_LOG=info TUNEBIRCH_RSS_SAMPLE=1`** logs `VmRSS`, `RssAnon` and `RssFile` tagged with the
   current view. `RssFile` growth is the Mesa GPU pool, not the heap.
 - **The glibc arena cap is set before the logger and the runtime start a thread**, in
   `prepare_process`. Don't lower it to 1.

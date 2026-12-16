@@ -10,13 +10,13 @@ const SAMPLE_JSON: &str = r#"{
   "notes_short": "Bug fixes and stability improvements.",
   "platforms": {
     "linux-x86_64-appimage": {
-      "url": "https://example.test/melodia-0.2.0-x86_64.AppImage",
-      "signature": "untrusted comment: signature from minisign secret key\nRUQf...\ntrusted comment: timestamp:1717243200\tfile:melodia-0.2.0-x86_64.AppImage\tprehashed\nQtKM...",
+      "url": "https://example.test/tunebirch-0.2.0-x86_64.AppImage",
+      "signature": "untrusted comment: signature from minisign secret key\nRUQf...\ntrusted comment: timestamp:1717243200\tfile:tunebirch-0.2.0-x86_64.AppImage\tprehashed\nQtKM...",
       "size": 52428800
     },
     "linux-x86_64-tarball": {
-      "url": "https://example.test/melodia-0.2.0-x86_64-linux.tar.gz",
-      "signature": "untrusted comment: signature from minisign secret key\nRUQg...\ntrusted comment: timestamp:1717243200\tfile:melodia-0.2.0-x86_64-linux.tar.gz\tprehashed\nQtKN...",
+      "url": "https://example.test/tunebirch-0.2.0-x86_64-linux.tar.gz",
+      "signature": "untrusted comment: signature from minisign secret key\nRUQg...\ntrusted comment: timestamp:1717243200\tfile:tunebirch-0.2.0-x86_64-linux.tar.gz\tprehashed\nQtKN...",
       "size": 18874368
     }
   }
@@ -79,7 +79,7 @@ fn back_compat_parse_omits_new_fields() -> TestResult {
       "version": "0.1.5",
       "platforms": {
         "linux-x86_64-tarball": {
-          "url": "https://example.test/melodia-0.1.5-x86_64-linux.tar.gz",
+          "url": "https://example.test/tunebirch-0.1.5-x86_64-linux.tar.gz",
           "signature": "sig",
           "size": 100
         }
@@ -127,7 +127,7 @@ fn unknown_platform_keys_pass_through() -> TestResult {
       "version": "0.3.0",
       "platforms": {
         "macos-aarch64-dmg": {
-          "url": "https://example.test/melodia-0.3.0.dmg",
+          "url": "https://example.test/tunebirch-0.3.0.dmg",
           "signature": "sig",
           "size": 1
         }
@@ -136,6 +136,6 @@ fn unknown_platform_keys_pass_through() -> TestResult {
     let parsed: LatestManifest = serde_json::from_str(json)?;
     let asset: &PlatformAsset =
         parsed.platforms.get("macos-aarch64-dmg").ok_or("missing macos-aarch64-dmg asset")?;
-    assert_eq!(asset.url, "https://example.test/melodia-0.3.0.dmg");
+    assert_eq!(asset.url, "https://example.test/tunebirch-0.3.0.dmg");
     Ok(())
 }

@@ -22,15 +22,15 @@ type Entry<'a> = (&'a str, EntryType, &'a [u8]);
 
 /// The bundle `build-tarball.sh` tars, with the folder entries `tar -c` writes.
 const RELEASE_BUNDLE: &[Entry<'static>] = &[
-    ("melodia/", EntryType::Directory, b""),
-    ("melodia/Melodia", EntryType::Regular, BINARY),
-    ("melodia/LICENSE", EntryType::Regular, LICENSE),
-    ("melodia/licenses/", EntryType::Directory, b""),
-    ("melodia/licenses/GPL-3.0.txt", EntryType::Regular, GPL),
-    ("melodia/licenses/MPL-2.0.txt", EntryType::Regular, MPL),
-    ("melodia/melodia.svg", EntryType::Regular, b"<svg/>"),
-    ("melodia/install-linux.sh", EntryType::Regular, b"#!/bin/sh"),
-    ("melodia/uninstall-linux.sh", EntryType::Regular, b"#!/bin/sh"),
+    ("tunebirch/", EntryType::Directory, b""),
+    ("tunebirch/Tunebirch", EntryType::Regular, BINARY),
+    ("tunebirch/LICENSE", EntryType::Regular, LICENSE),
+    ("tunebirch/licenses/", EntryType::Directory, b""),
+    ("tunebirch/licenses/GPL-3.0.txt", EntryType::Regular, GPL),
+    ("tunebirch/licenses/MPL-2.0.txt", EntryType::Regular, MPL),
+    ("tunebirch/tunebirch.svg", EntryType::Regular, b"<svg/>"),
+    ("tunebirch/install-linux.sh", EntryType::Regular, b"#!/bin/sh"),
+    ("tunebirch/uninstall-linux.sh", EntryType::Regular, b"#!/bin/sh"),
 ];
 
 fn tar_of(entries: &[Entry<'_>]) -> io::Result<Vec<u8>> {
@@ -52,7 +52,7 @@ fn gzip_to(path: &Path, tar: &[u8]) -> io::Result<()> {
 }
 
 fn archive_of(dir: &Path, entries: &[Entry<'_>]) -> io::Result<PathBuf> {
-    let archive = dir.join("Melodia.new.tar.gz");
+    let archive = dir.join("Tunebirch.new.tar.gz");
     gzip_to(&archive, &tar_of(entries)?)?;
     Ok(archive)
 }
@@ -61,7 +61,7 @@ fn archive_of(dir: &Path, entries: &[Entry<'_>]) -> io::Result<PathBuf> {
 fn an_update_takes_the_binary_from_the_bundle() -> TestResult {
     let dir = tempdir()?;
     let archive = archive_of(dir.path(), RELEASE_BUNDLE)?;
-    let binary = dir.path().join("Melodia.new");
+    let binary = dir.path().join("Tunebirch.new");
 
     unpack(&archive, &binary)?;
 
@@ -74,7 +74,7 @@ fn an_update_takes_exactly_the_bundles_licence_texts() -> TestResult {
     let dir = tempdir()?;
     let archive = archive_of(dir.path(), RELEASE_BUNDLE)?;
 
-    let LicenceTexts(mut texts) = unpack(&archive, &dir.path().join("Melodia.new"))?;
+    let LicenceTexts(mut texts) = unpack(&archive, &dir.path().join("Tunebirch.new"))?;
 
     texts.sort();
     let licenses = Path::new("licenses");
@@ -94,16 +94,16 @@ fn an_update_takes_exactly_the_bundles_licence_texts() -> TestResult {
 #[test]
 fn an_archive_without_a_binary_where_the_bundle_puts_it_is_refused() -> TestResult {
     let misplaced: [Entry<'_>; 4] = [
-        ("Melodia", EntryType::Regular, BINARY),
-        ("melodia/bin/Melodia", EntryType::Regular, BINARY),
-        ("melodia/Melodia", EntryType::Directory, b""),
-        ("melodia/Melodia", EntryType::Symlink, b""),
+        ("Tunebirch", EntryType::Regular, BINARY),
+        ("tunebirch/bin/Tunebirch", EntryType::Regular, BINARY),
+        ("tunebirch/Tunebirch", EntryType::Directory, b""),
+        ("tunebirch/Tunebirch", EntryType::Symlink, b""),
     ];
     for entry in misplaced {
         let dir = tempdir()?;
         let archive = archive_of(dir.path(), &[entry])?;
 
-        let outcome = unpack(&archive, &dir.path().join("Melodia.new"));
+        let outcome = unpack(&archive, &dir.path().join("Tunebirch.new"));
 
         let (path, entry_type, _) = entry;
         assert!(
@@ -121,14 +121,14 @@ fn a_failed_unpack_leaves_no_binary_behind() -> TestResult {
     let dir = tempdir()?;
     let long_licence = [b'L'; 4096];
     let mut tar = tar_of(&[
-        ("melodia/Melodia", EntryType::Regular, BINARY),
-        ("melodia/LICENSE", EntryType::Regular, &long_licence),
+        ("tunebirch/Tunebirch", EntryType::Regular, BINARY),
+        ("tunebirch/LICENSE", EntryType::Regular, &long_licence),
     ])?;
     // The licence is most of the archive, so half way is inside it.
     tar.truncate(tar.len() / 2);
-    let archive = dir.path().join("Melodia.new.tar.gz");
+    let archive = dir.path().join("Tunebirch.new.tar.gz");
     gzip_to(&archive, &tar)?;
-    let binary = dir.path().join("Melodia.new");
+    let binary = dir.path().join("Tunebirch.new");
 
     let outcome = unpack(&archive, &binary);
 

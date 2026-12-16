@@ -13,7 +13,7 @@ use super::{RESPAWN_ENV, detached_command};
 /// What `single_instance::claim` looks for before it waits for the name instead of forwarding.
 #[test]
 fn a_detached_restart_marks_its_child() {
-    let cmd = detached_command(Path::new("/usr/bin/Melodia"));
+    let cmd = detached_command(Path::new("/usr/bin/Tunebirch"));
 
     let marked = cmd
         .get_envs()

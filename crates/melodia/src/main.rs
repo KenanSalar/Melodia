@@ -38,21 +38,29 @@ fn main() -> AppResult<()> {
     // when the app won't open. Linux and macOS only, a Windows release build having no console and
     // one diagnostic not being worth the Win32 FFI that attaches the parent's, so `README.md` and
     // the issue template point Windows at the `logs` folder under `%APPDATA%`.
+    // Creating nothing, so a run before the first boot leaves the folder's name free for the move.
     if std::env::args().nth(1).as_deref() == Some("--logs") {
         use std::io::Write;
-        let paths = Paths::resolve()?;
+        let paths = Paths::rooted_at(Paths::data_root()?);
         let _ = writeln!(std::io::stdout().lock(), "{}", paths.logs_dir.display());
         return Ok(());
     }
 
     prepare_process();
 
-    // Ahead of the logger, which writes under it, so a failure here has nowhere to be logged.
-    let paths = Paths::resolve()?;
-
     // Ahead of the logger, so a forwarding launch never opens the shared file, and of everything
     // expensive, so forwarding costs a socket write and a return.
     let startup_files = platform::single_instance::library_files_from_argv();
+
+    // Ahead of the folders' creation, whose new name the move renames onto.
+    let Some(boot::legacy_move::Boot { paths, report: move_report }) =
+        boot::legacy_move::run(&startup_files)?
+    else {
+        return Ok(());
+    };
+    // Ahead of the logger, which writes under it, so a failure here has nowhere to be logged.
+    paths.create_dirs()?;
+
     let mut unenforced_reason = None;
     let file_open_listener = match platform::single_instance::claim(&paths.data_dir, &startup_files)
     {
@@ -65,6 +73,7 @@ fn main() -> AppResult<()> {
     };
 
     install_diagnostics(&paths, unenforced_reason);
+    move_report.log();
     let runtime = build_runtime()?;
 
     // Held while the event loop runs: Slint's a11y thread finds its tokio reactor through it.
@@ -192,7 +201,7 @@ fn install_diagnostics(paths: &Paths, unenforced_reason: Option<std::io::Error>)
     // Before the runtime and before Slint, so boot panics are covered too.
     platform::crash_report::install_hook(&paths.logs_dir);
     log::info!("{} starting", brand::NAME);
-    // A dev build and `MELODIA_DATA_DIR` both move the root, and nothing downstream says which
+    // A dev build and `TUNEBIRCH_DATA_DIR` both move the root, and nothing downstream says which
     // this boot took. The diagnostics bundle carries it too; this is a live tail's copy.
     log::info!("data directory: {}", utils::redact::redact_home(&paths.data_dir.to_string_lossy()));
     // The claim happened before there was anywhere to say this.

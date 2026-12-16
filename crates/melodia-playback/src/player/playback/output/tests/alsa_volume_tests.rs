@@ -1,5 +1,5 @@
 //! Tests for the card's volume element: which one a claim trusts, and the curve that has `alsamixer`
-//! and Melodia's slider read the same percentage. Opening a mixer, and the device-0 rule in front
+//! and Tunebirch's slider read the same percentage. Opening a mixer, and the device-0 rule in front
 //! of it, need a card, and are tested by hand.
 
 use super::{DB_GAIN_MUTE, Scale, pick, whole};
@@ -96,7 +96,7 @@ fn a_reading_past_either_end_of_the_range_is_held_to_it() {
     }
 }
 
-/// A level set and read back has to come back as itself, or Melodia's slider and `alsamixer` would
+/// A level set and read back has to come back as itself, or Tunebirch's slider and `alsamixer` would
 /// drift apart after every move.
 #[test]
 fn a_level_set_reads_back_as_itself() {

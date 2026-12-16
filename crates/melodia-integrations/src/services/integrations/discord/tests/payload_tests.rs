@@ -34,13 +34,13 @@ fn playing_activity_json_carries_type_and_timestamps() {
     assert_eq!(activity["details"], "Song");
     assert_eq!(activity["state"], "Artist");
     assert_eq!(activity["assets"]["large_text"], "Album");
-    assert_eq!(activity["assets"]["large_image"], "melodia");
+    assert_eq!(activity["assets"]["large_image"], "tunebirch");
     assert!(activity["timestamps"]["start"].is_number());
     assert!(activity["timestamps"]["end"].is_number());
 
     // The fixed link button rides on every set.
-    assert_eq!(activity["buttons"][0]["label"], "Get Melodia");
-    assert_eq!(activity["buttons"][0]["url"], "https://github.com/KenanSalar/Melodia");
+    assert_eq!(activity["buttons"][0]["label"], "Get Tunebirch");
+    assert_eq!(activity["buttons"][0]["url"], "https://github.com/KenanSalar/Tunebirch");
 }
 
 #[test]
@@ -55,7 +55,7 @@ fn cover_url_fills_large_image_and_shows_play_badge() {
     assert_eq!(activity["assets"]["large_image"], "https://cdn.example/cover.jpg");
     assert_eq!(activity["assets"]["small_image"], "playing");
     assert_eq!(activity["assets"]["small_text"], "Playing");
-    assert_eq!(activity["buttons"][0]["label"], "Get Melodia");
+    assert_eq!(activity["buttons"][0]["label"], "Get Tunebirch");
 }
 
 #[test]
@@ -74,7 +74,7 @@ fn untagged_track_omits_state_and_falls_back_to_app_name() {
     let untagged = Presence {
         details: "OnlyTitle".to_owned(),
         state: None,
-        large_text: Some("Melodia".to_owned()),
+        large_text: Some("Tunebirch".to_owned()),
         large_image: None,
         paused: false,
         start_ts: None,
@@ -84,8 +84,8 @@ fn untagged_track_omits_state_and_falls_back_to_app_name() {
     let value = parse(&set_activity_json(&untagged, 1, "1-1"));
     let activity = &value["args"]["activity"];
     assert!(activity["state"].is_null());
-    assert_eq!(activity["assets"]["large_text"], "Melodia");
-    assert_eq!(activity["assets"]["large_image"], "melodia");
+    assert_eq!(activity["assets"]["large_text"], "Tunebirch");
+    assert_eq!(activity["assets"]["large_image"], "tunebirch");
     assert!(activity["timestamps"].is_null());
 }
 

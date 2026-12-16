@@ -43,7 +43,7 @@ fn a_report_carries_every_field() {
     let report = reading_env(|| {
         format_report(
             &stamp(0),
-            Some("melodia-bg"),
+            Some("bg-worker"),
             Some("src/ui/foo.rs:123"),
             "assertion failed",
             "  0: melodia::ui::foo::bar",
@@ -51,11 +51,11 @@ fn a_report_carries_every_field() {
     });
 
     for expected in [
-        "Melodia crash report",
+        "Tunebirch crash report",
         env!("CARGO_PKG_VERSION"),
         std::env::consts::OS,
         std::env::consts::ARCH,
-        "melodia-bg",
+        "bg-worker",
         "src/ui/foo.rs:123",
         "assertion failed",
         "backtrace",
@@ -88,12 +88,12 @@ fn a_report_redacts_the_home_directory() {
             Some("main"),
             Some("src/lib.rs:1"),
             &format!("failed to open {home}/Music/x.flac"),
-            &format!("  0: at {home}/Development/Melodia/src/lib.rs"),
+            &format!("  0: at {home}/Development/Tunebirch/src/lib.rs"),
         );
 
         assert!(!report.contains(&home), "home leaked: {report}");
         assert!(report.contains("~/Music/x.flac"));
-        assert!(report.contains("~/Development/Melodia"));
+        assert!(report.contains("~/Development/Tunebirch"));
     });
 }
 
@@ -135,8 +135,8 @@ fn prune_keeps_the_newest_and_deletes_the_rest() -> Result<(), AppError> {
 fn prune_never_touches_a_name_it_did_not_write() -> Result<(), AppError> {
     let tmp = tempfile::tempdir()?;
     let decoys = [
-        "melodia_rCURRENT.log",
-        "melodia_r00000.log",
+        "tunebirch_rCURRENT.log",
+        "tunebirch_r00000.log",
         "crash-NOPE.txt",
         "crash-20260806-143000.log",
         "notes.txt",

@@ -130,7 +130,7 @@ fn format_key_unsupported_platforms_return_none() {
 #[test]
 #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
 fn linux_x86_64_picks_appimage_when_env_set() {
-    with_appimage_env(Some("/home/u/Apps/Melodia.AppImage"), || {
+    with_appimage_env(Some("/home/u/Apps/Tunebirch.AppImage"), || {
         assert_eq!(current_target_key(), Some("linux-x86_64-appimage"));
     });
 }
@@ -149,7 +149,7 @@ fn linux_x86_64_picks_tarball_when_appimage_unset() {
 #[test]
 #[cfg(all(target_os = "linux", target_arch = "aarch64"))]
 fn linux_aarch64_picks_appimage_when_env_set() {
-    with_appimage_env(Some("/home/u/Apps/Melodia.AppImage"), || {
+    with_appimage_env(Some("/home/u/Apps/Tunebirch.AppImage"), || {
         assert_eq!(current_target_key(), Some("linux-aarch64-appimage"));
     });
 }
@@ -178,11 +178,11 @@ fn windows_aarch64_picks_msi() {
 fn install_target_uses_appimage_path_when_set() -> TestResult {
     let outcome: TestResult = std::cell::RefCell::new(Ok(())).into_inner();
     let result = std::cell::RefCell::new(outcome);
-    with_appimage_env(Some("/home/u/Apps/Melodia.AppImage"), || {
+    with_appimage_env(Some("/home/u/Apps/Tunebirch.AppImage"), || {
         let r: TestResult = (|| {
             let target = install_target()?;
             if cfg!(target_os = "linux") {
-                assert_eq!(target, PathBuf::from("/home/u/Apps/Melodia.AppImage"));
+                assert_eq!(target, PathBuf::from("/home/u/Apps/Tunebirch.AppImage"));
             } else {
                 // On non-Linux platforms `$APPIMAGE` is ignored — falls
                 // back to `utils::exe::current_exe()`.

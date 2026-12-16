@@ -5,7 +5,7 @@
 #[macro_export]
 macro_rules! brand_name {
     () => {
-        "Melodia"
+        "Tunebirch"
     };
 }
 
@@ -13,7 +13,7 @@ macro_rules! brand_name {
 #[macro_export]
 macro_rules! brand_slug {
     () => {
-        "melodia"
+        "tunebirch"
     };
 }
 
@@ -21,7 +21,7 @@ macro_rules! brand_slug {
 #[macro_export]
 macro_rules! brand_app_id {
     () => {
-        "com.github.kenansalar.melodia"
+        "io.github.kenansalar.Tunebirch"
     };
 }
 

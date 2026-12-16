@@ -21,7 +21,7 @@ use melodia_core::entities::track::ScrobbleRow;
 
 pub(crate) type TestResult = Result<(), Box<dyn std::error::Error>>;
 
-/// A [`Paths`] rooted in a throwaway directory, with the subdirectories [`Paths::resolve`]
+/// A [`Paths`] rooted in a throwaway directory, with the subdirectories [`Paths::create_dirs`]
 /// creates already in place. Creation is best-effort: a failure surfaces as a missing-file
 /// error in the test body.
 ///

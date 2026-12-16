@@ -50,7 +50,7 @@ export component AppearanceSection inherits Rectangle {
         ? @tr("Active — palette derived from the current track's artwork.")
         : @tr("Generate theme colors from album artwork.");
     property <string> backdrop-label: @tr("Aurora Backdrop");
-    property <string> backdrop-desc: @tr("Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Melodia stays lighter. Restart required to apply.");
+    property <string> backdrop-desc: @tr("Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Tunebirch stays lighter. Restart required to apply.");
 
     property <bool> show-theme: row-visible(theme-label, "");
     property <bool> show-variant: row-visible(variant-label, "");
@@ -168,7 +168,7 @@ export component AppearanceSection inherits Rectangle {
                     Dialog.kind = DialogKind.restart-backdrop;
                     Dialog.target-id = new-value ? 1 : 0;
                     Dialog.title = @tr("Restart Required");
-                    Dialog.message = @tr("Changing the backdrop style requires restarting Melodia. Restart now?");
+                    Dialog.message = @tr("Changing the backdrop style requires restarting Tunebirch. Restart now?");
                     Dialog.confirm-label = @tr("Restart");
                     Dialog.cancel-label = @tr("Cancel");
                     Dialog.destructive = false;

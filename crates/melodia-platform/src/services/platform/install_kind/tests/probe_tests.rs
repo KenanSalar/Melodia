@@ -11,7 +11,7 @@ fn detects_writable_tempdir() -> TestResult {
 
 #[test]
 fn returns_false_for_missing_dir() {
-    let bogus = std::path::Path::new("/no/such/dir/melodia-probe-target");
+    let bogus = std::path::Path::new("/no/such/dir/tunebirch-probe-target");
     assert!(!dir_is_writable(bogus), "non-existent path must not report writable");
 }
 
@@ -34,7 +34,7 @@ fn detects_readonly_dir() -> TestResult {
     // function — it establishes that 0555 means something here, and the assertion
     // below is what tests the probe. Removed either way so the skip path leaves
     // the directory as it found it.
-    let sentinel = ro.join("melodia-mode-check");
+    let sentinel = ro.join("tunebirch-mode-check");
     let mode_is_enforced = std::fs::File::create(&sentinel).is_err();
     let _ = std::fs::remove_file(&sentinel);
     if !mode_is_enforced {
@@ -57,7 +57,7 @@ fn unique_probe_names_under_repeated_calls() -> TestResult {
     // Confirm no leaked probe files.
     let leaked: Vec<_> = std::fs::read_dir(tmp.path())?
         .filter_map(Result::ok)
-        .filter(|e| e.file_name().to_string_lossy().starts_with(".melodia-write-probe-"))
+        .filter(|e| e.file_name().to_string_lossy().starts_with(".tunebirch-write-probe-"))
         .collect();
     assert!(leaked.is_empty(), "leaked probe files: {leaked:?}");
     Ok(())

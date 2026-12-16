@@ -427,8 +427,8 @@ msgid "Couldn't reach AutoEq. Check your connection and try again."
 msgstr "Az AutoEq nem érhető el. Ellenőrizd a kapcsolatot, és próbáld újra."
 
 #: ui/components/dialog/headphone-picker-body.slint
-msgid "AutoEq's profile for this model holds lines Melodia can't read."
-msgstr "Az AutoEq profilja ehhez a modellhez olyan sorokat tartalmaz, amelyeket a Melodia nem tud beolvasni."
+msgid "AutoEq's profile for this model holds lines Tunebirch can't read."
+msgstr "Az AutoEq profilja ehhez a modellhez olyan sorokat tartalmaz, amelyeket a Tunebirch nem tud beolvasni."
 
 #: ui/components/dialog/headphone-picker-body.slint
 msgid "Couldn't apply the correction. See the log for details."
@@ -503,8 +503,8 @@ msgid "Searching…"
 msgstr "Keresés…"
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "lrclib.net asked Melodia to wait"
-msgstr "Az lrclib.net várakozást kért a Melodiától"
+msgid "lrclib.net asked Tunebirch to wait"
+msgstr "Az lrclib.net várakozást kért a Tunebirch alkalmazástól"
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "Couldn't search lrclib.net"
@@ -515,8 +515,8 @@ msgid "No lyrics match"
 msgstr "Nincs egyező dalszöveg"
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "Turning it on lets Melodia ask lrclib.net for this track, and for any track without lyrics of its own."
-msgstr "Bekapcsolva a Melodia lekérdezi az lrclib.net-et erre a számra, és minden saját dalszöveg nélküli számra."
+msgid "Turning it on lets Tunebirch ask lrclib.net for this track, and for any track without lyrics of its own."
+msgstr "Bekapcsolva a Tunebirch lekérdezi az lrclib.net-et erre a számra, és minden saját dalszöveg nélküli számra."
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "Press Enter to search again in a minute."
@@ -559,8 +559,8 @@ msgid "Switched off"
 msgstr "Kikapcsolva"
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "A filter type Melodia doesn't run"
-msgstr "Olyan szűrőtípus, amelyet a Melodia nem futtat"
+msgid "A filter type Tunebirch doesn't run"
+msgstr "Olyan szűrőtípus, amelyet a Tunebirch nem futtat"
 
 #: ui/components/dialog/parametric-import-body.slint
 msgid "Frequency out of range"
@@ -575,8 +575,8 @@ msgid "Q out of range"
 msgstr "A Q a tartományon kívül esik"
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "Not a line Melodia can read"
-msgstr "Nem olyan sor, amelyet a Melodia be tud olvasni"
+msgid "Not a line Tunebirch can read"
+msgstr "Nem olyan sor, amelyet a Tunebirch be tud olvasni"
 
 #. Translators: {} is the line's number in the file, then why it goes unused.
 #: ui/components/dialog/parametric-import-body.slint
@@ -600,18 +600,18 @@ msgid "That's larger than a parametric EQ profile can be."
 msgstr "Ez nagyobb, mint amekkora egy parametrikus EQ-profil lehet."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "This profile sets each ear apart, and Melodia applies one curve to both."
-msgstr "Ez a profil külön állítja a két fület, a Melodia viszont egy görbét alkalmaz mindkettőre."
+msgid "This profile sets each ear apart, and Tunebirch applies one curve to both."
+msgstr "Ez a profil külön állítja a két fület, a Tunebirch viszont egy görbét alkalmaz mindkettőre."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "There's no filter here Melodia can run."
-msgstr "Nincs itt olyan szűrő, amelyet a Melodia futtatni tud."
+msgid "There's no filter here Tunebirch can run."
+msgstr "Nincs itt olyan szűrő, amelyet a Tunebirch futtatni tud."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "This profile holds {n} filter, more than Melodia can run."
-msgid_plural "This profile holds {n} filters, more than Melodia can run."
-msgstr[0] "Ez a profil {n} szűrőt tartalmaz, többet, mint amennyit a Melodia futtatni tud."
-msgstr[1] "Ez a profil {n} szűrőt tartalmaz, többet, mint amennyit a Melodia futtatni tud."
+msgid "This profile holds {n} filter, more than Tunebirch can run."
+msgid_plural "This profile holds {n} filters, more than Tunebirch can run."
+msgstr[0] "Ez a profil {n} szűrőt tartalmaz, többet, mint amennyit a Tunebirch futtatni tud."
+msgstr[1] "Ez a profil {n} szűrőt tartalmaz, többet, mint amennyit a Tunebirch futtatni tud."
 
 #. Translators: {} is the imported file's name.
 #: ui/components/dialog/parametric-import-body.slint
@@ -670,12 +670,12 @@ msgid "{} of {} already added"
 msgstr "{}/{} már hozzáadva"
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
-msgid "Click Open Last.fm to approve Melodia in your browser."
-msgstr "Kattints a Last.fm megnyitása gombra, és hagyd jóvá a Melodiát a böngészőben."
+msgid "Click Open Last.fm to approve Tunebirch in your browser."
+msgstr "Kattints a Last.fm megnyitása gombra, és hagyd jóvá a Tunebirch alkalmazást a böngészőben."
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
-msgid "After approving Melodia in your browser, click Finish."
-msgstr "Miután a böngészőben jóváhagytad a Melodiát, kattints a Befejezés gombra."
+msgid "After approving Tunebirch in your browser, click Finish."
+msgstr "Miután a böngészőben jóváhagytad a Tunebirch alkalmazást, kattints a Befejezés gombra."
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
 #: ui/components/dialog/scrobble-listenbrainz-body.slint
@@ -1668,8 +1668,8 @@ msgid "Appearance"
 msgstr "Megjelenés"
 
 #: ui/components/onboarding/appearance-panel.slint
-msgid "Pick how Melodia looks. Every change applies as you make it."
-msgstr "Válaszd ki, hogyan nézzen ki a Melodia. Minden módosítás azonnal érvénybe lép."
+msgid "Pick how Tunebirch looks. Every change applies as you make it."
+msgstr "Válaszd ki, hogyan nézzen ki a Tunebirch. Minden módosítás azonnal érvénybe lép."
 
 #: ui/components/onboarding/appearance-panel.slint
 #: ui/views/settings/appearance-section.slint
@@ -1708,16 +1708,16 @@ msgstr "Frissítések automatikus keresése"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/update-section.slint
-msgid "Once a day, Melodia asks GitHub whether a newer version is out."
-msgstr "A Melodia naponta egyszer megkérdezi a GitHubot, hogy megjelent-e újabb verzió."
+msgid "Once a day, Tunebirch asks GitHub whether a newer version is out."
+msgstr "A Tunebirch naponta egyszer megkérdezi a GitHubot, hogy megjelent-e újabb verzió."
 
 #: ui/components/onboarding/features-panel.slint
-msgid "What Melodia can reach"
-msgstr "Mit ér el a Melodia"
+msgid "What Tunebirch can reach"
+msgstr "Mit ér el a Tunebirch"
 
 #: ui/components/onboarding/features-panel.slint
-msgid "Melodia works offline. These are the parts that reach out."
-msgstr "A Melodia offline működik. Ezek a részei kapcsolódnak a hálózathoz."
+msgid "Tunebirch works offline. These are the parts that reach out."
+msgstr "A Tunebirch offline működik. Ezek a részei kapcsolódnak a hálózathoz."
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/radio-section.slint
@@ -1736,8 +1736,8 @@ msgstr "A lejátszott szám megjelenítése a Discord-profilodon"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/lyrics-section.slint
-msgid "Let Melodia ask lrclib.net for lyrics"
-msgstr "A Melodia dalszöveget kérhet innen: lrclib.net"
+msgid "Let Tunebirch ask lrclib.net for lyrics"
+msgstr "A Tunebirch dalszöveget kérhet innen: lrclib.net"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/scrobbling-section.slint
@@ -1757,8 +1757,8 @@ msgid "Your music"
 msgstr "A zenéid"
 
 #: ui/components/onboarding/music-panel.slint
-msgid "Add the folders your music lives in. Melodia picks up changes to them on its own."
-msgstr "Add hozzá a mappákat, amelyekben a zenéid vannak. A Melodia magától észleli a bennük történt változásokat."
+msgid "Add the folders your music lives in. Tunebirch picks up changes to them on its own."
+msgstr "Add hozzá a mappákat, amelyekben a zenéid vannak. A Tunebirch magától észleli a bennük történt változásokat."
 
 #: ui/components/onboarding/music-panel.slint
 msgid "{n} folder in your library"
@@ -1788,14 +1788,14 @@ msgstr "Mappa hozzáadása"
 msgid "Choose Another Folder"
 msgstr "Másik mappa választása"
 
-#. Translators: Melodia is the product name and stays as is
+#. Translators: Tunebirch is the product name and stays as is
 #: ui/components/onboarding/onboarding-overlay.slint
-msgid "Welcome to Melodia"
-msgstr "Üdvözöl a Melodia"
+msgid "Welcome to Tunebirch"
+msgstr "Üdvözöl a Tunebirch"
 
 #: ui/components/onboarding/onboarding-overlay.slint
-msgid "Three quick steps to set Melodia up. You can change any of it later in Settings."
-msgstr "Három gyors lépés a Melodia beállításához. Később bármit módosíthatsz a Beállításokban."
+msgid "Three quick steps to set Tunebirch up. You can change any of it later in Settings."
+msgstr "Három gyors lépés a Tunebirch beállításához. Később bármit módosíthatsz a Beállításokban."
 
 #: ui/components/onboarding/onboarding-overlay.slint
 msgid "Skip"
@@ -2015,8 +2015,8 @@ msgid "Enable ReplayGain"
 msgstr "ReplayGain bekapcsolása"
 
 #: ui/components/settings/replaygain-controls.slint
-msgid "Evens out the volume between tracks using their loudness tags. Add them with a tool like rsgain or loudgain, or have Melodia measure the tracks that lack them."
-msgstr "Kiegyenlíti a számok közötti hangerőt a hangosságcímkéik alapján. Add hozzá őket például az rsgain vagy a loudgain eszközzel, vagy hagyd, hogy a Melodia megmérje a címke nélküli számokat."
+msgid "Evens out the volume between tracks using their loudness tags. Add them with a tool like rsgain or loudgain, or have Tunebirch measure the tracks that lack them."
+msgstr "Kiegyenlíti a számok közötti hangerőt a hangosságcímkéik alapján. Add hozzá őket például az rsgain vagy a loudgain eszközzel, vagy hagyd, hogy a Tunebirch megmérje a címke nélküli számokat."
 
 #: ui/components/settings/replaygain-controls.slint
 msgid "Normalization mode"
@@ -2232,8 +2232,8 @@ msgid "Look up artist pictures online"
 msgstr "Előadóképek keresése online"
 
 #: ui/globals/artist-images-text.slint
-msgid "Let Melodia ask deezer.com for pictures of your artists"
-msgstr "A Melodia képeket kérhet az előadóidról innen: deezer.com"
+msgid "Let Tunebirch ask deezer.com for pictures of your artists"
+msgstr "A Tunebirch képeket kérhet az előadóidról innen: deezer.com"
 
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
@@ -2250,8 +2250,8 @@ msgid "Couldn't reach the service. Check your connection and try again."
 msgstr "A szolgáltatás nem érhető el. Ellenőrizd a kapcsolatot, és próbáld újra."
 
 #: ui/globals/dialog-forms.slint
-msgid "Not approved yet. Approve Melodia in your browser, then click Finish."
-msgstr "Még nincs jóváhagyva. Hagyd jóvá a Melodiát a böngészőben, majd kattints a Befejezés gombra."
+msgid "Not approved yet. Approve Tunebirch in your browser, then click Finish."
+msgstr "Még nincs jóváhagyva. Hagyd jóvá a Tunebirch alkalmazást a böngészőben, majd kattints a Befejezés gombra."
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't save your credentials."
@@ -2270,8 +2270,8 @@ msgid "Couldn't reach that address. Check the URL and your connection."
 msgstr "Ez a cím nem érhető el. Ellenőrizd az URL-t és a kapcsolatot."
 
 #: ui/globals/dialog-forms.slint
-msgid "That address doesn't play as audio Melodia can decode."
-msgstr "Ez a cím nem ad olyan hangot, amelyet a Melodia dekódolni tud."
+msgid "That address doesn't play as audio Tunebirch can decode."
+msgstr "Ez a cím nem ad olyan hangot, amelyet a Tunebirch dekódolni tud."
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't save the station."
@@ -2687,16 +2687,16 @@ msgid "Restoring cover art"
 msgstr "Borítók helyreállítása"
 
 #: ui/settings.slint
-msgid "Some cover art was missing. Melodia is restoring it from your music files."
-msgstr "Néhány borító hiányzott. A Melodia helyreállítja őket a zenefájljaidból."
+msgid "Some cover art was missing. Tunebirch is restoring it from your music files."
+msgstr "Néhány borító hiányzott. A Tunebirch helyreállítja őket a zenefájljaidból."
 
 #: ui/settings.slint
 msgid "Update available"
 msgstr "Frissítés érhető el"
 
 #: ui/settings.slint
-msgid "Melodia {} is ready to install."
-msgstr "A Melodia {} telepítésre kész."
+msgid "Tunebirch {} is ready to install."
+msgstr "A Tunebirch {} telepítésre kész."
 
 #: ui/settings.slint
 msgid "Install"
@@ -2707,8 +2707,8 @@ msgid "Update installed"
 msgstr "Frissítés telepítve"
 
 #: ui/settings.slint
-msgid "Restart Melodia to start using the new version."
-msgstr "Indítsd újra a Melodiát az új verzió használatához."
+msgid "Restart Tunebirch to start using the new version."
+msgstr "Indítsd újra a Tunebirch alkalmazást az új verzió használatához."
 
 #: ui/settings.slint ui/views/settings/appearance-section.slint
 #: ui/views/settings/window-chrome-section.slint
@@ -2752,16 +2752,16 @@ msgid "Couldn't save the diagnostics report"
 msgstr "Nem sikerült menteni a diagnosztikai jelentést"
 
 #: ui/settings.slint
-msgid "Melodia crashed last time"
-msgstr "A Melodia legutóbb összeomlott"
+msgid "Tunebirch crashed last time"
+msgstr "A Tunebirch legutóbb összeomlott"
 
 #: ui/settings.slint
 msgid "A crash report was written. Open the log folder to find it."
 msgstr "Összeomlási jelentés készült. A naplómappában találod."
 
 #: ui/settings.slint
-msgid "Enjoying Melodia?"
-msgstr "Tetszik a Melodia?"
+msgid "Enjoying Tunebirch?"
+msgstr "Tetszik a Tunebirch?"
 
 #: ui/settings.slint
 msgid "It's free and open source, built in my spare time. If it's useful to you, you can support me. You'll only see this once."
@@ -2776,8 +2776,8 @@ msgid "Audio device disconnected"
 msgstr "A hangeszköz leválasztva"
 
 #: ui/settings.slint
-msgid "Playback won't be audible until you reconnect it and restart Melodia."
-msgstr "A lejátszás nem lesz hallható, amíg újra nem csatlakoztatod, és újra nem indítod a Melodiát."
+msgid "Playback won't be audible until you reconnect it and restart Tunebirch."
+msgstr "A lejátszás nem lesz hallható, amíg újra nem csatlakoztatod, és újra nem indítod a Tunebirch alkalmazást."
 
 #: ui/settings.slint
 msgid "{n} playlist imported"
@@ -2894,12 +2894,12 @@ msgid "Exclusive output unavailable"
 msgstr "A kizárólagos kimenet nem érhető el"
 
 #: ui/settings.slint
-msgid "Exclusive output was refused, so Melodia is playing shared for now. The Output section of Settings says why."
-msgstr "A kizárólagos kimenetet elutasították, ezért a Melodia egyelőre megosztott módban játszik. Az okát a Beállítások Kimenet szakasza mutatja."
+msgid "Exclusive output was refused, so Tunebirch is playing shared for now. The Output section of Settings says why."
+msgstr "A kizárólagos kimenetet elutasították, ezért a Tunebirch egyelőre megosztott módban játszik. Az okát a Beállítások Kimenet szakasza mutatja."
 
 #: ui/settings.slint
-msgid "{} refused exclusive output, so Melodia is playing shared for now. The Output section of Settings says why."
-msgstr "{} elutasította a kizárólagos kimenetet, ezért a Melodia egyelőre megosztott módban játszik. Az okát a Beállítások Kimenet szakasza mutatja."
+msgid "{} refused exclusive output, so Tunebirch is playing shared for now. The Output section of Settings says why."
+msgstr "{} elutasította a kizárólagos kimenetet, ezért a Tunebirch egyelőre megosztott módban játszik. Az okát a Beállítások Kimenet szakasza mutatja."
 
 #: ui/settings.slint ui/views/settings/appearance-section.slint
 #: ui/views/settings/window-chrome-section.slint
@@ -2907,8 +2907,8 @@ msgid "Restart Required"
 msgstr "Újraindítás szükséges"
 
 #: ui/settings.slint
-msgid "Melodia couldn't relaunch itself. Close and reopen it to apply the change."
-msgstr "A Melodia nem tudta újraindítani magát. A módosítás érvényesítéséhez zárd be, és nyisd meg újra."
+msgid "Tunebirch couldn't relaunch itself. Close and reopen it to apply the change."
+msgstr "A Tunebirch nem tudta újraindítani magát. A módosítás érvényesítéséhez zárd be, és nyisd meg újra."
 
 #: ui/settings.slint
 msgid "Folder watch limit reached"
@@ -2916,8 +2916,8 @@ msgstr "Elérted a mappafigyelési korlátot"
 
 #. Translators: keep fs.inotify.max_user_watches as is, a Linux setting.
 #: ui/settings.slint
-msgid "Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Melodia."
-msgstr "Egyes könyvtármappák változásai csak a következő átvizsgálás után jelennek meg. Növeld az fs.inotify.max_user_watches értékét, majd indítsd újra a Melodiát."
+msgid "Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Tunebirch."
+msgstr "Egyes könyvtármappák változásai csak a következő átvizsgálás után jelennek meg. Növeld az fs.inotify.max_user_watches értékét, majd indítsd újra a Tunebirch alkalmazást."
 
 #: ui/settings.slint
 msgid "Can't watch a folder"
@@ -3475,12 +3475,12 @@ msgstr "Készítette: {}"
 
 #. Translators: support as in funding the project, not technical support
 #: ui/views/settings/about-section.slint
-msgid "Support Melodia"
-msgstr "A Melodia támogatása"
+msgid "Support Tunebirch"
+msgstr "A Tunebirch támogatása"
 
 #: ui/views/settings/about-section.slint
-msgid "Melodia is free and open source. Support helps keep it going."
-msgstr "A Melodia ingyenes és nyílt forráskódú. A támogatás segít, hogy folytatódhasson."
+msgid "Tunebirch is free and open source. Support helps keep it going."
+msgstr "A Tunebirch ingyenes és nyílt forráskódú. A támogatás segít, hogy folytatódhasson."
 
 #: ui/views/settings/about-section.slint
 msgid "License"
@@ -3553,8 +3553,8 @@ msgid "Aurora Backdrop"
 msgstr "Aurora háttér"
 
 #: ui/views/settings/appearance-section.slint
-msgid "Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Melodia stays lighter. Restart required to apply."
-msgstr "Az album-, lejátszásilista- és Most szól fejlécek az album saját színeiből kevert színfátylat kapják a borító elmosott másolata helyett. Nincs mit elmosni, így a fejlécek hamarabb megjelennek, és a Melodia kevesebb erőforrást használ. Az érvényesítéshez újraindítás szükséges."
+msgid "Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Tunebirch stays lighter. Restart required to apply."
+msgstr "Az album-, lejátszásilista- és Most szól fejlécek az album saját színeiből kevert színfátylat kapják a borító elmosott másolata helyett. Nincs mit elmosni, így a fejlécek hamarabb megjelennek, és a Tunebirch kevesebb erőforrást használ. Az érvényesítéshez újraindítás szükséges."
 
 #: ui/views/settings/appearance-section.slint
 msgid "Tonal Spot"
@@ -3585,8 +3585,8 @@ msgid "Monochrome"
 msgstr "Monokróm"
 
 #: ui/views/settings/appearance-section.slint
-msgid "Changing the backdrop style requires restarting Melodia. Restart now?"
-msgstr "A háttérstílus módosításához újra kell indítani a Melodiát. Újraindítod most?"
+msgid "Changing the backdrop style requires restarting Tunebirch. Restart now?"
+msgstr "A háttérstílus módosításához újra kell indítani a Tunebirch alkalmazást. Újraindítod most?"
 
 #: ui/views/settings/diagnostics-section.slint
 msgid "Diagnostics"
@@ -3597,8 +3597,8 @@ msgid "Logs"
 msgstr "Naplók"
 
 #: ui/views/settings/diagnostics-section.slint
-msgid "Where Melodia writes its log files and crash reports."
-msgstr "Ahová a Melodia a naplófájljait és az összeomlási jelentéseit írja."
+msgid "Where Tunebirch writes its log files and crash reports."
+msgstr "Ahová a Tunebirch a naplófájljait és az összeomlási jelentéseit írja."
 
 #: ui/views/settings/diagnostics-section.slint
 msgid "Diagnostics report"
@@ -3799,8 +3799,8 @@ msgid "Output Mode"
 msgstr "Kimeneti mód"
 
 #: ui/views/settings/output-section.slint
-msgid "Exclusive gives Melodia the audio device alone: other apps can't play through it while Melodia plays, and the system mixer can't change the sound"
-msgstr "A kizárólagos mód egyedül a Melodiának adja a hangeszközt: amíg a Melodia lejátszik, más alkalmazás nem szólhat rajta, és a rendszerkeverő sem változtathat a hangon"
+msgid "Exclusive gives Tunebirch the audio device alone: other apps can't play through it while Tunebirch plays, and the system mixer can't change the sound"
+msgstr "A kizárólagos mód egyedül a Tunebirch alkalmazásnak adja a hangeszközt: amíg a Tunebirch lejátszik, más alkalmazás nem szólhat rajta, és a rendszerkeverő sem változtathat a hangon"
 
 #: ui/views/settings/output-section.slint
 msgid "Output Device"
@@ -3811,8 +3811,8 @@ msgid "Exclusive Device"
 msgstr "Kizárólagos eszköz"
 
 #: ui/views/settings/output-section.slint
-msgid "The sound card Melodia plays through"
-msgstr "A hangkártya, amelyen a Melodia lejátszik"
+msgid "The sound card Tunebirch plays through"
+msgstr "A hangkártya, amelyen a Tunebirch lejátszik"
 
 #: ui/views/settings/output-section.slint
 msgid "The sound card exclusive output takes"
@@ -3847,8 +3847,8 @@ msgid "Hardware Volume"
 msgstr "Hardveres hangerő"
 
 #: ui/views/settings/output-section.slint
-msgid "Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Melodia lets go of the device. Devices without one keep Melodia's own volume"
-msgstr "Az eszköz saját hangerő-szabályzója állítódik a minták skálázása helyett, így a hangerőcsúszka mellett is bitpontos marad a hang. Ez a szabályzó az eszköz rendszerhangereje, és visszaáll, amikor a Melodia elengedi az eszközt. Az ilyen szabályzó nélküli eszközök a Melodia saját hangerejét használják"
+msgid "Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Tunebirch lets go of the device. Devices without one keep Tunebirch's own volume"
+msgstr "Az eszköz saját hangerő-szabályzója állítódik a minták skálázása helyett, így a hangerőcsúszka mellett is bitpontos marad a hang. Ez a szabályzó az eszköz rendszerhangereje, és visszaáll, amikor a Tunebirch elengedi az eszközt. Az ilyen szabályzó nélküli eszközök a Tunebirch saját hangerejét használják"
 
 #: ui/views/settings/output-section.slint
 msgid "Give the Device Back When Paused"
@@ -3995,8 +3995,8 @@ msgid "Switch to Exclusive Output?"
 msgstr "Átváltasz kizárólagos kimenetre?"
 
 #: ui/views/settings/output-section.slint
-msgid "Bit-perfect playback needs exclusive output. Other apps can't play through the device while Melodia does, and the system volume stops applying: Melodia's own volume goes to full unless Hardware Volume is on."
-msgstr "A bitpontos lejátszáshoz kizárólagos kimenet kell. Amíg a Melodia lejátszik, más alkalmazások nem szólhatnak az eszközön, és a rendszerhangerő sem érvényes: a Melodia saját hangereje maximumra áll, hacsak a Hardveres hangerő nincs bekapcsolva."
+msgid "Bit-perfect playback needs exclusive output. Other apps can't play through the device while Tunebirch does, and the system volume stops applying: Tunebirch's own volume goes to full unless Hardware Volume is on."
+msgstr "A bitpontos lejátszáshoz kizárólagos kimenet kell. Amíg a Tunebirch lejátszik, más alkalmazások nem szólhatnak az eszközön, és a rendszerhangerő sem érvényes: a Tunebirch saját hangereje maximumra áll, hacsak a Hardveres hangerő nincs bekapcsolva."
 
 #: ui/views/settings/output-section.slint
 msgid "Switch"
@@ -4346,8 +4346,8 @@ msgid "Keep the notice up"
 msgstr "Értesítés megjelenítési ideje"
 
 #: ui/views/settings/undo-section.slint
-msgid "How long the notice waits for a press. It also waits while the pointer is over it or Melodia is in the background."
-msgstr "Mennyi ideig vár az értesítés egy kattintásra. Akkor is vár, amíg a mutató felette van, vagy a Melodia a háttérben fut."
+msgid "How long the notice waits for a press. It also waits while the pointer is over it or Tunebirch is in the background."
+msgstr "Mennyi ideig vár az értesítés egy kattintásra. Akkor is vár, amíg a mutató felette van, vagy a Tunebirch a háttérben fut."
 
 #: ui/views/settings/update-section.slint
 msgid "Software Updates"
@@ -4362,24 +4362,24 @@ msgid "You're up to date!"
 msgstr "A legfrissebb verziót használod!"
 
 #: ui/views/settings/update-section.slint
-msgid "Melodia {} is the latest version."
-msgstr "A Melodia {} a legújabb verzió."
+msgid "Tunebirch {} is the latest version."
+msgstr "A Tunebirch {} a legújabb verzió."
 
 #: ui/views/settings/update-section.slint
 msgid "Update Installed"
 msgstr "Frissítés telepítve"
 
 #: ui/views/settings/update-section.slint
-msgid "Restart Melodia to apply the update"
-msgstr "A frissítés érvényesítéséhez indítsd újra a Melodiát"
+msgid "Restart Tunebirch to apply the update"
+msgstr "A frissítés érvényesítéséhez indítsd újra a Tunebirch alkalmazást"
 
 #: ui/views/settings/update-section.slint
 msgid "Version {} Available"
 msgstr "Új verzió érhető el: {}"
 
 #: ui/views/settings/update-section.slint
-msgid "Updates are installed outside Melodia"
-msgstr "A frissítések a Melodián kívül települnek"
+msgid "Updates are installed outside Tunebirch"
+msgstr "A frissítések a Tunebirch alkalmazáson kívül települnek"
 
 #: ui/views/settings/update-section.slint
 msgid "Install the new version the same way you installed this one."
@@ -4494,28 +4494,28 @@ msgid "System Tray Icon"
 msgstr "Rendszertálca-ikon"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Show a Melodia icon in the system tray with playback controls."
-msgstr "Melodia-ikon megjelenítése a rendszertálcán, lejátszásvezérlőkkel."
+msgid "Show a Tunebirch icon in the system tray with playback controls."
+msgstr "Tunebirch-ikon megjelenítése a rendszertálcán, lejátszásvezérlőkkel."
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Close to Tray"
 msgstr "Bezárás a tálcára"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Keep Melodia running in the system tray when you close the window, instead of quitting."
-msgstr "Az ablak bezárásakor a Melodia kilépés helyett tovább fut a rendszertálcán."
+msgid "Keep Tunebirch running in the system tray when you close the window, instead of quitting."
+msgstr "Az ablak bezárásakor a Tunebirch kilépés helyett tovább fut a rendszertálcán."
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Available only while the system tray icon is active."
 msgstr "Csak akkor érhető el, ha a rendszertálca-ikon aktív."
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Switching to the native title bar requires restarting Melodia. Restart now?"
-msgstr "A natív címsorra váltáshoz újra kell indítani a Melodiát. Újraindítod most?"
+msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
+msgstr "A natív címsorra váltáshoz újra kell indítani a Tunebirch alkalmazást. Újraindítod most?"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Switching to the custom title bar requires restarting Melodia. Restart now?"
-msgstr "Az egyéni címsorra váltáshoz újra kell indítani a Melodiát. Újraindítod most?"
+msgid "Switching to the custom title bar requires restarting Tunebirch. Restart now?"
+msgstr "Az egyéni címsorra váltáshoz újra kell indítani a Tunebirch alkalmazást. Újraindítod most?"
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Square"
@@ -4530,5 +4530,5 @@ msgid "Right"
 msgstr "Jobb"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Changing the system tray icon requires restarting Melodia. Restart now?"
-msgstr "A rendszertálca-ikon módosításához újra kell indítani a Melodiát. Újraindítod most?"
+msgid "Changing the system tray icon requires restarting Tunebirch. Restart now?"
+msgstr "A rendszertálca-ikon módosításához újra kell indítani a Tunebirch alkalmazást. Újraindítod most?"

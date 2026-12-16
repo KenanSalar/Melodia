@@ -182,7 +182,7 @@ fn a_volume_on_the_device_grades_clean_except_its_silence() {
 
 /// Where the system left the device's own control changes no sample: the device receives them
 /// untouched and then plays them quieter or not at all. The row names it, and the grade stays out
-/// of it, as it does for a level Melodia set there.
+/// of it, as it does for a level Tunebirch set there.
 #[test]
 fn the_level_the_system_left_on_the_device_grades_nothing() {
     let levels = [

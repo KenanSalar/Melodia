@@ -425,8 +425,8 @@ msgid "Couldn't reach AutoEq. Check your connection and try again."
 msgstr "Kan AutoEq niet bereiken. Controleer je verbinding en probeer het opnieuw."
 
 #: ui/components/dialog/headphone-picker-body.slint
-msgid "AutoEq's profile for this model holds lines Melodia can't read."
-msgstr "Het profiel van AutoEq voor dit model bevat regels die Melodia niet kan lezen."
+msgid "AutoEq's profile for this model holds lines Tunebirch can't read."
+msgstr "Het profiel van AutoEq voor dit model bevat regels die Tunebirch niet kan lezen."
 
 #: ui/components/dialog/headphone-picker-body.slint
 msgid "Couldn't apply the correction. See the log for details."
@@ -501,8 +501,8 @@ msgid "Searching…"
 msgstr "Zoeken…"
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "lrclib.net asked Melodia to wait"
-msgstr "lrclib.net vroeg Melodia te wachten"
+msgid "lrclib.net asked Tunebirch to wait"
+msgstr "lrclib.net vroeg Tunebirch te wachten"
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "Couldn't search lrclib.net"
@@ -513,8 +513,8 @@ msgid "No lyrics match"
 msgstr "Geen passende songtekst"
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "Turning it on lets Melodia ask lrclib.net for this track, and for any track without lyrics of its own."
-msgstr "Ingeschakeld vraagt Melodia lrclib.net om de songtekst van dit nummer, en van elk nummer zonder eigen songtekst."
+msgid "Turning it on lets Tunebirch ask lrclib.net for this track, and for any track without lyrics of its own."
+msgstr "Ingeschakeld vraagt Tunebirch lrclib.net om de songtekst van dit nummer, en van elk nummer zonder eigen songtekst."
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "Press Enter to search again in a minute."
@@ -557,8 +557,8 @@ msgid "Switched off"
 msgstr "Uitgeschakeld"
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "A filter type Melodia doesn't run"
-msgstr "Een filtertype dat Melodia niet uitvoert"
+msgid "A filter type Tunebirch doesn't run"
+msgstr "Een filtertype dat Tunebirch niet uitvoert"
 
 #: ui/components/dialog/parametric-import-body.slint
 msgid "Frequency out of range"
@@ -573,8 +573,8 @@ msgid "Q out of range"
 msgstr "Q buiten bereik"
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "Not a line Melodia can read"
-msgstr "Geen regel die Melodia kan lezen"
+msgid "Not a line Tunebirch can read"
+msgstr "Geen regel die Tunebirch kan lezen"
 
 #. Translators: {} is the line's number in the file, then why it goes unused.
 #: ui/components/dialog/parametric-import-body.slint
@@ -598,18 +598,18 @@ msgid "That's larger than a parametric EQ profile can be."
 msgstr "Dat is groter dan een parametrisch EQ-profiel kan zijn."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "This profile sets each ear apart, and Melodia applies one curve to both."
-msgstr "Dit profiel stelt elk oor apart in, terwijl Melodia één curve op beide toepast."
+msgid "This profile sets each ear apart, and Tunebirch applies one curve to both."
+msgstr "Dit profiel stelt elk oor apart in, terwijl Tunebirch één curve op beide toepast."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "There's no filter here Melodia can run."
-msgstr "Hier staat geen filter dat Melodia kan uitvoeren."
+msgid "There's no filter here Tunebirch can run."
+msgstr "Hier staat geen filter dat Tunebirch kan uitvoeren."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "This profile holds {n} filter, more than Melodia can run."
-msgid_plural "This profile holds {n} filters, more than Melodia can run."
-msgstr[0] "Dit profiel bevat {n} filter, meer dan Melodia kan uitvoeren."
-msgstr[1] "Dit profiel bevat {n} filters, meer dan Melodia kan uitvoeren."
+msgid "This profile holds {n} filter, more than Tunebirch can run."
+msgid_plural "This profile holds {n} filters, more than Tunebirch can run."
+msgstr[0] "Dit profiel bevat {n} filter, meer dan Tunebirch kan uitvoeren."
+msgstr[1] "Dit profiel bevat {n} filters, meer dan Tunebirch kan uitvoeren."
 
 #. Translators: {} is the imported file's name.
 #: ui/components/dialog/parametric-import-body.slint
@@ -668,12 +668,12 @@ msgid "{} of {} already added"
 msgstr "{} van {} al toegevoegd"
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
-msgid "Click Open Last.fm to approve Melodia in your browser."
-msgstr "Klik op Last.fm openen om Melodia in je browser goed te keuren."
+msgid "Click Open Last.fm to approve Tunebirch in your browser."
+msgstr "Klik op Last.fm openen om Tunebirch in je browser goed te keuren."
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
-msgid "After approving Melodia in your browser, click Finish."
-msgstr "Klik op Voltooien nadat je Melodia in je browser hebt goedgekeurd."
+msgid "After approving Tunebirch in your browser, click Finish."
+msgstr "Klik op Voltooien nadat je Tunebirch in je browser hebt goedgekeurd."
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
 #: ui/components/dialog/scrobble-listenbrainz-body.slint
@@ -1666,8 +1666,8 @@ msgid "Appearance"
 msgstr "Weergave"
 
 #: ui/components/onboarding/appearance-panel.slint
-msgid "Pick how Melodia looks. Every change applies as you make it."
-msgstr "Kies hoe Melodia eruitziet. Elke wijziging wordt meteen toegepast."
+msgid "Pick how Tunebirch looks. Every change applies as you make it."
+msgstr "Kies hoe Tunebirch eruitziet. Elke wijziging wordt meteen toegepast."
 
 #: ui/components/onboarding/appearance-panel.slint
 #: ui/views/settings/appearance-section.slint
@@ -1706,16 +1706,16 @@ msgstr "Automatisch controleren op updates"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/update-section.slint
-msgid "Once a day, Melodia asks GitHub whether a newer version is out."
-msgstr "Eén keer per dag vraagt Melodia aan GitHub of er een nieuwere versie is."
+msgid "Once a day, Tunebirch asks GitHub whether a newer version is out."
+msgstr "Eén keer per dag vraagt Tunebirch aan GitHub of er een nieuwere versie is."
 
 #: ui/components/onboarding/features-panel.slint
-msgid "What Melodia can reach"
-msgstr "Waar Melodia verbinding mee maakt"
+msgid "What Tunebirch can reach"
+msgstr "Waar Tunebirch verbinding mee maakt"
 
 #: ui/components/onboarding/features-panel.slint
-msgid "Melodia works offline. These are the parts that reach out."
-msgstr "Melodia werkt offline. Dit zijn de onderdelen die verbinding maken met internet."
+msgid "Tunebirch works offline. These are the parts that reach out."
+msgstr "Tunebirch werkt offline. Dit zijn de onderdelen die verbinding maken met internet."
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/radio-section.slint
@@ -1734,8 +1734,8 @@ msgstr "Toon het nummer dat je afspeelt op je Discord-profiel"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/lyrics-section.slint
-msgid "Let Melodia ask lrclib.net for lyrics"
-msgstr "Laat Melodia songteksten opvragen bij lrclib.net"
+msgid "Let Tunebirch ask lrclib.net for lyrics"
+msgstr "Laat Tunebirch songteksten opvragen bij lrclib.net"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/scrobbling-section.slint
@@ -1755,8 +1755,8 @@ msgid "Your music"
 msgstr "Je muziek"
 
 #: ui/components/onboarding/music-panel.slint
-msgid "Add the folders your music lives in. Melodia picks up changes to them on its own."
-msgstr "Voeg de mappen toe waarin je muziek staat. Melodia merkt wijzigingen daarin vanzelf op."
+msgid "Add the folders your music lives in. Tunebirch picks up changes to them on its own."
+msgstr "Voeg de mappen toe waarin je muziek staat. Tunebirch merkt wijzigingen daarin vanzelf op."
 
 #: ui/components/onboarding/music-panel.slint
 msgid "{n} folder in your library"
@@ -1786,14 +1786,14 @@ msgstr "Map toevoegen"
 msgid "Choose Another Folder"
 msgstr "Andere map kiezen"
 
-#. Translators: Melodia is the product name and stays as is
+#. Translators: Tunebirch is the product name and stays as is
 #: ui/components/onboarding/onboarding-overlay.slint
-msgid "Welcome to Melodia"
-msgstr "Welkom bij Melodia"
+msgid "Welcome to Tunebirch"
+msgstr "Welkom bij Tunebirch"
 
 #: ui/components/onboarding/onboarding-overlay.slint
-msgid "Three quick steps to set Melodia up. You can change any of it later in Settings."
-msgstr "Drie snelle stappen om Melodia in te stellen. Je kunt alles later wijzigen in Instellingen."
+msgid "Three quick steps to set Tunebirch up. You can change any of it later in Settings."
+msgstr "Drie snelle stappen om Tunebirch in te stellen. Je kunt alles later wijzigen in Instellingen."
 
 #: ui/components/onboarding/onboarding-overlay.slint
 msgid "Skip"
@@ -2013,8 +2013,8 @@ msgid "Enable ReplayGain"
 msgstr "ReplayGain inschakelen"
 
 #: ui/components/settings/replaygain-controls.slint
-msgid "Evens out the volume between tracks using their loudness tags. Add them with a tool like rsgain or loudgain, or have Melodia measure the tracks that lack them."
-msgstr "Trekt het volume tussen nummers gelijk aan de hand van hun luidheidstags. Voeg ze toe met een programma als rsgain of loudgain, of laat Melodia de nummers zonder tags meten."
+msgid "Evens out the volume between tracks using their loudness tags. Add them with a tool like rsgain or loudgain, or have Tunebirch measure the tracks that lack them."
+msgstr "Trekt het volume tussen nummers gelijk aan de hand van hun luidheidstags. Voeg ze toe met een programma als rsgain of loudgain, of laat Tunebirch de nummers zonder tags meten."
 
 #: ui/components/settings/replaygain-controls.slint
 msgid "Normalization mode"
@@ -2230,8 +2230,8 @@ msgid "Look up artist pictures online"
 msgstr "Artiestafbeeldingen online opzoeken"
 
 #: ui/globals/artist-images-text.slint
-msgid "Let Melodia ask deezer.com for pictures of your artists"
-msgstr "Laat Melodia afbeeldingen van je artiesten opvragen bij deezer.com"
+msgid "Let Tunebirch ask deezer.com for pictures of your artists"
+msgstr "Laat Tunebirch afbeeldingen van je artiesten opvragen bij deezer.com"
 
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
@@ -2248,8 +2248,8 @@ msgid "Couldn't reach the service. Check your connection and try again."
 msgstr "Kan de dienst niet bereiken. Controleer je verbinding en probeer het opnieuw."
 
 #: ui/globals/dialog-forms.slint
-msgid "Not approved yet. Approve Melodia in your browser, then click Finish."
-msgstr "Nog niet goedgekeurd. Keur Melodia goed in je browser en klik daarna op Voltooien."
+msgid "Not approved yet. Approve Tunebirch in your browser, then click Finish."
+msgstr "Nog niet goedgekeurd. Keur Tunebirch goed in je browser en klik daarna op Voltooien."
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't save your credentials."
@@ -2268,8 +2268,8 @@ msgid "Couldn't reach that address. Check the URL and your connection."
 msgstr "Kan dat adres niet bereiken. Controleer de URL en je verbinding."
 
 #: ui/globals/dialog-forms.slint
-msgid "That address doesn't play as audio Melodia can decode."
-msgstr "Dat adres levert geen audio die Melodia kan decoderen."
+msgid "That address doesn't play as audio Tunebirch can decode."
+msgstr "Dat adres levert geen audio die Tunebirch kan decoderen."
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't save the station."
@@ -2685,16 +2685,16 @@ msgid "Restoring cover art"
 msgstr "Hoesafbeeldingen herstellen"
 
 #: ui/settings.slint
-msgid "Some cover art was missing. Melodia is restoring it from your music files."
-msgstr "Er ontbraken hoesafbeeldingen. Melodia herstelt ze uit je muziekbestanden."
+msgid "Some cover art was missing. Tunebirch is restoring it from your music files."
+msgstr "Er ontbraken hoesafbeeldingen. Tunebirch herstelt ze uit je muziekbestanden."
 
 #: ui/settings.slint
 msgid "Update available"
 msgstr "Update beschikbaar"
 
 #: ui/settings.slint
-msgid "Melodia {} is ready to install."
-msgstr "Melodia {} is klaar om te installeren."
+msgid "Tunebirch {} is ready to install."
+msgstr "Tunebirch {} is klaar om te installeren."
 
 #: ui/settings.slint
 msgid "Install"
@@ -2705,8 +2705,8 @@ msgid "Update installed"
 msgstr "Update geïnstalleerd"
 
 #: ui/settings.slint
-msgid "Restart Melodia to start using the new version."
-msgstr "Start Melodia opnieuw om de nieuwe versie te gebruiken."
+msgid "Restart Tunebirch to start using the new version."
+msgstr "Start Tunebirch opnieuw om de nieuwe versie te gebruiken."
 
 #: ui/settings.slint ui/views/settings/appearance-section.slint
 #: ui/views/settings/window-chrome-section.slint
@@ -2750,16 +2750,16 @@ msgid "Couldn't save the diagnostics report"
 msgstr "Kan het diagnoserapport niet opslaan"
 
 #: ui/settings.slint
-msgid "Melodia crashed last time"
-msgstr "Melodia is de vorige keer gecrasht"
+msgid "Tunebirch crashed last time"
+msgstr "Tunebirch is de vorige keer gecrasht"
 
 #: ui/settings.slint
 msgid "A crash report was written. Open the log folder to find it."
 msgstr "Er is een crashrapport geschreven. Open de logboekmap om het te vinden."
 
 #: ui/settings.slint
-msgid "Enjoying Melodia?"
-msgstr "Bevalt Melodia je?"
+msgid "Enjoying Tunebirch?"
+msgstr "Bevalt Tunebirch je?"
 
 #: ui/settings.slint
 msgid "It's free and open source, built in my spare time. If it's useful to you, you can support me. You'll only see this once."
@@ -2774,8 +2774,8 @@ msgid "Audio device disconnected"
 msgstr "Audioapparaat losgekoppeld"
 
 #: ui/settings.slint
-msgid "Playback won't be audible until you reconnect it and restart Melodia."
-msgstr "Het afspelen blijft onhoorbaar tot je het apparaat opnieuw aansluit en Melodia opnieuw start."
+msgid "Playback won't be audible until you reconnect it and restart Tunebirch."
+msgstr "Het afspelen blijft onhoorbaar tot je het apparaat opnieuw aansluit en Tunebirch opnieuw start."
 
 #: ui/settings.slint
 msgid "{n} playlist imported"
@@ -2892,12 +2892,12 @@ msgid "Exclusive output unavailable"
 msgstr "Exclusieve uitvoer niet beschikbaar"
 
 #: ui/settings.slint
-msgid "Exclusive output was refused, so Melodia is playing shared for now. The Output section of Settings says why."
-msgstr "Exclusieve uitvoer werd geweigerd, dus Melodia speelt voorlopig gedeeld af. Het onderdeel Uitvoer in Instellingen vertelt waarom."
+msgid "Exclusive output was refused, so Tunebirch is playing shared for now. The Output section of Settings says why."
+msgstr "Exclusieve uitvoer werd geweigerd, dus Tunebirch speelt voorlopig gedeeld af. Het onderdeel Uitvoer in Instellingen vertelt waarom."
 
 #: ui/settings.slint
-msgid "{} refused exclusive output, so Melodia is playing shared for now. The Output section of Settings says why."
-msgstr "{} weigerde exclusieve uitvoer, dus Melodia speelt voorlopig gedeeld af. Het onderdeel Uitvoer in Instellingen vertelt waarom."
+msgid "{} refused exclusive output, so Tunebirch is playing shared for now. The Output section of Settings says why."
+msgstr "{} weigerde exclusieve uitvoer, dus Tunebirch speelt voorlopig gedeeld af. Het onderdeel Uitvoer in Instellingen vertelt waarom."
 
 #: ui/settings.slint ui/views/settings/appearance-section.slint
 #: ui/views/settings/window-chrome-section.slint
@@ -2905,8 +2905,8 @@ msgid "Restart Required"
 msgstr "Opnieuw starten vereist"
 
 #: ui/settings.slint
-msgid "Melodia couldn't relaunch itself. Close and reopen it to apply the change."
-msgstr "Melodia kon zichzelf niet opnieuw starten. Sluit en open de app opnieuw om de wijziging toe te passen."
+msgid "Tunebirch couldn't relaunch itself. Close and reopen it to apply the change."
+msgstr "Tunebirch kon zichzelf niet opnieuw starten. Sluit en open de app opnieuw om de wijziging toe te passen."
 
 #: ui/settings.slint
 msgid "Folder watch limit reached"
@@ -2914,8 +2914,8 @@ msgstr "Limiet voor mapbewaking bereikt"
 
 #. Translators: keep fs.inotify.max_user_watches as is, a Linux setting.
 #: ui/settings.slint
-msgid "Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Melodia."
-msgstr "Wijzigingen in sommige bibliotheekmappen verschijnen pas na de volgende scan. Verhoog fs.inotify.max_user_watches en start Melodia daarna opnieuw."
+msgid "Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Tunebirch."
+msgstr "Wijzigingen in sommige bibliotheekmappen verschijnen pas na de volgende scan. Verhoog fs.inotify.max_user_watches en start Tunebirch daarna opnieuw."
 
 #: ui/settings.slint
 msgid "Can't watch a folder"
@@ -3473,12 +3473,12 @@ msgstr "Gemaakt door {}"
 
 #. Translators: support as in funding the project, not technical support
 #: ui/views/settings/about-section.slint
-msgid "Support Melodia"
-msgstr "Melodia steunen"
+msgid "Support Tunebirch"
+msgstr "Tunebirch steunen"
 
 #: ui/views/settings/about-section.slint
-msgid "Melodia is free and open source. Support helps keep it going."
-msgstr "Melodia is gratis en open source. Met je steun kan het blijven bestaan."
+msgid "Tunebirch is free and open source. Support helps keep it going."
+msgstr "Tunebirch is gratis en open source. Met je steun kan het blijven bestaan."
 
 #: ui/views/settings/about-section.slint
 msgid "License"
@@ -3551,8 +3551,8 @@ msgid "Aurora Backdrop"
 msgstr "Aurora-achtergrond"
 
 #: ui/views/settings/appearance-section.slint
-msgid "Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Melodia stays lighter. Restart required to apply."
-msgstr "Kleur de kopteksten van albums, afspeellijsten en Nu aan het afspelen met een waas van de eigen kleuren van het album, in plaats van een vervaagde kopie van de hoes. Er hoeft niets vervaagd te worden, dus de kopteksten verschijnen sneller en Melodia blijft lichter. Opnieuw starten vereist om dit toe te passen."
+msgid "Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Tunebirch stays lighter. Restart required to apply."
+msgstr "Kleur de kopteksten van albums, afspeellijsten en Nu aan het afspelen met een waas van de eigen kleuren van het album, in plaats van een vervaagde kopie van de hoes. Er hoeft niets vervaagd te worden, dus de kopteksten verschijnen sneller en Tunebirch blijft lichter. Opnieuw starten vereist om dit toe te passen."
 
 #: ui/views/settings/appearance-section.slint
 msgid "Tonal Spot"
@@ -3583,8 +3583,8 @@ msgid "Monochrome"
 msgstr "Monochroom"
 
 #: ui/views/settings/appearance-section.slint
-msgid "Changing the backdrop style requires restarting Melodia. Restart now?"
-msgstr "Voor een andere achtergrondstijl moet Melodia opnieuw worden gestart. Nu opnieuw starten?"
+msgid "Changing the backdrop style requires restarting Tunebirch. Restart now?"
+msgstr "Voor een andere achtergrondstijl moet Tunebirch opnieuw worden gestart. Nu opnieuw starten?"
 
 #: ui/views/settings/diagnostics-section.slint
 msgid "Diagnostics"
@@ -3595,8 +3595,8 @@ msgid "Logs"
 msgstr "Logboeken"
 
 #: ui/views/settings/diagnostics-section.slint
-msgid "Where Melodia writes its log files and crash reports."
-msgstr "Waar Melodia zijn logbestanden en crashrapporten opslaat."
+msgid "Where Tunebirch writes its log files and crash reports."
+msgstr "Waar Tunebirch zijn logbestanden en crashrapporten opslaat."
 
 #: ui/views/settings/diagnostics-section.slint
 msgid "Diagnostics report"
@@ -3797,8 +3797,8 @@ msgid "Output Mode"
 msgstr "Uitvoermodus"
 
 #: ui/views/settings/output-section.slint
-msgid "Exclusive gives Melodia the audio device alone: other apps can't play through it while Melodia plays, and the system mixer can't change the sound"
-msgstr "Exclusief geeft Melodia het audioapparaat voor zich alleen: andere apps kunnen er niet via afspelen zolang Melodia speelt, en de systeemmixer kan het geluid niet veranderen"
+msgid "Exclusive gives Tunebirch the audio device alone: other apps can't play through it while Tunebirch plays, and the system mixer can't change the sound"
+msgstr "Exclusief geeft Tunebirch het audioapparaat voor zich alleen: andere apps kunnen er niet via afspelen zolang Tunebirch speelt, en de systeemmixer kan het geluid niet veranderen"
 
 #: ui/views/settings/output-section.slint
 msgid "Output Device"
@@ -3809,8 +3809,8 @@ msgid "Exclusive Device"
 msgstr "Exclusief apparaat"
 
 #: ui/views/settings/output-section.slint
-msgid "The sound card Melodia plays through"
-msgstr "De geluidskaart waarover Melodia afspeelt"
+msgid "The sound card Tunebirch plays through"
+msgstr "De geluidskaart waarover Tunebirch afspeelt"
 
 #: ui/views/settings/output-section.slint
 msgid "The sound card exclusive output takes"
@@ -3845,8 +3845,8 @@ msgid "Hardware Volume"
 msgstr "Hardwarevolume"
 
 #: ui/views/settings/output-section.slint
-msgid "Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Melodia lets go of the device. Devices without one keep Melodia's own volume"
-msgstr "Verstel de eigen volumeregeling van het apparaat in plaats van de samples te schalen, zodat het geluid bit-perfect blijft bij het regelen van het volume. Die regeling is het systeemvolume van het apparaat, en het wordt teruggezet wanneer Melodia het apparaat loslaat. Apparaten zonder eigen regeling houden het volume van Melodia"
+msgid "Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Tunebirch lets go of the device. Devices without one keep Tunebirch's own volume"
+msgstr "Verstel de eigen volumeregeling van het apparaat in plaats van de samples te schalen, zodat het geluid bit-perfect blijft bij het regelen van het volume. Die regeling is het systeemvolume van het apparaat, en het wordt teruggezet wanneer Tunebirch het apparaat loslaat. Apparaten zonder eigen regeling houden het volume van Tunebirch"
 
 #: ui/views/settings/output-section.slint
 msgid "Give the Device Back When Paused"
@@ -3993,8 +3993,8 @@ msgid "Switch to Exclusive Output?"
 msgstr "Overschakelen naar exclusieve uitvoer?"
 
 #: ui/views/settings/output-section.slint
-msgid "Bit-perfect playback needs exclusive output. Other apps can't play through the device while Melodia does, and the system volume stops applying: Melodia's own volume goes to full unless Hardware Volume is on."
-msgstr "Bit-perfect afspelen vereist exclusieve uitvoer. Andere apps kunnen niet via het apparaat afspelen zolang Melodia dat doet, en het systeemvolume heeft geen effect meer: het eigen volume van Melodia gaat naar het maximum, tenzij Hardwarevolume aan staat."
+msgid "Bit-perfect playback needs exclusive output. Other apps can't play through the device while Tunebirch does, and the system volume stops applying: Tunebirch's own volume goes to full unless Hardware Volume is on."
+msgstr "Bit-perfect afspelen vereist exclusieve uitvoer. Andere apps kunnen niet via het apparaat afspelen zolang Tunebirch dat doet, en het systeemvolume heeft geen effect meer: het eigen volume van Tunebirch gaat naar het maximum, tenzij Hardwarevolume aan staat."
 
 #: ui/views/settings/output-section.slint
 msgid "Switch"
@@ -4344,8 +4344,8 @@ msgid "Keep the notice up"
 msgstr "Weergaveduur van de melding"
 
 #: ui/views/settings/undo-section.slint
-msgid "How long the notice waits for a press. It also waits while the pointer is over it or Melodia is in the background."
-msgstr "Hoe lang de melding op een klik wacht. Ze wacht ook zolang de aanwijzer erboven staat of Melodia op de achtergrond draait."
+msgid "How long the notice waits for a press. It also waits while the pointer is over it or Tunebirch is in the background."
+msgstr "Hoe lang de melding op een klik wacht. Ze wacht ook zolang de aanwijzer erboven staat of Tunebirch op de achtergrond draait."
 
 #: ui/views/settings/update-section.slint
 msgid "Software Updates"
@@ -4360,24 +4360,24 @@ msgid "You're up to date!"
 msgstr "Je bent helemaal bij!"
 
 #: ui/views/settings/update-section.slint
-msgid "Melodia {} is the latest version."
-msgstr "Melodia {} is de nieuwste versie."
+msgid "Tunebirch {} is the latest version."
+msgstr "Tunebirch {} is de nieuwste versie."
 
 #: ui/views/settings/update-section.slint
 msgid "Update Installed"
 msgstr "Update geïnstalleerd"
 
 #: ui/views/settings/update-section.slint
-msgid "Restart Melodia to apply the update"
-msgstr "Start Melodia opnieuw om de update toe te passen"
+msgid "Restart Tunebirch to apply the update"
+msgstr "Start Tunebirch opnieuw om de update toe te passen"
 
 #: ui/views/settings/update-section.slint
 msgid "Version {} Available"
 msgstr "Versie {} beschikbaar"
 
 #: ui/views/settings/update-section.slint
-msgid "Updates are installed outside Melodia"
-msgstr "Updates worden buiten Melodia geïnstalleerd"
+msgid "Updates are installed outside Tunebirch"
+msgstr "Updates worden buiten Tunebirch geïnstalleerd"
 
 #: ui/views/settings/update-section.slint
 msgid "Install the new version the same way you installed this one."
@@ -4492,28 +4492,28 @@ msgid "System Tray Icon"
 msgstr "Pictogram in systeemvak"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Show a Melodia icon in the system tray with playback controls."
-msgstr "Toon een Melodia-pictogram met afspeelknoppen in het systeemvak."
+msgid "Show a Tunebirch icon in the system tray with playback controls."
+msgstr "Toon een Tunebirch-pictogram met afspeelknoppen in het systeemvak."
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Close to Tray"
 msgstr "Sluiten naar systeemvak"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Keep Melodia running in the system tray when you close the window, instead of quitting."
-msgstr "Laat Melodia in het systeemvak doorlopen wanneer je het venster sluit, in plaats van af te sluiten."
+msgid "Keep Tunebirch running in the system tray when you close the window, instead of quitting."
+msgstr "Laat Tunebirch in het systeemvak doorlopen wanneer je het venster sluit, in plaats van af te sluiten."
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Available only while the system tray icon is active."
 msgstr "Alleen beschikbaar zolang het pictogram in het systeemvak actief is."
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Switching to the native title bar requires restarting Melodia. Restart now?"
-msgstr "Overschakelen naar de systeemtitelbalk vereist dat Melodia opnieuw start. Nu opnieuw starten?"
+msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
+msgstr "Overschakelen naar de systeemtitelbalk vereist dat Tunebirch opnieuw start. Nu opnieuw starten?"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Switching to the custom title bar requires restarting Melodia. Restart now?"
-msgstr "Overschakelen naar de aangepaste titelbalk vereist dat Melodia opnieuw start. Nu opnieuw starten?"
+msgid "Switching to the custom title bar requires restarting Tunebirch. Restart now?"
+msgstr "Overschakelen naar de aangepaste titelbalk vereist dat Tunebirch opnieuw start. Nu opnieuw starten?"
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Square"
@@ -4528,5 +4528,5 @@ msgid "Right"
 msgstr "Rechts"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Changing the system tray icon requires restarting Melodia. Restart now?"
-msgstr "Het pictogram in het systeemvak wijzigen vereist dat Melodia opnieuw start. Nu opnieuw starten?"
+msgid "Changing the system tray icon requires restarting Tunebirch. Restart now?"
+msgstr "Het pictogram in het systeemvak wijzigen vereist dat Tunebirch opnieuw start. Nu opnieuw starten?"

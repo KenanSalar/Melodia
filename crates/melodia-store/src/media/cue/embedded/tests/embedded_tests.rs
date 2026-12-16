@@ -90,7 +90,7 @@ fn streaminfo(rate: u32) -> Vec<u8> {
 
 /// A `VORBIS_COMMENT` body, each comment spelled `KEY=value`.
 fn comments(comments: &[&str]) -> Vec<u8> {
-    let vendor = b"melodia tests";
+    let vendor = b"tunebirch tests";
     let mut body = u32::try_from(vendor.len()).unwrap_or(0).to_le_bytes().to_vec();
     body.extend(vendor);
     body.extend(u32::try_from(comments.len()).unwrap_or(0).to_le_bytes());

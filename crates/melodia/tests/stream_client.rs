@@ -8,7 +8,7 @@ use melodia_testkit::rust_sources;
 
 /// `StreamDownload`'s convenience constructors build their own unconfigured `reqwest::Client`
 /// behind your back, through the trait's no-argument `Client::create`. That costs three things at
-/// once, none of them visible at the call site: the `Melodia/<version>` User-Agent some Icecast
+/// once, none of them visible at the call site: the `Tunebirch/<version>` User-Agent some Icecast
 /// servers gate on, the `Icy-MetaData` header that makes a station name its tracks, and the shared
 /// connection pool. Every open has to go through `HttpStream::new` with the shared client instead,
 /// and since the temptation is a one-line constructor, this walks the tree rather than naming the

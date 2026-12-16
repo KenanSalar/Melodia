@@ -80,7 +80,7 @@ fn switching_off_and_on_again_brings_the_correction_back() -> Result<(), FilterS
     Ok(())
 }
 
-/// Switching device in Melodia switches the correction with it, both ways.
+/// Switching device in Tunebirch switches the correction with it, both ways.
 #[test]
 fn aiming_back_at_a_device_brings_its_correction_back() -> Result<(), FilterSetError> {
     let mut control = control_for(true, one_for(Some(CARD))?, Some(CARD));

@@ -59,10 +59,10 @@ export component WindowChromeSection inherits Rectangle {
     property <string> tb-style-label: @tr("Decoration Button Style");
     property <string> tb-side-label: @tr("Decoration Button Side");
     property <string> tray-icon-label: @tr("System Tray Icon");
-    property <string> tray-icon-desc: @tr("Show a Melodia icon in the system tray with playback controls.");
+    property <string> tray-icon-desc: @tr("Show a Tunebirch icon in the system tray with playback controls.");
     property <string> close-to-tray-label: @tr("Close to Tray");
     property <string> close-to-tray-desc: Settings.tray-active
-        ? @tr("Keep Melodia running in the system tray when you close the window, instead of quitting.")
+        ? @tr("Keep Tunebirch running in the system tray when you close the window, instead of quitting.")
         : @tr("Available only while the system tray icon is active.");
     // The three OS-managed rows share one description, blank unless the native bar is on.
     property <string> os-managed-when-native: root.native-titlebar ? os-managed-desc : "";
@@ -137,8 +137,8 @@ export component WindowChromeSection inherits Rectangle {
                     Dialog.target-id = new-value ? 1 : 0;
                     Dialog.title = @tr("Restart Required");
                     Dialog.message = new-value
-                        ? @tr("Switching to the native title bar requires restarting Melodia. Restart now?")
-                        : @tr("Switching to the custom title bar requires restarting Melodia. Restart now?");
+                        ? @tr("Switching to the native title bar requires restarting Tunebirch. Restart now?")
+                        : @tr("Switching to the custom title bar requires restarting Tunebirch. Restart now?");
                     Dialog.confirm-label = @tr("Restart");
                     Dialog.cancel-label = @tr("Cancel");
                     Dialog.destructive = false;
@@ -300,7 +300,7 @@ export component WindowChromeSection inherits Rectangle {
                     Dialog.kind = DialogKind.restart-tray;
                     Dialog.target-id = new-value ? 1 : 0;
                     Dialog.title = @tr("Restart Required");
-                    Dialog.message = @tr("Changing the system tray icon requires restarting Melodia. Restart now?");
+                    Dialog.message = @tr("Changing the system tray icon requires restarting Tunebirch. Restart now?");
                     Dialog.confirm-label = @tr("Restart");
                     Dialog.cancel-label = @tr("Cancel");
                     Dialog.destructive = false;

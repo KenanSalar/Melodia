@@ -11,7 +11,7 @@ uid under a scope that allows the attach).
 at least 0.8 x N live chunks. A column array shows up as an mmapped chunk whose bytes per track is a
 whole number; a per-entry object as a size class at about 1.00 per track.
 
-    python3 -I scripts/heap-census.py "$(pgrep -x Melodia)" --per-track 51012
+    python3 -I scripts/heap-census.py "$(pgrep -x Tunebirch)" --per-track 51012
 """
 import argparse
 import collections

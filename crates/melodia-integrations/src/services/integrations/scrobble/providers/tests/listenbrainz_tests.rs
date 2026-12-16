@@ -53,7 +53,7 @@ fn single_listen_includes_timestamp_and_client_info() -> TestResult {
     assert_eq!(item["listened_at"], 1_700_000_000_i64);
 
     let info = &item["track_metadata"]["additional_info"];
-    assert_eq!(info["submission_client"], "Melodia");
+    assert_eq!(info["submission_client"], "Tunebirch");
     assert_eq!(info["submission_client_version"], env!("CARGO_PKG_VERSION"));
     assert_eq!(info["duration_ms"], 180_000_i64); // 180 s → ms
     Ok(())

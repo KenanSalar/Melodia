@@ -14,24 +14,26 @@ use melodia_core::entities::radio;
 use melodia_core::error::{AppError, describe};
 use melodia_store::database::{DbPool, queries};
 
+use super::export_tag::ExportTag;
+
 const HEADER: &str = "#EXTM3U";
 const EXTINF_TAG: &str = "#EXTINF:";
 
 /// The four fields that are the user's rather than the directory's or the stream's, so a list
-/// survives the round trip with their edits on it. Comments, in `playlist_files`' `#MELODIA-HASH:`
-/// shape: every player, [`parse`] included, skips a `#` line it doesn't know, so an older build or
-/// another player imports the file without them. Same of [`STATION_TAG`].
-const WEBSITE_TAG: &str = "#MELODIA-WEBSITE:";
-const LOGO_TAG: &str = "#MELODIA-LOGO:";
-const GENRE_TAG: &str = "#MELODIA-GENRE:";
-const COUNTRY_TAG: &str = "#MELODIA-COUNTRY:";
+/// survives the round trip with their edits on it. [`parse`] skips a `#` line it doesn't know, as
+/// every player does, so an older build or another player imports the file without them. Same of
+/// [`STATION_TAG`].
+const WEBSITE_TAG: ExportTag = ExportTag::named("WEBSITE");
+const LOGO_TAG: ExportTag = ExportTag::named("LOGO");
+const GENRE_TAG: ExportTag = ExportTag::named("GENRE");
+const COUNTRY_TAG: ExportTag = ExportTag::named("COUNTRY");
 
 /// The row as the directory or the probe described it, `station_uuid` above all, which separates a
 /// directory station from a hand-typed lookalike with the same title.
 ///
 /// **One JSON blob of [`radio::NewRadioStation`] rather than a tag per column**, so a new column
 /// travels for free. The four above stay tags as the half a user hand-edits.
-const STATION_TAG: &str = "#MELODIA-STATION:";
+const STATION_TAG: ExportTag = ExportTag::named("STATION");
 
 /// What an import did, for the toast that reports it.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -185,19 +187,19 @@ fn stored_overrides(overrides: &radio::StationOverrides) -> Option<radio::Statio
         .ok()
 }
 
-/// The four `#MELODIA-*:` tags and their fields, **read and written off this one table**, so a
-/// fifth is one row.
-const OVERRIDE_TAGS: [(&str, radio::OverrideField); 4] = [
+/// The four override tags and their fields, **read and written off this one table**, so a fifth is
+/// one row.
+const OVERRIDE_TAGS: [(ExportTag, radio::OverrideField); 4] = [
     (WEBSITE_TAG, radio::OverrideField::Website),
     (LOGO_TAG, radio::OverrideField::LogoUrl),
     (GENRE_TAG, radio::OverrideField::Genre),
     (COUNTRY_TAG, radio::OverrideField::Country),
 ];
 
-/// Read one `#MELODIA-*:` line into `pending`, answering whether the line was one.
+/// Read one override line into `pending`, answering whether the line was one.
 fn take_override_tag(line: &str, pending: &mut radio::StationOverrides) -> bool {
     for (tag, field) in OVERRIDE_TAGS {
-        if let Some(rest) = line.strip_prefix(tag) {
+        if let Some(rest) = tag.value_in(line) {
             let rest = rest.trim();
             *pending.slot_mut(field) = (!rest.is_empty()).then(|| rest.to_owned());
             return true;
@@ -206,11 +208,11 @@ fn take_override_tag(line: &str, pending: &mut radio::StationOverrides) -> bool 
     false
 }
 
-/// Read a `#MELODIA-STATION:` line into `pending`, answering whether the line was one. A blob that
+/// Read a [`STATION_TAG`] line into `pending`, answering whether the line was one. A blob that
 /// won't parse is dropped, not fatal: the station still arrives off its name and URL lines, as a
 /// hand-typed one.
 fn take_station_tag(line: &str, pending: &mut Option<radio::NewRadioStation>) -> bool {
-    let Some(rest) = line.strip_prefix(STATION_TAG) else {
+    let Some(rest) = STATION_TAG.value_in(line) else {
         return false;
     };
     match serde_json::from_str(rest.trim()) {
@@ -245,7 +247,7 @@ fn serialize(stations: &[radio::RadioStation]) -> String {
         out.push('\n');
         // Can't fail for strings and numbers, and one station isn't worth refusing the export over.
         if let Ok(snapshot) = serde_json::to_string(&station.to_new_station()) {
-            out.push_str(STATION_TAG);
+            STATION_TAG.push_to(&mut out);
             out.push_str(&snapshot);
             out.push('\n');
         }
@@ -254,7 +256,7 @@ fn serialize(stations: &[radio::RadioStation]) -> String {
         // left blank, and a resolved value would spell one station out of both.
         for (tag, field) in OVERRIDE_TAGS {
             if let Some(value) = station.local_override(field).filter(|text| !text.is_empty()) {
-                out.push_str(tag);
+                tag.push_to(&mut out);
                 out.push_str(&one_line(value));
                 out.push('\n');
             }

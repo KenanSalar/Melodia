@@ -2,7 +2,7 @@
 //!
 //! Nothing here touches a file. The module's whole job is deciding what a string means and what
 //! to write in its place, and both halves are pure — the parse is what a foreign library's
-//! ratings survive on, and the write is what makes Melodia's own survive a rescan.
+//! ratings survive on, and the write is what makes Tunebirch's own survive a rescan.
 
 use lofty::prelude::ItemKey;
 use lofty::tag::{Tag, TagType};
@@ -159,7 +159,7 @@ fn id3v2_and_ilst_are_written_as_a_popm_triple_and_vorbis_as_a_percentage() {
     assert_eq!(rating_text(&vorbis), Some("80"));
 }
 
-/// The property the whole module exists for: whatever Melodia writes, Melodia reads back
+/// The property the whole module exists for: whatever Tunebirch writes, Tunebirch reads back
 /// unchanged. Both encodings, every star on the strip.
 #[test]
 fn every_star_survives_its_own_round_trip_on_both_encodings() {

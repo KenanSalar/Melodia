@@ -1,6 +1,6 @@
 //! The `library::correction` facade's contract, in the parts only its source text carries.
 //!
-//! One switch decides whether Melodia may reach `AutoEq`, and it is read in one place:
+//! One switch decides whether Tunebirch may reach `AutoEq`, and it is read in one place:
 //! `autoeq_client`, which checks it before handing out the shared client. That holds only while
 //! every fetch in the facade takes its client there, the facade builds none of its own, and
 //! nothing outside it reaches `AutoEq`'s client module at all. Neither half covers the other: the

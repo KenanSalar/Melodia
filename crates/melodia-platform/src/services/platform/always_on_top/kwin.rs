@@ -21,7 +21,7 @@ const PIN_PLUGIN: &str = concat!(melodia_core::brand_slug!(), "_pin");
 
 /// Where the watcher script calls back, on the connection that loaded it. Spelled out rather than
 /// built from `brand`, as the interface name has to be: zbus checks that one at macro expansion.
-const REPORT_PATH: &str = "/com/github/kenansalar/Melodia/KeepAbove";
+const REPORT_PATH: &str = "/io/github/kenansalar/Tunebirch/KeepAbove";
 const REPORT_METHOD: &str = "Changed";
 
 pub async fn set_always_on_top(data_dir: &Path, pinned: bool) -> Result<(), AppError> {
@@ -99,7 +99,7 @@ struct KeepAboveReports {
 
 // `spawn = false` because zbus otherwise hands each call its own task, and two quick toggles can
 // then land in the wrong order and leave the button on the state `KWin` left behind.
-#[interface(name = "com.github.kenansalar.Melodia.KeepAbove", spawn = false)]
+#[interface(name = "io.github.kenansalar.Tunebirch.KeepAbove", spawn = false)]
 impl KeepAboveReports {
     /// Spelled out rather than derived, [`REPORT_METHOD`] being the script's copy.
     #[zbus(name = "Changed")]

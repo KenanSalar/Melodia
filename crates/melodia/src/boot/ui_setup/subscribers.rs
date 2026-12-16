@@ -319,7 +319,7 @@ fn show_folder_unwatched(
 }
 
 /// Run the memory sampler on the UI thread, where its tag reads the Nav and detail globals with
-/// no atomic shadow. A no-op unless `MELODIA_RSS_SAMPLE` is set.
+/// no atomic shadow. A no-op unless `TUNEBIRCH_RSS_SAMPLE` is set.
 pub fn install_rss_sampler(
     weak: slint::Weak<AppWindow>,
 ) -> Result<(), melodia_core::error::AppError> {

@@ -4,7 +4,7 @@
 // an inner attribute won't survive expansion inside the script's wrapper module.
 
 /// Changing it invalidates every baked fingerprint, harmlessly since each build rebakes them.
-pub const KEY_CONTEXT: &str = "melodia.radio.blocklist.v1";
+pub const KEY_CONTEXT: &str = "tunebirch.radio.blocklist.v1";
 
 /// For a source with no `key:` line, where the terms are empty or already as exposed as they can
 /// be, so a domain separator rather than a secret.
@@ -250,7 +250,7 @@ pub fn parse_source(text: &str) -> Result<Terms, ParseError> {
 
 /// First line of a pre-hashed source, telling the two shapes apart. Versioned because something
 /// outside this repo holds one.
-pub const HASHED_MARKER: &str = "melodia-blocklist-hashed-v1";
+pub const HASHED_MARKER: &str = "tunebirch-blocklist-hashed-v1";
 
 /// Parses either shape, dispatching on [`HASHED_MARKER`].
 pub fn parse_any(text: &str) -> Result<Terms, ParseError> {

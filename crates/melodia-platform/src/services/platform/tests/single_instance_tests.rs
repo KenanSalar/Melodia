@@ -6,8 +6,8 @@ use interprocess::local_socket::{Stream, prelude::*};
 use tempfile::tempdir;
 
 use super::{
-    Claim, LENGTH_PREFIX_LEN, MAX_PAYLOAD_LEN, RESPAWN_ENV, allow_missing_timeout, claim,
-    decode_paths, encode_frame, name_is_taken_on, serve, socket_name,
+    CURRENT, Claim, LENGTH_PREFIX_LEN, MAX_PAYLOAD_LEN, RESPAWN_ENV, allow_missing_timeout, claim,
+    decode_paths, encode_frame, name_is_taken_on, serve,
 };
 use melodia_testkit::{reading_env, with_env_set};
 
@@ -123,11 +123,11 @@ fn a_transport_without_timeouts_still_forwards() {
     assert!(allow_missing_timeout(Ok(())).is_ok());
 }
 
-/// Keyed on the data directory, that being what two Melodias would corrupt.
+/// Keyed on the data directory, that being what two instances would corrupt.
 #[test]
 fn two_data_directories_get_two_names() {
-    let one = socket_name(Path::new("/home/alice/.local/share/Melodia")).ok();
-    let two = socket_name(Path::new("/home/bo/.local/share/Melodia")).ok();
+    let one = CURRENT.socket_name(Path::new("/home/alice/.local/share/Tunebirch")).ok();
+    let two = CURRENT.socket_name(Path::new("/home/bo/.local/share/Tunebirch")).ok();
 
     assert!(one.is_some());
     assert_ne!(one, two);
@@ -135,10 +135,10 @@ fn two_data_directories_get_two_names() {
 
 #[test]
 fn the_same_data_directory_gets_the_same_name() {
-    let path = Path::new("/home/alice/.local/share/Melodia");
+    let path = Path::new("/home/alice/.local/share/Tunebirch");
 
-    let first = socket_name(path).ok();
-    let second = socket_name(path).ok();
+    let first = CURRENT.socket_name(path).ok();
+    let second = CURRENT.socket_name(path).ok();
 
     // Without this the equality below holds just as well for a `socket_name` that derives
     // nothing, both sides being `None`.
@@ -151,8 +151,8 @@ fn the_same_data_directory_gets_the_same_name() {
 /// while the receiver read to EOF — both blocked to their timeouts and the paths
 /// were dropped, which every codec test above passed straight through.
 ///
-/// A tempdir keys the name, so this can't collide with a live Melodia.
-/// `reading_env` because `claim` reads `MELODIA_RESPAWN` and a sibling test
+/// A tempdir keys the name, so this can't collide with a live Tunebirch.
+/// `reading_env` because `claim` reads `TUNEBIRCH_RESPAWN` and a sibling test
 /// mutating the environment races it either way.
 #[test]
 fn a_second_launch_hands_its_paths_to_the_first_and_stands_down() {
@@ -204,7 +204,7 @@ fn a_silent_peer_does_not_cost_the_launch_behind_it() {
             let _ = tx.send(paths);
         });
 
-        let Ok(name) = socket_name(data_dir.path()) else {
+        let Ok(name) = CURRENT.socket_name(data_dir.path()) else {
             unreachable!("the name just claimed must still spell")
         };
         let Ok(_silent) = Stream::connect(name) else { unreachable!("the primary is listening") };

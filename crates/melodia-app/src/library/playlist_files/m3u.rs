@@ -1,19 +1,21 @@
 //! Extended-M3U8 text, IO-free. The parser ignores unknown `#` lines and a leading BOM, so other
 //! players' files import too.
 //!
-//! Our exports add a `#MELODIA-HASH:<blake3-hex>` line per track, which other players skip as a
-//! comment, so a restored playlist re-matches a track whose file has moved. A tag edit changes the
-//! file's hash, which is why the import tries the path first. A cue sheet's track adds
-//! `#MELODIA-CUE-TRACK:<n>`, its path and hash being the image's, which every track of it shares.
+//! Our exports add a [`HASH_TAG`] line per track, its value the BLAKE3 hex, so a restored playlist
+//! re-matches a track whose file has moved. A tag edit changes the file's hash, which is why the
+//! import tries the path first. A cue sheet's track adds a [`CUE_TRACK_TAG`] line, its path and hash
+//! being the image's, which every track of it shares.
 
 use melodia_core::entities::cue::CueTrack;
 use melodia_core::entities::track::PlaylistExportRow;
 
+use crate::library::export_tag::ExportTag;
+
 const HEADER: &str = "#EXTM3U";
 const PLAYLIST_TAG: &str = "#PLAYLIST:";
 const EXTINF_TAG: &str = "#EXTINF:";
-const HASH_TAG: &str = "#MELODIA-HASH:";
-const CUE_TRACK_TAG: &str = "#MELODIA-CUE-TRACK:";
+const HASH_TAG: ExportTag = ExportTag::named("HASH");
+const CUE_TRACK_TAG: ExportTag = ExportTag::named("CUE-TRACK");
 
 /// A path line plus the tags above it. Every field but `path` is best-effort, foreign files
 /// omitting any of them.
@@ -74,13 +76,13 @@ pub fn serialize(playlist_name: &str, tracks: &[PlaylistExportRow]) -> String {
         if let Some(h) = &t.file_hash
             && !h.is_empty()
         {
-            out.push_str(HASH_TAG);
+            HASH_TAG.push_to(&mut out);
             out.push_str(&one_line(h));
             out.push('\n');
         }
 
         if let Some(cue_track) = t.cue_track {
-            out.push_str(CUE_TRACK_TAG);
+            CUE_TRACK_TAG.push_to(&mut out);
             out.push_str(&cue_track.number().to_string());
             out.push('\n');
         }
@@ -136,12 +138,12 @@ pub fn parse(content: &str) -> ParsedM3u {
                 let (dur, disp) = parse_extinf(rest);
                 pending_dur = dur;
                 pending_display = disp;
-            } else if let Some(rest) = line.strip_prefix(HASH_TAG) {
+            } else if let Some(rest) = HASH_TAG.value_in(line) {
                 let h = rest.trim();
                 if !h.is_empty() {
                     pending_hash = Some(h.to_ascii_lowercase());
                 }
-            } else if let Some(rest) = line.strip_prefix(CUE_TRACK_TAG) {
+            } else if let Some(rest) = CUE_TRACK_TAG.value_in(line) {
                 pending_cue_track =
                     rest.trim().parse::<i64>().ok().and_then(|n| CueTrack::try_from(n).ok());
             }

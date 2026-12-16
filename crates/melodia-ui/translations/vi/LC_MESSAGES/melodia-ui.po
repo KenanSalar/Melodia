@@ -417,8 +417,8 @@ msgid "Couldn't reach AutoEq. Check your connection and try again."
 msgstr "Không thể kết nối với AutoEq. Hãy kiểm tra kết nối và thử lại."
 
 #: ui/components/dialog/headphone-picker-body.slint
-msgid "AutoEq's profile for this model holds lines Melodia can't read."
-msgstr "Hồ sơ của AutoEq cho mẫu này có những dòng Melodia không đọc được."
+msgid "AutoEq's profile for this model holds lines Tunebirch can't read."
+msgstr "Hồ sơ của AutoEq cho mẫu này có những dòng Tunebirch không đọc được."
 
 #: ui/components/dialog/headphone-picker-body.slint
 msgid "Couldn't apply the correction. See the log for details."
@@ -492,8 +492,8 @@ msgid "Searching…"
 msgstr "Đang tìm kiếm…"
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "lrclib.net asked Melodia to wait"
-msgstr "lrclib.net đề nghị Melodia chờ"
+msgid "lrclib.net asked Tunebirch to wait"
+msgstr "lrclib.net đề nghị Tunebirch chờ"
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "Couldn't search lrclib.net"
@@ -504,8 +504,8 @@ msgid "No lyrics match"
 msgstr "Không có lời nào khớp"
 
 #: ui/components/dialog/lyrics-finder-body.slint
-msgid "Turning it on lets Melodia ask lrclib.net for this track, and for any track without lyrics of its own."
-msgstr "Khi bật, Melodia sẽ hỏi lrclib.net lời cho bản nhạc này và cho mọi bản nhạc không kèm lời."
+msgid "Turning it on lets Tunebirch ask lrclib.net for this track, and for any track without lyrics of its own."
+msgstr "Khi bật, Tunebirch sẽ hỏi lrclib.net lời cho bản nhạc này và cho mọi bản nhạc không kèm lời."
 
 #: ui/components/dialog/lyrics-finder-body.slint
 msgid "Press Enter to search again in a minute."
@@ -548,8 +548,8 @@ msgid "Switched off"
 msgstr "Đã tắt"
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "A filter type Melodia doesn't run"
-msgstr "Loại bộ lọc Melodia không chạy"
+msgid "A filter type Tunebirch doesn't run"
+msgstr "Loại bộ lọc Tunebirch không chạy"
 
 #: ui/components/dialog/parametric-import-body.slint
 msgid "Frequency out of range"
@@ -564,8 +564,8 @@ msgid "Q out of range"
 msgstr "Q nằm ngoài phạm vi"
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "Not a line Melodia can read"
-msgstr "Không phải dòng Melodia đọc được"
+msgid "Not a line Tunebirch can read"
+msgstr "Không phải dòng Tunebirch đọc được"
 
 #. Translators: {} is the line's number in the file, then why it goes unused.
 #: ui/components/dialog/parametric-import-body.slint
@@ -589,17 +589,17 @@ msgid "That's larger than a parametric EQ profile can be."
 msgstr "Tệp này lớn hơn mức một hồ sơ EQ tham số có thể có."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "This profile sets each ear apart, and Melodia applies one curve to both."
-msgstr "Hồ sơ này chỉnh riêng từng bên tai, còn Melodia áp dụng một đường cong cho cả hai."
+msgid "This profile sets each ear apart, and Tunebirch applies one curve to both."
+msgstr "Hồ sơ này chỉnh riêng từng bên tai, còn Tunebirch áp dụng một đường cong cho cả hai."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "There's no filter here Melodia can run."
-msgstr "Không có bộ lọc nào ở đây mà Melodia chạy được."
+msgid "There's no filter here Tunebirch can run."
+msgstr "Không có bộ lọc nào ở đây mà Tunebirch chạy được."
 
 #: ui/components/dialog/parametric-import-body.slint
-msgid "This profile holds {n} filter, more than Melodia can run."
-msgid_plural "This profile holds {n} filters, more than Melodia can run."
-msgstr[0] "Hồ sơ này có {n} bộ lọc, nhiều hơn mức Melodia có thể chạy."
+msgid "This profile holds {n} filter, more than Tunebirch can run."
+msgid_plural "This profile holds {n} filters, more than Tunebirch can run."
+msgstr[0] "Hồ sơ này có {n} bộ lọc, nhiều hơn mức Tunebirch có thể chạy."
 
 #. Translators: {} is the imported file's name.
 #: ui/components/dialog/parametric-import-body.slint
@@ -656,12 +656,12 @@ msgid "{} of {} already added"
 msgstr "{} / {} đã được thêm"
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
-msgid "Click Open Last.fm to approve Melodia in your browser."
-msgstr "Nhấn Mở Last.fm để cấp quyền cho Melodia trong trình duyệt."
+msgid "Click Open Last.fm to approve Tunebirch in your browser."
+msgstr "Nhấn Mở Last.fm để cấp quyền cho Tunebirch trong trình duyệt."
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
-msgid "After approving Melodia in your browser, click Finish."
-msgstr "Sau khi cấp quyền cho Melodia trong trình duyệt, hãy nhấn Hoàn tất."
+msgid "After approving Tunebirch in your browser, click Finish."
+msgstr "Sau khi cấp quyền cho Tunebirch trong trình duyệt, hãy nhấn Hoàn tất."
 
 #: ui/components/dialog/scrobble-lastfm-body.slint
 #: ui/components/dialog/scrobble-listenbrainz-body.slint
@@ -1652,8 +1652,8 @@ msgid "Appearance"
 msgstr "Diện mạo"
 
 #: ui/components/onboarding/appearance-panel.slint
-msgid "Pick how Melodia looks. Every change applies as you make it."
-msgstr "Chọn diện mạo cho Melodia. Mọi thay đổi được áp dụng ngay khi bạn chọn."
+msgid "Pick how Tunebirch looks. Every change applies as you make it."
+msgstr "Chọn diện mạo cho Tunebirch. Mọi thay đổi được áp dụng ngay khi bạn chọn."
 
 #: ui/components/onboarding/appearance-panel.slint
 #: ui/views/settings/appearance-section.slint
@@ -1692,16 +1692,16 @@ msgstr "Tự động kiểm tra bản cập nhật"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/update-section.slint
-msgid "Once a day, Melodia asks GitHub whether a newer version is out."
-msgstr "Mỗi ngày một lần, Melodia hỏi GitHub xem đã có phiên bản mới hơn chưa."
+msgid "Once a day, Tunebirch asks GitHub whether a newer version is out."
+msgstr "Mỗi ngày một lần, Tunebirch hỏi GitHub xem đã có phiên bản mới hơn chưa."
 
 #: ui/components/onboarding/features-panel.slint
-msgid "What Melodia can reach"
-msgstr "Những gì Melodia có thể kết nối"
+msgid "What Tunebirch can reach"
+msgstr "Những gì Tunebirch có thể kết nối"
 
 #: ui/components/onboarding/features-panel.slint
-msgid "Melodia works offline. These are the parts that reach out."
-msgstr "Melodia hoạt động ngoại tuyến. Đây là những phần có kết nối ra bên ngoài."
+msgid "Tunebirch works offline. These are the parts that reach out."
+msgstr "Tunebirch hoạt động ngoại tuyến. Đây là những phần có kết nối ra bên ngoài."
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/radio-section.slint
@@ -1720,8 +1720,8 @@ msgstr "Hiện bản nhạc bạn đang phát trên hồ sơ Discord"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/lyrics-section.slint
-msgid "Let Melodia ask lrclib.net for lyrics"
-msgstr "Cho phép Melodia hỏi lrclib.net để lấy lời bài hát"
+msgid "Let Tunebirch ask lrclib.net for lyrics"
+msgstr "Cho phép Tunebirch hỏi lrclib.net để lấy lời bài hát"
 
 #: ui/components/onboarding/features-panel.slint
 #: ui/views/settings/scrobbling-section.slint
@@ -1741,8 +1741,8 @@ msgid "Your music"
 msgstr "Nhạc của bạn"
 
 #: ui/components/onboarding/music-panel.slint
-msgid "Add the folders your music lives in. Melodia picks up changes to them on its own."
-msgstr "Thêm các thư mục chứa nhạc của bạn. Melodia sẽ tự nhận biết các thay đổi trong đó."
+msgid "Add the folders your music lives in. Tunebirch picks up changes to them on its own."
+msgstr "Thêm các thư mục chứa nhạc của bạn. Tunebirch sẽ tự nhận biết các thay đổi trong đó."
 
 #: ui/components/onboarding/music-panel.slint
 msgid "{n} folder in your library"
@@ -1771,14 +1771,14 @@ msgstr "Thêm thư mục"
 msgid "Choose Another Folder"
 msgstr "Chọn thư mục khác"
 
-#. Translators: Melodia is the product name and stays as is
+#. Translators: Tunebirch is the product name and stays as is
 #: ui/components/onboarding/onboarding-overlay.slint
-msgid "Welcome to Melodia"
-msgstr "Chào mừng đến với Melodia"
+msgid "Welcome to Tunebirch"
+msgstr "Chào mừng đến với Tunebirch"
 
 #: ui/components/onboarding/onboarding-overlay.slint
-msgid "Three quick steps to set Melodia up. You can change any of it later in Settings."
-msgstr "Ba bước nhanh để thiết lập Melodia. Bạn có thể thay đổi mọi thứ sau này trong phần Cài đặt."
+msgid "Three quick steps to set Tunebirch up. You can change any of it later in Settings."
+msgstr "Ba bước nhanh để thiết lập Tunebirch. Bạn có thể thay đổi mọi thứ sau này trong phần Cài đặt."
 
 #: ui/components/onboarding/onboarding-overlay.slint
 msgid "Skip"
@@ -1998,8 +1998,8 @@ msgid "Enable ReplayGain"
 msgstr "Bật ReplayGain"
 
 #: ui/components/settings/replaygain-controls.slint
-msgid "Evens out the volume between tracks using their loudness tags. Add them with a tool like rsgain or loudgain, or have Melodia measure the tracks that lack them."
-msgstr "Cân bằng âm lượng giữa các bản nhạc dựa trên thẻ độ lớn âm thanh của chúng. Hãy thêm thẻ bằng công cụ như rsgain hoặc loudgain, hoặc để Melodia đo các bản nhạc chưa có thẻ."
+msgid "Evens out the volume between tracks using their loudness tags. Add them with a tool like rsgain or loudgain, or have Tunebirch measure the tracks that lack them."
+msgstr "Cân bằng âm lượng giữa các bản nhạc dựa trên thẻ độ lớn âm thanh của chúng. Hãy thêm thẻ bằng công cụ như rsgain hoặc loudgain, hoặc để Tunebirch đo các bản nhạc chưa có thẻ."
 
 #: ui/components/settings/replaygain-controls.slint
 msgid "Normalization mode"
@@ -2209,8 +2209,8 @@ msgid "Look up artist pictures online"
 msgstr "Tìm ảnh nghệ sĩ trực tuyến"
 
 #: ui/globals/artist-images-text.slint
-msgid "Let Melodia ask deezer.com for pictures of your artists"
-msgstr "Cho phép Melodia hỏi deezer.com để lấy ảnh nghệ sĩ của bạn"
+msgid "Let Tunebirch ask deezer.com for pictures of your artists"
+msgstr "Cho phép Tunebirch hỏi deezer.com để lấy ảnh nghệ sĩ của bạn"
 
 #: ui/globals/curated.slint ui/globals/hero-chips.slint
 msgid "{n} favorite"
@@ -2226,8 +2226,8 @@ msgid "Couldn't reach the service. Check your connection and try again."
 msgstr "Không thể kết nối với dịch vụ. Hãy kiểm tra kết nối và thử lại."
 
 #: ui/globals/dialog-forms.slint
-msgid "Not approved yet. Approve Melodia in your browser, then click Finish."
-msgstr "Chưa được cấp quyền. Hãy cấp quyền cho Melodia trong trình duyệt rồi nhấn Hoàn tất."
+msgid "Not approved yet. Approve Tunebirch in your browser, then click Finish."
+msgstr "Chưa được cấp quyền. Hãy cấp quyền cho Tunebirch trong trình duyệt rồi nhấn Hoàn tất."
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't save your credentials."
@@ -2246,8 +2246,8 @@ msgid "Couldn't reach that address. Check the URL and your connection."
 msgstr "Không thể kết nối tới địa chỉ đó. Hãy kiểm tra URL và kết nối mạng."
 
 #: ui/globals/dialog-forms.slint
-msgid "That address doesn't play as audio Melodia can decode."
-msgstr "Địa chỉ đó không phát ra âm thanh mà Melodia có thể giải mã."
+msgid "That address doesn't play as audio Tunebirch can decode."
+msgstr "Địa chỉ đó không phát ra âm thanh mà Tunebirch có thể giải mã."
 
 #: ui/globals/dialog-forms.slint
 msgid "Couldn't save the station."
@@ -2647,16 +2647,16 @@ msgid "Restoring cover art"
 msgstr "Đang khôi phục ảnh bìa"
 
 #: ui/settings.slint
-msgid "Some cover art was missing. Melodia is restoring it from your music files."
-msgstr "Một số ảnh bìa bị thiếu. Melodia đang khôi phục chúng từ các tệp nhạc của bạn."
+msgid "Some cover art was missing. Tunebirch is restoring it from your music files."
+msgstr "Một số ảnh bìa bị thiếu. Tunebirch đang khôi phục chúng từ các tệp nhạc của bạn."
 
 #: ui/settings.slint
 msgid "Update available"
 msgstr "Có bản cập nhật"
 
 #: ui/settings.slint
-msgid "Melodia {} is ready to install."
-msgstr "Melodia {} đã sẵn sàng để cài đặt."
+msgid "Tunebirch {} is ready to install."
+msgstr "Tunebirch {} đã sẵn sàng để cài đặt."
 
 #: ui/settings.slint
 msgid "Install"
@@ -2667,8 +2667,8 @@ msgid "Update installed"
 msgstr "Đã cài đặt bản cập nhật"
 
 #: ui/settings.slint
-msgid "Restart Melodia to start using the new version."
-msgstr "Khởi động lại Melodia để bắt đầu dùng phiên bản mới."
+msgid "Restart Tunebirch to start using the new version."
+msgstr "Khởi động lại Tunebirch để bắt đầu dùng phiên bản mới."
 
 #: ui/settings.slint ui/views/settings/appearance-section.slint
 #: ui/views/settings/window-chrome-section.slint
@@ -2712,20 +2712,20 @@ msgid "Couldn't save the diagnostics report"
 msgstr "Không thể lưu báo cáo chẩn đoán"
 
 #: ui/settings.slint
-msgid "Melodia crashed last time"
-msgstr "Melodia đã gặp sự cố ở lần chạy trước"
+msgid "Tunebirch crashed last time"
+msgstr "Tunebirch đã gặp sự cố ở lần chạy trước"
 
 #: ui/settings.slint
 msgid "A crash report was written. Open the log folder to find it."
 msgstr "Một báo cáo sự cố đã được ghi lại. Mở thư mục nhật ký để xem."
 
 #: ui/settings.slint
-msgid "Enjoying Melodia?"
-msgstr "Bạn thích Melodia chứ?"
+msgid "Enjoying Tunebirch?"
+msgstr "Bạn thích Tunebirch chứ?"
 
 #: ui/settings.slint
 msgid "It's free and open source, built in my spare time. If it's useful to you, you can support me. You'll only see this once."
-msgstr "Melodia miễn phí và mã nguồn mở, được tôi xây dựng trong thời gian rảnh. Nếu thấy hữu ích, bạn có thể ủng hộ tôi. Thông báo này chỉ hiện một lần."
+msgstr "Tunebirch miễn phí và mã nguồn mở, được tôi xây dựng trong thời gian rảnh. Nếu thấy hữu ích, bạn có thể ủng hộ tôi. Thông báo này chỉ hiện một lần."
 
 #: ui/settings.slint
 msgid "Support"
@@ -2736,8 +2736,8 @@ msgid "Audio device disconnected"
 msgstr "Thiết bị âm thanh đã ngắt kết nối"
 
 #: ui/settings.slint
-msgid "Playback won't be audible until you reconnect it and restart Melodia."
-msgstr "Bạn sẽ không nghe thấy âm thanh cho đến khi kết nối lại thiết bị và khởi động lại Melodia."
+msgid "Playback won't be audible until you reconnect it and restart Tunebirch."
+msgstr "Bạn sẽ không nghe thấy âm thanh cho đến khi kết nối lại thiết bị và khởi động lại Tunebirch."
 
 #: ui/settings.slint
 msgid "{n} playlist imported"
@@ -2847,12 +2847,12 @@ msgid "Exclusive output unavailable"
 msgstr "Không thể dùng đầu ra độc quyền"
 
 #: ui/settings.slint
-msgid "Exclusive output was refused, so Melodia is playing shared for now. The Output section of Settings says why."
-msgstr "Đầu ra độc quyền bị từ chối, nên Melodia tạm thời phát ở chế độ dùng chung. Mục Đầu ra trong Cài đặt có giải thích lý do."
+msgid "Exclusive output was refused, so Tunebirch is playing shared for now. The Output section of Settings says why."
+msgstr "Đầu ra độc quyền bị từ chối, nên Tunebirch tạm thời phát ở chế độ dùng chung. Mục Đầu ra trong Cài đặt có giải thích lý do."
 
 #: ui/settings.slint
-msgid "{} refused exclusive output, so Melodia is playing shared for now. The Output section of Settings says why."
-msgstr "{} đã từ chối đầu ra độc quyền, nên Melodia tạm thời phát ở chế độ dùng chung. Mục Đầu ra trong Cài đặt có giải thích lý do."
+msgid "{} refused exclusive output, so Tunebirch is playing shared for now. The Output section of Settings says why."
+msgstr "{} đã từ chối đầu ra độc quyền, nên Tunebirch tạm thời phát ở chế độ dùng chung. Mục Đầu ra trong Cài đặt có giải thích lý do."
 
 #: ui/settings.slint ui/views/settings/appearance-section.slint
 #: ui/views/settings/window-chrome-section.slint
@@ -2860,8 +2860,8 @@ msgid "Restart Required"
 msgstr "Cần khởi động lại"
 
 #: ui/settings.slint
-msgid "Melodia couldn't relaunch itself. Close and reopen it to apply the change."
-msgstr "Melodia không thể tự khởi động lại. Hãy đóng và mở lại để áp dụng thay đổi."
+msgid "Tunebirch couldn't relaunch itself. Close and reopen it to apply the change."
+msgstr "Tunebirch không thể tự khởi động lại. Hãy đóng và mở lại để áp dụng thay đổi."
 
 #: ui/settings.slint
 msgid "Folder watch limit reached"
@@ -2869,8 +2869,8 @@ msgstr "Đã đạt giới hạn theo dõi thư mục"
 
 #. Translators: keep fs.inotify.max_user_watches as is, a Linux setting.
 #: ui/settings.slint
-msgid "Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Melodia."
-msgstr "Thay đổi trong một số thư mục thư viện chỉ hiện ra sau lần quét tiếp theo. Hãy tăng fs.inotify.max_user_watches rồi khởi động lại Melodia."
+msgid "Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Tunebirch."
+msgstr "Thay đổi trong một số thư mục thư viện chỉ hiện ra sau lần quét tiếp theo. Hãy tăng fs.inotify.max_user_watches rồi khởi động lại Tunebirch."
 
 #: ui/settings.slint
 msgid "Can't watch a folder"
@@ -3414,12 +3414,12 @@ msgstr "Tạo bởi {}"
 
 #. Translators: support as in funding the project, not technical support
 #: ui/views/settings/about-section.slint
-msgid "Support Melodia"
-msgstr "Ủng hộ Melodia"
+msgid "Support Tunebirch"
+msgstr "Ủng hộ Tunebirch"
 
 #: ui/views/settings/about-section.slint
-msgid "Melodia is free and open source. Support helps keep it going."
-msgstr "Melodia miễn phí và mã nguồn mở. Sự ủng hộ của bạn giúp dự án tiếp tục phát triển."
+msgid "Tunebirch is free and open source. Support helps keep it going."
+msgstr "Tunebirch miễn phí và mã nguồn mở. Sự ủng hộ của bạn giúp dự án tiếp tục phát triển."
 
 #: ui/views/settings/about-section.slint
 msgid "License"
@@ -3492,8 +3492,8 @@ msgid "Aurora Backdrop"
 msgstr "Phông nền cực quang"
 
 #: ui/views/settings/appearance-section.slint
-msgid "Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Melodia stays lighter. Restart required to apply."
-msgstr "Tô phần đầu trang album, danh sách phát và Đang phát bằng một lớp màu lấy từ chính album, thay vì bản sao làm mờ của ảnh bìa. Không cần làm mờ nên phần đầu trang hiện nhanh hơn và Melodia nhẹ hơn. Cần khởi động lại để áp dụng."
+msgid "Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Tunebirch stays lighter. Restart required to apply."
+msgstr "Tô phần đầu trang album, danh sách phát và Đang phát bằng một lớp màu lấy từ chính album, thay vì bản sao làm mờ của ảnh bìa. Không cần làm mờ nên phần đầu trang hiện nhanh hơn và Tunebirch nhẹ hơn. Cần khởi động lại để áp dụng."
 
 #: ui/views/settings/appearance-section.slint
 msgid "Tonal Spot"
@@ -3524,8 +3524,8 @@ msgid "Monochrome"
 msgstr "Đơn sắc"
 
 #: ui/views/settings/appearance-section.slint
-msgid "Changing the backdrop style requires restarting Melodia. Restart now?"
-msgstr "Thay đổi kiểu phông nền cần khởi động lại Melodia. Khởi động lại ngay?"
+msgid "Changing the backdrop style requires restarting Tunebirch. Restart now?"
+msgstr "Thay đổi kiểu phông nền cần khởi động lại Tunebirch. Khởi động lại ngay?"
 
 #: ui/views/settings/diagnostics-section.slint
 msgid "Diagnostics"
@@ -3536,8 +3536,8 @@ msgid "Logs"
 msgstr "Nhật ký"
 
 #: ui/views/settings/diagnostics-section.slint
-msgid "Where Melodia writes its log files and crash reports."
-msgstr "Nơi Melodia ghi tệp nhật ký và báo cáo sự cố."
+msgid "Where Tunebirch writes its log files and crash reports."
+msgstr "Nơi Tunebirch ghi tệp nhật ký và báo cáo sự cố."
 
 #: ui/views/settings/diagnostics-section.slint
 msgid "Diagnostics report"
@@ -3737,8 +3737,8 @@ msgid "Output Mode"
 msgstr "Chế độ đầu ra"
 
 #: ui/views/settings/output-section.slint
-msgid "Exclusive gives Melodia the audio device alone: other apps can't play through it while Melodia plays, and the system mixer can't change the sound"
-msgstr "Độc quyền cho Melodia dùng riêng thiết bị âm thanh: các ứng dụng khác không thể phát qua thiết bị khi Melodia đang phát, và bộ trộn âm của hệ thống không thể thay đổi âm thanh"
+msgid "Exclusive gives Tunebirch the audio device alone: other apps can't play through it while Tunebirch plays, and the system mixer can't change the sound"
+msgstr "Độc quyền cho Tunebirch dùng riêng thiết bị âm thanh: các ứng dụng khác không thể phát qua thiết bị khi Tunebirch đang phát, và bộ trộn âm của hệ thống không thể thay đổi âm thanh"
 
 #: ui/views/settings/output-section.slint
 msgid "Output Device"
@@ -3749,8 +3749,8 @@ msgid "Exclusive Device"
 msgstr "Thiết bị độc quyền"
 
 #: ui/views/settings/output-section.slint
-msgid "The sound card Melodia plays through"
-msgstr "Card âm thanh mà Melodia phát qua"
+msgid "The sound card Tunebirch plays through"
+msgstr "Card âm thanh mà Tunebirch phát qua"
 
 #: ui/views/settings/output-section.slint
 msgid "The sound card exclusive output takes"
@@ -3785,8 +3785,8 @@ msgid "Hardware Volume"
 msgstr "Âm lượng phần cứng"
 
 #: ui/views/settings/output-section.slint
-msgid "Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Melodia lets go of the device. Devices without one keep Melodia's own volume"
-msgstr "Điều chỉnh âm lượng của chính thiết bị thay vì thay đổi biên độ mẫu, để thanh âm lượng giữ âm thanh bit-perfect. Điều khiển đó là âm lượng hệ thống của thiết bị và sẽ được khôi phục khi Melodia trả lại thiết bị. Thiết bị không có điều khiển này sẽ dùng âm lượng riêng của Melodia"
+msgid "Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Tunebirch lets go of the device. Devices without one keep Tunebirch's own volume"
+msgstr "Điều chỉnh âm lượng của chính thiết bị thay vì thay đổi biên độ mẫu, để thanh âm lượng giữ âm thanh bit-perfect. Điều khiển đó là âm lượng hệ thống của thiết bị và sẽ được khôi phục khi Tunebirch trả lại thiết bị. Thiết bị không có điều khiển này sẽ dùng âm lượng riêng của Tunebirch"
 
 #: ui/views/settings/output-section.slint
 msgid "Give the Device Back When Paused"
@@ -3933,8 +3933,8 @@ msgid "Switch to Exclusive Output?"
 msgstr "Chuyển sang đầu ra độc quyền?"
 
 #: ui/views/settings/output-section.slint
-msgid "Bit-perfect playback needs exclusive output. Other apps can't play through the device while Melodia does, and the system volume stops applying: Melodia's own volume goes to full unless Hardware Volume is on."
-msgstr "Phát bit-perfect cần đầu ra độc quyền. Các ứng dụng khác không thể phát qua thiết bị khi Melodia đang phát, và âm lượng hệ thống không còn tác dụng: âm lượng riêng của Melodia sẽ lên mức tối đa trừ khi bật Âm lượng phần cứng."
+msgid "Bit-perfect playback needs exclusive output. Other apps can't play through the device while Tunebirch does, and the system volume stops applying: Tunebirch's own volume goes to full unless Hardware Volume is on."
+msgstr "Phát bit-perfect cần đầu ra độc quyền. Các ứng dụng khác không thể phát qua thiết bị khi Tunebirch đang phát, và âm lượng hệ thống không còn tác dụng: âm lượng riêng của Tunebirch sẽ lên mức tối đa trừ khi bật Âm lượng phần cứng."
 
 #: ui/views/settings/output-section.slint
 msgid "Switch"
@@ -4284,8 +4284,8 @@ msgid "Keep the notice up"
 msgstr "Thời gian hiện thông báo"
 
 #: ui/views/settings/undo-section.slint
-msgid "How long the notice waits for a press. It also waits while the pointer is over it or Melodia is in the background."
-msgstr "Thông báo chờ bạn nhấn trong bao lâu. Thông báo cũng chờ khi con trỏ đang ở trên nó hoặc Melodia chạy ở nền."
+msgid "How long the notice waits for a press. It also waits while the pointer is over it or Tunebirch is in the background."
+msgstr "Thông báo chờ bạn nhấn trong bao lâu. Thông báo cũng chờ khi con trỏ đang ở trên nó hoặc Tunebirch chạy ở nền."
 
 #: ui/views/settings/update-section.slint
 msgid "Software Updates"
@@ -4300,24 +4300,24 @@ msgid "You're up to date!"
 msgstr "Bạn đang dùng phiên bản mới nhất!"
 
 #: ui/views/settings/update-section.slint
-msgid "Melodia {} is the latest version."
-msgstr "Melodia {} là phiên bản mới nhất."
+msgid "Tunebirch {} is the latest version."
+msgstr "Tunebirch {} là phiên bản mới nhất."
 
 #: ui/views/settings/update-section.slint
 msgid "Update Installed"
 msgstr "Đã cài đặt bản cập nhật"
 
 #: ui/views/settings/update-section.slint
-msgid "Restart Melodia to apply the update"
-msgstr "Khởi động lại Melodia để áp dụng bản cập nhật"
+msgid "Restart Tunebirch to apply the update"
+msgstr "Khởi động lại Tunebirch để áp dụng bản cập nhật"
 
 #: ui/views/settings/update-section.slint
 msgid "Version {} Available"
 msgstr "Đã có phiên bản {}"
 
 #: ui/views/settings/update-section.slint
-msgid "Updates are installed outside Melodia"
-msgstr "Bản cập nhật được cài đặt bên ngoài Melodia"
+msgid "Updates are installed outside Tunebirch"
+msgstr "Bản cập nhật được cài đặt bên ngoài Tunebirch"
 
 #: ui/views/settings/update-section.slint
 msgid "Install the new version the same way you installed this one."
@@ -4432,28 +4432,28 @@ msgid "System Tray Icon"
 msgstr "Biểu tượng khay hệ thống"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Show a Melodia icon in the system tray with playback controls."
-msgstr "Hiện biểu tượng Melodia trong khay hệ thống kèm các nút điều khiển phát nhạc."
+msgid "Show a Tunebirch icon in the system tray with playback controls."
+msgstr "Hiện biểu tượng Tunebirch trong khay hệ thống kèm các nút điều khiển phát nhạc."
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Close to Tray"
 msgstr "Đóng xuống khay"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Keep Melodia running in the system tray when you close the window, instead of quitting."
-msgstr "Giữ Melodia chạy trong khay hệ thống khi bạn đóng cửa sổ, thay vì thoát."
+msgid "Keep Tunebirch running in the system tray when you close the window, instead of quitting."
+msgstr "Giữ Tunebirch chạy trong khay hệ thống khi bạn đóng cửa sổ, thay vì thoát."
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Available only while the system tray icon is active."
 msgstr "Chỉ khả dụng khi biểu tượng khay hệ thống đang bật."
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Switching to the native title bar requires restarting Melodia. Restart now?"
-msgstr "Chuyển sang thanh tiêu đề gốc cần khởi động lại Melodia. Khởi động lại ngay?"
+msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
+msgstr "Chuyển sang thanh tiêu đề gốc cần khởi động lại Tunebirch. Khởi động lại ngay?"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Switching to the custom title bar requires restarting Melodia. Restart now?"
-msgstr "Chuyển sang thanh tiêu đề tùy chỉnh cần khởi động lại Melodia. Khởi động lại ngay?"
+msgid "Switching to the custom title bar requires restarting Tunebirch. Restart now?"
+msgstr "Chuyển sang thanh tiêu đề tùy chỉnh cần khởi động lại Tunebirch. Khởi động lại ngay?"
 
 #: ui/views/settings/window-chrome-section.slint
 msgid "Square"
@@ -4468,5 +4468,5 @@ msgid "Right"
 msgstr "Phải"
 
 #: ui/views/settings/window-chrome-section.slint
-msgid "Changing the system tray icon requires restarting Melodia. Restart now?"
-msgstr "Thay đổi biểu tượng khay hệ thống cần khởi động lại Melodia. Khởi động lại ngay?"
+msgid "Changing the system tray icon requires restarting Tunebirch. Restart now?"
+msgstr "Thay đổi biểu tượng khay hệ thống cần khởi động lại Tunebirch. Khởi động lại ngay?"

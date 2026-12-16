@@ -3445,6 +3445,7 @@ dependencies = [
  "allocation-counter",
  "async-compat",
  "blake3",
+ "dirs",
  "glob",
  "log",
  "melodia-app",

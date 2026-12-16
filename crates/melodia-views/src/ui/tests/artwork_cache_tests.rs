@@ -12,7 +12,7 @@ fn test_cache(capacity: usize) -> ArtworkCache {
 #[test]
 fn missing_file_returns_none_and_is_cached() {
     let artwork = test_cache(8);
-    let missing = Path::new("/nonexistent/melodia/cover-does-not-exist.jpg");
+    let missing = Path::new("/nonexistent/tunebirch/cover-does-not-exist.jpg");
 
     // A path that can't be opened decodes to `None`...
     assert!(artwork.get_or_decode(missing).is_none());
@@ -29,17 +29,17 @@ fn lru_evicts_beyond_capacity() {
     let artwork = test_cache(CAP);
     // Insert one more failure entry than the cap; the oldest must be gone.
     for i in 0..=CAP {
-        let p = std::path::PathBuf::from(format!("/nonexistent/melodia/{i}.jpg"));
+        let p = std::path::PathBuf::from(format!("/nonexistent/tunebirch/{i}.jpg"));
         let _ = artwork.get_or_decode(&p);
     }
     assert_eq!(artwork.len(), CAP);
-    assert!(!artwork.contains(Path::new("/nonexistent/melodia/0.jpg")));
+    assert!(!artwork.contains(Path::new("/nonexistent/tunebirch/0.jpg")));
 }
 
 #[test]
 fn clear_empties_the_cache() {
     let artwork = test_cache(8);
-    let p = Path::new("/nonexistent/melodia/np-clear.jpg");
+    let p = Path::new("/nonexistent/tunebirch/np-clear.jpg");
     // Populate with a (failure) entry, then clear it back out.
     let _ = artwork.get_or_decode(p);
     assert!(artwork.contains(p));
@@ -153,7 +153,7 @@ fn the_brightness_comes_off_the_blur_and_the_seeds_off_the_sharp_downscale() {
 fn both_tiers_forward_to_the_cache_they_wrap() {
     let np = crate::ui::now_playing_artwork::NowPlayingArtwork::new(None);
     let detail = crate::ui::detail_artwork::DetailArtwork::new(None);
-    let missing = Path::new("/nonexistent/melodia/tier-forward.jpg");
+    let missing = Path::new("/nonexistent/tunebirch/tier-forward.jpg");
 
     assert!(np.get_or_decode(missing).is_none());
     assert!(detail.get_or_decode(missing).is_none());

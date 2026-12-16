@@ -337,7 +337,7 @@ export global Settings {
     }
     pure callback artwork-restoring-message() -> string;
     artwork-restoring-message => {
-        return @tr("Some cover art was missing. Melodia is restoring it from your music files.");
+        return @tr("Some cover art was missing. Tunebirch is restoring it from your music files.");
     }
 
     pure callback update-available-title() -> string;
@@ -346,7 +346,7 @@ export global Settings {
     }
     pure callback update-available-message(string /*version*/) -> string;
     update-available-message(version) => {
-        return @tr("Melodia {} is ready to install.", version);
+        return @tr("Tunebirch {} is ready to install.", version);
     }
     pure callback update-install-action-label() -> string;
     update-install-action-label => {
@@ -358,7 +358,7 @@ export global Settings {
     }
     pure callback update-installed-message() -> string;
     update-installed-message => {
-        return @tr("Restart Melodia to start using the new version.");
+        return @tr("Restart Tunebirch to start using the new version.");
     }
     pure callback update-restart-action-label() -> string;
     update-restart-action-label => {
@@ -407,7 +407,7 @@ export global Settings {
     // card button's msgid, going to the same place.
     pure callback crash-report-title() -> string;
     crash-report-title => {
-        return @tr("Melodia crashed last time");
+        return @tr("Tunebirch crashed last time");
     }
     pure callback crash-report-message() -> string;
     crash-report-message => {
@@ -422,7 +422,7 @@ export global Settings {
     // looking away.
     pure callback support-prompt-title() -> string;
     support-prompt-title => {
-        return @tr("Enjoying Melodia?");
+        return @tr("Enjoying Tunebirch?");
     }
     pure callback support-prompt-message() -> string;
     support-prompt-message => {
@@ -439,7 +439,7 @@ export global Settings {
     }
     pure callback audio-device-lost-message() -> string;
     audio-device-lost-message => {
-        return @tr("Playback won't be audible until you reconnect it and restart Melodia.");
+        return @tr("Playback won't be audible until you reconnect it and restart Tunebirch.");
     }
 
     pure callback playlist-import-title(int /*imported*/) -> string;
@@ -573,8 +573,8 @@ export global Settings {
     pure callback toast-exclusive-refused-message(string /* device */) -> string;
     toast-exclusive-refused-message(device) => {
         return device == ""
-            ? @tr("Exclusive output was refused, so Melodia is playing shared for now. The Output section of Settings says why.")
-            : @tr("{} refused exclusive output, so Melodia is playing shared for now. The Output section of Settings says why.", device);
+            ? @tr("Exclusive output was refused, so Tunebirch is playing shared for now. The Output section of Settings says why.")
+            : @tr("{} refused exclusive output, so Tunebirch is playing shared for now. The Output section of Settings says why.", device);
     }
     pure callback toast-exclusive-refused-action-label() -> string;
     toast-exclusive-refused-action-label => {
@@ -587,7 +587,7 @@ export global Settings {
     }
     pure callback toast-restart-required-message() -> string;
     toast-restart-required-message => {
-        return @tr("Melodia couldn't relaunch itself. Close and reopen it to apply the change.");
+        return @tr("Tunebirch couldn't relaunch itself. Close and reopen it to apply the change.");
     }
     // Only Linux raises this card, so the body can name its setting.
     pure callback toast-watch-limit-title() -> string;
@@ -597,7 +597,7 @@ export global Settings {
     pure callback toast-watch-limit-message() -> string;
     toast-watch-limit-message => {
         // Translators: keep fs.inotify.max_user_watches as is, a Linux setting.
-        return @tr("Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Melodia.");
+        return @tr("Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Tunebirch.");
     }
     pure callback toast-folder-unwatched-title() -> string;
     toast-folder-unwatched-title => {

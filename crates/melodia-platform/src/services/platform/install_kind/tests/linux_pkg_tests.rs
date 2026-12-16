@@ -47,7 +47,7 @@ fn detect_returns_none_for_cargo_test_binary() {
 #[test]
 #[cfg(target_os = "linux")]
 fn detect_returns_none_under_appimage() {
-    with_appimage_env(Some("/home/u/Apps/Melodia.AppImage"), || {
+    with_appimage_env(Some("/home/u/Apps/Tunebirch.AppImage"), || {
         assert_eq!(
             detect(),
             None,

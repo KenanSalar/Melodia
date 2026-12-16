@@ -22,6 +22,7 @@ mod device_identity;
 pub mod duplicates;
 pub mod entity_tracks;
 pub mod equalizer;
+mod export_tag;
 pub mod favorites;
 pub mod genres;
 pub mod heard_device;

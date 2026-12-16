@@ -374,7 +374,7 @@ fn the_corner_elbow_follows_the_curve_inward() {
 
 /// The native miniplayer paints its own outline once the OS frame goes, and on the custom
 /// titlebar's radius that outline changes shape mid-swap wherever the user's pick differs from the
-/// host's: the frame's rounding one tick, Melodia's the next.
+/// host's: the frame's rounding one tick, Tunebirch's the next.
 #[test]
 fn the_native_miniplayer_rounds_like_the_frame_it_replaced() {
     let theme = code_tokens(THEME);

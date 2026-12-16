@@ -48,7 +48,7 @@ fn with_config_decodes_to_requested_size() -> TestResult {
 #[test]
 fn missing_file_returns_none_and_caches_failure() {
     let thumbs = CoverThumbs::new(paths());
-    let missing = Path::new("/nonexistent/melodia/cover-missing.png");
+    let missing = Path::new("/nonexistent/tunebirch/cover-missing.png");
 
     // Undecodable path yields `None`...
     assert!(thumbs.get_or_load_rgb8(missing).is_none());
@@ -63,12 +63,12 @@ fn with_config_honours_lru_capacity() -> TestResult {
     let thumbs = CoverThumbs::with_config(paths(), 128, cap);
     // Three distinct (failing) paths into a cap-2 cache — oldest evicted.
     for i in 0..3 {
-        let p = PathBuf::from(format!("/nonexistent/melodia/{i}.png"));
+        let p = PathBuf::from(format!("/nonexistent/tunebirch/{i}.png"));
         let _ = thumbs.get_or_load_rgb8(&p);
     }
     let cache = thumbs.cache.lock();
     assert_eq!(cache.len(), 2);
-    assert!(!cache.contains(Path::new("/nonexistent/melodia/0.png")));
+    assert!(!cache.contains(Path::new("/nonexistent/tunebirch/0.png")));
     Ok(())
 }
 
@@ -90,7 +90,7 @@ fn clear_empties_the_cache() -> TestResult {
 fn source_pixels_reads_dimensions_from_the_header() -> TestResult {
     let (_tmp, path) = write_test_png(120)?;
     assert_eq!(source_pixels(&path), Some(120 * 120));
-    assert_eq!(source_pixels(Path::new("/nonexistent/melodia/none.png")), None);
+    assert_eq!(source_pixels(Path::new("/nonexistent/tunebirch/none.png")), None);
     Ok(())
 }
 
@@ -190,7 +190,7 @@ fn a_scheduled_miss_lands_and_notifies() -> TestResult {
 #[test]
 fn a_remembered_failure_never_re_queues() -> TestResult {
     let thumbs = Arc::new(CoverThumbs::new(paths()));
-    let missing = "/nonexistent/melodia/cover-missing.png";
+    let missing = "/nonexistent/tunebirch/cover-missing.png";
 
     let (tx, rx) = std::sync::mpsc::channel();
     thumbs.set_decoded_notifier(move || {
@@ -256,14 +256,14 @@ fn the_queue_never_outgrows_the_tier() -> TestResult {
     without_a_drain(&thumbs);
 
     for i in 0..32 {
-        thumbs.schedule(PathBuf::from(format!("/nonexistent/melodia/cover-{i}.png")));
+        thumbs.schedule(PathBuf::from(format!("/nonexistent/tunebirch/cover-{i}.png")));
     }
 
     let pending = thumbs.pending.lock();
     assert_eq!(pending.queue.len(), cap.get(), "the miss queue grew past the tier it feeds");
     assert_eq!(
         pending.queue.back().map(PathBuf::as_path),
-        Some(Path::new("/nonexistent/melodia/cover-31.png")),
+        Some(Path::new("/nonexistent/tunebirch/cover-31.png")),
         "the newest miss is the one a card is asking for and must not be the one dropped"
     );
     Ok(())
@@ -277,7 +277,7 @@ fn the_queue_never_outgrows_the_tier() -> TestResult {
 fn a_path_the_burst_already_decoded_never_re_queues() {
     let thumbs = Arc::new(CoverThumbs::new(paths()));
     without_a_drain(&thumbs);
-    let decoded = PathBuf::from("/nonexistent/melodia/cover-burst.png");
+    let decoded = PathBuf::from("/nonexistent/tunebirch/cover-burst.png");
 
     thumbs.pending.lock().settled.insert(decoded.clone());
     thumbs.schedule(decoded.clone());
@@ -286,7 +286,7 @@ fn a_path_the_burst_already_decoded_never_re_queues() {
         "a cover the burst decoded and lost to eviction went straight back on the queue"
     );
 
-    thumbs.schedule(PathBuf::from("/nonexistent/melodia/cover-elsewhere.png"));
+    thumbs.schedule(PathBuf::from("/nonexistent/tunebirch/cover-elsewhere.png"));
     assert!(
         !thumbs.pending.lock().settled.contains(&decoded),
         "a miss the burst hasn't seen must clear what it learned about the set it replaced"
@@ -323,7 +323,7 @@ fn resize_shrinks_cap_and_evicts() -> TestResult {
     let cap = NonZeroUsize::new(4).ok_or("cap must be > 0")?;
     let thumbs = CoverThumbs::with_config(paths(), 96, cap);
     for i in 0..4 {
-        let p = PathBuf::from(format!("/nonexistent/melodia/{i}.png"));
+        let p = PathBuf::from(format!("/nonexistent/tunebirch/{i}.png"));
         let _ = thumbs.get_or_load_rgb8(&p);
     }
     assert_eq!(thumbs.cache.lock().len(), 4);
@@ -343,7 +343,7 @@ fn resize_shrinks_cap_and_evicts() -> TestResult {
 fn only_a_resize_that_moves_the_cap_forgets_what_the_burst_decoded() -> TestResult {
     let cap = NonZeroUsize::new(4).ok_or("cap must be > 0")?;
     let other = NonZeroUsize::new(2).ok_or("cap must be > 0")?;
-    let decoded = PathBuf::from("/nonexistent/melodia/cover-burst.png");
+    let decoded = PathBuf::from("/nonexistent/tunebirch/cover-burst.png");
     let cases = [(cap, true, "the cap the tier has"), (other, false, "another cap")];
     for (to, kept, case) in cases {
         let thumbs = CoverThumbs::with_config(paths(), 64, cap);

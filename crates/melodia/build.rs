@@ -11,7 +11,7 @@ const ICON: &str = "../../assets/melodia.ico";
 /// What Task Manager and the volume mixer call the running app. winresource would take the
 /// lowercase package name.
 #[cfg(target_os = "windows")]
-const APP_NAME: &str = "Melodia";
+const APP_NAME: &str = "Tunebirch";
 
 /// Embeds [`ICON`] and [`APP_NAME`] in the EXE. Without the resource the running window shows a
 /// generic icon even where the Start-menu shortcut has its own.

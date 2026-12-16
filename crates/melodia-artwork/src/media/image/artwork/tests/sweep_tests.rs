@@ -149,7 +149,7 @@ fn the_same_orphan_goes_once_it_is_past_the_window() -> Result<(), AppError> {
 #[test]
 fn a_missing_directory_sweeps_nothing_and_does_not_panic() {
     let report = sweep(
-        std::path::Path::new("/nonexistent/melodia/artwork"),
+        std::path::Path::new("/nonexistent/tunebirch/artwork"),
         &HashSet::new(),
         HOUR,
         SystemTime::now(),

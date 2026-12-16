@@ -29,7 +29,7 @@ fn every_occurrence_goes() {
 /// log record on the way past.
 #[test]
 fn text_without_the_home_is_borrowed() {
-    let borrowed = redact_prefix("INFO Melodia starting", "/home/alice");
+    let borrowed = redact_prefix("INFO Tunebirch starting", "/home/alice");
     assert!(matches!(borrowed, Cow::Borrowed(_)));
 }
 

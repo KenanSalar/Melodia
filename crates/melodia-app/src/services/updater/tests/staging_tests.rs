@@ -81,17 +81,17 @@ fn an_unknown_key_falls_through_to_the_swap() {
 
 #[test]
 fn staged_path_lives_next_to_target() {
-    let target = std::path::PathBuf::from("/opt/melodia/melodia");
+    let target = std::path::PathBuf::from("/opt/tunebirch/tunebirch");
     let staged = staged_path(&target);
-    assert_eq!(staged, std::path::PathBuf::from("/opt/melodia/melodia.new"));
+    assert_eq!(staged, std::path::PathBuf::from("/opt/tunebirch/tunebirch.new"));
     assert_eq!(staged.parent(), target.parent());
 }
 
 #[test]
 fn staged_path_preserves_extension_for_an_appimage() {
     let dir = Path::new("Applications");
-    let staged = staged_path(&dir.join("Melodia-x86_64.AppImage"));
-    assert_eq!(staged, dir.join("Melodia-x86_64.AppImage.new"));
+    let staged = staged_path(&dir.join("Tunebirch-x86_64.AppImage"));
+    assert_eq!(staged, dir.join("Tunebirch-x86_64.AppImage.new"));
 }
 
 /// `staged_msi_path` returns a `.msi`-suffixed path under the per-user
@@ -101,15 +101,15 @@ fn staged_path_preserves_extension_for_an_appimage() {
 #[cfg(target_os = "windows")]
 #[test]
 fn staged_msi_path_preserves_msi_extension_under_cache_dir() -> TestResult {
-    let staged = staged_msi_path("https://example.test/releases/melodia-0.5.0-x86_64.msi")?;
+    let staged = staged_msi_path("https://example.test/releases/tunebirch-0.5.0-x86_64.msi")?;
     assert_eq!(
         staged.extension().and_then(|s| s.to_str()),
         Some("msi"),
         "msiexec dispatches on .msi extension; staging must preserve it"
     );
-    // File should live under <cache>/Melodia/update-staging/.
+    // File should live under <cache>/Tunebirch/update-staging/.
     let cache = dirs::cache_dir().ok_or("could not resolve cache dir for assert")?;
-    let staging = cache.join("Melodia").join("update-staging");
+    let staging = cache.join("Tunebirch").join("update-staging");
     assert!(
         staged.starts_with(&staging),
         "staged MSI must live under {} (got {})",
@@ -127,14 +127,14 @@ fn staged_msi_path_preserves_msi_extension_under_cache_dir() -> TestResult {
 #[test]
 fn staged_msi_path_falls_back_to_synthetic_name_when_url_lacks_msi_suffix() -> TestResult {
     let staged = staged_msi_path("https://example.test/some-redirect-without-suffix")?;
-    assert_eq!(staged.file_name().and_then(|s| s.to_str()), Some("melodia-update.msi"),);
+    assert_eq!(staged.file_name().and_then(|s| s.to_str()), Some("tunebirch-update.msi"),);
     Ok(())
 }
 
 /// On Windows, the resolver must pick `WindowsMsi` so
 /// `download_and_install` routes through `install_via_msiexec` instead
 /// of the atomic-swap path (which would fail with `PermissionDenied`
-/// against `C:\Program Files\Melodia\bin\`).
+/// against `C:\Program Files\Tunebirch\bin\`).
 #[cfg(target_os = "windows")]
 #[test]
 fn resolve_install_method_picks_windows_msi() {
@@ -143,15 +143,18 @@ fn resolve_install_method_picks_windows_msi() {
 
 #[test]
 fn sidecar_meta_path_appends_meta_json_to_basename() {
-    let p = Path::new("/opt/melodia/Melodia.new");
-    assert_eq!(sidecar_meta_path(p), Path::new("/opt/melodia/Melodia.new.meta.json").to_path_buf());
+    let p = Path::new("/opt/tunebirch/Tunebirch.new");
+    assert_eq!(
+        sidecar_meta_path(p),
+        Path::new("/opt/tunebirch/Tunebirch.new.meta.json").to_path_buf()
+    );
     // Appending to a multi-suffix RPM staging path keeps its trailing `.rpm`,
     // which dnf and apt still recognise; the sidecar is strictly additive.
-    let q = Path::new("/home/u/.cache/Melodia/update-staging/melodia-0.2.0-1.fc41.x86_64.rpm");
+    let q = Path::new("/home/u/.cache/Tunebirch/update-staging/tunebirch-0.2.0-1.fc41.x86_64.rpm");
     assert_eq!(
         sidecar_meta_path(q),
         Path::new(
-            "/home/u/.cache/Melodia/update-staging/melodia-0.2.0-1.fc41.x86_64.rpm.meta.json",
+            "/home/u/.cache/Tunebirch/update-staging/tunebirch-0.2.0-1.fc41.x86_64.rpm.meta.json",
         )
         .to_path_buf()
     );
@@ -160,11 +163,11 @@ fn sidecar_meta_path_appends_meta_json_to_basename() {
 #[test]
 fn staged_meta_round_trips_through_disk() -> TestResult {
     let dir = tempdir()?;
-    let path = dir.path().join("Melodia.new.meta.json");
+    let path = dir.path().join("Tunebirch.new.meta.json");
     let meta = StagedMeta {
         version: "0.2.0".into(),
         size: 52_428_800,
-        asset_url: "https://example.test/melodia-0.2.0-x86_64.AppImage".into(),
+        asset_url: "https://example.test/tunebirch-0.2.0-x86_64.AppImage".into(),
         etag: Some(r#"W/"abc123""#.into()),
     };
     write_staged_meta(&path, &meta)?;
@@ -242,7 +245,7 @@ fn read_staged_meta_returns_none_for_corrupted_json() -> TestResult {
 #[test]
 fn discard_drops_both_when_sidecar_missing() -> TestResult {
     let dir = tempdir()?;
-    let staged = dir.path().join("melodia-0.2.0.rpm");
+    let staged = dir.path().join("tunebirch-0.2.0.rpm");
     let sidecar = sidecar_meta_path(&staged);
     fs::write(&staged, vec![0u8; 1024])?;
     assert!(!sidecar.exists(), "test setup: sidecar must not pre-exist");
@@ -260,7 +263,7 @@ fn discard_drops_both_when_sidecar_missing() -> TestResult {
 #[test]
 fn discard_drops_both_when_sidecar_fingerprint_mismatches() -> TestResult {
     let dir = tempdir()?;
-    let staged = dir.path().join("Melodia.new");
+    let staged = dir.path().join("Tunebirch.new");
     let sidecar = sidecar_meta_path(&staged);
     fs::write(&staged, vec![0u8; 1024])?;
     write_staged_meta(
@@ -286,7 +289,7 @@ fn discard_drops_both_when_sidecar_fingerprint_mismatches() -> TestResult {
 #[test]
 fn discard_keeps_both_when_fingerprint_matches() -> TestResult {
     let dir = tempdir()?;
-    let staged = dir.path().join("Melodia.new");
+    let staged = dir.path().join("Tunebirch.new");
     let sidecar = sidecar_meta_path(&staged);
     fs::write(&staged, vec![0u8; 1024])?;
     write_staged_meta(
@@ -314,7 +317,7 @@ fn discard_keeps_both_when_fingerprint_matches() -> TestResult {
 #[test]
 fn discard_clears_orphan_sidecar_when_staged_missing() -> TestResult {
     let dir = tempdir()?;
-    let staged = dir.path().join("Melodia.new");
+    let staged = dir.path().join("Tunebirch.new");
     let sidecar = sidecar_meta_path(&staged);
     write_staged_meta(
         &sidecar,
@@ -341,9 +344,9 @@ fn the_pruner_takes_what_is_past_the_cutoff_and_nothing_else() -> TestResult {
     let dir = tempdir()?;
     let cutoff = SystemTime::now();
 
-    let stale = dir.path().join("melodia-0.1.0.rpm");
-    let fresh = dir.path().join("melodia-0.2.0.rpm");
-    let at_the_boundary = dir.path().join("melodia-0.3.0.rpm");
+    let stale = dir.path().join("tunebirch-0.1.0.rpm");
+    let fresh = dir.path().join("tunebirch-0.2.0.rpm");
+    let at_the_boundary = dir.path().join("tunebirch-0.3.0.rpm");
     for path in [&stale, &fresh, &at_the_boundary] {
         fs::write(path, b"artifact")?;
     }
@@ -377,7 +380,7 @@ fn the_pruner_does_not_descend_into_a_directory_it_finds() -> TestResult {
     let nested = dir.path().join("someone-elses-cache");
     fs::create_dir(&nested)?;
 
-    let buried = nested.join("melodia-0.1.0.rpm");
+    let buried = nested.join("tunebirch-0.1.0.rpm");
     fs::write(&buried, b"artifact")?;
     set_mtime(&buried, cutoff - Duration::from_secs(1))?;
 
@@ -390,7 +393,7 @@ fn the_pruner_does_not_descend_into_a_directory_it_finds() -> TestResult {
 
 #[test]
 fn the_pruner_is_silent_about_a_directory_that_is_not_there() {
-    let missing = Path::new("melodia-no-such-staging-dir");
+    let missing = Path::new("tunebirch-no-such-staging-dir");
     assert!(!missing.exists(), "test setup");
     prune_dir(missing, SystemTime::now());
 }
@@ -402,10 +405,10 @@ fn the_names_staged_beside_the_binary_go_once_past_the_cutoff() -> TestResult {
     let dir = tempdir()?;
     let cutoff = SystemTime::now();
     let staged = [
-        "Melodia.new",
-        "Melodia.new.meta.json",
-        "Melodia.new.tar.gz",
-        "Melodia.new.tar.gz.meta.json",
+        "Tunebirch.new",
+        "Tunebirch.new.meta.json",
+        "Tunebirch.new.tar.gz",
+        "Tunebirch.new.tar.gz.meta.json",
     ];
     for name in staged {
         let path = dir.path().join(name);
@@ -413,7 +416,7 @@ fn the_names_staged_beside_the_binary_go_once_past_the_cutoff() -> TestResult {
         set_mtime(&path, cutoff - Duration::from_secs(1))?;
     }
 
-    prune_beside(&dir.path().join("Melodia"), cutoff);
+    prune_beside(&dir.path().join("Tunebirch"), cutoff);
 
     assert_eq!(file_names(dir.path())?, [] as [String; 0]);
     Ok(())
@@ -425,14 +428,14 @@ fn the_names_staged_beside_the_binary_go_once_past_the_cutoff() -> TestResult {
 fn nothing_else_beside_the_binary_is_reaped_however_old() -> TestResult {
     let dir = tempdir()?;
     let cutoff = SystemTime::now();
-    let neighbours = ["Melodia", "Melodia.newer", "melodia.db"];
+    let neighbours = ["Tunebirch", "Tunebirch.newer", "tunebirch.db"];
     for name in neighbours {
         let path = dir.path().join(name);
         fs::write(&path, b"not the updater's")?;
         set_mtime(&path, cutoff - Duration::from_secs(1))?;
     }
 
-    prune_beside(&dir.path().join("Melodia"), cutoff);
+    prune_beside(&dir.path().join("Tunebirch"), cutoff);
 
     assert_eq!(file_names(dir.path())?, neighbours);
     Ok(())
@@ -444,7 +447,7 @@ fn a_sticky_folder_others_can_write_to_is_refused() -> TestResult {
     for mode in [0o1777, 0o1770, 0o1707] {
         let folder = folder_at(mode)?;
 
-        let outcome = refuse_shared_sticky_folder(&folder.path().join("Melodia"));
+        let outcome = refuse_shared_sticky_folder(&folder.path().join("Tunebirch"));
 
         assert!(
             matches!(outcome, Err(melodia_core::error::AppError::Updater { .. })),
@@ -460,7 +463,7 @@ fn a_folder_is_allowed_unless_both_sticky_and_writable_by_others() -> TestResult
     for mode in [0o755, 0o700, 0o1755, 0o777] {
         let folder = folder_at(mode)?;
 
-        let outcome = refuse_shared_sticky_folder(&folder.path().join("Melodia"));
+        let outcome = refuse_shared_sticky_folder(&folder.path().join("Tunebirch"));
 
         assert!(matches!(outcome, Ok(())), "a folder at {mode:o} got {outcome:?}");
     }
@@ -477,22 +480,22 @@ fn a_staged_package_keeps_the_suffix_its_installer_dispatches_on() -> TestResult
     let cache_root = cache.path().to_string_lossy().into_owned();
     melodia_testkit::with_env_set(&["XDG_CACHE_HOME"], &[("XDG_CACHE_HOME", &cache_root)], || {
         let rpm = staged_package_path(
-            "https://example.test/rel/melodia-0.3.0-1.fc44.x86_64.rpm",
+            "https://example.test/rel/tunebirch-0.3.0-1.fc44.x86_64.rpm",
             LinuxPackageFormat::Rpm,
         )?;
         assert_eq!(
             rpm.file_name().and_then(|n| n.to_str()),
-            Some("melodia-0.3.0-1.fc44.x86_64.rpm")
+            Some("tunebirch-0.3.0-1.fc44.x86_64.rpm")
         );
-        assert!(rpm.starts_with(cache.path().join("Melodia").join("update-staging")));
+        assert!(rpm.starts_with(cache.path().join("Tunebirch").join("update-staging")));
 
         // The query string is stripped before the suffix is read, so a signed URL still stages
         // under the name the package manager will see.
         let deb = staged_package_path(
-            "https://example.test/rel/melodia-0.3.0.deb?sig=x",
+            "https://example.test/rel/tunebirch-0.3.0.deb?sig=x",
             LinuxPackageFormat::Deb,
         )?;
-        assert_eq!(deb.file_name().and_then(|n| n.to_str()), Some("melodia-0.3.0.deb"));
+        assert_eq!(deb.file_name().and_then(|n| n.to_str()), Some("tunebirch-0.3.0.deb"));
         Ok(())
     })
 }
@@ -504,21 +507,21 @@ fn a_package_url_without_a_usable_suffix_falls_back_to_a_synthetic_name() -> Tes
     let cache_root = cache.path().to_string_lossy().into_owned();
     melodia_testkit::with_env_set(&["XDG_CACHE_HOME"], &[("XDG_CACHE_HOME", &cache_root)], || {
         let cases = [
-            ("https://example.test/some-redirect", LinuxPackageFormat::Rpm, "melodia-update.rpm"),
-            ("https://example.test/", LinuxPackageFormat::Deb, "melodia-update.deb"),
+            ("https://example.test/some-redirect", LinuxPackageFormat::Rpm, "tunebirch-update.rpm"),
+            ("https://example.test/", LinuxPackageFormat::Deb, "tunebirch-update.deb"),
             // The suffix match is case-sensitive where the MSI twin's is not, and stays that way:
             // no Linux filesystem folds case, and dnf/apt read the name as literally as this does.
             (
-                "https://example.test/melodia-0.3.0.RPM",
+                "https://example.test/tunebirch-0.3.0.RPM",
                 LinuxPackageFormat::Rpm,
-                "melodia-update.rpm",
+                "tunebirch-update.rpm",
             ),
             // A `.deb` asked for as an RPM is the mismatch the single `InstallMethod` exists to
             // prevent; the suffix filter is the second place it cannot get through.
             (
-                "https://example.test/melodia-0.3.0.deb",
+                "https://example.test/tunebirch-0.3.0.deb",
                 LinuxPackageFormat::Rpm,
-                "melodia-update.rpm",
+                "tunebirch-update.rpm",
             ),
         ];
         for (url, format, expected) in cases {

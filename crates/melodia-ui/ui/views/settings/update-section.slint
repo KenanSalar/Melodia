@@ -29,14 +29,14 @@ export component UpdateSection inherits Rectangle {
     property <string> software-label: @tr("Software Updates");
     property <string> software-desc: @tr("Current version: {}", MelodiaUpdater.current-version);
     property <string> up-to-date-label: @tr("You're up to date!");
-    property <string> up-to-date-desc: @tr("Melodia {} is the latest version.", MelodiaUpdater.current-version);
+    property <string> up-to-date-desc: @tr("Tunebirch {} is the latest version.", MelodiaUpdater.current-version);
     property <string> restart-label: @tr("Update Installed");
-    property <string> restart-desc: @tr("Restart Melodia to apply the update");
+    property <string> restart-desc: @tr("Restart Tunebirch to apply the update");
     property <string> available-label: @tr("Version {} Available", MelodiaUpdater.available-version);
-    property <string> managed-label: @tr("Updates are installed outside Melodia");
+    property <string> managed-label: @tr("Updates are installed outside Tunebirch");
     property <string> managed-desc: @tr("Install the new version the same way you installed this one.");
     property <string> auto-check-label: @tr("Check for updates automatically");
-    property <string> auto-check-desc: @tr("Once a day, Melodia asks GitHub whether a newer version is out.");
+    property <string> auto-check-desc: @tr("Once a day, Tunebirch asks GitHub whether a newer version is out.");
 
     property <bool> show-software: row-visible(software-label, software-desc);
     // The daily task never runs where no in-app path reaches, so the switch there would describe

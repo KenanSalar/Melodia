@@ -4,7 +4,7 @@
 //! Notes:
 //! - Roots `Paths` in the tempdir through `Paths::rooted_at`, which derives every
 //!   path from a root it is handed. What that leaves uncovered is `resolve`'s
-//!   choice of root, and steering that means `MELODIA_DATA_DIR` or
+//!   choice of root, and steering that means `TUNEBIRCH_DATA_DIR` or
 //!   `XDG_DATA_HOME`, a process-global mutation this binary would need `unsafe`
 //!   for. `crates/melodia-core/src/tests/config_tests.rs` drives the choice
 //!   under the env lock instead.
@@ -176,7 +176,7 @@ async fn headless_scan_that_changes_nothing_bumps_no_list() -> Result<(), AppErr
     Ok(())
 }
 
-/// A file renamed while Melodia was closed arrives as a new path and an orphan, and the import
+/// A file renamed while Tunebirch was closed arrives as a new path and an orphan, and the import
 /// re-points the row before the purge, so the play count stays with the track.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn headless_scan_keeps_a_moved_files_play_count() -> Result<(), AppError> {

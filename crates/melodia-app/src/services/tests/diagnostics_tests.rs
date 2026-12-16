@@ -11,7 +11,7 @@ use melodia_core::error::AppError;
 use melodia_core::utils::redact::home_dir_string;
 use melodia_testkit::reading_env;
 
-/// A [`Paths`] rooted in a throwaway directory, with the subdirectories [`Paths::resolve`]
+/// A [`Paths`] rooted in a throwaway directory, with the subdirectories [`Paths::create_dirs`]
 /// creates already in place. Creation is best-effort — a failure surfaces as a missing-file
 /// error in the test body.
 ///
@@ -35,7 +35,7 @@ fn write_numbered(path: &Path, lines: usize) -> Result<(), AppError> {
 #[test]
 fn a_tail_returns_the_end_of_the_file() -> Result<(), AppError> {
     let tmp = tempfile::tempdir()?;
-    let path = tmp.path().join("melodia_rCURRENT.log");
+    let path = tmp.path().join("tunebirch_rCURRENT.log");
     write_numbered(&path, 1000)?;
 
     let tail = reading_env(|| tail_of(&path, 100)).unwrap_or_default();
@@ -51,7 +51,7 @@ fn a_tail_returns_the_end_of_the_file() -> Result<(), AppError> {
 #[test]
 fn a_tail_starts_on_a_line_boundary() -> Result<(), AppError> {
     let tmp = tempfile::tempdir()?;
-    let path = tmp.path().join("melodia_rCURRENT.log");
+    let path = tmp.path().join("tunebirch_rCURRENT.log");
     write_numbered(&path, 1000)?;
 
     // 25 bytes lands inside a record, never on its boundary.
@@ -86,7 +86,7 @@ fn the_tail_redacts_the_home_directory() -> Result<(), AppError> {
         return Ok(());
     };
     let tmp = tempfile::tempdir()?;
-    let path = tmp.path().join("melodia_rCURRENT.log");
+    let path = tmp.path().join("tunebirch_rCURRENT.log");
     std::fs::write(&path, format!("WARN scan failed for {home}/Music/x.flac\n"))?;
 
     let tail = reading_env(|| tail_of(&path, 64 * 1024)).unwrap_or_default();
@@ -115,11 +115,11 @@ fn an_over_budget_crash_report_keeps_its_header() -> Result<(), AppError> {
     let tmp = tempfile::tempdir()?;
     let path = tmp.path().join("crash-20260806-143000.txt");
     let frames = "  0: melodia::some::deeply::nested::frame\n".repeat(500);
-    std::fs::write(&path, format!("Melodia crash report\npanic     : boom\n{frames}"))?;
+    std::fs::write(&path, format!("Tunebirch crash report\npanic     : boom\n{frames}"))?;
 
     let head = reading_env(|| head_of(&path, 512)).unwrap_or_default();
 
-    assert!(head.contains("Melodia crash report"), "lost the header: {head}");
+    assert!(head.contains("Tunebirch crash report"), "lost the header: {head}");
     assert!(head.contains("panic     : boom"), "lost the panic message");
     assert!(head.len() <= 512, "head blew its budget: {}", head.len());
     Ok(())
@@ -168,7 +168,7 @@ fn the_crash_block_cuts_a_report_from_the_backtrace_end() -> Result<(), AppError
     let frames = "  0: melodia::some::deeply::nested::frame\n".repeat(1000);
     std::fs::write(
         tmp.path().join("crash-20260806-143000.txt"),
-        format!("Melodia crash report\npanic     : boom\n{frames}"),
+        format!("Tunebirch crash report\npanic     : boom\n{frames}"),
     )?;
 
     let block = reading_env(|| crash_block(tmp.path()));
@@ -231,22 +231,22 @@ fn the_unavailable_reason_is_redacted_like_everything_else() {
         return;
     };
     let block = reading_env(|| {
-        log_section(Some(&format!("cannot open {home}/.local/share/Melodia/logs")), Vec::new())
+        log_section(Some(&format!("cannot open {home}/.local/share/Tunebirch/logs")), Vec::new())
     });
 
     assert!(!block.contains(&home), "home leaked: {block}");
-    assert!(block.contains("~/.local/share/Melodia/logs"));
+    assert!(block.contains("~/.local/share/Tunebirch/logs"));
 }
 
-/// Which root the boot landed on is the one fact a reporter can't infer, `Melodia-dev` and
-/// `MELODIA_DATA_DIR` both moving it. It is also a path, so it owes the redaction every other one
+/// Which root the boot landed on is the one fact a reporter can't infer, `Tunebirch-dev` and
+/// `TUNEBIRCH_DATA_DIR` both moving it. It is also a path, so it owes the redaction every other one
 /// here goes through.
 #[test]
 fn the_report_names_the_data_root_and_redacts_it() {
     let Some(home) = home_dir_string() else {
         return;
     };
-    let paths = Paths::rooted_at(Path::new(&home).join("Melodia-dev"));
+    let paths = Paths::rooted_at(Path::new(&home).join("Tunebirch-dev"));
     let facts = LibraryFacts { tracks: None, folders: None };
 
     let report = reading_env(|| assemble(&paths, &facts));
@@ -293,6 +293,6 @@ fn the_settings_block_is_an_allowlist() -> Result<(), AppError> {
 fn the_suggested_name_carries_a_sortable_local_stamp() -> Result<(), jiff::Error> {
     let now = civil::date(2026, 8, 6).at(14, 30, 5, 0).to_zoned_datetime(TimeZone::system())?;
 
-    assert_eq!(suggested_file_name(&now), "melodia-diagnostics-20260806-143005.txt");
+    assert_eq!(suggested_file_name(&now), "tunebirch-diagnostics-20260806-143005.txt");
     Ok(())
 }

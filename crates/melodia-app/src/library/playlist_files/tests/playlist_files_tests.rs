@@ -198,7 +198,7 @@ fn a_suggested_file_name_has_no_folder_for_a_save_dialog_to_read_into() {
 fn a_suggested_archive_name_is_dated_from_the_instant_passed_in() -> Result<(), jiff::Error> {
     let now = civil::date(2026, 3, 7).at(12, 0, 0, 0).to_zoned_datetime(TimeZone::system())?;
 
-    assert_eq!(suggested_archive_name(&now), "melodia-playlists-2026-03-07.zip");
+    assert_eq!(suggested_archive_name(&now), "tunebirch-playlists-2026-03-07.zip");
     Ok(())
 }
 
@@ -342,7 +342,7 @@ async fn every_entry_is_counted_as_matched_by_path_by_hash_or_missing() -> Resul
     let text = format!(
         "#EXTM3U\n#PLAYLIST:Mixed\n\
          #EXTINF:-1,Alpha Song\n{here}\n\
-         #EXTINF:-1,Beta Song\n#MELODIA-HASH:{hash}\n{moved}\n\
+         #EXTINF:-1,Beta Song\n#TUNEBIRCH-HASH:{hash}\n{moved}\n\
          #EXTINF:-1,Nowhere\n{gone}\n",
         here = tmp.path().join("a.mp3").to_string_lossy(),
         hash = hash_of("Beta Song"),

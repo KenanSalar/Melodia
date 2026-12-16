@@ -40,7 +40,7 @@ fn writable_install_dir_is_not_system_managed_on_linux() {
 /// matches the "portable extract" case the new
 /// [`system_install::is_under_program_files`] guard targets — the
 /// updater UI should hide so we don't `msiexec /i` over a hand-placed
-/// `Melodia.exe`. The Linux variant above can't assert the same
+/// `Tunebirch.exe`. The Linux variant above can't assert the same
 /// because Linux has no analogue to "Program Files-class only" —
 /// dir-writability is sufficient on its own there.
 #[cfg(target_os = "windows")]

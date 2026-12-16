@@ -40,11 +40,11 @@ async fn a_signature_that_does_not_verify_leaves_the_live_binary_untouched() -> 
 
     let server = TestServer::start(|_| TestResponse::ok(ARTIFACT))?;
     let dir = tempdir()?;
-    let target = dir.path().join("Melodia");
+    let target = dir.path().join("Tunebirch");
     std::fs::write(&target, LIVE)?;
 
     let asset = PlatformAsset {
-        url: format!("{}/melodia-0.3.0-x86_64-linux.tar.gz", server.base_url()),
+        url: format!("{}/tunebirch-0.3.0-x86_64-linux.tar.gz", server.base_url()),
         signature: WRONG_SIGNATURE.to_owned(),
         size: ARTIFACT.len() as u64,
     };
@@ -82,11 +82,11 @@ async fn a_signature_that_does_not_verify_leaves_the_live_binary_untouched() -> 
 async fn an_oversized_response_never_reaches_the_install() -> TestResult {
     let server = TestServer::start(|_| TestResponse::ok(vec![b'x'; 8192]))?;
     let dir = tempdir()?;
-    let target = dir.path().join("Melodia");
+    let target = dir.path().join("Tunebirch");
     std::fs::write(&target, LIVE)?;
 
     let asset = PlatformAsset {
-        url: format!("{}/melodia-0.3.0-x86_64-linux.tar.gz", server.base_url()),
+        url: format!("{}/tunebirch-0.3.0-x86_64-linux.tar.gz", server.base_url()),
         signature: WRONG_SIGNATURE.to_owned(),
         size: ARTIFACT.len() as u64,
     };
@@ -108,11 +108,11 @@ async fn a_target_in_a_shared_sticky_folder_is_refused_before_anything_is_fetche
     let server = TestServer::start(|_| TestResponse::ok(ARTIFACT))?;
     let dir = tempdir()?;
     std::fs::set_permissions(dir.path(), Permissions::from_mode(0o1777))?;
-    let target = dir.path().join("Melodia");
+    let target = dir.path().join("Tunebirch");
     std::fs::write(&target, LIVE)?;
 
     let asset = PlatformAsset {
-        url: format!("{}/melodia-0.3.0-x86_64-linux.tar.gz", server.base_url()),
+        url: format!("{}/tunebirch-0.3.0-x86_64-linux.tar.gz", server.base_url()),
         signature: WRONG_SIGNATURE.to_owned(),
         size: ARTIFACT.len() as u64,
     };

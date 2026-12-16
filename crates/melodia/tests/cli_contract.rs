@@ -12,12 +12,12 @@ use std::process::Command;
 
 /// Cargo spells this after the artifact, which is deliberately not the package name — see the
 /// `[[bin]]` block in this package's manifest.
-const MELODIA: &str = env!("CARGO_BIN_EXE_Melodia");
+const BINARY: &str = env!("CARGO_BIN_EXE_Tunebirch");
 
 /// What `install::verify::verify_swapped_binary` asserts before it discards the old binary.
 #[test]
 fn the_version_branch_answers_what_the_post_swap_verifier_reads() -> std::io::Result<()> {
-    let output = Command::new(MELODIA).arg("--version").output()?;
+    let output = Command::new(BINARY).arg("--version").output()?;
 
     assert!(
         output.status.success(),
@@ -29,14 +29,14 @@ fn the_version_branch_answers_what_the_post_swap_verifier_reads() -> std::io::Re
     let stdout = String::from_utf8_lossy(&output.stdout);
     let trimmed = stdout.trim();
     assert!(
-        trimmed.starts_with("Melodia "),
-        "the verifier prefix-matches `Melodia `, got {trimmed:?}"
+        trimmed.starts_with("Tunebirch "),
+        "the verifier prefix-matches `Tunebirch `, got {trimmed:?}"
     );
-    assert_eq!(trimmed, format!("Melodia {}", env!("CARGO_PKG_VERSION")));
+    assert_eq!(trimmed, format!("Tunebirch {}", env!("CARGO_PKG_VERSION")));
     Ok(())
 }
 
-/// The branch sits ahead of `Paths::resolve` for this reason, and an unusable data directory is
+/// The branch sits ahead of `Paths::data_root` for this reason, and an unusable data directory is
 /// the cheapest way to prove it still does: anything that can fail moved above it would take the
 /// smoke test down with it on exactly the installs least able to recover.
 #[test]
@@ -45,9 +45,9 @@ fn the_version_branch_answers_before_anything_that_can_fail() -> std::io::Result
     let not_a_directory = tmp.path().join("occupied");
     std::fs::write(&not_a_directory, b"")?;
 
-    let output = Command::new(MELODIA)
+    let output = Command::new(BINARY)
         .arg("--version")
-        .env("MELODIA_DATA_DIR", &not_a_directory)
+        .env("TUNEBIRCH_DATA_DIR", &not_a_directory)
         .output()?;
 
     assert!(
@@ -55,11 +55,11 @@ fn the_version_branch_answers_before_anything_that_can_fail() -> std::io::Result
         "`--version` must not depend on a usable data directory; exited {:?}",
         output.status.code()
     );
-    assert!(String::from_utf8_lossy(&output.stdout).starts_with("Melodia "));
+    assert!(String::from_utf8_lossy(&output.stdout).starts_with("Tunebirch "));
     Ok(())
 }
 
-/// `--logs` answers when the thing being reported is that Melodia won't open, so it owes the same
+/// `--logs` answers when the thing being reported is that the app won't open, so it owes the same
 /// ordering and the same freedom from the database and Slint. Steered onto a tempdir because the
 /// alternative is asserting against whatever the developer's real install holds.
 #[test]
@@ -67,12 +67,15 @@ fn the_logs_branch_prints_the_resolved_logs_dir() -> std::io::Result<()> {
     let tmp = tempfile::tempdir()?;
     let root: PathBuf = std::path::absolute(tmp.path())?.components().collect();
 
-    let output = Command::new(MELODIA).arg("--logs").env("MELODIA_DATA_DIR", &root).output()?;
+    let output = Command::new(BINARY).arg("--logs").env("TUNEBIRCH_DATA_DIR", &root).output()?;
 
     assert!(output.status.success(), "`--logs` exited {:?}", output.status.code());
 
     let printed = String::from_utf8_lossy(&output.stdout);
     assert_eq!(PathBuf::from(printed.trim()), root.join("logs"));
-    assert!(root.join("logs").is_dir(), "`--logs` resolves paths, which creates them");
+    assert!(
+        !root.join("logs").exists(),
+        "`--logs` creates nothing, so a run before the first boot leaves the folder's name free"
+    );
     Ok(())
 }

@@ -38,7 +38,7 @@ static SPAWNING: Mutex<()> = Mutex::const_new(());
 
 /// A stand-in for the freshly swapped binary, answering `--version` however the case needs.
 fn fake_binary(dir: &Path, body: &str) -> std::io::Result<PathBuf> {
-    let path = dir.join("Melodia");
+    let path = dir.join("Tunebirch");
     std::fs::write(&path, format!("#!/bin/sh\n{body}\n"))?;
     std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755))?;
     Ok(path)
@@ -51,13 +51,13 @@ fn refusal(outcome: Result<(), AppError>) -> Result<String, Box<dyn std::error::
     }
 }
 
-/// The acceptance condition for every in-place update: exit 0, the `Melodia ` prefix, and the
+/// The acceptance condition for every in-place update: exit 0, the `Tunebirch ` prefix, and the
 /// version the manifest promised somewhere in the line.
 #[tokio::test]
 async fn a_binary_that_answers_with_its_version_passes_the_smoke_test() -> TestResult {
     let dir = tempdir()?;
     let _spawning = SPAWNING.lock().await;
-    let binary = fake_binary(dir.path(), "echo 'Melodia 0.3.0'")?;
+    let binary = fake_binary(dir.path(), "echo 'Tunebirch 0.3.0'")?;
 
     verify_swapped_binary(&binary, "0.3.0").await?;
     Ok(())
@@ -69,7 +69,7 @@ async fn a_binary_that_answers_with_its_version_passes_the_smoke_test() -> TestR
 async fn a_nonzero_exit_fails_the_smoke_test() -> TestResult {
     let dir = tempdir()?;
     let _spawning = SPAWNING.lock().await;
-    let binary = fake_binary(dir.path(), "echo 'Melodia 0.3.0'; exit 3")?;
+    let binary = fake_binary(dir.path(), "echo 'Tunebirch 0.3.0'; exit 3")?;
 
     let msg = refusal(verify_swapped_binary(&binary, "0.3.0").await)?;
     assert!(msg.contains("exited 3"), "the exit code is what a bug report needs: {msg}");
@@ -83,10 +83,10 @@ async fn a_nonzero_exit_fails_the_smoke_test() -> TestResult {
 async fn output_that_misses_the_contract_fails_the_smoke_test() -> TestResult {
     let cases = [
         ("echo ''", "no output at all"),
-        ("echo 'melodia 0.3.0'", "a lowercased prefix"),
-        ("echo 'Melodia-0.3.0'", "the space dropped from the prefix"),
-        ("echo 'Melodia 0.2.0'", "the version that was replaced, not the one installed"),
-        ("echo 'Melodia 0.3.0' >&2", "the line on stderr rather than stdout"),
+        ("echo 'tunebirch 0.3.0'", "a lowercased prefix"),
+        ("echo 'Tunebirch-0.3.0'", "the space dropped from the prefix"),
+        ("echo 'Tunebirch 0.2.0'", "the version that was replaced, not the one installed"),
+        ("echo 'Tunebirch 0.3.0' >&2", "the line on stderr rather than stdout"),
     ];
 
     let _spawning = SPAWNING.lock().await;
@@ -104,7 +104,7 @@ async fn output_that_misses_the_contract_fails_the_smoke_test() -> TestResult {
 #[tokio::test]
 async fn a_target_that_cannot_be_spawned_fails_the_smoke_test() -> TestResult {
     let dir = tempdir()?;
-    let missing = dir.path().join("Melodia");
+    let missing = dir.path().join("Tunebirch");
 
     // Spawns nothing of its own, but still forks, so it is one of the threads a sibling's write
     // has to be kept away from.
@@ -117,7 +117,7 @@ async fn a_target_that_cannot_be_spawned_fails_the_smoke_test() -> TestResult {
 /// Seeds the pair a rollback acts on: a swapped-in binary and the snapshot it displaced.
 fn swapped_with_snapshot() -> std::io::Result<(TempDir, PathBuf)> {
     let dir = tempdir()?;
-    let target = dir.path().join("Melodia");
+    let target = dir.path().join("Tunebirch");
     std::fs::write(&target, b"v0.3.0 BROKEN")?;
     std::fs::write(old_path(&target), b"v0.2.0 WORKING")?;
     Ok((dir, target))
@@ -141,7 +141,7 @@ fn a_rollback_restores_the_retained_snapshot() -> TestResult {
 #[test]
 fn a_rollback_with_no_snapshot_leaves_the_target_where_it_is() -> TestResult {
     let dir = tempdir()?;
-    let target = dir.path().join("Melodia");
+    let target = dir.path().join("Tunebirch");
     std::fs::write(&target, b"v0.3.0 BROKEN")?;
     assert!(!old_path(&target).exists(), "test setup: no snapshot");
 

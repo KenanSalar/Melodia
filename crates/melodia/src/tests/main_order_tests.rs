@@ -131,7 +131,7 @@ fn the_tick_counter_is_handed_over_before_the_backend_is_selected() {
 /// because the output is closed explicitly. Where the claim carried the volume on the device's own
 /// control, that close is also what puts the system volume back.
 ///
-/// Missed, the app still exits cleanly. The device keeps Melodia's level, which reads as the system
+/// Missed, the app still exits cleanly. The device keeps Tunebirch's level, which reads as the system
 /// volume having moved on its own, and nothing in the log says why.
 #[test]
 fn the_output_is_closed_before_either_way_out_of_main() {

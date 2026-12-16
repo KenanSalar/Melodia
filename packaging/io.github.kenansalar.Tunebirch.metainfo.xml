@@ -7,8 +7,10 @@
   data and render the app with no name / author / version / license.
 
   The component id, the installed desktop file and this file's name all
-  share the `com.github.kenansalar.melodia` reverse-DNS base — matching
-  the polkit action `com.github.kenansalar.melodia.update`.
+  share the `io.github.kenansalar.Tunebirch` reverse-DNS base, as does
+  the polkit action `io.github.kenansalar.Tunebirch.update`. The old id
+  sits in both <provides> and <replaces>, so a software centre carries
+  an install made under it across.
 
   Shipped verbatim (no templating) by every Linux packaging path so the
   exact same file lands in each: the RPM (packaging/build-rpm.sh), the DEB
@@ -22,21 +24,21 @@
   to keep in lockstep with Cargo.toml.
 -->
 <component type="desktop-application">
-  <id>com.github.kenansalar.melodia</id>
+  <id>io.github.kenansalar.Tunebirch</id>
 
-  <name>Melodia</name>
+  <name>Tunebirch</name>
   <summary>Music library player with gapless playback and internet radio</summary>
 
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>AGPL-3.0-or-later</project_license>
 
-  <developer id="com.github.kenansalar">
+  <developer id="io.github.kenansalar">
     <name>Kenan Salar</name>
   </developer>
 
   <description>
     <p>
-      Melodia is a modern, local-first desktop music player with a
+      Tunebirch is a modern, local-first desktop music player with a
       Material 3-inspired interface. Your music collection lives entirely
       on your own machine, and every online feature is a setting you
       control: scrobbling, Discord presence, internet radio and online
@@ -59,11 +61,18 @@
     </ul>
   </description>
 
-  <launchable type="desktop-id">com.github.kenansalar.melodia.desktop</launchable>
+  <launchable type="desktop-id">io.github.kenansalar.Tunebirch.desktop</launchable>
 
-  <url type="homepage">https://github.com/KenanSalar/Melodia</url>
-  <url type="bugtracker">https://github.com/KenanSalar/Melodia/issues</url>
-  <url type="vcs-browser">https://github.com/KenanSalar/Melodia</url>
+  <provides>
+    <id>com.github.kenansalar.melodia</id>
+  </provides>
+  <replaces>
+    <id>com.github.kenansalar.melodia</id>
+  </replaces>
+
+  <url type="homepage">https://github.com/KenanSalar/Tunebirch</url>
+  <url type="bugtracker">https://github.com/KenanSalar/Tunebirch/issues</url>
+  <url type="vcs-browser">https://github.com/KenanSalar/Tunebirch</url>
   <url type="donation">https://ko-fi.com/kenansalar</url>
 
   <content_rating type="oars-1.1" />
