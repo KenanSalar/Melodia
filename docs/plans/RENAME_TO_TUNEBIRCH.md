@@ -612,12 +612,10 @@ took from 554 to 562.
     knows only `<cache>/Tunebirch`.
 - Guards:
   - The old socket is held: forward and exit. A respawn waits, honouring the old `MELODIA_RESPAWN`.
-  - The new folder exists: stop and log. **Open (found in Phase 1):** a tarball user who installs
-    the rename release by hand runs its `install-linux.sh` first, which creates
-    `$DATA_HOME/Tunebirch`. The guard would then refuse the move, and the library would come up
-    empty. The direction: the guard ignores a new folder that holds only a tarball install's binary,
-    `LICENSE` and `licenses/`, and moves the data in beside them. The old binary is dropped rather
-    than renamed over the new one (step 4).
+  - The new folder exists: stop and log, unless it holds only a tarball install's binary, `LICENSE`
+    and `licenses/`. A tarball user who installs the rename release by hand runs its
+    `install-linux.sh` first, which creates `$DATA_HOME/Tunebirch`, so the move puts the data in
+    beside them, dropping the old binary rather than renaming it over the new one (step 4).
   - **Windows refuses the folder rename (step 5) while any file inside is open.** A scratchpad
     probe on 2026-12-15 confirmed it, with delete sharing and for a file in a subfolder too.
     - Retry briefly. If Windows still refuses, run the session from the old folder, whose files
