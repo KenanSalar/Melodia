@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3.5 done; Phase 4 round 1 built, its hand check next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3.5 done; Phase 4 round 1 built, its Linux hand check passed, the Windows half next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -619,20 +619,26 @@ took from 554 to 562.
      never matched by prefix
   3. `melodia_r*.log` to `tunebirch_r*.log`, best effort: a log that won't move keeps its name and
      is reported
-  4. a tarball install's `Melodia` binary to `Tunebirch`, and the updater's `Melodia.old`,
-     `Melodia.new` and `Melodia.new.tar.gz`, with both `.meta.json` sidecars, removed by name: once
-     renamed, the updater only reaps `Tunebirch.*` names
+  4. a tarball install's `Melodia` binary to `Tunebirch`, or dropped under either name where the new
+     folder has its own, and the updater's `Melodia.old`, `Melodia.new` and `Melodia.new.tar.gz`,
+     with both `.meta.json` sidecars, removed by name: once renamed, the updater only reaps
+     `Tunebirch.*` names
   5. the folder itself, which is the commit point. Where a tarball install already made the new
      folder, each entry moves into it instead, and a failure moves back what went.
-  6. the `~/.local/bin/melodia` symlink, repointed if it points into the old folder
+  6. the `~/.local/bin/melodia` symlink, repointed if it points at the old binary. Every later boot
+     of the window that finds no old folder tries again, so a boot cut short before it still gets
+     there.
 - **The old update cache is swept on every boot of the window**, not once with the move:
   - `<cache>/Melodia/update-staging` best effort, then `<cache>/Melodia` if that leaves it empty.
+  - Not on a launch that a running copy takes: a running v0.25 may be downloading into it.
   - On Windows the in-app MSI relaunches the new build while msiexec is still writing its `/l*v`
     log there. v0.25.0's own log has `RelaunchMelodia` start at 09:34:31, and logging stopped at
     09:34:32.365.
   - A one-shot removal would leave the old MSI and its log behind for good, since the new pruner
     knows only `<cache>/Tunebirch`.
 - Guards:
+  - The app's own socket on the old folder is claimed first. A session deferred there takes the
+    launch, and a respawn waits for it to quit before anything moves.
   - The old socket is held: forward and exit. A respawn waits, honouring the old `MELODIA_RESPAWN`.
   - The new folder exists: stop and log if anything the move would put there is already there.
     - A tarball user who installs the rename release by hand runs its `install-linux.sh` first,
@@ -642,6 +648,13 @@ took from 554 to 562.
     - A folder a session already used collides on its store folders.
     - This replaced "holds only the tarball files", which an interrupted merge would fail: what it
       already moved has left the old folder, so it collides with nothing.
+    - A step that defers after an interrupted merge stops the boot instead, part of the library
+      having left the old folder. The next boot finishes the merge.
+      - The test is whether the new folder holds anything besides the tarball files and the
+        updater's staged `Tunebirch.*` ones. A folder that can't be read counts as not.
+      - The guard's own read failing takes the same test. An interrupted merge and a used folder
+        look alike from there, so a used `Tunebirch` beside an unreadable old folder stops the
+        boot rather than booting on it.
   - **Windows refuses the folder rename (step 5) while any file inside is open.** A scratchpad
     probe on 2026-12-15 confirmed it, with delete sharing and for a file in a subfolder too.
     - Retry briefly. If Windows still refuses, run the session from the old folder, whose files
@@ -687,6 +700,35 @@ took from 554 to 562.
       creating nothing.
   - **Not run:** the halt after a failed put-back (needs a fault injected), and a respawn timing
     out on the old socket.
+- **Fixed after the Linux hand check, from a review of the round:**
+  - A binary renamed in the old folder by a boot cut short before the folder moved is dropped when
+    a tarball install's folder appears meanwhile, rather than failing every later merge.
+  - The own-socket claim, the stop after an interrupted merge, the cache sweep skipped on a
+    forwarding launch, and the repoint retried (all in 4b above).
+- **Their hand check (passed 2026-12-16)**, a release build copied out of `target/`:
+  - **Setup:**
+    - Each scenario starts from a copy of a real v0.25.0 folder, made by `/usr/bin/melodia`, its
+      `-wal` uncheckpointed. It runs under a scratch `HOME` and `XDG_*`, a private D-Bus session,
+      and an `~/.asoundrc` that makes ALSA's default a `null` sink.
+    - A launch with no display exits after the move and the boot's data work, once winit finds no
+      display. A launch that has to stay up runs under `kwin_wayland --virtual`.
+  - **Leftover binary:** an old folder holding `Tunebirch`, merged into a tarball folder. The old
+    folder went, the install's binary stayed, and the database and settings moved.
+  - **Deferred session:**
+    - Forced with the data folder's parent read-only. The first launch deferred onto the old folder.
+    - A second launch with a track exited 0 in 0.69 s, and a decoy `melodia_r*.log` kept its name,
+      so no move step ran. The session loaded the track 0.12 s later.
+    - A respawn child left a second decoy alone while the session lived. Once the session was
+      stopped, it renamed the decoy and deferred.
+  - **Interrupted merge:** a tarball folder already holding `artwork`, with a read-only `lyrics`
+    folder forcing the merge's put-back. The boot stopped with the move's error. The new folder's
+    listing was unchanged, and nothing was recreated in the old folder. With `lyrics` writable
+    again, the next boot finished the merge.
+  - **Update cache:** with v0.25.0 up and a file in `<cache>/Melodia/update-staging`, a launch
+    exited 0 and the file stayed. Once v0.25.0 was stopped, the next boot moved the folder and
+    swept `<cache>/Melodia`.
+  - **Command link:** a `~/.local/bin/melodia` link left on the old binary after the move was
+    repointed by the next boot.
 
 **4c. Packaging and CI**
 - `[[bin]] name = "Tunebirch"`; `build.rs` ProductName and FileDescription (round 1).
@@ -816,7 +858,10 @@ took from 554 to 562.
     their file defaults, taskbar pins and the app's sound settings reset once. Windows ties the
     last two to the exe's path, which changes. On Linux the app's own volume in the system mixer
     resets once too: WirePlumber keeps it under the app's name (seen in its `stream-properties`
-    after the first run, 2026-12-16).
+    after the first run, 2026-12-16). So does a default app chosen for audio files: `mimeapps.list`
+    names the old desktop ID, which the release removes, and the freedesktop spec skips an entry
+    whose app is no longer installed, with no way to carry it across a rename
+    (`mime-apps/latest/default.html`).
 
 ### Phase 7: the crates pass (no behaviour change)
 - The 14 crates and their folders, and `-p` in the workflows and scripts.

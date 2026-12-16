@@ -79,8 +79,8 @@ pub fn library_files_from_argv() -> Vec<PathBuf> {
         .collect()
 }
 
-/// An app as its launches find each other: the prefix of its socket name and the variable a
-/// detached restart of it sets. Boot's move off the old name claims the old app's, until #116.
+/// What an app's launches find each other by: its socket-name prefix and the variable a detached
+/// restart of it sets. The move off the old name also claims the old app's, until #116.
 pub struct Instance {
     pub slug: &'static str,
     pub respawn_env: &'static str,

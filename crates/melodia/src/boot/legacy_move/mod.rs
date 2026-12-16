@@ -2,19 +2,20 @@
 //! socket, and its update cache. The one place that knows the old names; #116 deletes it.
 //!
 //! **Every step is safe to repeat**, so a move cut short by a crash or a refusal finishes on a
-//! later boot. Until it commits, the session runs from the old folder.
+//! later boot. Until it commits, the session runs from the old folder while that folder is whole.
 
 mod commit;
 mod inside;
 
 use std::io;
+use std::ops::ControlFlow;
 use std::path::{Path, PathBuf};
 
 use melodia_core::config::{DATA_DIR_ENV, Paths};
 use melodia_core::error::{AppError, AppResult, describe};
 use melodia_core::utils::exe::is_dev_build;
 use melodia_core::utils::redact::redact_home;
-use melodia_platform::services::platform::single_instance::{Claim, Instance};
+use melodia_platform::services::platform::single_instance::{self, Claim, Instance, Listener};
 
 /// The old app's folders, each beside ours under the same parent.
 const OLD_NAME: &str = "Melodia";
@@ -60,49 +61,72 @@ enum Outcome {
 
 /// Why a step stopped the move short.
 enum Stop {
-    /// Everything still opens under the names it holds, so the session runs from the old folder.
+    /// Everything still opens under the names it holds, so a session may run from the old folder.
     Defer(io::Error),
     /// Putting back a half-done step failed, so no session may open either half. The next boot
     /// finishes the step.
     Halt(io::Error),
 }
 
-/// Moves the old folder into place, `None` where a running copy of the old app took the launch.
+/// Moves the old folder into place, `None` where a running copy took the launch.
 pub fn run(files: &[PathBuf]) -> AppResult<Option<Boot>> {
     let mut warnings = Vec::new();
-    // The installed app's own cache, which a dev build leaves to it.
-    if !is_dev_build() {
-        sweep_old_update_cache();
-    }
     if std::env::var_os(OLD_DATA_DIR_ENV).is_some_and(|root| !root.is_empty()) {
         warnings.push(format!("{OLD_DATA_DIR_ENV} is no longer read; {DATA_DIR_ENV} replaces it"));
     }
+    let Some((paths, outcome)) = place(files, &mut warnings)? else {
+        return Ok(None);
+    };
+    // The installed app's own cache, which a dev build leaves to it. Past the claims, so a launch
+    // the old app took leaves its cache alone.
+    if !is_dev_build() {
+        sweep_old_update_cache();
+    }
+    Ok(Some(Boot { paths, report: Report { outcome, warnings } }))
+}
 
+/// Where this session runs, `None` where a running copy took the launch.
+fn place(files: &[PathBuf], warnings: &mut Vec<String>) -> AppResult<Option<(Paths, Outcome)>> {
     if let Some(root) = Paths::data_root_override()? {
-        return Ok(Some(boot(Paths::rooted_at(root), Outcome::Overridden, warnings)));
+        return Ok(Some((Paths::rooted_at(root), Outcome::Overridden)));
     }
     let new_root = Paths::data_root()?;
     let old_root = new_root.with_file_name(if is_dev_build() { OLD_DEV_NAME } else { OLD_NAME });
     if !std::fs::exists(&old_root)? {
-        return Ok(Some(boot(Paths::rooted_at(new_root), Outcome::NothingToMove, warnings)));
+        // The boot that moved the folder may have stopped short of the link.
+        #[cfg(target_os = "linux")]
+        repoint_command(&old_root, &new_root, warnings);
+        return Ok(Some((Paths::rooted_at(new_root), Outcome::NothingToMove)));
     }
 
-    // Held through the move, so a launch of the old app meanwhile forwards to this one rather than
-    // opening the folder mid-move.
-    let _old_name = match OLD_INSTANCE.claim(&old_root, files) {
-        Claim::Secondary => return Ok(None),
-        Claim::Primary(listener) => Some(listener),
-        Claim::Unenforced(e) => {
-            warnings.push(format!("old app's socket unclaimed: {}", describe(&e)));
-            None
-        }
+    // Both held through the move. A session deferred onto the old folder holds ours there, so a
+    // launch goes to it and a respawn waits for it to quit; the old app's keeps a launch of that
+    // app from opening the folder mid-move.
+    let ours = single_instance::claim(&old_root, files);
+    let ControlFlow::Continue(_ours) = hold(ours, "this app's", warnings) else {
+        return Ok(None);
     };
-    let (paths, outcome) = move_folder(old_root, new_root, &mut warnings)?;
-    Ok(Some(boot(paths, outcome, warnings)))
+    let old_app = OLD_INSTANCE.claim(&old_root, files);
+    let ControlFlow::Continue(_old_app) = hold(old_app, "the old app's", warnings) else {
+        return Ok(None);
+    };
+    move_folder(old_root, new_root, warnings).map(Some)
 }
 
-fn boot(paths: Paths, outcome: Outcome, warnings: Vec<String>) -> Boot {
-    Boot { paths, report: Report { outcome, warnings } }
+/// Whether the move may go past `claim`, with the listener to hold meanwhile where it bound one.
+fn hold(
+    claim: Claim,
+    whose: &str,
+    warnings: &mut Vec<String>,
+) -> ControlFlow<(), Option<Listener>> {
+    match claim {
+        Claim::Secondary => ControlFlow::Break(()),
+        Claim::Primary(listener) => ControlFlow::Continue(Some(listener)),
+        Claim::Unenforced(e) => {
+            warnings.push(format!("{whose} socket on the old folder unclaimed: {}", describe(&e)));
+            ControlFlow::Continue(None)
+        }
+    }
 }
 
 fn move_folder(
@@ -115,24 +139,26 @@ fn move_folder(
             return Ok((Paths::rooted_at(new), Outcome::Refused { from: old, collision }));
         }
         Ok(None) => {}
-        Err(error) => return Ok(deferred(old, error)),
+        Err(error) => return deferred(old, &new, error),
     }
     let committed = inside::rename_all(&old, &new, warnings)
         .and_then(|()| commit::commit(&old, &new, warnings));
     match committed {
         Ok(()) => {}
-        Err(Stop::Defer(error)) => return Ok(deferred(old, error)),
-        Err(Stop::Halt(error)) => {
-            return Err(AppError::io("could not finish moving the old data folder", error));
-        }
+        Err(Stop::Defer(error)) => return deferred(old, &new, error),
+        Err(Stop::Halt(error)) => return Err(halted(error)),
     }
     #[cfg(target_os = "linux")]
     repoint_command(&old, &new, warnings);
     Ok((Paths::rooted_at(new.clone()), Outcome::Moved { from: old, to: new }))
 }
 
-/// This session's paths in the old folder, at whichever name its database holds now.
-fn deferred(old: PathBuf, error: io::Error) -> (Paths, Outcome) {
+/// This session's paths in the old folder, at whichever name its database holds now. Where a merge
+/// cut short has left part of the library in `new`, the boot stops and the next one finishes it.
+fn deferred(old: PathBuf, new: &Path, error: io::Error) -> AppResult<(Paths, Outcome)> {
+    if commit::merge_begun(new) {
+        return Err(halted(error));
+    }
     let paths = Paths::rooted_at(old.clone());
     let old_database = inside::old_database(&old);
     let paths = if !paths.db_path.exists() && old_database.exists() {
@@ -140,7 +166,11 @@ fn deferred(old: PathBuf, error: io::Error) -> (Paths, Outcome) {
     } else {
         paths
     };
-    (paths, Outcome::Deferred { from: old, error })
+    Ok((paths, Outcome::Deferred { from: old, error }))
+}
+
+fn halted(error: io::Error) -> AppError {
+    AppError::io("could not finish moving the old data folder", error)
 }
 
 /// The old app's update cache, best effort on every boot rather than once: an in-app MSI upgrade

@@ -36,6 +36,18 @@ pub(super) fn first_collision(old: &Path, new: &Path) -> io::Result<Option<PathB
     Ok(None)
 }
 
+/// Whether `new` holds anything a merge brought, beyond what a tarball install and its updater put
+/// there. A folder that can't be read answers no, rather than stopping every boot over it.
+pub(super) fn merge_begun(new: &Path) -> bool {
+    let Ok(entries) = std::fs::read_dir(new) else {
+        return false;
+    };
+    entries.flatten().any(|entry| {
+        let name = PathBuf::from(entry.file_name());
+        !inside::is_install_file(&name) && !inside::is_staged_update(&name)
+    })
+}
+
 pub(super) fn commit(old: &Path, new: &Path, warnings: &mut Vec<String>) -> Result<(), Stop> {
     if std::fs::exists(new).map_err(Stop::Defer)? {
         merge(old, new, warnings)

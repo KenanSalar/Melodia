@@ -107,7 +107,6 @@ fn staged_msi_path_preserves_msi_extension_under_cache_dir() -> TestResult {
         Some("msi"),
         "msiexec dispatches on .msi extension; staging must preserve it"
     );
-    // File should live under <cache>/Tunebirch/update-staging/.
     let cache = dirs::cache_dir().ok_or("could not resolve cache dir for assert")?;
     let staging = cache.join("Tunebirch").join("update-staging");
     assert!(

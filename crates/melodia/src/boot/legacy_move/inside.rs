@@ -74,6 +74,14 @@ pub(super) fn is_install_file(name: &Path) -> bool {
     name == Path::new(brand::NAME) || LICENSE_FILES.iter().any(|license| name == Path::new(license))
 }
 
+/// What the updater stages beside a tarball install's binary, the binary's name and a suffix.
+/// Nothing a merge brings is named so, the database's name being lower-case.
+pub(super) fn is_staged_update(name: &Path) -> bool {
+    name.to_str()
+        .and_then(|name| name.strip_prefix(brand::NAME))
+        .is_some_and(|suffix| suffix.starts_with('.'))
+}
+
 /// The main file last, so the database never opens under a name its `-wal` doesn't share. A
 /// failure puts the set back, and halts the boot where it can't.
 fn rename_database(old: &Path, new_db: &Path) -> Result<(), Stop> {
@@ -152,10 +160,13 @@ fn clear_tarball_install(old: &Path, new: &Path) -> io::Result<()> {
         remove_if_present(&old.join(name))?;
     }
     let binary = old.join(OLD_BINARY);
+    let renamed = old.join(brand::NAME);
     if std::fs::exists(new.join(brand::NAME))? {
+        // Either name: a run cut short before the folder moved may have renamed it.
         remove_if_present(&binary)?;
+        remove_if_present(&renamed)?;
     } else {
-        rename_if_present(&binary, &old.join(brand::NAME))?;
+        rename_if_present(&binary, &renamed)?;
     }
     for name in LICENSE_FILES {
         if std::fs::exists(new.join(name))? {
