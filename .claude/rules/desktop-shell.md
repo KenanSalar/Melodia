@@ -49,8 +49,8 @@ not at all, on at least one platform.
   `window_chrome::controls`' `restart_toggle`.
 - **Every respawn goes through `window_chrome::request_respawn_and_quit`**, which can refuse and
   argues why the check sits before the exit.
-- **What the OS changes unannounced is re-read in the winit `Focused` arm**: the Windows app mode,
-  the accent a window border takes, the tray's surface. A new OS-owned colour joins that arm.
+- **What the OS changes unannounced is re-read in the winit `Focused` arm**: the Windows app mode
+  and the accent a window border takes. A new OS-owned colour joins that arm.
 - **The unfocused tint is one brush, `WindowChrome.mantle`**, which argues its terms, and every
   surface the chrome shows through reads it. One spelling the ternary, or `Theme.mantle`, stays
   dark on an unfocused KDE window.

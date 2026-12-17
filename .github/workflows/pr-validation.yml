@@ -39,7 +39,7 @@ jobs:
       # `predicate-quantifier: every` is what makes the `!` lines do anything,
       # the default `some` plus `**` matching every file and never skipping.
       # `assets/` and `.github/` are excluded per file, both holding real inputs
-      # (`melodia.ico`, the `include_*!`d payloads, the composites the jobs run):
+      # (`tunebirch.ico`, the `include_*!`d payloads, the composites the jobs run):
       # a file leaves only once nothing builds, reads or runs it before a merge.
       # The release workflows and CODEOWNERS stay in too: nothing exercises them
       # before a tag, and a control of that reach failing closed is worth a run.

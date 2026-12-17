@@ -6,7 +6,7 @@ fn main() {
 /// The repo-root icon, the file `wix/main.wxs` hands the MSI as `ProductICO`, so the two can't
 /// drift. Relative to the package root, a build script's working directory.
 #[cfg(target_os = "windows")]
-const ICON: &str = "../../assets/melodia.ico";
+const ICON: &str = "../../assets/tunebirch.ico";
 
 /// What Task Manager and the volume mixer call the running app. winresource would take the
 /// lowercase package name.

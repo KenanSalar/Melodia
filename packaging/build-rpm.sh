@@ -47,10 +47,7 @@ mkdir -p "$PKG_DIR"
 # Stage: binary + icon + desktop file + licenses + polkit helper/policy
 cp "$BINARY" "$PKG_DIR/tunebirch"
 chmod 0755 "$PKG_DIR/tunebirch"
-# With-background SVG for the OS launcher / taskbar / KRunner icon —
-# the without-background variant is reserved for the in-app custom
-# titlebar where the window mantle provides the disc behind the glyph.
-cp "$REPO_ROOT/assets/icons/logo-with-background.svg" "$PKG_DIR/tunebirch.svg"
+cp "$REPO_ROOT/assets/icons/logo.svg" "$PKG_DIR/tunebirch.svg"
 cp "$REPO_ROOT/LICENSE" "$PKG_DIR/LICENSE"
 # The two bundled fonts, the vendored winit fork and the crates on
 # copyleft terms are all compiled into the binary, so this package

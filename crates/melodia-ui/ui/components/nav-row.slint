@@ -13,8 +13,6 @@ export component NavRow inherits Rectangle {
     in property <length> pad-right: Theme.pad-md;
     // Off while the host's width follows a drag, so the inset doesn't ease behind the pointer.
     in property <bool> ease-padding: true;
-    // **Theme tokens only**: the ease below can't tell a stepped brush from an eased one, and the
-    // recolouring gate is what lets it ride a palette fade.
     in property <brush> selected-fill: Theme.surface1;
     in property <brush> hover-fill: Theme.surface0;
 
@@ -39,10 +37,10 @@ export component NavRow inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: Theme.radius-md;
+        // Unanimated: a pointer sweeping the rows would leave a fading trail behind it.
         background: root.selected
             ? root.selected-fill
             : (touch.has-hover ? root.hover-fill : transparent);
-        animate background { duration: Theme.dur-fast; easing: ease-in-out; enabled: !Theme.recoloring; }
 
         HorizontalLayout {
             padding-left: root.pad-left;

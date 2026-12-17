@@ -80,7 +80,7 @@ assets = [
     { dest = "usr/bin/melodia", link_name = "tunebirch" },
     ["../../packaging/io.github.kenansalar.Tunebirch.desktop", "usr/share/applications/io.github.kenansalar.Tunebirch.desktop", "644"],
     ["../../packaging/io.github.kenansalar.Tunebirch.metainfo.xml", "usr/share/metainfo/io.github.kenansalar.Tunebirch.metainfo.xml", "644"],
-    ["../../assets/icons/logo-with-background.svg", "usr/share/icons/hicolor/scalable/apps/tunebirch.svg", "644"],
+    ["../../assets/icons/logo.svg", "usr/share/icons/hicolor/scalable/apps/tunebirch.svg", "644"],
     ["../../LICENSE", "usr/share/doc/tunebirch/LICENSE", "644"],
     # The fonts, the vendored winit and the crates on copyleft terms all compile into
     # the binary, so this package owes their licence text. Globbed, so a new file needs

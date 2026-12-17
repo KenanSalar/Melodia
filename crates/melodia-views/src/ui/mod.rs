@@ -121,6 +121,3 @@ mod startup_motion_tests;
 #[cfg(test)]
 #[path = "tests/tab_search_header_tests.rs"]
 mod tab_search_header_tests;
-#[cfg(test)]
-#[path = "tests/titlebar_tests.rs"]
-mod titlebar_tests;

@@ -50,9 +50,8 @@
       repo. `sys.SOURCEFILEDIR` is the directory of *this* file (WiX appends the
       separator itself), so the hops out of it are the repo root without going
       through the working directory. Every repo-relative source in this file
-      spells it — including the product icon, which was a bare
-      `assets\melodia.ico` and worked only because cargo-wix happens to run from
-      the package root.
+      spells it, the product icon included: a bare `assets\tunebirch.ico` works
+      only while cargo-wix happens to run from the package root.
 
       Three hops, not one: this file sits at `crates/melodia/wix/`, which is
       cargo-wix's own default location for the package it installs, while every
@@ -161,18 +160,19 @@
         
         <!--
           Product icon shown in Add/Remove Programs ("Apps & features"
-          on Windows 10+). Shares the checked-in `assets\melodia.ico`
+          on Windows 10+). Shares the checked-in `assets\tunebirch.ico`
           with `build.rs`, which embeds the same multi-resolution ICO
           into Tunebirch.exe as the EXE's primary `ICON` resource, the one
           the taskbar, titlebar, Alt-Tab, Explorer and the Start Menu
           shortcut all draw. A logo change updates every surface in one
-          place. To regenerate from the WITH-background brand SVG:
+          place. To regenerate from the logo:
               magick -density 384 -background none \
-                assets/icons/logo-with-background.svg \
+                assets/icons/logo.svg \
                 -define icon:auto-resize=256,128,96,64,48,32,24,16 \
-                assets/melodia.ico
+                -define icon:png-compression-size=256 \
+                assets/tunebirch.ico
         -->
-        <Icon Id="ProductICO" SourceFile="$(var.RepoRoot)\assets\melodia.ico" />
+        <Icon Id="ProductICO" SourceFile="$(var.RepoRoot)\assets\tunebirch.ico" />
         <Property Id="ARPPRODUCTICON" Value="ProductICO" />
 
         <!--

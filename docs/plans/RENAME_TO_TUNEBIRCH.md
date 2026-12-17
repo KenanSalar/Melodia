@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 4 done; Phase 5 next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 4 and 5a done; 5b next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -1050,7 +1050,7 @@ took from 554 to 562.
   only `MELODIA_REPO_ROOT` (Phase 7).
 
 ### Phase 5: the new logo and the Tunebirch theme
-**5a. The logo** (the prepared one,
+**5a. The logo (done)** (the prepared one,
 `~/Downloads/detailed-headphones/app-icons/headphones-studio-petrol-sand.svg`)
 - **One SVG, used everywhere.** The tile with its petrol background serves the launcher, the
   packages, the README, the titlebar, the tray, the Windows icon and Discord. The tile stays
@@ -1063,29 +1063,33 @@ took from 554 to 562.
   - Every consumer points at the new file: the packaging scripts, the deb assets in
     `crates/melodia/Cargo.toml`, `desktop_integration.rs:28`, the README header,
     `gen-discord-assets.py` and the `main.wxs` recipe.
-- **The titlebar** (`custom-titlebar.slint:65`) mounts the tile without `colorize`. If Slint's
-  `@image-url` won't reach outside `melodia-ui`, the file lives in
-  `crates/melodia-ui/ui/assets/icons/` and the other consumers point there, so there is still one
-  copy.
+- **The titlebar** (`custom-titlebar.slint:65`) mounts the root `assets/icons/logo.svg` without
+  `colorize`.
+  - Slint's `@image-url` reaches outside the crate: `passes/resolving.rs` joins a relative path to
+    the `.slint` file's folder.
+  - `slint-build` emits `rerun-if-changed` for every embedded file.
 - **Generated from it:**
   - `assets/tunebirch.ico`, renamed from `melodia.ico`, built with the `magick` recipe in
-    `main.wxs:155-158`. `crates/melodia/build.rs:9`, `main.wxs:160` and the root `Cargo.toml:331`
-    comment follow.
+    `main.wxs`. `crates/melodia/build.rs:9` and the root `Cargo.toml` comment follow.
+    - ImageMagick 7.1.2 stores a 256 px entry as PNG only under
+      `icon:png-compression-size=256`. Without it the file grew from 154 KB to 411 KB, so the
+      recipe carries it.
   - `assets/icons/tray.png` (64×64).
   - The Discord art in `assets/discord/`, from `gen-discord-assets.py`. The script reads the one
-    SVG, its `BACKGROUND` becomes the tile's petrol `#0F5E5A`, and the play and pause badges take
-    the logo's colours in place of Catppuccin's blue and teal. The art is uploaded in Phase 6.
+    SVG, and its `BACKGROUND` is the tile's petrol `#0F5E5A`. The play and pause badges are flat
+    apricot `#F79A62`, the waveform's colour. The art is uploaded in Phase 6.
 - **Deleted, since nothing recolours the logo any more:**
-  - `Theme.brand-mark` (`theme.slint:90-92`) and the titlebar's `colorize`
+  - `Theme.brand-mark` and the titlebar's `colorize`
   - the tray's light-panel repaint:
     - `tray/light_taskbar.rs`
-    - `BRAND_MARK_ON_LIGHT` (`palette.rs:93`, re-exported from `themes/mod.rs`)
+    - `BRAND_MARK_ON_LIGHT`, with its re-export from `themes/mod.rs`
     - the light/dark icon choice in `ksni_backend.rs` and `tray_icon_backend.rs`
-    - `tray_bridge.rs`'s `on_light_panel` and its re-check
+    - `tray_bridge.rs`'s `on_light_panel`, `PANEL_RECHECK` and `refresh_icon`, with its three
+      callers (the `Focused` arm, Windows' `ThemeChanged` arm and the system-theme watcher)
     - the two probes only the tray reads, `system_theme::plasma_panel_is_light` and
       `color_mode::taskbar_theme`
-  - Every test that pins them changes in this phase: `titlebar_tests.rs`,
-    `light_taskbar_tests.rs` and `registry_tests.rs`.
+  - The tests that pinned them: `titlebar_tests.rs`, `light_taskbar_tests.rs` and
+    `registry_tests.rs`'s brand-mark pin.
 - Phase 4 already renamed the installed icon to `tunebirch.svg`, along with `Icon=` and the
   policy's `icon_name`. This phase changes only what they show.
 
@@ -1220,3 +1224,19 @@ took from 554 to 562.
   - the launcher icon, the MSI's icon and the Discord art
   - the Tunebirch theme in Settings and in onboarding: both variants, System following the
     desktop, every accent, and the aurora backdrop over it
+
+  5a's Linux half passed 2026-12-17 on a `cargo mcp` build over a copied data folder:
+  - The titlebar tile on Mocha and Latte, not recoloured.
+  - The tray tile on a dark and a light Plasma panel.
+  - Discord with the portal's new art:
+    - "Listening to Tunebirch", with the apricot play badge over album art and the pause badge
+      when paused.
+    - With album art off, the `tunebirch` logo, which takes no badge while playing
+      (`payload.rs`).
+  - A dev build's taskbar entry shows Wayland's generic icon until the renamed package is
+    installed: Plasma finds the icon through `io.github.kenansalar.Tunebirch.desktop`, and only
+    v0.25.0's `com.github.kenansalar.melodia.desktop` is on the machine.
+  - Still open:
+    - On Windows: the tray in a light and a dark taskbar, the MSI's and the exe's icons, and
+      clippy over the Windows-only edits.
+    - The launcher icon after a package install.

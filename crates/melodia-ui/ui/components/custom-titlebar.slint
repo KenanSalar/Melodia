@@ -62,10 +62,7 @@ export component CustomTitleBar inherits Rectangle {
 
                 Image {
                     horizontal-stretch: 0;
-                    source: @image-url("../assets/icons/logo-without-background.svg");
-                    // The asset's gradient is Mocha's. `colorize` composites a brush through its
-                    // alpha, so the mark tracks the palette and the ramp survives.
-                    colorize: Theme.brand-mark;
+                    source: @image-url("../../../../assets/icons/logo.svg");
                     width: 18px;
                     height: 18px;
                     image-fit: contain;

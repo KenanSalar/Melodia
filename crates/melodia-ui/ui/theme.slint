@@ -84,13 +84,6 @@ export global Theme {
     // is a recess under every palette.
     out property <brush> scrollbar-track-on-card: root.crust;
 
-    // The titlebar mark sits on `mantle`, where the asset's Mocha pastels wash out on a light
-    // palette. Latte's own pair rather than `darker()`, which divides HSV value alone and greys a
-    // pastel.
-    out property <brush> brand-mark: root.is-light(root.mantle)
-        ? @linear-gradient(135deg, #1e66f5 0%, #179299 100%)
-        : @linear-gradient(135deg, #89b4fa 0%, #94e2d5 100%);
-
     // Layout
     out property <length> sidebar-collapsed-w: 46px;
     out property <length> sidebar-default-w: 180px;

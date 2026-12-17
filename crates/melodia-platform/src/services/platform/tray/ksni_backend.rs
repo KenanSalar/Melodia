@@ -90,8 +90,6 @@ impl ksni::Tray for MelodiaTray {
 /// icon.
 pub struct LinuxTray {
     handle: ksni::blocking::Handle<MelodiaTray>,
-    /// The panel the icon was last painted for, so a recheck that finds it unchanged sets nothing.
-    on_light_panel: bool,
 }
 
 impl LinuxTray {
@@ -100,17 +98,6 @@ impl LinuxTray {
         self.handle.update(move |tray| {
             tray.snapshot = snapshot;
         });
-    }
-
-    /// Repaints the icon only where the panel changed since it was last painted.
-    pub fn set_on_light_panel(&mut self, on_light_panel: bool) {
-        if self.on_light_panel == on_light_panel {
-            return;
-        }
-        let icon = icon_for(on_light_panel);
-        if self.handle.update(move |tray| tray.icon = icon).is_some() {
-            self.on_light_panel = on_light_panel;
-        }
     }
 }
 
@@ -130,12 +117,9 @@ fn rgba_to_argb(mut rgba: Vec<u8>) -> Vec<u8> {
 }
 
 /// Empty if the asset won't decode.
-fn icon_for(on_light_panel: bool) -> Vec<Icon> {
+fn icon() -> Vec<Icon> {
     super::decode_icon()
-        .and_then(|(w, h, mut rgba)| {
-            if on_light_panel {
-                super::light_taskbar::paint(&mut rgba, w, h);
-            }
+        .and_then(|(w, h, rgba)| {
             Some(Icon {
                 width: i32::try_from(w).ok()?,
                 height: i32::try_from(h).ok()?,
@@ -146,16 +130,15 @@ fn icon_for(on_light_panel: bool) -> Vec<Icon> {
 }
 
 /// `None` with no SNI host, as on vanilla GNOME, or no D-Bus.
-pub fn init(action_tx: mpsc::Sender<TrayAction>, on_light_panel: bool) -> Option<LinuxTray> {
+pub fn init(action_tx: mpsc::Sender<TrayAction>) -> Option<LinuxTray> {
     use ksni::blocking::TrayMethods;
 
-    let icon = icon_for(on_light_panel);
-    let tray = MelodiaTray { snapshot: TraySnapshot::default(), icon, action_tx };
+    let tray = MelodiaTray { snapshot: TraySnapshot::default(), icon: icon(), action_tx };
 
     match tray.spawn() {
         Ok(handle) => {
             log::info!("System tray registered (StatusNotifierItem)");
-            Some(LinuxTray { handle, on_light_panel })
+            Some(LinuxTray { handle })
         }
         Err(e) => {
             log::info!(

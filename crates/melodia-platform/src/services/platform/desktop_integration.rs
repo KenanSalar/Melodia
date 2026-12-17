@@ -23,9 +23,7 @@ const DESKTOP_ENTRY: &str =
 /// The command a package puts on `$PATH`, which [`render_desktop`] swaps for the binary's path.
 const PACKAGED_EXEC: &str = concat!("Exec=", melodia_core::brand_slug!(), " ");
 
-/// The with-background variant, the disc belonging in launcher contexts, matching what
-/// `install-linux.sh` and `build-rpm.sh` ship.
-const ICON_SVG: &[u8] = include_bytes!("../../../../../assets/icons/logo-with-background.svg");
+const ICON_SVG: &[u8] = include_bytes!("../../../../../assets/icons/logo.svg");
 
 /// So a tarball install shows in software centres with the right name, developer and licence; the
 /// file RPM/DEB ship system-wide, verbatim.

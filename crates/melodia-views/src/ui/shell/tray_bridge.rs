@@ -1,8 +1,6 @@
 //! The tray's two directions, its actions in and the player's state out, plus the close-to-tray
 //! state a close and the tray's Show/Hide read.
 
-#[cfg(target_os = "linux")]
-use std::sync::LazyLock;
 use std::sync::atomic::{AtomicBool, Ordering};
 
 use slint::ComponentHandle;
@@ -12,8 +10,6 @@ use crate::ui::shell::event_sink::SlintEventSink;
 use crate::ui::window_chrome::geometry::{self, Reshow};
 use melodia_app::services::updater;
 use melodia_app::state::AppState;
-#[cfg(target_os = "linux")]
-use melodia_app::state::Signal;
 use melodia_app::tasks::TaskSpawner;
 use melodia_core::error::describe;
 use melodia_engine::player::engine::event_sink::{EventSink, PlayerEvent};
@@ -22,8 +18,6 @@ use melodia_engine::player::engine::types::PlaybackStatus;
 use melodia_platform::services::platform::tray::{
     self, TRAY_ACTION_CHANNEL_CAP, TrayAction, TraySnapshot,
 };
-#[cfg(target_os = "linux")]
-use melodia_platform::services::platform::{desktop, system_theme};
 use melodia_ui::{AppWindow, Settings, Visualizer};
 
 /// Mirrors `settings.tray.close_to_tray`, so a close reads it without touching disk.
@@ -40,10 +34,6 @@ static HIDDEN_TO_TRAY: AtomicBool = AtomicBool::new(false);
 
 /// How many timer ticks a rebuilt window's size is re-asserted for.
 const RESTORE_ATTEMPTS: u8 = 8;
-
-/// Asks the Linux subscriber, which owns the tray, to re-read the panel under it.
-#[cfg(target_os = "linux")]
-static PANEL_RECHECK: LazyLock<Signal> = LazyLock::new(Signal::new);
 
 pub fn set_close_to_tray(on: bool) {
     CLOSE_TO_TRAY.store(on, Ordering::Relaxed);
@@ -204,7 +194,7 @@ pub fn install(spawner: &TaskSpawner, state: &AppState, ui: &AppWindow) {
     #[cfg(target_os = "linux")]
     {
         // ksni runs its own thread, so it can be created now.
-        match tray::init_tray(tx, on_light_panel()) {
+        match tray::init_tray(tx) {
             Some(linux_tray) => {
                 TRAY_ACTIVE.store(true, Ordering::Relaxed);
                 ui.global::<Settings>().set_tray_active(true);
@@ -233,25 +223,6 @@ pub fn install(spawner: &TaskSpawner, state: &AppState, ui: &AppWindow) {
             log::warn!("tray: failed to schedule creation: {}", describe(&e));
         }
     }
-}
-
-/// Repaint the tray icon for the taskbar's or panel's current mode, on the UI thread. Neither OS
-/// says when only that surface moves (the Windows mode, a Plasma style), so a focus gain asks, as
-/// the window border's colour does.
-#[cfg(any(target_os = "windows", target_os = "linux"))]
-pub fn refresh_icon() {
-    #[cfg(target_os = "windows")]
-    tray::refresh_tray_icon();
-    #[cfg(target_os = "linux")]
-    PANEL_RECHECK.bump();
-}
-
-/// Whether the tray sits on a light panel. Gated on the session rather than on Plasma's files, which
-/// another desktop can leave behind and which describe no panel there, so elsewhere the icon keeps
-/// the asset's colours.
-#[cfg(target_os = "linux")]
-fn on_light_panel() -> bool {
-    desktop::is_kde_desktop() && system_theme::plasma_panel_is_light()
 }
 
 /// Tear the tray down, on the UI thread and before `process::exit` skips every
@@ -335,13 +306,8 @@ fn snapshot_from_vm(vm: Option<&PlayerViewModel>) -> TraySnapshot {
 
 /// Owns the `Send` `LinuxTray`, whose drop at the task's end removes the icon.
 #[cfg(target_os = "linux")]
-fn spawn_state_subscriber_linux(
-    spawner: &TaskSpawner,
-    state: &AppState,
-    mut tray: tray::LinuxTray,
-) {
+fn spawn_state_subscriber_linux(spawner: &TaskSpawner, state: &AppState, tray: tray::LinuxTray) {
     let mut rx = state.sinks.view_model.subscribe();
-    let mut panel_recheck = PANEL_RECHECK.subscribe();
     spawner.spawn_cancellable(move |shutdown| async move {
         // `update` is a blocking D-Bus round trip, hence `block_in_place`. The channel emits on
         // every state change, so a snapshot unchanged from the last is skipped.
@@ -360,9 +326,6 @@ fn spawn_state_subscriber_linux(
                     }
                     tokio::task::block_in_place(|| tray.update(&snapshot));
                     last = snapshot;
-                }
-                Ok(()) = panel_recheck.changed() => {
-                    tokio::task::block_in_place(|| tray.set_on_light_panel(on_light_panel()));
                 }
             }
         }

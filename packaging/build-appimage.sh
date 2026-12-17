@@ -90,13 +90,9 @@ mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/i
 cp "$BINARY" "$APPDIR/usr/bin/tunebirch"
 chmod +x "$APPDIR/usr/bin/tunebirch"
 
-# Icon — linuxdeploy uses the basename to derive `Icon=` in the desktop
-# file, so the SVG filename must match the .desktop's Icon= field. Use
-# the WITH-background brand SVG: it ships as the taskbar / launcher /
-# alt-tab thumbnail icon where there's no app chrome behind the glyph.
-# The without-background variant is reserved for the in-app custom
-# titlebar where the window mantle already provides the disc.
-cp "$REPO_ROOT/assets/icons/logo-with-background.svg" "$APPDIR/tunebirch.svg"
+# linuxdeploy derives the desktop file's `Icon=` from the icon's basename, so
+# the SVG's name has to match the .desktop's Icon= field.
+cp "$REPO_ROOT/assets/icons/logo.svg" "$APPDIR/tunebirch.svg"
 
 cp "$REPO_ROOT/packaging/io.github.kenansalar.Tunebirch.desktop" "$APPDIR/"
 
