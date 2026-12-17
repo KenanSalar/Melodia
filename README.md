@@ -1,9 +1,9 @@
-# <img src="assets/icons/logo-with-background.svg" width="48" align="absmiddle" alt=""> Melodia
+# <img src="assets/icons/logo-with-background.svg" width="48" align="absmiddle" alt=""> Tunebirch
 
 **A fast, lightweight cross-platform desktop music player built with [Slint](https://slint.dev/) and pure Rust.**
 
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/github/v/release/KenanSalar/Melodia?label=version&color=blueviolet)](https://github.com/KenanSalar/Melodia/releases)
+[![Version](https://img.shields.io/github/v/release/KenanSalar/Tunebirch?label=version&color=blueviolet)](https://github.com/KenanSalar/Tunebirch/releases)
 [![Platforms](https://img.shields.io/badge/platforms-Linux%20%C2%B7%20Windows-success.svg)](#installation)
 [![Built with Rust](https://img.shields.io/badge/built%20with-Rust%20%2B%20Slint-orange.svg)](https://www.rust-lang.org/)
 
@@ -27,21 +27,21 @@
 ## Installation
 
 Linux (X11 and Wayland) and Windows, on both `x86_64` and `aarch64`. Take the latest build from the
-[Releases page](https://github.com/KenanSalar/Melodia/releases).
+[Releases page](https://github.com/KenanSalar/Tunebirch/releases).
 
 | Format | Install |
 |--------|---------|
-| `.rpm` (Fedora/RHEL) | `sudo dnf install ./melodia-*.rpm` |
-| `.deb` (Debian/Ubuntu) | `sudo apt install ./melodia-*.deb` |
-| AppImage | `chmod +x melodia-*.AppImage && ./melodia-*.AppImage` |
-| Tarball | Extract, then `./install-linux.sh`, which installs into `~/.local/share/Melodia` with no `sudo`, so the in-app updater can replace it |
+| `.rpm` (Fedora/RHEL) | `sudo dnf install ./tunebirch-*.rpm` |
+| `.deb` (Debian/Ubuntu) | `sudo apt install ./tunebirch-*.deb` |
+| AppImage | `chmod +x tunebirch-*.AppImage && ./tunebirch-*.AppImage` |
+| Tarball | Extract, then `./install-linux.sh`, which installs into `~/.local/share/Tunebirch` with no `sudo`, so the in-app updater can replace it |
 | Windows | Run the installer |
 
-Melodia updates itself in place, minisign-signed. Release artifacts also carry
+Tunebirch updates itself in place, minisign-signed. Release artifacts also carry
 build-provenance attestations, verifiable with:
 
 ```bash
-gh attestation verify <file> --repo KenanSalar/Melodia
+gh attestation verify <file> --owner KenanSalar
 ```
 
 ## Screenshots
@@ -113,7 +113,7 @@ Shrink the window and the full UI collapses into a mini-player that grows with i
 - Star ratings, play and skip counts, natural sort, resizable and toggleable columns
 - Multi-selection on every list and card grid: tick one to start, click to add, shift-click for a range, and right-click to queue, rate or tag the whole set. `Esc` clears it
 - Copy from any right-click menu: a song's title, artist, album, "Artist - Title" or file path, an album's name, or a station's name, stream URL or website, one line per selected item
-- Undo for removals: tracks taken out of a playlist or the queue, deleted playlists, a smart playlist's rules once it is converted, Clear queue, a play that replaces a queue you built, favorites, radio stations, the equalizer's Reset and the bands an import replaces, a device's headphone correction, and recent searches' Clear all. A notice names what went and offers Undo, or `Ctrl+Z` while it is up, and waits while the pointer is over it or Melodia is in the background; a line traced round its Undo button counts down the time left. Settings ▸ Accessibility turns undo off altogether, per kind, or for single items, and sets how long the notice stays
+- Undo for removals: tracks taken out of a playlist or the queue, deleted playlists, a smart playlist's rules once it is converted, Clear queue, a play that replaces a queue you built, favorites, radio stations, the equalizer's Reset and the bands an import replaces, a device's headphone correction, and recent searches' Clear all. A notice names what went and offers Undo, or `Ctrl+Z` while it is up, and waits while the pointer is over it or Tunebirch is in the background; a line traced round its Undo button counts down the time left. Settings ▸ Accessibility turns undo off altogether, per kind, or for single items, and sets how long the notice stays
 - Tag editing for one track or many, cover art included, written straight back to the files. Artists, genres and the ten studio credits are each an editable list, beside work and movement, key, mood, ISRC, label, catalog number, barcode and medium
 - Manual and smart playlists, the latter rule-based and resolved live until you convert one to a regular playlist that keeps the tracks it holds; `.m3u8` import and export, several at once as one `.zip` that imports back without extracting, drag-and-drop import, and reordering that moves a whole selection
 - A database backup before every schema migration, three kept
@@ -136,7 +136,7 @@ Shrink the window and the full UI collapses into a mini-player that grows with i
 - Right-click the playing song in the player bar for the menu its row has in a list
 - Playback speed 0.25×–2.0×, a playback-linked sleep timer, resume on startup, media keys
 - Sample-rate conversion wherever a file's rate isn't the output's or the speed isn't 1×, band-limited or a CPU-light linear (the Windows default) under Settings ▸ Output. It carries across gapless track changes and is skipped where the rates already match
-- A responsive mini-player that rearranges as you resize, from a one-line strip to a column with Up Next or lyrics, and reopens as the mini-player if you closed Melodia from it
+- A responsive mini-player that rearranges as you resize, from a one-line strip to a column with Up Next or lyrics, and reopens as the mini-player if you closed Tunebirch from it
 
 </details>
 
@@ -149,7 +149,7 @@ Shrink the window and the full UI collapses into a mini-player that grows with i
 - **Output Device** (**Exclusive Device** on Linux) picks the sound card to claim, and on Windows routes shared output too. An unplugged device hands playback to the default and is taken back as soon as it returns
 - A device that refuses the claim never costs you the music: playback carries on shared, and a notification and the panel say why
 - **Unsupported Sample Rates** can resample a file to a rate the device has rather than give up the claim, staying gapless wherever the device's rate doesn't change
-- Dither wherever samples Melodia changed are narrowed to 16 or 24 bits, while untouched samples still pass bit-exact
+- Dither wherever samples Tunebirch changed are narrowed to 16 or 24 bits, while untouched samples still pass bit-exact
 - **Hardware Volume** turns the device's own volume control instead of scaling the samples, so the slider keeps the sound bit-perfect and the system's volume keys move it too
 - **Give the Device Back When Paused** hands the device to other apps after five minutes paused; pressing play takes it again
 - A choosable buffer period, a short silence for DACs that mute while switching sample rates, and on Windows a polling mode for USB devices that stutter
@@ -202,7 +202,7 @@ Shrink the window and the full UI collapses into a mini-player that grows with i
 <details>
 <summary><b>Formats and languages</b>: MP3, FLAC, AAC, ALAC, Opus, and more, in sixteen locales</summary>
 
-MP3, FLAC, M4A/M4B (AAC and ALAC), raw AAC (`.aac`), Ogg Vorbis (`.ogg`, `.oga`), Opus (`.opus`, up to 7.1), WAV (PCM and ADPCM), AIFF/AIFF-C, Matroska (`.mka`), and CAF. Matroska and CAF carry no tags Melodia can read, so those tracks list under their filename, as does anything whose tags are too damaged to parse.
+MP3, FLAC, M4A/M4B (AAC and ALAC), raw AAC (`.aac`), Ogg Vorbis (`.ogg`, `.oga`), Opus (`.opus`, up to 7.1), WAV (PCM and ADPCM), AIFF/AIFF-C, Matroska (`.mka`), and CAF. Matroska and CAF carry no tags Tunebirch can read, so those tracks list under their filename, as does anything whose tags are too damaged to parse.
 
 Sixteen locales (English, German, French, Spanish, Turkish, Greek, Italian, Brazilian Portuguese, European Portuguese, Dutch, Polish, Indonesian, Russian, Ukrainian, Hungarian, Vietnamese), switchable at runtime with no restart under Settings ▸ Language.
 
@@ -216,7 +216,7 @@ Sixteen locales (English, German, French, Spanish, Turkish, Greek, Italian, Braz
 - OS media controls (MPRIS2 on Linux, SMTC on Windows) and media keys
 - A system-tray icon with playback controls, on by default, and an optional close-to-tray; both under Settings ▸ Window
 - A daily update check, named on first run and switchable under Settings ▸ Updates. It asks GitHub for a signed manifest and nothing else; package-managed installs skip it entirely
-- Set Melodia as your default player and double-click a track; it runs as a single instance, so files open in the window you already have
+- Set Tunebirch as your default player and double-click a track; it runs as a single instance, so files open in the window you already have
 - Always-on-top on Windows, on any X11 desktop, and on Wayland under KDE, or GNOME with the Window Calls extension
 - On Linux, a self-deploying desktop entry and AppStream metadata for KDE Discover and GNOME Software
 - Window, queue, and navigation state persisted across sessions
@@ -225,7 +225,7 @@ Sixteen locales (English, German, French, Spanish, Turkish, Greek, Italian, Braz
 
 ## Footprint
 
-Release builds on one dual-boot PC, a Ryzen 7 9800X3D (8 cores, 16 threads) with an RTX 3080 and the window on a 144 Hz display. Melodia opened on a playlist's detail view, the visualizer in the Mirrored style, and each scenario is sampled every second for 60 s: memory is the median sample, CPU and GPU the total over that minute. With a 512-track library, the native titlebar, and each platform's default sample-rate conversion:
+Release builds on one dual-boot PC, a Ryzen 7 9800X3D (8 cores, 16 threads) with an RTX 3080 and the window on a 144 Hz display. Tunebirch opened on a playlist's detail view, the visualizer in the Mirrored style, and each scenario is sampled every second for 60 s: memory is the median sample, CPU and GPU the total over that minute. With a 512-track library, the native titlebar, and each platform's default sample-rate conversion:
 
 | Scenario | Linux, PSS | Linux, CPU (1 core) | Windows, Private WS | Windows, CPU (1 core) |
 | --- | --- | --- | --- | --- |
@@ -238,7 +238,7 @@ Each memory column is what that platform's own monitor shows, KDE System Monitor
 <details>
 <summary><b>Linux (Fedora)</b>: every scenario, both titlebars, both libraries</summary>
 
-Measured with [`scripts/measure-footprint.py`](scripts/measure-footprint.py) on KDE Plasma under Wayland, with the default Band-Limited sample-rate conversion. Startup is sampled from the moment Melodia launches, and every other scenario starts 90 s after the launch or 70 s after the switch into it, once the database connections either opened have closed. The Songs tab is My Library ▸ Songs, opened with the playlist still playing; double-clicking its first track queues the whole library, and the queue sheet opens over that queue.
+Measured with [`scripts/measure-footprint.py`](scripts/measure-footprint.py) on KDE Plasma under Wayland, with the default Band-Limited sample-rate conversion. Startup is sampled from the moment Tunebirch launches, and every other scenario starts 90 s after the launch or 70 s after the switch into it, once the database connections either opened have closed. The Songs tab is My Library ▸ Songs, opened with the playlist still playing; double-clicking its first track queues the whole library, and the queue sheet opens over that queue.
 
 #### Native titlebar
 
@@ -288,14 +288,14 @@ With both libraries, 51,012 tracks:
 | Playing, whole library queued | 39.70 MiB | 103.48 MiB | 96.73 MiB | 171.85 MiB | 30.00 MiB | 0.48% | 0.03% | 0.00% |
 | Playing, queue sheet open | 40.86 MiB | 105.53 MiB | 99.64 MiB | 173.01 MiB | 30.00 MiB | 0.53% | 0.03% | 0.00% |
 
-Linux keeps no commit charge per process, so **Anonymous** is the figure to compare: the memory Melodia allocated itself, in RAM or in swap, which nothing another process does can move. **PSS** is KDE System Monitor's Memory column. It adds a share of the file-backed pages, mostly the binary and the shared graphics stack rather than anything Melodia allocated, and that share shrinks whenever another program maps the same libraries. **USS** is the part no other process maps, what closing Melodia gives back, and System Monitor's Private column. **RSS** counts every shared page in full. **GPU memory** is the video memory the NVIDIA driver charges to Melodia, where FemtoVG keeps its textures and framebuffers, counted apart from the rest. **CPU (1 core)** counts one full core as 100%, and **CPU (all cores)** spreads that across all 16 threads, as System Monitor's CPU column does. **GPU** is the utilization the NVIDIA driver reports for Melodia, in whole percents each second.
+Linux keeps no commit charge per process, so **Anonymous** is the figure to compare: the memory Tunebirch allocated itself, in RAM or in swap, which nothing another process does can move. **PSS** is KDE System Monitor's Memory column. It adds a share of the file-backed pages, mostly the binary and the shared graphics stack rather than anything Tunebirch allocated, and that share shrinks whenever another program maps the same libraries. **USS** is the part no other process maps, what closing Tunebirch gives back, and System Monitor's Private column. **RSS** counts every shared page in full. **GPU memory** is the video memory the NVIDIA driver charges to Tunebirch, where FemtoVG keeps its textures and framebuffers, counted apart from the rest. **CPU (1 core)** counts one full core as 100%, and **CPU (all cores)** spreads that across all 16 threads, as System Monitor's CPU column does. **GPU** is the utilization the NVIDIA driver reports for Tunebirch, in whole percents each second.
 
 </details>
 
 <details>
 <summary><b>Windows</b>: every scenario, both titlebars, both libraries</summary>
 
-Measured with [`scripts/measure-footprint.py`](scripts/measure-footprint.py), on an output device Windows mixes at 192 kHz, so every track passes through the sample-rate conversion. Startup is sampled from the moment Melodia launches, and every other scenario starts 90 s after the launch or 70 s after the switch into it, once the database connections either opened have closed. The Songs tab is My Library ▸ Songs, opened with the playlist still playing; double-clicking its first track queues the whole library, and the queue sheet opens over that queue.
+Measured with [`scripts/measure-footprint.py`](scripts/measure-footprint.py), on an output device Windows mixes at 192 kHz, so every track passes through the sample-rate conversion. Startup is sampled from the moment Tunebirch launches, and every other scenario starts 90 s after the launch or 70 s after the switch into it, once the database connections either opened have closed. The Songs tab is My Library ▸ Songs, opened with the playlist still playing; double-clicking its first track queues the whole library, and the queue sheet opens over that queue.
 
 #### Native titlebar
 
@@ -349,7 +349,7 @@ With both libraries, 51,012 tracks:
 
 Both tables use the default Linear sample-rate conversion. Band-Limited costs more CPU while playing: with the 512-track library, about 2.1% of one core in the list view and about 6.2% with the visualizer live.
 
-Windows keeps no PSS, so **Commit** is the figure to compare: the private memory Windows has set aside for Melodia, in RAM or paged out, which doesn't fall when Windows trims the process. **Private WS** is Task Manager's Memory column, the private memory in RAM at that moment. **Working set** adds the pages Melodia shares with other processes, mostly system DLLs. **GPU dedicated** and **GPU shared** are the video memory Task Manager lists per process, where FemtoVG keeps its textures and framebuffers, counted apart from commit. **CPU (1 core)** counts one full core as 100%, and **CPU (all cores)** spreads that across all 16 threads, as Task Manager's Details tab does. **GPU** is the busiest GPU engine, Task Manager's per-process figure.
+Windows keeps no PSS, so **Commit** is the figure to compare: the private memory Windows has set aside for Tunebirch, in RAM or paged out, which doesn't fall when Windows trims the process. **Private WS** is Task Manager's Memory column, the private memory in RAM at that moment. **Working set** adds the pages Tunebirch shares with other processes, mostly system DLLs. **GPU dedicated** and **GPU shared** are the video memory Task Manager lists per process, where FemtoVG keeps its textures and framebuffers, counted apart from commit. **CPU (1 core)** counts one full core as 100%, and **CPU (all cores)** spreads that across all 16 threads, as Task Manager's Details tab does. **GPU** is the busiest GPU engine, Task Manager's per-process figure.
 
 </details>
 
@@ -404,8 +404,8 @@ sudo dnf install fontconfig-devel freetype-devel alsa-lib-devel \
 ```
 
 ```bash
-git clone https://github.com/KenanSalar/Melodia.git
-cd Melodia
+git clone https://github.com/KenanSalar/Tunebirch.git
+cd Tunebirch
 
 cargo run -p melodia                                     # debug build, runs the app
 cargo build --release -p melodia                         # release → target/release/Tunebirch
@@ -417,7 +417,7 @@ cargo test --workspace                                   # tests
 <summary>Build notes: the dev data folder, the vendored winit, and API keys</summary>
 
 A source build keeps its own library under `Tunebirch-dev`, beside an installed copy's folder rather
-than inside it, so a schema migration still on a branch can't leave an installed Melodia unable to
+than inside it, so a schema migration still on a branch can't leave an installed Tunebirch unable to
 open its database, and the two can run at once. `TUNEBIRCH_DATA_DIR` points either build at a
 directory of your choosing.
 
@@ -476,7 +476,7 @@ Everything lives under the OS application-data directory, `~/.local/share/Tunebi
 
 </details>
 
-Melodia writes a log on every run, with no environment variable and no terminal needed, and leaves a
+Tunebirch writes a log on every run, with no environment variable and no terminal needed, and leaves a
 crash report beside it if it ever panics. The current log is `tunebirch_rCURRENT.log`; it rotates at
 2 MiB and keeps the 7 most recent, so `logs/` stays under about 16 MiB.
 
@@ -486,27 +486,27 @@ session and install method, your library's size, a short fixed list of settings,
 reports, and the tail of the logs. Home directory paths are shortened to `~`, and **no credentials,
 tokens or session keys are ever included**; those live in a separate file the report doesn't read.
 
-If Melodia won't start at all, `melodia --logs` prints the log directory and exits. That covers Linux
-and macOS: a Windows build runs with no console attached, so use `%APPDATA%\Tunebirch\logs\` directly.
-For finer control than the verbose switch, `RUST_LOG=debug melodia` overrides the filter for both the
-log file and the terminal.
+If Tunebirch won't start at all, `tunebirch --logs` prints the log directory and exits. That covers
+Linux and macOS: a Windows build runs with no console attached, so use `%APPDATA%\Tunebirch\logs\`
+directly. For finer control than the verbose switch, `RUST_LOG=debug tunebirch` overrides the filter
+for both the log file and the terminal.
 
 ## Contributing and Support
 
 Contributions are welcome. [`CONTRIBUTING.md`](CONTRIBUTING.md) has the setup, the checks to run
 before pushing, and how pull requests are handled.
 
-Melodia is free, open source, and built in my spare time, with nothing gated behind payment. If it's
+Tunebirch is free, open source, and built in my spare time, with nothing gated behind payment. If it's
 useful to you, you can support me on [GitHub Sponsors](https://github.com/sponsors/KenanSalar) or
 [Ko-fi](https://ko-fi.com/kenansalar), the same two links the app carries at **Settings → About**.
 
 ## License
 
-Copyright (C) 2026 Kenan Salar. Melodia is free software under the
+Copyright (C) 2026 Kenan Salar. Tunebirch is free software under the
 [GNU Affero General Public License](LICENSE), version 3 or, at your option, any later version, and is
 distributed without any warranty.
 
-The AGPL covers Melodia itself. Two fonts, a patched winit fork and several crates on copyleft terms
+The AGPL covers Tunebirch itself. Two fonts, a patched winit fork and several crates on copyleft terms
 (the UI toolkit, the audio decoders and the Japanese romanization engine) are compiled into the
 binary under their own terms; every one of those licenses ships in [`licenses/`](licenses/), which
 every package carries alongside this file.
@@ -525,11 +525,11 @@ Headphone corrections come from [AutoEq](https://github.com/jaakkopasanen/AutoEq
 follows Jan Meier's circuit, its levels taken from [bs2b](https://bs2b.sourceforge.net/)'s presets. Romanization is [uroman-rs](https://github.com/stellanomia/uroman-rs) for most scripts and
 [kakasi](https://github.com/Theta-Dev/kakasi) for Japanese.
 
-Melodia's interface is set in [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL Open Font
+Tunebirch's interface is set in [Vazirmatn](https://github.com/rastikerdar/vazirmatn) (SIL Open Font
 License 1.1), with its Greek, Russian, Ukrainian and Vietnamese letters taken from
 [Roboto](https://github.com/googlefonts/roboto-3-classic) (Apache License 2.0), and draws its icons
 from [Material Symbols Rounded](https://github.com/google/material-design-icons) (Apache License
 2.0). All three are modified, as is the vendored [winit](https://github.com/rust-windowing/winit) fork
 (Apache License 2.0) that gives Wayland its drag-and-drop events and says where a drag is on every
-platform Melodia ships for. What changed in each ships in
+platform Tunebirch ships for. What changed in each ships in
 [`licenses/`](licenses/).

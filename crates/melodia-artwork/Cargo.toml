@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Image decode, resize, the artwork store and the thumbnail cache for Melodia"
+description = "Image decode, resize, the artwork store and the thumbnail cache for Tunebirch"
 publish = false
 
 [lib]

@@ -2,7 +2,7 @@
 
 **Status:** Accepted, 2026-05-25
 
-Melodia is published, packaged in five formats and installed by people who will never read its
+Tunebirch is published, packaged in five formats and installed by people who will never read its
 source. Whatever licence it carries decides two separate things: what someone may do with a modified
 copy, and what every artifact has to ship alongside the binary.
 

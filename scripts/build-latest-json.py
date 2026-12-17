@@ -8,7 +8,7 @@ and emits `latest.json` to `--out`.
 
 `linux-x86_64-rpm` and `linux-x86_64-deb` entries are surfaced so the
 in-app updater can drive `pkexec dnf install` / `pkexec apt install`
-on systems where `/usr/bin/melodia` is owned by `rpm` or `dpkg`
+on systems where `/usr/bin/tunebirch` is owned by `rpm` or `dpkg`
 respectively. Client-side detection lives in
 `crates/melodia-platform/src/services/platform/install_kind/linux_pkg.rs`.
 
@@ -37,12 +37,12 @@ from pathlib import Path
 # Every pattern carries an explicit arch token, so the two groups are
 # disjoint and the grouping below is readability, not disambiguation.
 # That was NOT true while the deb was matched on cargo-deb's native
-# `melodia_<ver>_amd64.deb`, whose `_amd64`/`_arm64` fragments have no
+# `<package>_<ver>_amd64.deb`, whose `_amd64`/`_arm64` fragments have no
 # leading arch token — which is what the aarch64-first ordering existed
 # for.
 #
-# `release-build.yml` renames the deb to the same `melodia-<tag>-<arch>.deb`
-# scheme every other slot produces (its `melodia-*.deb` globs in the
+# `release-build.yml` renames the deb to the same `tunebirch-<tag>-<arch>.deb`
+# scheme every other slot produces (its `tunebirch-*.deb` globs in the
 # attest/sign/upload steps depend on that), and this table was left on
 # the old name. Nothing complained: `classify` returned None, the loop
 # below skipped it, and v0.8.0 shipped a manifest with no deb entry at
@@ -61,12 +61,29 @@ PLATFORM_PATTERNS: list[tuple[re.Pattern[str], str]] = [
     # x86_64.
     (re.compile(r"-x86_64\.AppImage$"), "linux-x86_64-appimage"),
     (re.compile(r"-x86_64-linux\.tar\.gz$"), "linux-x86_64-tarball"),
-    # build-rpm.sh emits melodia-<ver>-1.fc<rel>.x86_64.rpm; the suffix
+    # build-rpm.sh emits tunebirch-<ver>-1.fc<rel>.x86_64.rpm; the suffix
     # is invariant across Fedora releases.
     (re.compile(r"\.x86_64\.rpm$"), "linux-x86_64-rpm"),
     (re.compile(r"-x86_64\.deb$"), "linux-x86_64-deb"),
     (re.compile(r"-x86_64\.msi$"), "windows-x86_64-msi"),
 ]
+
+
+WORKSPACE_MANIFEST = Path(__file__).resolve().parent.parent / "Cargo.toml"
+
+
+def workspace_repository() -> str:
+    """The root `Cargo.toml`'s `[workspace.package] repository`, which the
+    client's `RELEASES_BASE` is built from too, so the manifest's asset links
+    name the repo it was fetched from. A scrape, as `build-env.sh` reads the
+    version, to keep `tomllib`'s 3.11 floor off this script."""
+    in_table = False
+    for line in WORKSPACE_MANIFEST.read_text(encoding="utf-8").splitlines():
+        if line.startswith("["):
+            in_table = line.strip() == "[workspace.package]"
+        elif in_table and (match := re.match(r'repository\s*=\s*"([^"]+)"', line)):
+            return match.group(1)
+    raise SystemExit(f"no repository in {WORKSPACE_MANIFEST}'s [workspace.package]")
 
 
 def classify(name: str) -> str | None:
@@ -212,6 +229,7 @@ def build_manifest(
     pub_date: str,
     notes_short: str,
     artifacts_dir: Path,
+    repository: str,
     manifest_schema_version: int,
     critical: bool,
 ) -> dict[str, object]:
@@ -258,10 +276,7 @@ def build_manifest(
         # the tag here — the GitHub release UI substitutes it at fetch
         # time via the `/latest/download/` redirect. Embedding the
         # filename keeps the manifest stable across release tag bumps.
-        url = (
-            "https://github.com/KenanSalar/Melodia/releases/latest/download/"
-            f"{path.name}"
-        )
+        url = f"{repository}/releases/latest/download/{path.name}"
         platforms[key] = {
             "url": url,
             "signature": signature,
@@ -372,6 +387,7 @@ def main() -> int:
         pub_date=pub_date,
         notes_short=notes_short,
         artifacts_dir=args.artifacts,
+        repository=workspace_repository(),
         manifest_schema_version=args.manifest_schema_version,
         critical=args.critical,
     )

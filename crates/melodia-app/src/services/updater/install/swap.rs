@@ -104,7 +104,7 @@ pub(super) fn install_via_package_manager(
 /// The public property `wix/main.wxs` gates its post-install relaunch on, Restart Manager being
 /// unable to reopen the app it closed.
 #[cfg(target_os = "windows")]
-const RELAUNCH_PROPERTY: &str = "MELODIA_RELAUNCH=1";
+const RELAUNCH_PROPERTY: &str = "TUNEBIRCH_RELAUNCH=1";
 
 /// [`install_via_package_manager`]'s Windows twin, elevated by the per-machine MSI's UAC prompt.
 ///

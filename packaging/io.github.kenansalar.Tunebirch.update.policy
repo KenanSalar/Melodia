@@ -3,14 +3,14 @@
  "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
  "https://specifications.freedesktop.org/PolicyKit/1.0/policyconfig.dtd">
 <!--
-  Polkit action for the Melodia in-app updater.
+  Polkit action for the Tunebirch in-app updater.
 
   This policy narrows pkexec elevation so the auth dialog shows
-  "Install Melodia update" instead of the raw dnf/apt command. The
-  action targets /usr/libexec/melodia-update-helper, which then
+  "Install Tunebirch update" instead of the raw dnf/apt command. The
+  action targets /usr/libexec/tunebirch-update-helper, which then
   argv-dispatches to dnf5/dnf/apt/apt-get. Whitelisting the helper
   binary (not /usr/bin/dnf itself) means the auth_admin_keep cache
-  only applies to Melodia updates, not to all dnf invocations under
+  only applies to Tunebirch updates, not to all dnf invocations under
   the same session.
 
   Translations: <message> tags repeat per supported locale via
@@ -19,19 +19,19 @@
 -->
 <policyconfig>
 
-  <vendor>Melodia</vendor>
-  <vendor_url>https://github.com/KenanSalar/Melodia</vendor_url>
-  <icon_name>melodia</icon_name>
+  <vendor>Tunebirch</vendor>
+  <vendor_url>https://github.com/KenanSalar/Tunebirch</vendor_url>
+  <icon_name>tunebirch</icon_name>
 
-  <action id="com.github.kenansalar.melodia.update">
-    <description>Install Melodia update</description>
-    <message>Authentication is required to install a Melodia update.</message>
+  <action id="io.github.kenansalar.Tunebirch.update">
+    <description>Install Tunebirch update</description>
+    <message>Authentication is required to install a Tunebirch update.</message>
     <defaults>
       <allow_any>auth_admin</allow_any>
       <allow_inactive>auth_admin</allow_inactive>
       <allow_active>auth_admin_keep</allow_active>
     </defaults>
-    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/melodia-update-helper</annotate>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/tunebirch-update-helper</annotate>
     <annotate key="org.freedesktop.policykit.exec.allow_gui">true</annotate>
   </action>
 

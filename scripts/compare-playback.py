@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares what playback costs in two builds of Melodia, on Linux, with nothing to switch by hand.
+"""Compares what playback costs in two builds, on Linux, with nothing to switch by hand.
 
 Builds the playback_cost example at a base revision and from the working tree, runs every case
 both builds know on the same music, the two taking turns, and prints a Markdown table to paste into

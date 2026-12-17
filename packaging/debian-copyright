@@ -1,11 +1,11 @@
 Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
-Upstream-Name: Melodia
-Source: https://github.com/KenanSalar/Melodia
-Comment: Melodia's Slint build compiles its fonts and one third-party logo into
+Upstream-Name: Tunebirch
+Source: https://github.com/KenanSalar/Tunebirch
+Comment: Tunebirch's Slint build compiles its fonts and one third-party logo into
  the executable, so this package redistributes them as well as the application
  itself. Each is listed below with its own copyright holder and licence. Their
  full texts, and a note of what was modified in each, also ship in
- /usr/share/doc/melodia/licenses/.
+ /usr/share/doc/tunebirch/licenses/.
  .
  The executable also links crates on copyleft rather than permissive terms. None
  of them is in this source tree, so none has a Files stanza. Slint, the UI
@@ -14,13 +14,13 @@ Comment: Melodia's Slint build compiles its fonts and one third-party logo into
  decoder crates and option-ext are MPL-2.0. Policy 12.5 lets both GPL-3 and
  MPL-2.0 be referenced, so both are; only the AGPL and the OFL are quoted below,
  common-licenses carrying neither. Both texts also ship in
- /usr/share/doc/melodia/licenses/.
+ /usr/share/doc/tunebirch/licenses/.
  .
  One further crate is named for a reason that is not its licence: uroman, which
  romanizes a lyric line, is Apache-2.0 but ships a NOTICE, and section 4(d) asks
  that its attribution notices travel with any redistribution. That NOTICE, which
  carries the acknowledgement the upstream USC ISI project asks for by name, is
- reproduced in /usr/share/doc/melodia/licenses/ATTRIBUTION.txt.
+ reproduced in /usr/share/doc/tunebirch/licenses/ATTRIBUTION.txt.
 
 Files: *
 Copyright: 2026 Kenan Salar <kenansalar@users.noreply.github.com>
@@ -858,7 +858,7 @@ License: Ko-fi-brand-asset
  to quote or to ship. Ko-fi publishes the mark as a brand asset for linking to a
  Ko-fi page, and it is included here for that purpose alone, exactly as
  published and never recoloured. All rights in the mark remain Ko-fi's, and
- Melodia claims no affiliation with or endorsement by them.
+ Tunebirch claims no affiliation with or endorsement by them.
 
 License: verbatim-licence-text
  The licence texts the binary's own dependencies oblige this package to

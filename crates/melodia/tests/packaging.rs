@@ -405,8 +405,8 @@ fn the_msi_names_every_licence_file() {
 /// "Open with" menu, `FileAssociations` is what the Default apps page reads, and an extension
 /// written to one of them is offered in exactly half the places a user goes looking.
 const MSI_EXTENSION_KEYS: [&str; 2] = [
-    r"Software\Classes\Applications\Melodia.exe\SupportedTypes",
-    r"Software\Melodia\Capabilities\FileAssociations",
+    r"Software\Classes\Applications\Tunebirch.exe\SupportedTypes",
+    r"Software\Tunebirch\Capabilities\FileAssociations",
 ];
 
 /// Windows offers a file type only where `main.wxs` writes the rows for it, and there is no glob
@@ -435,7 +435,7 @@ fn the_msi_offers_every_library_extension() {
     assert!(
         unoffered.is_empty(),
         "{} are scanned into the library and written nowhere in wix/main.wxs, so Windows \
-         leaves Melodia out of Open with, out of Default apps, or out of both. Each extension \
+         leaves Tunebirch out of Open with, out of Default apps, or out of both. Each extension \
          owes a `<RegistryValue>` under each of the two keys. The needle is one literal, \
          `Key=\"…\" Name=\".ext\"`, so every row failing at once means the attributes were \
          reordered, not deleted.",
@@ -462,7 +462,7 @@ fn as_dep5_field_body(text: &str) -> String {
     out
 }
 
-/// `usr/share/doc/melodia/copyright` is the first thing a Debian packager reads, and cargo-deb
+/// `usr/share/doc/tunebirch/copyright` is the first thing a Debian packager reads, and cargo-deb
 /// generates it from `license` + `authors` unless handed a file that already opens with DEP-5
 /// keys — which is to say the default states the whole package is AGPL-3.0-or-later by one author,
 /// and the bundled fonts, the vendored winit fork and the crates on copyleft terms all falsify
@@ -499,7 +499,7 @@ fn the_debian_copyright_quotes_the_licences_it_ships() {
     assert!(
         !copyright.is_empty(),
         "packaging/debian-copyright won't read — cargo-deb falls back to generating \
-         `usr/share/doc/melodia/copyright` from `license` + `authors`, which declares the \
+         `usr/share/doc/tunebirch/copyright` from `license` + `authors`, which declares the \
          whole package AGPL by one author"
     );
     assert!(

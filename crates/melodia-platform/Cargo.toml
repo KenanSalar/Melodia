@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Tray, logging, crash reports, single-instance and the other OS adapters for Melodia"
+description = "Tray, logging, crash reports, single-instance and the other OS adapters for Tunebirch"
 publish = false
 
 [lib]

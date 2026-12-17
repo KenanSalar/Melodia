@@ -49,7 +49,7 @@ problem goes through the [security policy](SECURITY.md) instead, never a public 
 ## Before you build something big
 
 For a fix or a small improvement, just open a PR. For anything with real scope, open
-an issue first so we can agree on the shape. Melodia is opinionated about where things
+an issue first so we can agree on the shape. Tunebirch is opinionated about where things
 live, and a conversation up front is cheaper than a rewrite after review.
 
 Before proposing a different library, a different threading shape or a different boundary
@@ -111,7 +111,7 @@ the usual cause is a path: build them with `Path::join` or `MAIN_SEPARATOR_STR` 
 than spelling a separator, in fixtures as much as in code.
 
 Coverage is a separate manual run (**Actions → Deploy Coverage → Run workflow**),
-published to [kenansalar.github.io/Melodia](https://kenansalar.github.io/Melodia/).
+published to [kenansalar.github.io/Tunebirch](https://kenansalar.github.io/Tunebirch/).
 
 ## On AI
 

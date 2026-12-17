@@ -22,7 +22,7 @@ rustc-ice-*.txt
 # cargo-mutants output
 **/mutants.out*/
 
-# NOTE: Cargo.lock IS committed, Melodia being a binary application.
+# NOTE: Cargo.lock IS committed, Tunebirch being a binary application.
 # (Libraries should ignore it; apps should not.)
 
 # Local development databases that live alongside the source tree
@@ -47,12 +47,10 @@ rustc-ice-*.txt
 # `build-tarball.sh` and `build-appimage.sh` default to writing their artifact at
 # the repo root; the release slots always pass an output path, a local run never
 # does. (`build-rpm.sh` writes under ~/rpmbuild and needs no entry.) Anchored and
-# extension-qualified for the same reason the workflow globs are: a bare `melodia-*`
-# used to match the `melodia-ui/` directory, which sat here before C13 moved it under
-# `crates/`. Kept in that form because the next thing named `melodia-something` at the
-# root will be a directory too.
-/melodia-*.tar.gz
-/Melodia-*.AppImage
+# extension-qualified for the same reason the workflow globs are: a bare prefix glob
+# matches a directory of that prefix at the root too.
+/tunebirch-*.tar.gz
+/Tunebirch-*.AppImage
 
 # ─── Environment / secrets ───────────────────────────────────────────────────
 .env

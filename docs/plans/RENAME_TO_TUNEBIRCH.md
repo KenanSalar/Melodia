@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3.5 done; Phase 4 round 1 built, its Linux hand check passed, the Windows half next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3.5 done; Phase 4's two rounds built and their Linux checks passed, the Windows half next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -16,7 +16,10 @@ channel in #73 publishes an ID that is cheap to change before it exists and cost
 
 **What you see after.** Tunebirch everywhere, with the new logo, and a Tunebirch theme beside the
 other theme families. Each install method moves existing installs across without losing data:
-library, ratings, playlists, covers, station logos, settings and scrobbling logins. Once #116 closes the compat window, `git grep -i melodia` comes back empty.
+library, ratings, playlists, covers, station logos, settings and scrobbling logins. Once #116
+closes the compat window, `git grep -i melodia` finds only the first line of two shipped
+migrations, `20260514000000_initial_schema.sql` and `20261112000000_track_loudness.sql`. A shipped
+migration is checksummed whole, comments included, so neither can change.
 
 **Name checks (2026-12-14).** Tunebirch is free everywhere checked:
 - GitHub: no repository uses it, and the user/org name is free.
@@ -554,12 +557,33 @@ took from 554 to 562.
     `desktop_integration.rs` runs `include_str!` on both by app ID.
   - 4a and 4b land together: a first `cargo mcp` on the flip alone would make an empty
     `Tunebirch-dev`, which the guard then refuses to move into.
-- **Round 2:** the rest of 4c, then 4d's prose. Until it lands these stay out of step, and no
-  release is cut from the branch:
+- **Round 2 (built):** the rest of 4c, then 4d's prose:
   - the packaging scripts, the deb assets, `release-build.yml`'s `BINARY` and globs, and WiX
   - the polkit policy and helper (`swap.rs`'s `HELPER` flipped through brand)
   - `MELODIA_RELAUNCH` and `MELODIA_INSTALL_DIR`, each moving with the WiX or install script that
     reads it
+  - **Beyond the 4c and 4d lists:**
+    - `build-latest-json.py` reads its download URL from the root `Cargo.toml`'s `repository`,
+      the line `RELEASES_BASE` reads, so the two URLs a client follows can't drift apart. It
+      scrapes the line as `build-env.sh` does, keeping the script's Python 3.8 floor, since
+      `tomllib` needs 3.11.
+    - `install-linux.sh` also removes the pre-rename launcher, icon and per-user metainfo, so no
+      second launcher sits there until the first boot. `uninstall-linux.sh` removes them too,
+      along with `~/.local/bin/tunebirch` and, when it is a link, `~/.local/bin/melodia`.
+    - **A fix to the uninstaller:** its `remove` tested `-e`, which follows a link. The command
+      link dangles once the binary is gone, so the link was never removed. Reproduced against
+      HEAD's script.
+    - The crates' `description` fields say Tunebirch. Nothing reads them, and the crate names
+      wait for Phase 7.
+    - **A fix to the move, found by the hand check below:**
+      - `single_instance::Claim` gains `Held`, for a live copy that holds the name but takes no
+        launch: its forward fails, or a restart's wait runs out. Both cases returned `Unenforced`
+        before, against that variant's own doc.
+      - `main()` boots on `Held` as on `Unenforced`.
+      - The move leaves the old folder alone and exits on `Held`, as it does when a running copy
+        takes the launch: the holder still has the folder open, perhaps as an older version than
+        this build's migrations. Running from the old folder was weighed and dropped, since it
+        would migrate the database under that copy.
 
 **4a. Identity**
 - `brand.rs`'s three macros become `Tunebirch`, `tunebirch` and `io.github.kenansalar.Tunebirch`.
@@ -698,8 +722,8 @@ took from 554 to 562.
       ones were written with `Exec=` at the binary.
     - With v0.25.0 running on the same folder, the new build forwarded and exited 0 in 52 ms,
       creating nothing.
-  - **Not run:** the halt after a failed put-back (needs a fault injected), and a respawn timing
-    out on the old socket.
+  - The halt after a failed put-back and a respawn timing out on the old socket were run in round
+    2's hand check (4c).
 - **Fixed after the Linux hand check, from a review of the round:**
   - A binary renamed in the old folder by a boot cut short before the folder moved is dropped when
     a tarball install's folder appears meanwhile, rather than failing every later merge.
@@ -766,12 +790,104 @@ took from 554 to 562.
   - The `melodia-*` globs and `BINARY` in `release-build.yml`. Rename the globs in one commit: the
     attest step quietly does nothing when a glob matches no files (`:159`).
   - The release title in `release-publish.yml:60`.
+- **Round 2's Linux checks (passed 2026-12-17):**
+  - **Static:**
+    - `shellcheck -x` is clean on the four scripts and the helper.
+    - `appstreamcli validate --no-net` and `desktop-file-validate` pass.
+    - `xmllint` parses the policy and `main.wxs`.
+  - **Builds:** a release build, then each Linux slot's own command line from
+    `release-build.yml`. The AppImage needed `NO_STRIP=1` on Fedora 45, and the RPM was built
+    under a scratch `HOME`.
+    - The RPM lists `/usr/bin/melodia -> tunebirch`, `Provides: melodia = …` and
+      `Obsoletes: melodia < 0.26.0`. The deb lists the same link with
+      `Conflicts/Replaces/Provides: melodia`, and `/usr/share/doc/tunebirch/copyright`.
+    - The extracted AppImage holds `usr/bin/tunebirch`, `tunebirch.svg` and the new desktop and
+      metainfo, and prints `Tunebirch 0.25.0`.
+    - `build-latest-json.py` classified all four files. Every URL is under
+      `KenanSalar/Tunebirch/releases/latest/download/`.
+    - A local cargo-deb finds no `dpkg-shlibdeps` on Fedora, so that deb has no `$auto`
+      dependencies. CI's Ubuntu runner has it.
+  - **Upgrades from v0.25.0's own packages**, in containers, with only `--version` run:
+    - **Fedora 45:** v0.25.0's `/usr/libexec/melodia-update-helper rpm <tunebirch rpm>`, which
+      the old updater runs under pkexec, had dnf5 replace `melodia` with `tunebirch`.
+      `/usr/bin/melodia` is a link that prints `Tunebirch 0.25.0`, and no other file named
+      melodia was left. `dnf install` over v0.25.0 did the same, and `dnf remove tunebirch` left
+      nothing.
+    - **Ubuntu 26.04:** the same through the old helper's `deb` path. apt removed `melodia`,
+      `/usr/bin/melodia` prints `Tunebirch 0.25.0`, and `apt purge tunebirch` left nothing.
+    - Debian trixie couldn't host this check: v0.25.0's x86_64 deb needs `libc6 (>= 2.43)`,
+      because `ubuntu-latest` now builds it, and trixie has 2.41.
+  - **The tarball scripts, under a scratch `HOME`:**
+    - Ran v0.25.0's `install-linux.sh`, then the new one.
+    - `~/.local/share/Tunebirch` holds exactly `Tunebirch`, `LICENSE` and `licenses/`.
+    - The pre-rename launcher, icon and metainfo are gone, and `Exec=` names the binary.
+    - The new `uninstall-linux.sh` removed both command links and kept a data file.
+- **Round 2's hand check (passed 2026-12-17)**, a fresh release build of the round and its
+  packages:
+  - **Setup:**
+    - Each scenario starts from a copy of the real installed v0.25.0 folder, copied while that
+      v0.25.0 kept running. Its online features were switched off in the copy, and the
+      credentials file was kept for the move to carry.
+    - A committed playlist was left in an uncheckpointed `-wal`.
+    - Each run used a scratch `HOME` and runtime dir, a private D-Bus session and a null ALSA
+      device. The binary ran from outside `target/`, which `is_dev_build` would otherwise claim.
+    - The copy holds 80 tracks, 55 albums, 94 artists, 4 playlists with 41 items, 7 stations,
+      24 ratings and 238 absolute artwork paths.
+  - **Tarball:** v0.25.0's `install-linux.sh` was run, the library copied in, and old backup
+    schemes and staged updater files planted. Then the new `install-linux.sh` was run, and the
+    new binary launched.
+    - The old folder merged into the tarball's folder, with the counts and the `-wal` row intact.
+    - Phase 3's migration ran after its backup, leaving no absolute path. The logs and backups
+      took the new names.
+    - The command link was repointed, the old cache swept, and the install's own binary kept.
+      The scrobbling login, covers and station logos all came across.
+    - A boot under `kwin_wayland --virtual` scanned the library unchanged, and quit cleanly on
+      Ctrl+C with exit 0. Its desktop refresh removed a planted pre-rename launcher and icon.
+    - The uninstaller then removed both command links and kept the data.
+  - **AppImage:** the new AppImage moved the copied folder, with the same counts and migration.
+  - **RPM and deb, with the library** (Fedora 45 and Ubuntu 26.04 containers): a user's v0.25.0
+    folder and old update cache were set up, and v0.25.0's own helper ran the upgrade. Then the
+    user started `/usr/bin/melodia`. The move, the counts, the `-wal` row, the migration, the
+    cache sweep and the user's ownership all held.
+  - **polkit** (Fedora 45 container, a real polkitd): `pkaction` lists
+    `io.github.kenansalar.Tunebirch.update` with its message, the `tunebirch` icon and
+    `exec.path` naming the new helper. No action is left under the old ID.
+  - **A failed put-back** (an `LD_PRELOAD` shim failing `melodia.db`'s rename and then the
+    `-wal`'s way back):
+    - The boot stopped with "could not finish moving the old data folder", before the logger,
+      so stderr holds the message.
+    - The old folder was left holding `melodia.db`, `melodia.db-shm` and `tunebirch.db-wal`,
+      with no new folder created.
+    - The next boot finished the set and the move, the `-wal` row intact.
+  - **The old app's restart** (`MELODIA_RESPAWN=1` while the real v0.25.0 held the old folder,
+    under a virtual KWin):
+    - With v0.25.0 quitting a second in, the new build waited, then moved the folder at 1.07 s.
+      v0.25.0 exited 0 with no write error.
+    - **Left running past the 5 s wait, it failed before the fix:** the claim came back
+      `Unenforced`, which `hold` passed with a warning, so the folder moved while v0.25.0 was still
+      open. At its quit, v0.25.0 wrote `queue.json`, `settings.json` and `views.json` into a
+      recreated `~/.local/share/Melodia`. That session's last state never reached the library,
+      and every later boot refused the leftover folder.
+    - **How it's reached:** on Linux, v0.25.0 restarts by `exec`, which sets no
+      `MELODIA_RESPAWN`, so only an `exec` that fails gets here. On Windows the respawn is always
+      detached, but Windows refuses to rename a folder with a file open. A stopped or hung copy
+      reaches it on any launch, through the failed forward.
+    - **After the fix (re-run on a fresh release build):**
+      - Left running past the wait, the new build exited 0 at 5.01 s with nothing touched.
+        v0.25.0 quit into its own folder, and the next launch moved the folder whole, the `-wal`
+        row included.
+      - With v0.25.0 stopped (`SIGSTOP`), a plain launch's forward timed out at 2.0 s. It exited
+        0 the same way, and the next launch after v0.25.0 quit moved the folder.
+      - Unchanged: the normal restart moved the folder at 1.07 s, a plain move kept every count
+        and the `-wal` row, and the failed put-back still stopped the boot and recovered on the
+        next.
 
 **4d. Docs**
-- README (with the attestation command from Phase 6), CONTRIBUTING (the coverage URL), SECURITY,
-  the issue templates and FUNDING.
+- README (with the attestation command Phase 6 step 8 confirms), CONTRIBUTING (the coverage
+  URL), SECURITY and the issue templates. FUNDING names only a crate path, so it waits for Phase 7.
 - `licenses/ATTRIBUTION.txt` and `packaging/debian-copyright`.
-- CLAUDE.md, `.claude/rules/*` and the ADR mentions; `.gitignore` and `.cargo/config.toml`.
+- CLAUDE.md, `.claude/rules/*` and the ADR mentions, and `.gitignore`. `.cargo/config.toml` holds
+  only `MELODIA_REPO_ROOT` (Phase 7).
 
 ### Phase 5: the new logo and the Tunebirch theme
 **5a. The logo** (the prepared one,
@@ -844,8 +960,9 @@ took from 554 to 562.
 6. Discord portal: rename the application and keep its ID. Upload the art under the `melodia` and
    `tunebirch` keys.
 7. Last.fm: rename the API application if the site allows it, and keep the key.
-8. Attestations: on a v0.25.0 asset, try `gh attestation verify --repo KenanSalar/Tunebirch`, then
-   `--owner KenanSalar`. The README uses whichever form works for every release.
+8. Attestations: the README and `release.yml` use `gh attestation verify <file> --owner KenanSalar`.
+   It verified v0.25.0's tarball and RPM on 2026-12-17, and a wrong owner failed. Confirm it on a
+   rename-release asset.
 9. Signing: nothing changes.
    - The minisign key (`assets/updater-pubkey.b64`) stays. Don't rotate it in this release.
    - The repo's secrets go with it through the rename: `MINISIGN_*`, `LASTFM_*` and
@@ -870,6 +987,13 @@ took from 554 to 562.
 - `packaging.rs`'s `RUNTIME_NAMED` (`melodia/main.rs`).
 - The catalog basename, which comes from the UI package name.
 - `MelodiaUpdater`, `MelodiaTray` and `SupportMelodia`/`support-melodia`.
+- **Found by Phase 4's round 2 survey:**
+  - The deb's `name` key in `crates/melodia/Cargo.toml`, redundant once the package is
+    `tunebirch`.
+  - The `melodia::…` frame strings in `diagnostics_tests.rs` and `crash_report_tests.rs`.
+  - The payload text of the updater's signed test fixtures, `test-data.bin` and
+    `test-data-versioned.bin`. They are re-signed with fresh test keys, as
+    `regen-versioned.sh` does.
 
 ### Phase 8: Tests
 - Starts with the pins Phase 4 lists as removed.
@@ -900,13 +1024,23 @@ took from 554 to 562.
   - One run interrupted at each step.
   - RPM and DEB upgrades, both from the old in-app helper and from dnf/apt.
   - An MSI upgrade with the old app running, and one with it hidden to the tray.
+  - `cargo wix` builds the renamed `main.wxs`.
+  - With v0.25.0 running, `msiexec /i tunebirch-….msi /qb! MELODIA_RELAUNCH=1` closes it and
+    relaunches Tunebirch. Without the property, the app stays closed.
+  - No `Program Files\Melodia` and no `HKLM\Software\Melodia` are left after the upgrade.
+  - Default apps and Open with list Tunebirch.
+  - The new client's in-app MSI update passes `TUNEBIRCH_RELAUNCH`, and `swap.rs` builds.
   - The media card's header names the app on an MSI install. A dev build's reads "Unknown app",
     though the exe embeds its `FileDescription` (`crates/melodia/build.rs:22`). With a station
     stopped, note what the MSI card's empty title row shows: a dev build's shows its exe path.
   - On Windows, a folder rename refused because a log inside is open in an editor: the session
     runs from the old folder, and the next boot moves it.
   - `%LOCALAPPDATA%\Melodia` gone by the second boot after an in-app MSI upgrade.
-  - `git grep -i melodia` shows only the compat pieces #116 lists.
+  - `git grep -i melodia`, crate names aside, shows only:
+    - the compat pieces #116 lists
+    - Phase 5's logo files and icon
+    - Phase 7's identifiers
+    - the two shipped migrations
 - **Phase 5:**
   - the titlebar mark on a light and a dark palette
   - the tray icon on a light and a dark panel

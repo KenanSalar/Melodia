@@ -61,6 +61,9 @@ pub enum Claim {
     Primary(Listener),
     /// A live instance took the paths; return without booting.
     Secondary,
+    /// A live instance holds the name but took no launch: the forward failed, or a restart's wait
+    /// ran out. Boot anyway, as for [`Self::Unenforced`]; the data directory is still open there.
+    Held(io::Error),
     /// Not bindable, and not because a primary holds it. Boot anyway: refusing to start over a
     /// socket costs more than the duplicate window it prevents.
     Unenforced(io::Error),
@@ -113,11 +116,11 @@ impl Instance {
             if !restarting {
                 return match forward(name.borrow(), files) {
                     Ok(()) => Claim::Secondary,
-                    Err(e) => Claim::Unenforced(e),
+                    Err(e) => Claim::Held(e),
                 };
             }
             if Instant::now() >= give_up_at {
-                return Claim::Unenforced(taken);
+                return Claim::Held(taken);
             }
             std::thread::sleep(RESPAWN_POLL);
         }

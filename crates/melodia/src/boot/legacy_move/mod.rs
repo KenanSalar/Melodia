@@ -68,7 +68,7 @@ enum Stop {
     Halt(io::Error),
 }
 
-/// Moves the old folder into place, `None` where a running copy took the launch.
+/// Moves the old folder into place, `None` where a running copy has it.
 pub fn run(files: &[PathBuf]) -> AppResult<Option<Boot>> {
     let mut warnings = Vec::new();
     if std::env::var_os(OLD_DATA_DIR_ENV).is_some_and(|root| !root.is_empty()) {
@@ -85,7 +85,7 @@ pub fn run(files: &[PathBuf]) -> AppResult<Option<Boot>> {
     Ok(Some(Boot { paths, report: Report { outcome, warnings } }))
 }
 
-/// Where this session runs, `None` where a running copy took the launch.
+/// Where this session runs, `None` where a running copy has the old folder.
 fn place(files: &[PathBuf], warnings: &mut Vec<String>) -> AppResult<Option<(Paths, Outcome)>> {
     if let Some(root) = Paths::data_root_override()? {
         return Ok(Some((Paths::rooted_at(root), Outcome::Overridden)));
@@ -114,13 +114,15 @@ fn place(files: &[PathBuf], warnings: &mut Vec<String>) -> AppResult<Option<(Pat
 }
 
 /// Whether the move may go past `claim`, with the listener to hold meanwhile where it bound one.
+/// A copy holding the name without taking the launch still has the folder open, perhaps as an
+/// older version than this one's migrations, so this launch leaves the folder to it.
 fn hold(
     claim: Claim,
     whose: &str,
     warnings: &mut Vec<String>,
 ) -> ControlFlow<(), Option<Listener>> {
     match claim {
-        Claim::Secondary => ControlFlow::Break(()),
+        Claim::Secondary | Claim::Held(_) => ControlFlow::Break(()),
         Claim::Primary(listener) => ControlFlow::Continue(Some(listener)),
         Claim::Unenforced(e) => {
             warnings.push(format!("{whose} socket on the old folder unclaimed: {}", describe(&e)));

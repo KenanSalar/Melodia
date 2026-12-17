@@ -66,7 +66,8 @@ fn main() -> AppResult<()> {
     {
         platform::single_instance::Claim::Secondary => return Ok(()),
         platform::single_instance::Claim::Primary(listener) => Some(listener),
-        platform::single_instance::Claim::Unenforced(e) => {
+        platform::single_instance::Claim::Held(e)
+        | platform::single_instance::Claim::Unenforced(e) => {
             unenforced_reason = Some(e);
             None
         }

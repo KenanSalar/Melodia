@@ -103,7 +103,7 @@ paths:
 
 - SQLite's default bind variable limit is 32,766 as of 3.32. The 999 that most documentation still
   quotes is the *old* default.
-    - **Melodia chunks at its own `database::MAX_BINDS_PER_STATEMENT`, which keeps that lower
+    - **Tunebirch chunks at its own `database::MAX_BINDS_PER_STATEMENT`, which keeps that lower
       figure deliberately.** Named for the role rather than for the engine, because it is a budget
       we pick; the argument for the value, and for what moving it would take, lives on the constant.
 - Chunk rows at the budget *less* every bind that is not part of a row (the `SET` value an
@@ -122,7 +122,7 @@ paths:
 - Keep write transactions as short as possible — batch the work, then commit
 - `db.transaction` commits when its closure returns `Ok`, so an early `Ok` commits whatever ran
   before it: return early only before the first write, or after one that changed nothing
-- Melodia's transactions are `DEFERRED`; `DbPool::transaction`'s doc says why
+- Tunebirch's transactions are `DEFERRED`; `DbPool::transaction`'s doc says why
 - Read transactions are fine for longer operations in WAL mode, at the WAL's cost (below)
 
 ## Schema Management
@@ -134,7 +134,7 @@ paths:
   any comparison on the column implies: `rating >= ?` never used a `WHERE rating > 0` index
   (`migrations/20260708000000_readd_rating_index.sql`)
 - Avoid over-indexing — every index slows writes
-- **Melodia migrates through `database::migrate`**, over sqlx's `_sqlx_migrations` table and row
+- **Tunebirch migrates through `database::migrate`**, over sqlx's `_sqlx_migrations` table and row
   format; its `//!` says why the format stays
 - A migration rebuilding a table others reference opens with the line `-- foreign-keys-off`
   (`migrate::ForeignKeys`), and holds no `PRAGMA`, `BEGIN` or `COMMIT` of its own

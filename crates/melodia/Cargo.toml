@@ -20,8 +20,8 @@ publish = false
 # is spelled in the three packaging scripts, `release-build.yml`'s BINARY,
 # `melodia_core::brand_name!` (the log filter's target, the tarball unpack's file), and
 # `wix/main.wxs`'s `Tunebirch.exe` File, RestartResource and
-# `HKLM\Software\Classes\Applications\Tunebirch.exe` keys. An in-place MSI upgrade matches
-# on those keys, so a rename strands the file associations of everyone already installed.
+# `HKLM\Software\Classes\Applications\Tunebirch.exe` keys. A rename resets every file default
+# set to the app: Windows' hash-protected `UserChoice` names a ProgId the upgrade removes.
 # `path` is required rather than inferable: cargo only guesses `src/main.rs` for a bin
 # named after its package.
 [[bin]]
@@ -29,11 +29,16 @@ name = "Tunebirch"
 path = "src/main.rs"
 
 # Drives the `.deb` in release CI; the polkit helper and policy are what
-# `updater/install/swap.rs` looks for at `/usr/libexec/melodia-update-helper`. Dest
+# `updater/install/swap.rs` looks for at `/usr/libexec/tunebirch-update-helper`. Dest
 # paths follow the Debian FHS and match the RPM `%files` layout, except licences:
 # Policy 12.5 wants `/usr/share/doc/<pkg>/copyright` and Debian has no
 # `/usr/share/licenses`, while RPM's `%license` tag survives `--excludedocs`.
 [package.metadata.deb]
+name = "tunebirch"
+# Policy 7.6.2's whole-package replacement, so dpkg removes the pre-rename package.
+conflicts = "melodia"
+replaces = "melodia"
+provides = "melodia"
 section = "sound"
 priority = "optional"
 # Copied verbatim only because it opens with DEP-5 keys (cargo-deb reads the first
@@ -48,7 +53,7 @@ depends = "$auto, pkexec | policykit-1"
 # refreshes them per transaction and a server install that skips them is a no-op.
 recommends = "desktop-file-utils, hicolor-icon-theme"
 extended-description = """
-Melodia is a modern, local-first desktop music player with a Material
+Tunebirch is a modern, local-first desktop music player with a Material
 3-inspired interface. Your music collection lives entirely on your own
 machine, and every online feature is a setting you control: scrobbling,
 Discord presence, internet radio and online lyrics all ship switched
@@ -69,17 +74,20 @@ and Material You."""
 # the real target dir, which `--target` moves. Given a `../../` it would stop matching and
 # the binary would be looked for as an ordinary file that no build has put there.
 assets = [
-    ["target/release/Melodia", "usr/bin/melodia", "755"],
-    ["../../packaging/com.github.kenansalar.melodia.desktop", "usr/share/applications/com.github.kenansalar.melodia.desktop", "644"],
-    ["../../packaging/com.github.kenansalar.melodia.metainfo.xml", "usr/share/metainfo/com.github.kenansalar.melodia.metainfo.xml", "644"],
-    ["../../assets/icons/logo-with-background.svg", "usr/share/icons/hicolor/scalable/apps/melodia.svg", "644"],
-    ["../../LICENSE", "usr/share/doc/melodia/LICENSE", "644"],
+    ["target/release/Tunebirch", "usr/bin/tunebirch", "755"],
+    # A pre-rename client restarts by the path it was launched from once its own update has
+    # installed this package.
+    { dest = "usr/bin/melodia", link_name = "tunebirch" },
+    ["../../packaging/io.github.kenansalar.Tunebirch.desktop", "usr/share/applications/io.github.kenansalar.Tunebirch.desktop", "644"],
+    ["../../packaging/io.github.kenansalar.Tunebirch.metainfo.xml", "usr/share/metainfo/io.github.kenansalar.Tunebirch.metainfo.xml", "644"],
+    ["../../assets/icons/logo-with-background.svg", "usr/share/icons/hicolor/scalable/apps/tunebirch.svg", "644"],
+    ["../../LICENSE", "usr/share/doc/tunebirch/LICENSE", "644"],
     # The fonts, the vendored winit and the crates on copyleft terms all compile into
     # the binary, so this package owes their licence text. Globbed, so a new file needs
     # no edit here, unlike `wix/main.wxs`, which has to name each one.
-    ["../../licenses/*", "usr/share/doc/melodia/licenses/", "644"],
-    ["../../packaging/melodia-update-helper", "usr/libexec/melodia-update-helper", "755"],
-    ["../../packaging/com.github.kenansalar.melodia.update.policy", "usr/share/polkit-1/actions/com.github.kenansalar.melodia.update.policy", "644"],
+    ["../../licenses/*", "usr/share/doc/tunebirch/licenses/", "644"],
+    ["../../packaging/tunebirch-update-helper", "usr/libexec/tunebirch-update-helper", "755"],
+    ["../../packaging/io.github.kenansalar.Tunebirch.update.policy", "usr/share/polkit-1/actions/io.github.kenansalar.Tunebirch.update.policy", "644"],
 ]
 
 [dependencies]

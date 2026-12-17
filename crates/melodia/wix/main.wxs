@@ -63,8 +63,8 @@
     -->
     <?define RepoRoot = $(sys.SOURCEFILEDIR)..\..\.. ?>
 
-    <Package Name="Melodia" UpgradeCode="D79812BC-9AE2-42C4-8D1B-418DB5A537B6" Manufacturer="Kenan Salar" Language="1033" Codepage="65001" Version="$(var.Version)" InstallerVersion="500" Scope="perMachine"><!--
-          Per-machine MSI. Installs to `C:\Program Files\Melodia\` (or
+    <Package Name="Tunebirch" UpgradeCode="D79812BC-9AE2-42C4-8D1B-418DB5A537B6" Manufacturer="Kenan Salar" Language="1033" Codepage="65001" Version="$(var.Version)" InstallerVersion="500" Scope="perMachine"><!--
+          Per-machine MSI. Installs to `C:\Program Files\Tunebirch\` (or
           `Program Files (x86)\` on 32-bit hosts via the
           `ProgramFiles6432Folder` standard directory below). Triggers a
           UAC prompt at install — the user has explicitly opted into
@@ -82,9 +82,9 @@
           The in-app updater self-updates by downloading the next signed
           MSI from `latest.json`, then invoking `msiexec /i` — UAC
           prompts again, `MajorUpgrade` below replaces this version, and
-          `util:RestartResource` registers the running `Melodia.exe`
+          `util:RestartResource` registers the running `Tunebirch.exe`
           with Windows Installer's Restart Manager so the upgrade
-          closes it rather than needing a reboot, and `RelaunchMelodia`
+          closes it rather than needing a reboot, and `RelaunchTunebirch`
           reopens it. See
           `crates/melodia-app/src/services/updater/install/`.
         -->
@@ -96,31 +96,38 @@
         -->
         <SummaryInformation Keywords="Installer" Description="Cross-platform desktop music player (Slint + Rust)" Manufacturer="Kenan Salar" Codepage="1252" />
 
+        <!--
+          Early, so the old product is gone before this one installs: a
+          component can then move its key path (the exe's name, a registry
+          key) without a new GUID.
+        -->
         <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of [ProductName] is already installed. Setup will now exit." />
 
         <!--
-          Restart Manager closes a running Melodia for the upgrade but can't
+          Restart Manager closes a running Tunebirch for the upgrade but can't
           reopen it: the elevated installer is its conductor, and it won't
           restart a process running under another SID (event 10010). So the
-          in-app updater passes MELODIA_RELAUNCH and this reopens the new
+          in-app updater passes TUNEBIRCH_RELAUNCH and this reopens the new
           build once the install has committed. An immediate action runs as
           the user who started msiexec, with their filtered token, so the app
           doesn't come back elevated. Gated on the property so a hand-run or
           winget install leaves the app closed, and `Secure` because the
           elevated half of the install never sees a public property without
-          it. The updater spells the name as `swap::RELAUNCH_PROPERTY`.
+          it. The updater spells the name as `swap::RELAUNCH_PROPERTY`; a
+          pre-rename client passes MELODIA_RELAUNCH.
         -->
+        <Property Id="TUNEBIRCH_RELAUNCH" Secure="yes" />
         <Property Id="MELODIA_RELAUNCH" Secure="yes" />
-        <CustomAction Id="RelaunchMelodia" FileRef="exe0" ExeCommand="" Return="asyncNoWait" />
+        <CustomAction Id="RelaunchTunebirch" FileRef="exe0" ExeCommand="" Return="asyncNoWait" />
         <InstallExecuteSequence>
-            <Custom Action="RelaunchMelodia" After="InstallFinalize" Condition="MELODIA_RELAUNCH AND NOT REMOVE" />
+            <Custom Action="RelaunchTunebirch" After="InstallFinalize" Condition="(TUNEBIRCH_RELAUNCH OR MELODIA_RELAUNCH) AND NOT REMOVE" />
         </InstallExecuteSequence>
 
         <Media Id="1" Cabinet="media1.cab" EmbedCab="yes" DiskPrompt="CD-ROM #1" />
-        <Property Id="DiskPrompt" Value="Melodia Installation" />
+        <Property Id="DiskPrompt" Value="Tunebirch Installation" />
 
         <!--
-          `C:\Program Files\Melodia\bin\Melodia.exe` — the standard
+          `C:\Program Files\Tunebirch\bin\Tunebirch.exe` is the standard
           per-machine layout. `ProgramFiles6432Folder` resolves to
           `Program Files` on 64-bit hosts and `Program Files (x86)` on
           32-bit — correct per-arch automatically without forking the
@@ -148,7 +155,7 @@
           Product icon shown in Add/Remove Programs ("Apps & features"
           on Windows 10+). Shares the checked-in `assets\melodia.ico`
           with `build.rs`, which embeds the same multi-resolution ICO
-          into Melodia.exe as the EXE's primary `ICON` resource, the one
+          into Tunebirch.exe as the EXE's primary `ICON` resource, the one
           the taskbar, titlebar, Alt-Tab, Explorer and the Start Menu
           shortcut all draw. A logo change updates every surface in one
           place. To regenerate from the WITH-background brand SVG:
@@ -165,9 +172,9 @@
           when a dedicated landing page or changelog URL exists, point
           ARPURLINFOABOUT and ARPURLUPDATEINFO there respectively.
         -->
-        <Property Id="ARPHELPLINK" Value="https://github.com/KenanSalar/Melodia" />
-        <Property Id="ARPURLINFOABOUT" Value="https://github.com/KenanSalar/Melodia" />
-        <Property Id="ARPURLUPDATEINFO" Value="https://github.com/KenanSalar/Melodia/releases" />
+        <Property Id="ARPHELPLINK" Value="https://github.com/KenanSalar/Tunebirch" />
+        <Property Id="ARPURLINFOABOUT" Value="https://github.com/KenanSalar/Tunebirch" />
+        <Property Id="ARPURLUPDATEINFO" Value="https://github.com/KenanSalar/Tunebirch/releases" />
         
         <UI>
             <ui:WixUI Id="WixUI_FeatureTree" />
@@ -219,9 +226,9 @@
 
     
             <StandardDirectory Id="ProgramFiles6432Folder">
-                <Directory Id="APPLICATIONFOLDER" Name="Melodia">
+                <Directory Id="APPLICATIONFOLDER" Name="Tunebirch">
                     <!--
-                      Melodia's own licence, at the install root where the
+                      Tunebirch's own licence, at the install root where the
                       convention puts it. A component belongs to exactly one
                       directory, which is why the third-party texts below are a
                       second component rather than three more Files here.
@@ -237,7 +244,7 @@
                     </Component>
                     <!--
                       The bundled fonts, the vendored winit fork and the crates
-                      on copyleft terms are all compiled into Melodia.exe, so
+                      on copyleft terms are all compiled into Tunebirch.exe, so
                       this MSI redistributes them and owes their licence text —
                       Apache-2.0 §4(a), GPLv3 §4 and MPL-2.0 §3.2 outright.
                       Every other format globs the directory; WiX needs each file
@@ -273,11 +280,11 @@
                           sees the addition. HKLM registry keypath
                           satisfies ICE38/ICE57 for the per-machine
                           uninstaller; the value carries no semantic
-                          meaning beyond "this machine has Melodia's
+                          meaning beyond "this machine has Tunebirch's
                           PATH component installed."
                         -->
                         <Component Id="Path" Guid="08538C83-6038-45CA-B3AC-8A932AD78B0D">
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Components" Name="Path" Type="integer" Value="1" KeyPath="yes" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Components" Name="Path" Type="integer" Value="1" KeyPath="yes" />
                             <Environment Id="PATH" Name="PATH" Value="[Bin]" Permanent="no" Part="last" Action="set" System="yes" />
                         </Component>
                         <!--
@@ -293,20 +300,23 @@
                           was required).
                         -->
                         <Component Id="binary0" Guid="B7E62D11-9C13-4DF8-A23B-F1E5C9A4D826">
-                            <File Id="exe0" Name="Melodia.exe" KeyPath="yes" DiskId="1" Source="$(var.CargoTargetBinDir)\Melodia.exe" />
+                            <File Id="exe0" Name="Tunebirch.exe" KeyPath="yes" DiskId="1" Source="$(var.CargoTargetBinDir)\Tunebirch.exe" />
                             <!--
-                              Register Melodia.exe with Windows
+                              Register Tunebirch.exe with Windows
                               Installer's Restart Manager so a
                               major-upgrade install (in-app updater
-                              flow: `msiexec /i melodia-X.Y.Z.msi`)
+                              flow: `msiexec /i tunebirch-X.Y.Z.msi`)
                               while the app is running can cleanly
                               close it instead of bouncing to the
                               "files in use" prompt and asking for a
                               reboot. Reopening it is
-                              `RelaunchMelodia`'s job. Requires
+                              `RelaunchTunebirch`'s job. Requires
                               WixUtilExtension at link time; cargo-wix
-                              includes it by default.
+                              includes it by default. `Melodia.exe` is
+                              the pre-rename client, which runs this
+                              upgrade too.
                             -->
+                            <util:RestartResource Id="TunebirchProcess" ProcessName="Tunebirch.exe" />
                             <util:RestartResource Id="MelodiaProcess" ProcessName="Melodia.exe" />
                         </Component>
                         <!--
@@ -317,7 +327,7 @@
                           Windows 10/11 reads for Default apps, and
                           `Extension` claims `HKCR\.mp3`'s default
                           outright — seizing a file type without asking.
-                          Nothing here takes a default; it makes Melodia
+                          Nothing here takes a default; it makes Tunebirch
                           offerable and the user picks.
 
                           KeyPath as `Path` / `StartMenuShortcut` above.
@@ -334,42 +344,42 @@
                           `the_msi_offers_every_library_extension`.
                         -->
                         <Component Id="FileAssociations" Guid="3C1F84A0-6D25-4E9B-9A73-0B5E2C8F41D7">
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Components" Name="FileAssociations" Type="integer" Value="1" KeyPath="yes" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Components" Name="FileAssociations" Type="integer" Value="1" KeyPath="yes" />
 
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Melodia.AssocFile.Audio" Value="Audio File" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Melodia.AssocFile.Audio\DefaultIcon" Value="[#exe0],0" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Tunebirch.AssocFile.Audio" Value="Audio File" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Tunebirch.AssocFile.Audio\DefaultIcon" Value="[#exe0],0" Type="string" />
                             <!--
                               `Player` hands a whole multi-selection to one
                               invocation; without it the shell launches one
                               process per file and stops offering the verb
                               past a handful.
                             -->
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Melodia.AssocFile.Audio\shell\open" Name="MultiSelectModel" Value="Player" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Melodia.AssocFile.Audio\shell\open\command" Value="&quot;[#exe0]&quot; &quot;%1&quot;" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Tunebirch.AssocFile.Audio\shell\open" Name="MultiSelectModel" Value="Player" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Tunebirch.AssocFile.Audio\shell\open\command" Value="&quot;[#exe0]&quot; &quot;%1&quot;" Type="string" />
 
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Melodia.AssocFile.CueSheet" Value="Cue Sheet" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Melodia.AssocFile.CueSheet\DefaultIcon" Value="[#exe0],0" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Melodia.AssocFile.CueSheet\shell\open" Name="MultiSelectModel" Value="Player" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Melodia.AssocFile.CueSheet\shell\open\command" Value="&quot;[#exe0]&quot; &quot;%1&quot;" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Tunebirch.AssocFile.CueSheet" Value="Cue Sheet" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Tunebirch.AssocFile.CueSheet\DefaultIcon" Value="[#exe0],0" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Tunebirch.AssocFile.CueSheet\shell\open" Name="MultiSelectModel" Value="Player" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Tunebirch.AssocFile.CueSheet\shell\open\command" Value="&quot;[#exe0]&quot; &quot;%1&quot;" Type="string" />
 
                             <!-- The "Open with" route, independent of any default. -->
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe" Name="FriendlyAppName" Value="Melodia" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\shell\open\command" Value="&quot;[#exe0]&quot; &quot;%1&quot;" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".mp3" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".flac" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".m4a" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".m4b" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".aac" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".ogg" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".oga" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".opus" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".wav" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".aiff" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".aif" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".aifc" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".mka" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".caf" Value="" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Melodia.exe\SupportedTypes" Name=".cue" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe" Name="FriendlyAppName" Value="Tunebirch" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\shell\open\command" Value="&quot;[#exe0]&quot; &quot;%1&quot;" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".mp3" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".flac" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".m4a" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".m4b" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".aac" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".ogg" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".oga" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".opus" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".wav" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".aiff" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".aif" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".aifc" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".mka" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".caf" Value="" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Classes\Applications\Tunebirch.exe\SupportedTypes" Name=".cue" Value="" Type="string" />
 
                             <!--
                               ApplicationDescription is required, not
@@ -377,39 +387,39 @@
                               out of the Default apps list entirely and
                               every key below becomes unreachable.
                             -->
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities" Name="ApplicationName" Value="Melodia" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities" Name="ApplicationDescription" Value="Cross-platform desktop music player." Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".mp3" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".flac" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".m4a" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".m4b" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".aac" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".ogg" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".oga" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".opus" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".wav" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".aiff" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".aif" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".aifc" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".mka" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".caf" Value="Melodia.AssocFile.Audio" Type="string" />
-                            <RegistryValue Root="HKLM" Key="Software\Melodia\Capabilities\FileAssociations" Name=".cue" Value="Melodia.AssocFile.CueSheet" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities" Name="ApplicationName" Value="Tunebirch" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities" Name="ApplicationDescription" Value="Cross-platform desktop music player." Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".mp3" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".flac" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".m4a" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".m4b" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".aac" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".ogg" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".oga" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".opus" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".wav" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".aiff" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".aif" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".aifc" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".mka" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".caf" Value="Tunebirch.AssocFile.Audio" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\Tunebirch\Capabilities\FileAssociations" Name=".cue" Value="Tunebirch.AssocFile.CueSheet" Type="string" />
 
                             <!-- Where Windows looks for the block above. -->
-                            <RegistryValue Root="HKLM" Key="Software\RegisteredApplications" Name="Melodia" Value="Software\Melodia\Capabilities" Type="string" />
+                            <RegistryValue Root="HKLM" Key="Software\RegisteredApplications" Name="Tunebirch" Value="Software\Tunebirch\Capabilities" Type="string" />
                         </Component>
                     </Directory>
                 </Directory>
             </StandardDirectory>
 
             <!--
-              Start Menu shortcut so Melodia appears in Windows Search
+              Start Menu shortcut so Tunebirch appears in Windows Search
               and the All Apps list, alongside other native-installed
               apps. Without this, even a per-machine MSI wouldn't show
-              up under Start → Melodia. Lives under `ProgramMenuFolder`
+              up under Start → Tunebirch. Lives under `ProgramMenuFolder`
               (the all-users Start Menu since this is a per-machine
               install); WiX resolves `[#exe0]` to the installed path of
-              the File with Id `exe0` (the Melodia.exe component above)
+              the File with Id `exe0` (the Tunebirch.exe component above)
               at install time, so this entry stays correct if the
               install directory is customised.
 
@@ -423,12 +433,12 @@
               entry is extracted under `%WINDIR%\Installer\{ProductCode}\`,
               the ProductCode is new every release and the upgrade deletes
               the old folder, and a taskbar pin copies the shortcut's icon
-              path: every update left pinned Melodias blank.
+              path: every update left pinned copies of the app blank.
             -->
             <StandardDirectory Id="ProgramMenuFolder">
                 <Component Id="StartMenuShortcut" Guid="8F4C7E2A-5B91-4D63-A8F5-9C2E7D1B4A86">
-                    <Shortcut Id="MelodiaStartMenuShortcut" Name="Melodia" Description="Cross-platform desktop music player" Target="[#exe0]" WorkingDirectory="Bin" />
-                    <RegistryValue Root="HKLM" Key="Software\Melodia\Components" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+                    <Shortcut Id="TunebirchStartMenuShortcut" Name="Tunebirch" Description="Cross-platform desktop music player" Target="[#exe0]" WorkingDirectory="Bin" />
+                    <RegistryValue Root="HKLM" Key="Software\Tunebirch\Components" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
                 </Component>
             </StandardDirectory>
         </Package>

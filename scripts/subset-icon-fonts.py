@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Subsets the two Material Symbols Rounded faces down to the icon ligatures Melodia renders.
+r"""Subsets the two Material Symbols Rounded faces down to the icon ligatures Tunebirch renders.
 
     python3 scripts/subset-icon-fonts.py
     py scripts\subset-icon-fonts.py
@@ -59,7 +59,7 @@ def main() -> None:
     if not ICONS.is_file():
         sys.exit(f"ERROR: {ICONS} not found.")
     names = [line.strip() for line in ICONS.read_text(encoding="utf-8").splitlines() if line.strip()]
-    with tempfile.TemporaryDirectory(prefix="melodia-icons-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="tunebirch-icons-") as scratch:
         for face, fill in FACES:
             subset_face(face, fill, names, Path(scratch))
     print("\nDone. Re-run `cargo build --release -p melodia` to embed the new subsets.")

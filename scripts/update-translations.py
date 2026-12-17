@@ -50,7 +50,7 @@ class Failure(Exception):
 def main() -> int:
     try:
         tools = find_tools()
-        with tempfile.TemporaryDirectory(prefix="melodia-translations-") as scratch:
+        with tempfile.TemporaryDirectory(prefix="tunebirch-translations-") as scratch:
             update(tools, Path(scratch))
     except Failure as failure:
         for line in failure.lines:

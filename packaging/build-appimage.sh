@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Build a relocatable AppImage from the existing `target/release/Melodia`
+# Build a relocatable AppImage from the existing `target/release/Tunebirch`
 # binary using upstream `linuxdeploy` + `linuxdeploy-plugin-appimage`.
 #
 # Usage:
-#   ./packaging/build-appimage.sh                       # x86_64, Melodia-<ver>-x86_64.AppImage
+#   ./packaging/build-appimage.sh                       # x86_64, Tunebirch-<ver>-x86_64.AppImage
 #   ./packaging/build-appimage.sh /tmp/Custom.AppImage  # x86_64, specific output path
-#   ARCH=aarch64 ./packaging/build-appimage.sh          # aarch64, Melodia-<ver>-aarch64.AppImage
+#   ARCH=aarch64 ./packaging/build-appimage.sh          # aarch64, Tunebirch-<ver>-aarch64.AppImage
 #
 # Arch defaults to the runner's `uname -m`, so a developer on ARM64 Linux
 # builds natively without ceremony; CI sets it per matrix slot.
@@ -20,9 +20,9 @@ set -euo pipefail
 # shellcheck source=SCRIPTDIR/build-env.sh
 source "$(dirname "$0")/build-env.sh"
 
-BINARY="${BINARY:-$REPO_ROOT/target/release/Melodia}"
+BINARY="${BINARY:-$REPO_ROOT/target/release/Tunebirch}"
 [[ -f "$BINARY" ]] || { echo "ERROR: $BINARY not found. Run 'cargo build --release -p melodia' first."; exit 1; }
-OUTPUT="${1:-Melodia-${VERSION}-${ARCH}.AppImage}"
+OUTPUT="${1:-Tunebirch-${VERSION}-${ARCH}.AppImage}"
 
 # Fetch linuxdeploy + the AppImage plugin if not cached.
 #
@@ -81,14 +81,14 @@ if ! verify_or_clear "$PLUGIN" "$PLUGIN_SHA256"; then
 fi
 
 # Stage AppDir.
-APPDIR="$(mktemp -d)/Melodia.AppDir"
+APPDIR="$(mktemp -d)/Tunebirch.AppDir"
 trap 'rm -rf "$(dirname "$APPDIR")"' EXIT
 mkdir -p "$APPDIR/usr/bin" "$APPDIR/usr/share/applications" "$APPDIR/usr/share/icons/hicolor/256x256/apps"
 
 # Lowercase, the name RPM and DEB install it under: linuxdeploy links AppRun
-# to the file the shared entry's `Exec=melodia` names and fails without one.
-cp "$BINARY" "$APPDIR/usr/bin/melodia"
-chmod +x "$APPDIR/usr/bin/melodia"
+# to the file the shared entry's `Exec=tunebirch` names and fails without one.
+cp "$BINARY" "$APPDIR/usr/bin/tunebirch"
+chmod +x "$APPDIR/usr/bin/tunebirch"
 
 # Icon — linuxdeploy uses the basename to derive `Icon=` in the desktop
 # file, so the SVG filename must match the .desktop's Icon= field. Use
@@ -96,17 +96,17 @@ chmod +x "$APPDIR/usr/bin/melodia"
 # alt-tab thumbnail icon where there's no app chrome behind the glyph.
 # The without-background variant is reserved for the in-app custom
 # titlebar where the window mantle already provides the disc.
-cp "$REPO_ROOT/assets/icons/logo-with-background.svg" "$APPDIR/melodia.svg"
+cp "$REPO_ROOT/assets/icons/logo-with-background.svg" "$APPDIR/tunebirch.svg"
 
-cp "$REPO_ROOT/packaging/com.github.kenansalar.melodia.desktop" "$APPDIR/"
+cp "$REPO_ROOT/packaging/io.github.kenansalar.Tunebirch.desktop" "$APPDIR/"
 
 # AppStream MetaInfo — software centres and AppImage catalogues read
 # this from usr/share/metainfo/ inside the bundle. appimagetool
 # validates it automatically when appstreamcli is on $PATH. Shipped
 # verbatim, identical to the RPM/DEB/tarball copies.
 mkdir -p "$APPDIR/usr/share/metainfo"
-cp "$REPO_ROOT/packaging/com.github.kenansalar.melodia.metainfo.xml" \
-   "$APPDIR/usr/share/metainfo/com.github.kenansalar.melodia.metainfo.xml"
+cp "$REPO_ROOT/packaging/io.github.kenansalar.Tunebirch.metainfo.xml" \
+   "$APPDIR/usr/share/metainfo/io.github.kenansalar.Tunebirch.metainfo.xml"
 
 # Licences. The AppImage is self-contained — nothing resolves the MetaInfo's
 # `<project_license>` back to a text — so it needs the AGPL itself, and the
@@ -114,9 +114,9 @@ cp "$REPO_ROOT/packaging/com.github.kenansalar.melodia.metainfo.xml" \
 # all compiled into the binary, which puts their licence text here under
 # Apache-2.0 §4(a), GPLv3 §4 and MPL-2.0 §3.2 rather than as a courtesy. Same
 # destination the DEB uses. See licenses/ATTRIBUTION.txt.
-mkdir -p "$APPDIR/usr/share/doc/melodia"
-cp "$REPO_ROOT/LICENSE" "$APPDIR/usr/share/doc/melodia/LICENSE"
-cp -r "$REPO_ROOT/licenses" "$APPDIR/usr/share/doc/melodia/licenses"
+mkdir -p "$APPDIR/usr/share/doc/tunebirch"
+cp "$REPO_ROOT/LICENSE" "$APPDIR/usr/share/doc/tunebirch/LICENSE"
+cp -r "$REPO_ROOT/licenses" "$APPDIR/usr/share/doc/tunebirch/licenses"
 
 # Run linuxdeploy. `--output appimage` invokes the plugin to produce
 # the final AppImage; without it we'd only get a populated AppDir.
@@ -126,9 +126,9 @@ LINUXDEPLOY_OUTPUT_VERSION="$VERSION" \
 OUTPUT="$OUTPUT" \
 "$LINUXDEPLOY" \
   --appdir "$APPDIR" \
-  --desktop-file "$APPDIR/com.github.kenansalar.melodia.desktop" \
-  --icon-file "$APPDIR/melodia.svg" \
-  --executable "$APPDIR/usr/bin/melodia" \
+  --desktop-file "$APPDIR/io.github.kenansalar.Tunebirch.desktop" \
+  --icon-file "$APPDIR/tunebirch.svg" \
+  --executable "$APPDIR/usr/bin/tunebirch" \
   --output appimage
 
 echo "==> wrote $OUTPUT"

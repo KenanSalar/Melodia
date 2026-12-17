@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "Scrobbling, Discord presence and the OS media controls for Melodia"
+description = "Scrobbling, Discord presence and the OS media controls for Tunebirch"
 publish = false
 
 [lib]

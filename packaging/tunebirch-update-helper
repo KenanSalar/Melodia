@@ -1,22 +1,22 @@
 #!/bin/sh
-# melodia-update-helper — minimal pkexec target for the in-app updater.
+# tunebirch-update-helper: minimal pkexec target for the in-app updater.
 #
 # Invoked as:
-#   pkexec /usr/libexec/melodia-update-helper rpm /path/to/melodia-0.2.0.rpm
-#   pkexec /usr/libexec/melodia-update-helper deb /path/to/melodia_0.2.0_amd64.deb
+#   pkexec /usr/libexec/tunebirch-update-helper rpm /path/to/tunebirch-0.2.0.rpm
+#   pkexec /usr/libexec/tunebirch-update-helper deb /path/to/tunebirch_0.2.0_amd64.deb
 #
 # The polkit policy at
-#   /usr/share/polkit-1/actions/com.github.kenansalar.melodia.update.policy
+#   /usr/share/polkit-1/actions/io.github.kenansalar.Tunebirch.update.policy
 # registers this binary path as the target of the
-# `com.github.kenansalar.melodia.update` action, so the KDE / GNOME auth
-# dialog shows "Install Melodia update" instead of the raw
+# `io.github.kenansalar.Tunebirch.update` action, so the KDE / GNOME auth
+# dialog shows "Install Tunebirch update" instead of the raw
 # `dnf install -y ...` command line.
 #
 # Why this wrapper instead of letting the app pkexec dnf directly:
 # polkit's auth-dialog description is keyed off the .policy file's
 # `<message>` and the registered binary path. Pointing the policy at
 # `/usr/bin/dnf` or `/usr/bin/apt` would whitelist EVERY dnf/apt
-# invocation under that auth-cached-keep window, not just the Melodia
+# invocation under that auth-cached-keep window, not just the Tunebirch
 # update. Narrowing the policy to this helper means the elevation only
 # covers `install <local-file>`, nothing else.
 
@@ -34,7 +34,7 @@ package="$2"
 
 # Defence in depth: the package must be a regular file on disk. The
 # in-app updater always passes an absolute path under
-# ~/.cache/Melodia/update-staging/ (root-readable but user-writable),
+# ~/.cache/Tunebirch/update-staging/ (root-readable but user-writable),
 # but a malformed argv could try to point at a /dev/* or named pipe.
 [ -f "$package" ] || {
     echo "$0: package does not exist or is not a regular file: $package" >&2

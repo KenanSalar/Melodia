@@ -106,7 +106,7 @@ fn a_taken_name_is_recognised_in_both_spellings() {
 
 /// The socket test below only ever exercises the transport the runner has, and the one that
 /// answers this question differently has no runner. Getting it wrong is not a dropped
-/// timeout: `forward` propagates, `claim` reads that as `Unenforced`, and the second launch
+/// timeout: `forward` propagates, `claim` reads that as `Held`, and the second launch
 /// opens a second window and a second writer onto one database.
 #[test]
 fn a_transport_without_timeouts_still_forwards() {

@@ -5,7 +5,7 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 repository.workspace = true
-description = "The DSP chain, the mixer and the audio device for Melodia"
+description = "The DSP chain, the mixer and the audio device for Tunebirch"
 publish = false
 
 [lib]

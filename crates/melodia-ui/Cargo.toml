@@ -4,7 +4,7 @@ version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
-description = "Compiled Slint UI for Melodia"
+description = "Compiled Slint UI for Tunebirch"
 publish = false
 
 [lib]
