@@ -810,8 +810,8 @@ took from 554 to 562.
   - Relaunch on `TUNEBIRCH_RELAUNCH OR MELODIA_RELAUNCH`, both `Property` elements
     `Secure="yes"`: the elevated half sees no public property without it.
   - A `RestartResource` for both exe names.
-  - `MSIRMSHUTDOWN=1`, so the Restart Manager ends a copy close to tray keeps from closing
-    (`main.wxs` argues it; the MSI checks below show it).
+  - `MSIRMSHUTDOWN=1`, so the Restart Manager ends a copy close to tray keeps from closing in an
+    install its own updater didn't start (`main.wxs` argues it; the MSI checks below show it).
 - **AppImage and tarball:** new file and folder names; `install-linux.sh` and `uninstall-linux.sh`
   install into `$DATA_HOME/Tunebirch`.
 - **Desktop files:**
@@ -974,6 +974,9 @@ took from 554 to 562.
     - **Without it:** the Restart Manager closes a running app through its windows, and both
       clients answer a close by hiding when close to tray is on (`winit_filter.rs`'s
       `on_close_requested`).
+      - msiexec ran by hand here, as a downloaded MSI, winget or an uninstall runs it. An install
+        the app's own updater starts raises `INSTALLER_RUNNING` (since v0.20.0), so the close quits
+        instead (`tray_bridge.rs`'s `should_hide_to_tray`).
       - The install asked twice and logged "unable to automatically close all requested
         applications". It moved the running `Melodia.exe` to `C:\Config.Msi` for deletion at the
         next reboot, and still exited 0.
@@ -984,7 +987,7 @@ took from 554 to 562.
       (`ERROR_FAIL_SHUTDOWN`) after its timeout. With its force flag, the behaviour
       `MSIRMSHUTDOWN=1` documents, it ended the hidden app after the same wait. A visible app still
       quit on its own, saving its state.
-    - **With it**, on the in-app updater's command line (`MELODIA_RELAUNCH=1`):
+    - **With it**, run by hand on the in-app updater's command line (`MELODIA_RELAUNCH=1`):
       - One prompt, then v0.25.0 was ended after the Restart Manager's wait. No reboot operation
         was scheduled, and `C:\Config.Msi` was left empty.
       - msiexec exited 0, and Tunebirch relaunched unelevated and moved the folder with every count

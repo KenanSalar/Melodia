@@ -104,10 +104,10 @@
         <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of [ProductName] is already installed. Setup will now exit." />
 
         <!--
-          The Restart Manager ends a running copy that doesn't close for it
-          within its timeout. With close to tray on the app answers its close
-          by hiding, and the upgrade would otherwise move the running exe aside
-          for a reboot and leave that copy holding the data folder.
+          The Restart Manager ends a copy that doesn't close for it in time:
+          with close to tray on, one whose updater didn't start the install
+          (`updater::installer_running`) hides instead, and its exe would be
+          moved aside for a reboot with the copy holding the data folder.
         -->
         <Property Id="MSIRMSHUTDOWN" Value="1" />
 
@@ -314,9 +314,9 @@
                               Installer's Restart Manager so a
                               major-upgrade install (in-app updater
                               flow: `msiexec /i tunebirch-X.Y.Z.msi`)
-                              while the app is running can cleanly
-                              close it instead of bouncing to the
-                              "files in use" prompt and asking for a
+                              while the app is running can close it
+                              once the files-in-use prompt is
+                              answered, instead of leaving it for a
                               reboot. Reopening it is
                               `RelaunchTunebirch`'s job. Requires
                               WixUtilExtension at link time; cargo-wix
