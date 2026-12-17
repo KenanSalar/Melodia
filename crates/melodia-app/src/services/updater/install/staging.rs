@@ -82,14 +82,17 @@ pub(super) fn staged_package_path(
 /// [`staged_package_path`]'s Windows twin. msiexec dispatches on the extension,
 /// so a file renamed to `.new` fails with error 1620, "invalid package".
 pub(crate) fn staged_msi_path(asset_url: &str) -> AppResult<PathBuf> {
-    let dir = staging_dir()?;
-    let name = asset_basename(asset_url)
+    Ok(staging_dir()?.join(msi_file_name(asset_url)))
+}
+
+/// Split from the cache-dir lookup, which a Windows test can't point away from the user's own.
+fn msi_file_name(asset_url: &str) -> String {
+    asset_basename(asset_url)
         .filter(|n| {
             // Windows filesystems are case-insensitive, so an `.MSI` counts.
             std::path::Path::new(n).extension().is_some_and(|ext| ext.eq_ignore_ascii_case("msi"))
         })
-        .unwrap_or_else(|| concat!(melodia_core::brand_slug!(), "-update.msi").to_string());
-    Ok(dir.join(name))
+        .unwrap_or_else(|| concat!(melodia_core::brand_slug!(), "-update.msi").to_string())
 }
 
 /// Reaps the cache dir and the names staged beside the binary at each install attempt and once at

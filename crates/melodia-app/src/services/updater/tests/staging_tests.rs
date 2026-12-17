@@ -16,7 +16,7 @@ use super::{
 #[cfg(target_os = "linux")]
 use super::staged_package_path;
 #[cfg(target_os = "windows")]
-use super::{resolve_install_method, staged_msi_path};
+use super::{msi_file_name, resolve_install_method, staging_root};
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -101,19 +101,17 @@ fn staged_path_preserves_extension_for_an_appimage() {
 #[cfg(target_os = "windows")]
 #[test]
 fn staged_msi_path_preserves_msi_extension_under_cache_dir() -> TestResult {
-    let staged = staged_msi_path("https://example.test/releases/tunebirch-0.5.0-x86_64.msi")?;
+    let name = msi_file_name("https://example.test/releases/tunebirch-0.5.0-x86_64.msi");
     assert_eq!(
-        staged.extension().and_then(|s| s.to_str()),
+        Path::new(&name).extension().and_then(|s| s.to_str()),
         Some("msi"),
         "msiexec dispatches on .msi extension; staging must preserve it"
     );
     let cache = dirs::cache_dir().ok_or("could not resolve cache dir for assert")?;
-    let staging = cache.join("Tunebirch").join("update-staging");
-    assert!(
-        staged.starts_with(&staging),
-        "staged MSI must live under {} (got {})",
-        staging.display(),
-        staged.display(),
+    assert_eq!(
+        staging_root(),
+        Some(cache.join("Tunebirch").join("update-staging")),
+        "staged MSIs belong in the per-user cache dir"
     );
     Ok(())
 }
@@ -124,10 +122,9 @@ fn staged_msi_path_preserves_msi_extension_under_cache_dir() -> TestResult {
 /// rejects.
 #[cfg(target_os = "windows")]
 #[test]
-fn staged_msi_path_falls_back_to_synthetic_name_when_url_lacks_msi_suffix() -> TestResult {
-    let staged = staged_msi_path("https://example.test/some-redirect-without-suffix")?;
-    assert_eq!(staged.file_name().and_then(|s| s.to_str()), Some("tunebirch-update.msi"),);
-    Ok(())
+fn staged_msi_path_falls_back_to_synthetic_name_when_url_lacks_msi_suffix() {
+    let name = msi_file_name("https://example.test/some-redirect-without-suffix");
+    assert_eq!(name, "tunebirch-update.msi");
 }
 
 /// On Windows, the resolver must pick `WindowsMsi` so

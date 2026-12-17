@@ -213,7 +213,7 @@ impl MediaControlsSync for MediaControlsHandle {
                     duration: source.duration_ms.map(Duration::from_millis),
                     cover_url: artwork_url.as_deref(),
                 });
-            } else if let Err(e) = panel.set_metadata(&MediaMetadata::default()) {
+            } else if let Err(e) = panel.set_metadata(&idle_metadata()) {
                 log::debug!("Failed to clear media metadata: {}", describe(&e));
             }
         }
@@ -297,6 +297,15 @@ impl Panel {
 /// macOS builds each update afresh.
 fn panel_text(text: Option<&str>) -> Option<&str> {
     if cfg!(target_os = "windows") { Some(text.unwrap_or_default()) } else { text }
+}
+
+/// Windows' card fills an empty title row with the app's exe path, so there nothing playing is
+/// titled with the app's name.
+fn idle_metadata() -> MediaMetadata<'static> {
+    MediaMetadata {
+        title: cfg!(target_os = "windows").then_some(melodia_core::brand::NAME),
+        ..MediaMetadata::default()
+    }
 }
 
 #[cfg(test)]

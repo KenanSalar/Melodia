@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3.5 done; Phase 4's two rounds built and checked on Linux and Windows, and 4c's x86_64 glibc floor pinned; the MSI media card check at the end of 4c next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 4 done; Phase 5 next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -525,8 +525,8 @@ took from 554 to 562.
     bar read "No track playing".
   - **Quick Settings' card**, playing: "Unknown app", 2MFM and its logo. Stopped: no logo, a Play
     button, and in the title row the dev exe's path, which the shell writes when the title is
-    empty. The title stays empty: an installed build's card header already names the app, with
-    its icon. Phase 4's MSI check reads what that build's empty title row shows.
+    empty. Phase 4's MSI check found the installed build's row showing its Start menu ID, and its
+    fix titles nothing playing with the app's name.
   - **Play on the blank card** started the queue's track and the card showed it: Chains with its
     64,149-byte cover on the first run, the coverless Bloom on the second.
   - **Next**, Avalanche to Beyond: each with title, artist, album, end and cover (37,370 and
@@ -548,7 +548,7 @@ took from 554 to 562.
       `System.Threading.Tasks` and `System.IO`. Quick Settings opens with Win+A and is captured
       under `powershell.exe`, where `System.Drawing` loads.
 
-### Phase 4: the rename release
+### Phase 4: the rename release (done)
 **Two rounds**, landing together in the one PR:
 - **Round 1 (built):** 4a and 4b, plus two slices of 4c.
   - The `[[bin]]` name and `build.rs`'s `APP_NAME`, because the log filter matches the binary's
@@ -1008,17 +1008,39 @@ took from 554 to 562.
       - A copy ended this way loses only what it writes at quit, such as the queue's position.
       - The app side belongs with #225, which makes a hidden start the norm: quitting when Windows
         asks a hidden app to close, and keeping winit's message window through that close.
-  - **Still to run: the media card on an MSI install.** Verification lists it, and Phase 3.5's
-    hand check handed it on. It is the last check before Phase 4 is ticked done.
-    1. Build the branch's MSI as in the setup above (`cargo build --release -p melodia`, then
-       `cargo wix --toolset modern --package melodia --no-build`). Install it, and start
-       Tunebirch from the Start menu.
-    2. Close every other player, since Quick Settings shows the playing session first.
-    3. Play a station and open Quick Settings (Win+A). Check that the card's header names
-       Tunebirch with its icon; a dev build's reads "Unknown app".
-    4. Stop the station and look at the card again. Note what its empty title row shows: a dev
-       build's shows its exe path, which the shell writes when the title is empty.
-    5. Write what steps 3 and 4 showed here.
+  - **The media card on an MSI install (passed):**
+    - **Setup:**
+      - The 0.25.1 MSI with `MSIRMSHUTDOWN=1` from the scenario above, installed over v0.25.0.
+        The commits since it was built change no Rust but a doc comment.
+      - Tunebirch started through its Start entry and moved the real `%APPDATA%\Melodia`. No
+        other media session was open, and the output was muted.
+      - 2MFM played from Favorites, then stopped through the session. Win+A opened the card, and
+        `GlobalSystemMediaTransportControlsSessionManager` read the session.
+    - **Playing:** the header reads Tunebirch with the app's icon, above 2MFM and its logo. The
+      session's source is `Tunebirch.exe`, Playing, with the 108,203-byte logo.
+    - **Stopped:** the header stays, the logo goes, and Play replaces Pause. The session holds no
+      title, artist, album or thumbnail, Stopped, type Music.
+      - The title row shows the app's Start menu ID cut short,
+        `{6D809377-6AF0-444B-8957-A3773F02200…`. That is the exe's path with Program Files written
+        as its known-folder GUID, where a dev build's row shows the plain path.
+    - **Fix:** on Windows, nothing playing is titled with the app's name (`souvlaki_backend.rs`'s
+      `idle_metadata`), so that row reads Tunebirch. macOS keeps the update with no fields.
+      - **Checked (passed 2026-12-17)** on a fresh 0.25.1 MSI of the fix, set up as above. 2MFM
+        playing read as before. Stopped, the session's title is `Tunebirch` with no thumbnail,
+        and the card shows Tunebirch in both rows with no logo.
+      - Play on that card started the queue's Strange Memory with its title, artist, end and
+        cover. The log holds no media-control warning.
+    - **Found during the check, and older than the branch:** on Windows, the two MSI tests in
+      `staging_tests.rs` created the real `%LOCALAPPDATA%\Tunebirch\update-staging`, since
+      `dirs::cache_dir()` reads a known folder no test can redirect. They now read
+      `msi_file_name` and `staging_root`, and a full test run leaves that folder absent.
+    - **For the next hand check:**
+      - `explorer.exe shell:AppsFolder\<AppID>` starts an installed build as its Start entry does,
+        and `Get-StartApps` lists the ID.
+      - v0.25.0's MSI refuses a downgrade, so restoring it means uninstalling the newer product
+        first. One elevated script runs both under a single UAC prompt.
+      - v0.25.0's in-app update left its MSI in `%LOCALAPPDATA%\Melodia\update-staging`, and it
+        matches the release's digest.
 
 **4d. Docs**
 - README (with the attestation command Phase 6 step 8 confirms), CONTRIBUTING (the coverage
@@ -1154,9 +1176,9 @@ took from 554 to 562.
   - covers, artist images, a custom mosaic and station logos still render
   - a data folder copied under the data-dir override reads its own covers
   - Windows rows with backslashes are rewritten too
-- **Phase 3.5:** on Windows, a stopped station leaves the media card blank, Play on it starts the
-  queue, the next track and station publish in full, and a coverless track or a refused cover
-  takes the old cover down.
+- **Phase 3.5:** on Windows, a stopped station leaves the media card titled with the app's name
+  and nothing else, Play on it starts the queue, the next track and station publish in full, and
+  a coverless track or a refused cover takes the old cover down.
 - **Phase 4:**
   - The move on each platform, against a real old folder containing:
     - covers, a mosaic and a station logo
@@ -1177,7 +1199,7 @@ took from 554 to 562.
   - The new client's in-app MSI update passes `TUNEBIRCH_RELAUNCH`, and `swap.rs` builds.
   - The media card's header names the app on an MSI install. A dev build's reads "Unknown app",
     though the exe embeds its `FileDescription` (`crates/melodia/build.rs:22`). With a station
-    stopped, note what the MSI card's empty title row shows: a dev build's shows its exe path.
+    stopped, the card's title reads Tunebirch, where an empty one shows the exe's path.
   - On Windows, a folder rename refused because a log inside is open in an editor: the session
     runs from the old folder, and the next boot moves it.
   - With v0.25.0 suspended (Resource Monitor's Suspend Process), a Tunebirch launch leaves the
