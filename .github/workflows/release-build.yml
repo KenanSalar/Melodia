@@ -181,10 +181,7 @@ jobs:
           # arch in the name because upload-artifact requires unique names across
           # a job's slots; the publish job flattens them with `merge-multiple`.
           # Keep every glob extension-qualified: a bare prefix glob also matches
-          # DIRECTORIES, so the `melodia-ui/` that sat at the repo root rode along
-          # on every slot and the publish job's `gh release upload artifacts/*`
-          # died on "is a directory". It lives under `crates/` now; the qualifier
-          # is what stops the next one repeating it.
+          # directories, and `gh release upload artifacts/*` dies on "is a directory".
           name: ${{ inputs.kind }}-${{ inputs.arch }}
           path: |
             tunebirch-*.tar.gz

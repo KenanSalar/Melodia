@@ -17,6 +17,9 @@ paths:
   argv, `packaging/tunebirch-update-helper`'s `case`, the policy's `exec.path`, and both packages'
   install lines (`build-rpm.sh`, `crates/melodia/Cargo.toml`'s deb assets). Nothing pins them
   together.
+- **The pre-rename `/usr/bin/melodia` link is spelled three times**: `build-rpm.sh`'s `%install`
+  and `%files`, and the `link_name` entry in `crates/melodia/Cargo.toml`'s deb assets. Nothing
+  pins them together; #116 removes all three.
 - **A platform key is spelled in three tables**: `updater_contract.rs` holds `target::format_key`
   to `build-latest-json.py`'s `PLATFORM_PATTERNS`, but nothing holds
   `staging::install_method_for_key` to either.

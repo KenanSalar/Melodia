@@ -61,19 +61,29 @@ fn main() -> AppResult<()> {
     // Ahead of the logger, which writes under it, so a failure here has nowhere to be logged.
     paths.create_dirs()?;
 
-    let mut unenforced_reason = None;
+    let mut claim_warning = None;
     let file_open_listener = match platform::single_instance::claim(&paths.data_dir, &startup_files)
     {
         platform::single_instance::Claim::Secondary => return Ok(()),
         platform::single_instance::Claim::Primary(listener) => Some(listener),
-        platform::single_instance::Claim::Held(e)
-        | platform::single_instance::Claim::Unenforced(e) => {
-            unenforced_reason = Some(e);
+        platform::single_instance::Claim::Held(e) => {
+            claim_warning = Some(format!(
+                "a running copy holds this data directory and took no launch ({}); this session \
+                 runs beside it",
+                describe(&e)
+            ));
+            None
+        }
+        platform::single_instance::Claim::Unenforced(e) => {
+            claim_warning = Some(format!(
+                "not enforced ({}); a second launch will open a second window",
+                describe(&e)
+            ));
             None
         }
     };
 
-    install_diagnostics(&paths, unenforced_reason);
+    install_diagnostics(&paths, claim_warning.as_deref());
     move_report.log();
     let runtime = build_runtime()?;
 
@@ -194,7 +204,7 @@ fn prepare_process() {
 }
 
 /// The rolling log and the crash hook, then the startup facts only this launch knows.
-fn install_diagnostics(paths: &Paths, unenforced_reason: Option<std::io::Error>) {
+fn install_diagnostics(paths: &Paths, claim_warning: Option<&str>) {
     // An unreadable settings file starts quiet; `AppState::init`'s own read reports it.
     let verbose_logging = services::settings::read_settings(paths)
         .is_ok_and(|settings| settings.diagnostics.verbose_logging);
@@ -206,11 +216,8 @@ fn install_diagnostics(paths: &Paths, unenforced_reason: Option<std::io::Error>)
     // this boot took. The diagnostics bundle carries it too; this is a live tail's copy.
     log::info!("data directory: {}", utils::redact::redact_home(&paths.data_dir.to_string_lossy()));
     // The claim happened before there was anywhere to say this.
-    if let Some(e) = unenforced_reason {
-        log::warn!(
-            "single_instance: not enforced ({}); a second launch will open a second window",
-            describe(&e)
-        );
+    if let Some(warning) = claim_warning {
+        log::warn!("single_instance: {warning}");
     }
 }
 

@@ -62,7 +62,7 @@ pub enum Claim {
     /// A live instance took the paths; return without booting.
     Secondary,
     /// A live instance holds the name but took no launch: the forward failed, or a restart's wait
-    /// ran out. Boot anyway, as for [`Self::Unenforced`]; the data directory is still open there.
+    /// ran out. `main()` boots anyway, as for [`Self::Unenforced`]; the directory is open there.
     Held(io::Error),
     /// Not bindable, and not because a primary holds it. Boot anyway: refusing to start over a
     /// socket costs more than the duplicate window it prevents.
@@ -139,7 +139,7 @@ impl Instance {
 /// ways. Unix `bind` says `EADDRINUSE`; a Windows named pipe under `FILE_FLAG_FIRST_PIPE_INSTANCE`
 /// fails its second instance with `ERROR_ACCESS_DENIED`, `PermissionDenied` to std. Reading only
 /// the first leaves every Windows launch [`Claim::Unenforced`]. A real ACL denial takes the same
-/// arm and fails at the connect, landing on `Unenforced` anyway.
+/// arm and fails at the connect, landing on [`Claim::Held`]: a pipe that exists has a live holder.
 fn name_is_taken(e: &io::Error) -> bool {
     name_is_taken_on(e, cfg!(windows))
 }
@@ -251,7 +251,7 @@ impl Drop for ReadSlot {
 }
 
 /// Tolerates a transport with no I/O deadline: Windows named pipes refuse one with `Unsupported`,
-/// and propagating that would make [`claim`] read the [`forward`] as `Unenforced` and boot a
+/// and propagating that would make [`claim`] read the [`forward`] as `Held` and boot a
 /// second instance over one database. Every other failure still propagates. What the deadline was
 /// for is held by [`spawn_reader`] and [`wait_for_close`] on every transport.
 fn allow_missing_timeout(applied: io::Result<()>) -> io::Result<()> {

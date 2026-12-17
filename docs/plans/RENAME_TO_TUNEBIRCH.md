@@ -870,14 +870,27 @@ took from 554 to 562.
       and every later boot refused the leftover folder.
     - **How it's reached:** on Linux, v0.25.0 restarts by `exec`, which sets no
       `MELODIA_RESPAWN`, so only an `exec` that fails gets here. On Windows the respawn is always
-      detached, but Windows refuses to rename a folder with a file open. A stopped or hung copy
-      reaches it on any launch, through the failed forward.
+      detached, but Windows refuses to rename a folder with a file open. A failed forward reaches
+      it too, but only a connect or write that fails: on Linux a stopped copy still takes the
+      forward, which `forward` reports as done once its 2 s wait runs out.
     - **After the fix (re-run on a fresh release build):**
       - Left running past the wait, the new build exited 0 at 5.01 s with nothing touched.
         v0.25.0 quit into its own folder, and the next launch moved the folder whole, the `-wal`
         row included.
-      - With v0.25.0 stopped (`SIGSTOP`), a plain launch's forward timed out at 2.0 s. It exited
-        0 the same way, and the next launch after v0.25.0 quit moved the folder.
+      - With v0.25.0 stopped (`SIGSTOP`), a plain launch waited out the forward's 2 s and exited
+        0, and the next launch after v0.25.0 quit moved the folder. That claim came back
+        `Secondary`, so this shows the launch exits, not that `Held` is handled.
+      - **`Held` through a failed forward** (2026-12-17, a release build of the tree after these
+        doc fixes):
+        - The setup read v0.25.0's socket name for a copied folder off a real v0.25.0, and
+          quit it. A committed row was left in an uncheckpointed `-wal`, and the folder
+          snapshotted.
+        - A Python socket bound that name without listening. A second bind there fails with
+          `EADDRINUSE` and a connect with `ECONNREFUSED`, so the name reads as taken and the
+          forward fails.
+        - A plain launch exited 0 at once with no output. The old folder stayed byte-identical to
+          the snapshot, and no new folder was made.
+        - With the name freed, the next launch moved the folder, the `-wal` row included.
       - Unchanged: the normal restart moved the folder at 1.07 s, a plain move kept every count
         and the `-wal` row, and the failed put-back still stopped the boot and recovered on the
         next.
@@ -1035,6 +1048,8 @@ took from 554 to 562.
     stopped, note what the MSI card's empty title row shows: a dev build's shows its exe path.
   - On Windows, a folder rename refused because a log inside is open in an editor: the session
     runs from the old folder, and the next boot moves it.
+  - With v0.25.0 suspended (Resource Monitor's Suspend Process), a Tunebirch launch leaves the
+    old folder and exits.
   - `%LOCALAPPDATA%\Melodia` gone by the second boot after an in-app MSI upgrade.
   - `git grep -i melodia`, crate names aside, shows only:
     - the compat pieces #116 lists
