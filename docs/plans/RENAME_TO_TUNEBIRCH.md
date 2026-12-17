@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3.5 done; Phase 4's two rounds built and their Linux checks passed, the Windows half next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3.5 done; Phase 4's two rounds built and their Linux checks passed; the Windows half and 4c's x86_64 glibc decision next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -790,6 +790,24 @@ took from 554 to 562.
   - The `melodia-*` globs and `BINARY` in `release-build.yml`. Rename the globs in one commit: the
     attest step quietly does nothing when a glob matches no files (`:159`).
   - The release title in `release-publish.yml:60`.
+  - **Open decision, yours, to land in this PR before the tag: the x86_64 glibc floor.**
+    - **What happens:** the four x86_64 Linux slots build on `ubuntu-latest`
+      (`release.yml:83-86`), and the aarch64 slots on `ubuntu-24.04-arm`. Read from each
+      release's RPM requirements on 2026-12-17:
+      - The x86_64 builds needed glibc 2.39 up to v0.23.0 (2026-11-09), and 2.43 from v0.24.0
+        (2026-11-25). v0.25.0's aarch64 RPM still needs 2.39.
+      - Ubuntu 24.04 ships glibc 2.39 and Debian 13 ships 2.41, checked in their containers.
+        Neither runs an x86_64 build since v0.24.0.
+      - v0.25.0's deb won't install on Debian 13 at all: it needs `libc6 (>= 2.43)`.
+    - **What's at stake:** a user there on v0.23.0 or older can't take v0.24.0 or later in-app,
+      because dnf or apt refuses the dependency. A downloaded AppImage or tarball doesn't run.
+      The rename release either brings them back or keeps them out.
+    - **Pin the x86_64 slots to `ubuntu-24.04` (recommended):** one label per slot. The floor
+      goes back to 2.39, matching the aarch64 slots, which already provision 24.04 through
+      `linux-system-deps`. A runner that leaves 24.04 later is a deliberate bump, not a silent
+      one.
+    - **Or keep `ubuntu-latest`:** the README's install section then states the 2.43 floor and
+      names the distributions it leaves out.
 - **Round 2's Linux checks (passed 2026-12-17):**
   - **Static:**
     - `shellcheck -x` is clean on the four scripts and the helper.
