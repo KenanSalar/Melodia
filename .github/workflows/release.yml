@@ -79,11 +79,13 @@ jobs:
       fail-fast: true
       matrix:
         # `arch` reaches the output filenames and build-{tarball,appimage,rpm}.sh's ARCH.
+        # Linux slots name their Ubuntu release rather than `ubuntu-latest`: the image's glibc
+        # is the oldest the artifact runs on, so a label change moves that floor.
         include:
-          - { target: x86_64-unknown-linux-gnu,  runner: ubuntu-latest,      kind: linux-tarball,  arch: x86_64  }
-          - { target: x86_64-unknown-linux-gnu,  runner: ubuntu-latest,      kind: linux-appimage, arch: x86_64  }
-          - { target: x86_64-unknown-linux-gnu,  runner: ubuntu-latest,      kind: linux-rpm,      arch: x86_64  }
-          - { target: x86_64-unknown-linux-gnu,  runner: ubuntu-latest,      kind: linux-deb,      arch: x86_64  }
+          - { target: x86_64-unknown-linux-gnu,  runner: ubuntu-24.04,       kind: linux-tarball,  arch: x86_64  }
+          - { target: x86_64-unknown-linux-gnu,  runner: ubuntu-24.04,       kind: linux-appimage, arch: x86_64  }
+          - { target: x86_64-unknown-linux-gnu,  runner: ubuntu-24.04,       kind: linux-rpm,      arch: x86_64  }
+          - { target: x86_64-unknown-linux-gnu,  runner: ubuntu-24.04,       kind: linux-deb,      arch: x86_64  }
           - { target: x86_64-pc-windows-msvc,    runner: windows-2025-vs2026, kind: windows-msi,  arch: x86_64  }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm,   kind: linux-tarball,  arch: aarch64 }
           - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm,   kind: linux-appimage, arch: aarch64 }

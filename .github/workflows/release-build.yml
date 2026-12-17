@@ -70,9 +70,9 @@ jobs:
 
       - uses: ./.github/actions/setup-rust
         with:
-          # `arch` is redundant, rust-cache appending `os.type()`/`os.arch()`
-          # itself. Kept because changing the key churns every release cache.
-          shared-key: rust-release-${{ inputs.kind }}-${{ inputs.arch }}
+          # Naming no image is safe: a tag can't restore another tag's caches, so this
+          # one only serves a re-run of its own tag, on the same runner label.
+          shared-key: rust-release-${{ inputs.kind }}
           target: ${{ inputs.target }}
 
       # `--locked` is honest on every platform: the winit fork is vendored at

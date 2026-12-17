@@ -86,7 +86,7 @@ def main() -> int:
         inkscape = find_tool("inkscape", "Inkscape")
         magick = find_tool("magick", "ImageMagick 7")
         OUT.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="melodia-discord-") as scratch:
+        with tempfile.TemporaryDirectory(prefix="tunebirch-discord-") as scratch:
             tools = Tools(inkscape, magick, Path(scratch))
             written = [paint_app_icon(tools), paint_cover(tools)]
             written += [paint_badge(tools, badge) for badge in BADGES]

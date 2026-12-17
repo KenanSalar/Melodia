@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3.5 done; Phase 4's two rounds built and checked on Linux and Windows; 4c's x86_64 glibc decision next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3.5 done; Phase 4's two rounds built and checked on Linux and Windows, and 4c's x86_64 glibc floor pinned; the MSI media card check at the end of 4c next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -826,24 +826,35 @@ took from 554 to 562.
   - The `melodia-*` globs and `BINARY` in `release-build.yml`. Rename the globs in one commit: the
     attest step quietly does nothing when a glob matches no files (`:159`).
   - The release title in `release-publish.yml:60`.
-  - **Open decision, yours, to land in this PR before the tag: the x86_64 glibc floor.**
-    - **What happens:** the four x86_64 Linux slots build on `ubuntu-latest`
-      (`release.yml:83-86`), and the aarch64 slots on `ubuntu-24.04-arm`. Read from each
-      release's RPM requirements on 2026-12-17:
+  - **The x86_64 glibc floor (decided 2026-12-17):** the four x86_64 Linux slots build on
+    `ubuntu-24.04` (`release.yml`), as the aarch64 slots do on `ubuntu-24.04-arm`.
+    - **Why:** `ubuntu-latest` names `ubuntu-26.04` now, and v0.25.0's x86_64 slots built
+      there. Read from each release's RPM requirements on 2026-12-17:
       - The x86_64 builds needed glibc 2.39 up to v0.23.0 (2026-11-09), and 2.43 from v0.24.0
         (2026-11-25). v0.25.0's aarch64 RPM still needs 2.39.
       - Ubuntu 24.04 ships glibc 2.39 and Debian 13 ships 2.41, checked in their containers.
-        Neither runs an x86_64 build since v0.24.0.
-      - v0.25.0's deb won't install on Debian 13 at all: it needs `libc6 (>= 2.43)`.
-    - **What's at stake:** a user there on v0.23.0 or older can't take v0.24.0 or later in-app,
-      because dnf or apt refuses the dependency. A downloaded AppImage or tarball doesn't run.
-      The rename release either brings them back or keeps them out.
-    - **Pin the x86_64 slots to `ubuntu-24.04` (recommended):** one label per slot. The floor
-      goes back to 2.39, matching the aarch64 slots, which already provision 24.04 through
-      `linux-system-deps`. A runner that leaves 24.04 later is a deliberate bump, not a silent
-      one.
-    - **Or keep `ubuntu-latest`:** the README's install section then states the 2.43 floor and
-      names the distributions it leaves out.
+        Neither runs an x86_64 build since v0.24.0, and v0.25.0's deb needs `libc6 (>= 2.43)`.
+      - A user there on v0.23.0 or older can't take a later release in-app, because dnf or apt
+        refuses the dependency. A downloaded AppImage or tarball doesn't run.
+    - **Why not a floor that follows the runner:** glibc keeps every old symbol version, so a
+      2.39 build runs on every later glibc. Only GitHub retiring the label forces a change, and
+      its brownouts fail the slot at a tag, before any draft is published.
+      - Linking against a chosen glibc on any runner (cargo-zigbuild's `.2.39` target suffix)
+        and building inside a container image were weighed and dropped. Either one adds a
+        toolchain or a container to a release path no PR runs.
+    - **The build cache can't undo it:** rust-cache's key names no image, but a tag can't
+      restore another tag's caches. `gh cache list` holds release caches only under
+      `refs/tags/v0.25.0`, and that run's x86_64 RPM slot logged `No cache found.`
+    - **Checked before the tag (passed 2026-12-17)**, in an `ubuntu:24.04` container with the
+      system packages `linux-system-deps` installs, the pinned toolchain and cargo-deb 3.7.0:
+      - The slot's own commands built the branch for `x86_64-unknown-linux-gnu`, then the deb
+        and, through `build-rpm.sh`, the RPM.
+      - The binary's highest symbol version is `GLIBC_2.39`, the deb asks for
+        `libc6 (>= 2.39)`, and the RPM's highest `GLIBC_` requirement is 2.39.
+      - The deb installed in `ubuntu:24.04` (glibc 2.39) and `debian:trixie` (2.41), and both
+        `/usr/bin/tunebirch` and the `/usr/bin/melodia` link printed `Tunebirch 0.25.0`.
+    - Checked again on the rename release's draft (Phase 6, step 12), since CI builds the
+      artifacts that ship.
 - **Round 2's Linux checks (passed 2026-12-17):**
   - **Static:**
     - `shellcheck -x` is clean on the four scripts and the helper.
@@ -870,7 +881,8 @@ took from 554 to 562.
     - **Ubuntu 26.04:** the same through the old helper's `deb` path. apt removed `melodia`,
       `/usr/bin/melodia` prints `Tunebirch 0.25.0`, and `apt purge tunebirch` left nothing.
     - Debian trixie couldn't host this check: v0.25.0's x86_64 deb needs `libc6 (>= 2.43)`,
-      because `ubuntu-latest` now builds it, and trixie has 2.41.
+      because it was built on `ubuntu-26.04`, and trixie has 2.41. Phase 6 step 12 installs the
+      rename release's deb there.
   - **The tarball scripts, under a scratch `HOME`:**
     - Ran v0.25.0's `install-linux.sh`, then the new one.
     - `~/.local/share/Tunebirch` holds exactly `Tunebirch`, `LICENSE` and `licenses/`.
@@ -996,6 +1008,17 @@ took from 554 to 562.
       - A copy ended this way loses only what it writes at quit, such as the queue's position.
       - The app side belongs with #225, which makes a hidden start the norm: quitting when Windows
         asks a hidden app to close, and keeping winit's message window through that close.
+  - **Still to run: the media card on an MSI install.** Verification lists it, and Phase 3.5's
+    hand check handed it on. It is the last check before Phase 4 is ticked done.
+    1. Build the branch's MSI as in the setup above (`cargo build --release -p melodia`, then
+       `cargo wix --toolset modern --package melodia --no-build`). Install it, and start
+       Tunebirch from the Start menu.
+    2. Close every other player, since Quick Settings shows the playing session first.
+    3. Play a station and open Quick Settings (Win+A). Check that the card's header names
+       Tunebirch with its icon; a dev build's reads "Unknown app".
+    4. Stop the station and look at the card again. Note what its empty title row shows: a dev
+       build's shows its exe path, which the shell writes when the title is empty.
+    5. Write what steps 3 and 4 showed here.
 
 **4d. Docs**
 - README (with the attestation command Phase 6 step 8 confirms), CONTRIBUTING (the coverage
@@ -1094,6 +1117,13 @@ took from 554 to 562.
     names the old desktop ID, which the release removes, and the freedesktop spec skips an entry
     whose app is no longer installed, with no way to carry it across a rename
     (`mime-apps/latest/default.html`).
+12. Before publishing the draft, check the x86_64 glibc floor (4c):
+    - `rpm -qp --requires` on the x86_64 RPM names no `GLIBC_` above 2.39, and the deb's
+      `Depends` asks for no `libc6` above 2.39.
+    - The x86_64 deb installs in `ubuntu:24.04` and `debian:trixie` containers, and
+      `/usr/bin/tunebirch --version` prints `Tunebirch <ver>` in both. Round 2 couldn't run this
+      on trixie against v0.25.0's deb.
+    - A floor above 2.39 means the draft is rebuilt before anything is published.
 
 ### Phase 7: the crates pass (no behaviour change)
 - The 14 crates and their folders, and `-p` in the workflows and scripts.
@@ -1158,6 +1188,10 @@ took from 554 to 562.
     - Phase 5's logo files and icon
     - Phase 7's identifiers
     - the two shipped migrations
+
+    Passed 2026-12-17, once `gen-discord-assets.py`'s scratch prefix took the new name. ADR
+    0018's `melodia-podcast` and `melodia-radio` are hypothetical crate names, so they go with
+    Phase 7.
 - **Phase 5:**
   - the titlebar mark on a light and a dark palette
   - the tray icon on a light and a dark panel
