@@ -1061,9 +1061,9 @@ took from 554 to 562.
   - `logo-with-background.svg` and `crates/melodia-ui/ui/assets/icons/logo-without-background.svg`
     are deleted.
   - Every consumer points at the new file: the packaging scripts, the deb assets in
-    `crates/melodia/Cargo.toml`, `desktop_integration.rs:28`, the README header,
+    `crates/melodia/Cargo.toml`, `desktop_integration.rs:26`, the README header,
     `gen-discord-assets.py` and the `main.wxs` recipe.
-- **The titlebar** (`custom-titlebar.slint:65`) mounts the root `assets/icons/logo.svg` without
+- **The titlebar** (`custom-titlebar.slint:66`) mounts the root `assets/icons/logo.svg` without
   `colorize`.
   - Slint's `@image-url` reaches outside the crate: `passes/resolving.rs` joins a relative path to
     the `.slint` file's folder.

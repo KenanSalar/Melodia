@@ -7,8 +7,8 @@ r"""Regenerates the Discord Rich Presence art in `assets/discord/`.
 The images are uploaded by hand to the Discord Developer Portal. The icon and cover derive from the
 logo; the play and pause badges are drawn here and have no other source.
 
-    app-icon.png  General Information > App Icon, and the Rich Presence art key "tunebirch"
-                  ("melodia" for clients older than the rename)
+    app-icon.png  General Information > App Icon, and the Rich Presence art keys "tunebirch" and
+                  "melodia", the key v0.25.0 and earlier send
     cover.png     Rich Presence > Cover Image (16:9)
     playing.png   the Rich Presence art key "playing"
     paused.png    the Rich Presence art key "paused"
@@ -107,8 +107,7 @@ def find_tool(name: str, package: str) -> str:
 
 
 def paint_logo(tools: Tools, name: str, width: int, height: int) -> Path:
-    """Centres the tile on a full canvas of its own petrol, which hides its rounded corners: Discord
-    rounds or crops the canvas itself."""
+    """Centres the tile on its own petrol, hiding its corners: Discord rounds or crops it."""
     tile = rasterize(tools, LOGO, height, height)
     out = OUT / name
     run(

@@ -70,7 +70,7 @@ impl TraySnapshot {
     }
 }
 
-/// Rasterised from `assets/icons/logo.svg`.
+/// `inkscape assets/icons/logo.svg -w 64 -h 64 -o assets/icons/tray.png`, run from the repo root.
 const TRAY_PNG: &[u8] = include_bytes!("../../../../../../assets/icons/tray.png");
 
 /// `(width, height, rgba8)`, or `None` where the asset won't decode, a tray without an icon
