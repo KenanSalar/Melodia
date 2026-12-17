@@ -104,6 +104,14 @@
         <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of [ProductName] is already installed. Setup will now exit." />
 
         <!--
+          The Restart Manager ends a running copy that doesn't close for it
+          within its timeout. With close to tray on the app answers its close
+          by hiding, and the upgrade would otherwise move the running exe aside
+          for a reboot and leave that copy holding the data folder.
+        -->
+        <Property Id="MSIRMSHUTDOWN" Value="1" />
+
+        <!--
           Restart Manager closes a running Tunebirch for the upgrade but can't
           reopen it: the elevated installer is its conductor, and it won't
           restart a process running under another SID (event 10010). So the

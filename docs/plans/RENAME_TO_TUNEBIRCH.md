@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 3.5 done; Phase 4's two rounds built and their Linux checks passed; the Windows half and 4c's x86_64 glibc decision next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 3.5 done; Phase 4's two rounds built and checked on Linux and Windows; 4c's x86_64 glibc decision next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -695,7 +695,7 @@ took from 554 to 562.
     a hand-made backup as decoys, and a version already kept. Pruning stays pinned in `backup.rs`.
   - The export parsers' fixtures now spell `#TUNEBIRCH-`, so nothing reads an old `#MELODIA-`
     export (D2).
-- **Hand check, Linux (passed 2026-12-16).** The Windows half is still open.
+- **Hand check, Linux (passed 2026-12-16).**
   - **The real dev move:** the first `cargo mcp` moved `Melodia-dev` to `Tunebirch-dev`, then
     backed up, migrated (Phase 3's migration, first time on this database) and compacted it.
     - The counts matched before and after: 51,025 tracks, 4,847 albums, 3,142 artists, 6
@@ -753,6 +753,40 @@ took from 554 to 562.
     swept `<cache>/Melodia`.
   - **Command link:** a `~/.local/bin/melodia` link left on the old binary after the move was
     repointed by the next boot.
+- **Hand check, Windows (passed 2026-12-17)**, the branch's first build there:
+  - **Gates:** fmt, clippy and the workspace's tests pass on Windows.
+  - **The real dev move:** the first `cargo mcp` moved `Melodia-dev` to `Tunebirch-dev`, then
+    backed up, migrated and compacted it. It was Phase 3's migration's first run on Windows rows,
+    and it rewrote every backslashed artwork path.
+    - The counts matched: 51,012 tracks, 4,842 albums, 3,140 artists, 26 playlist items, 5
+      stations and 211 ratings. No artwork path was left absolute or missing.
+    - Covers, the mosaic and the queue drew, and About read Tunebirch, in Polish as "Wesprzyj
+      aplikację Tunebirch". The session logged no warning.
+  - **The installed move**, a release build copied out of `target\` and run on the real
+    `%APPDATA%\Melodia` of an installed v0.25.0, restored from a backup before each scenario.
+    `dirs` resolves AppData through `SHGetKnownFolderPath`, so no variable redirects that root.
+    The folder held no scrobbling login; Linux's checks carried one.
+    - **v0.25.0 running:** a launch exited 0 in 99 ms, creating nothing. A `.cue` path passed to it
+      reached v0.25.0's log, so the claim came back `Secondary`.
+    - **v0.25.0 suspended** (`NtSuspendProcess`): a launch exited 0 at 2.1 s, the forward's wait,
+      with nothing touched. The forward landed once v0.25.0 resumed.
+    - **The old app's respawn** (`MELODIA_RESPAWN=1`): with v0.25.0 left running, the child exited
+      0 at 5.2 s with nothing touched. Killed at 1.1 s, v0.25.0 freed the name, and the child moved
+      the folder, its unclean shutdown's `-wal` included.
+    - **A full move:** a committed playlist left in an uncheckpointed `-wal`, both loose backup
+      schemes, a `.tmp` and two decoys. The row survived, the backups were converted (retention
+      then retired them), the `.tmp` went, and the decoys stayed. The logs were renamed and
+      `%LOCALAPPDATA%\Melodia` swept. Counts, covers and station logos held, and a second boot
+      found nothing to move.
+    - **A refused folder rename:** a log held open with read-write sharing and no delete sharing,
+      as an editor holds one.
+      - The rename was refused after its retries (`Access is denied`). The held log kept its name
+        with a warning, and the session ran from the old folder on `tunebirch.db`.
+      - `%APPDATA%\Tunebirch` never appeared, polled every 100 ms through the session, three page
+        visits and the quit.
+      - With the log released, the next boot moved the folder and renamed the log.
+    - **A half-renamed database set** (`melodia.db`, `melodia.db-shm`, `tunebirch.db-wal`): the
+      boot finished the set and the move, the `-wal` row included.
 
 **4c. Packaging and CI**
 - `[[bin]] name = "Tunebirch"`; `build.rs` ProductName and FileDescription (round 1).
@@ -776,6 +810,8 @@ took from 554 to 562.
   - Relaunch on `TUNEBIRCH_RELAUNCH OR MELODIA_RELAUNCH`, both `Property` elements
     `Secure="yes"`: the elevated half sees no public property without it.
   - A `RestartResource` for both exe names.
+  - `MSIRMSHUTDOWN=1`, so the Restart Manager ends a copy close to tray keeps from closing
+    (`main.wxs` argues it; the MSI checks below show it).
 - **AppImage and tarball:** new file and folder names; `install-linux.sh` and `uninstall-linux.sh`
   install into `$DATA_HOME/Tunebirch`.
 - **Desktop files:**
@@ -912,6 +948,51 @@ took from 554 to 562.
       - Unchanged: the normal restart moved the folder at 1.07 s, a plain move kept every count
         and the `-wal` row, and the failed put-back still stopped the boot and recovered on the
         next.
+- **The MSI checks, Windows (2026-12-17):**
+  - **Setup:**
+    - `cargo wix` built the renamed `main.wxs` as 0.25.1 and 0.25.2, with WiX 6.0.2 and
+      cargo-wix at the CI pin.
+    - Each install ran unelevated, its UAC prompt accepted by hand.
+    - v0.25.0, its folders and its install were restored between scenarios and after the last.
+  - **Offline:** the tables carry v0.25.0's `UpgradeCode`, both relaunch properties in
+    `SecureCustomProperties` and a restart resource per exe name. They name Melodia nowhere else.
+  - **Over a running v0.25.0, on its updater's command line (passed).** The MSI was staged in its
+    cache and run with `/qb! MELODIA_RELAUNCH=1 /l*v`.
+    - `/qb!` showed the files-in-use prompt, as the v0.24.0 to v0.25.0 update's log shows it did.
+      The prompt listed Melodia, and OK closed it.
+    - msiexec exited 0. No `Program Files\Melodia`, `HKLM\Software\Melodia`, `Melodia.AssocFile.*`
+      or `Applications\Melodia.exe` was left. The PATH, the Start menu and
+      `RegisteredApplications` name only Tunebirch.
+    - `RelaunchTunebirch` started Tunebirch unelevated, and it moved the folder while msiexec was
+      still finishing. `%LOCALAPPDATA%\Melodia` was gone after the second boot.
+    - Open with lists Tunebirch for `.mp3`, `.flac` and `.cue`, and Default apps opens on its
+      page. The `.mp3` default still named the removed ProgId: the reset Phase 6 announces.
+    - The media session's source is `Tunebirch.exe`.
+  - **The new client's own upgrade (passed):** 0.25.1 was running, and the 0.25.2 MSI ran with
+    `TUNEBIRCH_RELAUNCH=1`. It closed in 4 s and relaunched unelevated.
+  - **Over v0.25.0 hidden to the tray:** failed, then passed with `MSIRMSHUTDOWN=1`.
+    - **Without it:** the Restart Manager closes a running app through its windows, and both
+      clients answer a close by hiding when close to tray is on (`winit_filter.rs`'s
+      `on_close_requested`).
+      - The install asked twice and logged "unable to automatically close all requested
+        applications". It moved the running `Melodia.exe` to `C:\Config.Msi` for deletion at the
+        next reboot, and still exited 0.
+      - The close also destroyed winit's hidden message window, so the stranded copy took a
+        forwarded launch but raised nothing. Holding the old folder's name, it took every Tunebirch
+        launch. Once it was stopped, the next launch moved the folder with every count intact.
+    - **The Restart Manager API reproduced it** against Tunebirch 0.25.1: `RmShutdown` returned 351
+      (`ERROR_FAIL_SHUTDOWN`) after its timeout. With its force flag, the behaviour
+      `MSIRMSHUTDOWN=1` documents, it ended the hidden app after the same wait. A visible app still
+      quit on its own, saving its state.
+    - **With it**, on the in-app updater's command line (`MELODIA_RELAUNCH=1`):
+      - One prompt, then v0.25.0 was ended after the Restart Manager's wait. No reboot operation
+        was scheduled, and `C:\Config.Msi` was left empty.
+      - msiexec exited 0, and Tunebirch relaunched unelevated and moved the folder with every count
+        intact.
+    - **The cost and the rest:**
+      - A copy ended this way loses only what it writes at quit, such as the queue's position.
+      - The app side belongs with #225, which makes a hidden start the norm: quitting when Windows
+        asks a hidden app to close, and keeping winit's message window through that close.
 
 **4d. Docs**
 - README (with the attestation command Phase 6 step 8 confirms), CONTRIBUTING (the coverage
