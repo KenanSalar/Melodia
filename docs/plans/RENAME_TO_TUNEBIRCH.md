@@ -1115,6 +1115,16 @@ took from 554 to 562.
 grid's copy of `playlist-detail.png` became `genre-queue.png`; the banner at the top keeps the
 detail shot.
 
+**5d. The mark fills the tile (done, 2026-12-18)**, the 24 px taskbar entry having lost its
+detail with the mark at 0.74 of the tile.
+- Every element of the mark is drawn at full size, and raised 6 units. Its outline was centred,
+  but its ink, weighted by the cups and the waveform, sat 15 units below the tile's centre.
+- `assets/tunebirch.ico` (`main.wxs`'s recipe) and `assets/icons/tray.png` are re-rendered from
+  it. The Discord art follows in Phase 8, step 6.
+- A simpler design for the sizes under 48 px was tried first and dropped on the hand check.
+- About's first row and the welcome card show the tile at 48 px, through a `leading-image` on
+  `SettingRow` and `DialogHeader`.
+
 ### Phase 6: the crates pass (no behaviour change)
 - The 14 crates and their folders, and `-p` in the workflows and scripts.
 - `MELODIA_REPO_ROOT`.
@@ -1141,9 +1151,11 @@ detail shot.
 3. Never create a repo named Melodia on the account again. That would end the redirect.
 4. Coverage moves to `kenansalar.github.io/Tunebirch`. Pages project sites aren't redirected.
 5. Update the description, topics, social preview and project board.
-6. Discord portal (done ahead of the tag): the application is renamed Tunebirch and keeps its ID,
-   and every Rich Presence image carries the new art, under `tunebirch` and under `melodia`, the
-   key v0.25.0 and older send.
+6. Discord portal: the application is renamed Tunebirch and keeps its ID (done ahead of the tag).
+   5d's larger mark means the art is uploaded again: `scripts/gen-discord-assets.py` regenerates
+   `app-icon.png` and `cover.png` on Linux, Inkscape being there, for the App Icon, the Cover
+   Image, and the art keys `tunebirch` and `melodia`, the key v0.25.0 and older send. The
+   `playing` and `paused` badges draw no logo and stay.
 7. Last.fm: rename the API application if the site allows it, and keep the key.
 8. Attestations: the README and `release.yml` use `gh attestation verify <file> --owner KenanSalar`.
    It verified v0.25.0's tarball and RPM on 2026-12-17, and a wrong owner failed. Confirm it on a
