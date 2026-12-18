@@ -28,7 +28,7 @@ runs:
 
     # v4+ unbundled the in-box extensions into NuGet packages that must reach
     # the global cache before `wix build` can load them: `util` for
-    # RestartResource (upgrading over a running app skips "files in use") and
+    # RestartResource (an upgrade closes the app rather than await a reboot) and
     # `ui` for WixUI_FeatureTree. cargo-wix emits the `-ext` flags but installs
     # nothing, that path being gated behind `--migrate global`, which rewrites
     # the source.

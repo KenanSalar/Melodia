@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-r"""Measures Melodia's memory, CPU and GPU footprint on Linux or Windows the same way every run.
+r"""Measures Tunebirch's memory, CPU and GPU footprint on Linux or Windows the same way every run.
 
-Launches Melodia and samples its startup straight away, or attaches to a running one. Once it has
+Launches Tunebirch and samples its startup straight away, or attaches to a running one. Once it has
 settled, it samples one window per scenario while you switch between scenarios by hand. Every
 sample goes to samples.csv and the per-scenario figures to summary.md. Standard library only:
 
     python3 scripts/measure-footprint.py
-    py scripts\measure-footprint.py --data-dir D:\melodia-bench --scenario Idle
+    py scripts\measure-footprint.py --data-dir D:\tunebirch-bench --scenario Idle
 
 Each OS reports its own counters, because the two count memory differently.
 
@@ -14,14 +14,14 @@ Linux
 
     Anonymous is the headline figure: anonymous memory in RAM plus what of it sits in swap, zram
     included. Linux overcommits and keeps no commit charge per process, so this is the nearest it
-    has. It doesn't fall when memory pressure pushes Melodia into swap, and nothing another process
-    does moves it, so it tracks what Melodia allocated. Chromium reports the same sum as its
-    private footprint on Linux.
+    has. It doesn't fall when memory pressure pushes Tunebirch into swap, and nothing another
+    process does moves it, so it tracks what Tunebirch allocated. Chromium reports the same sum as
+    its private footprint on Linux.
 
     PSS is KDE System Monitor's Memory column. It is exact on a kernel that keeps per-page
     mapcounts, and the report says whether this one does, but it splits every shared page between
-    the processes mapping it: start another OpenGL application and Melodia's PSS drops while
-    Melodia does nothing. It is recorded because it is the number people check a README against,
+    the processes mapping it: start another OpenGL application and Tunebirch's PSS drops while
+    Tunebirch does nothing. It is recorded because it is the number people check a README against,
     not because two runs can be compared on it.
 
     USS is the pages no other process maps, what exiting would give back, and System Monitor's
@@ -37,7 +37,7 @@ Windows
 
     Commit is the headline figure: the private memory Windows has promised the process, whether it
     sits in RAM or in the page file. It doesn't fall when the memory manager trims the working set
-    under pressure, so it tracks what Melodia allocated rather than what Windows left resident.
+    under pressure, so it tracks what Tunebirch allocated rather than what Windows left resident.
     Task Manager calls it "Commit size", and it is the field Chromium reports as its private
     footprint on Windows.
 
@@ -128,9 +128,9 @@ SCENARIO_SETUP = {
 DEFAULT_SCENARIOS = list(SCENARIO_SETUP)
 # Both past the database pool's reap, the first counted from the launch and the second from each
 # prompt, so neither startup's reads nor a switch's reach a window. Every connection maps
-# melodia.db, and the reaper closes one a minute after its last query (IDLE_TIMEOUT in
-# melodia-store's database/pool/lane.rs). The launch's also clears the heap trim that follows the
-# boot's closes (AFTER_POOL_CLOSES in melodia-app's tasks/heap_trim.rs); pausing or stopping
+# tunebirch.db, and the reaper closes one a minute after its last query (IDLE_TIMEOUT in
+# tunebirch-store's database/pool/lane.rs). The launch's also clears the heap trim that follows the
+# boot's closes (AFTER_POOL_CLOSES in tunebirch-app's tasks/heap_trim.rs); pausing or stopping
 # playback sets off another inside the window, which no default scenario does.
 DEFAULT_SETTLE_SECONDS = "90"
 DEFAULT_SWITCH_SETTLE_SECONDS = "70"
@@ -174,7 +174,7 @@ class Settings:
 EXAMPLES = r"""
 examples:
   python3 scripts/measure-footprint.py
-  python3 scripts/measure-footprint.py --data-dir ~/melodia-bench --scenario Idle --scenario 'Playing, list view'
+  python3 scripts/measure-footprint.py --data-dir ~/tunebirch-bench --scenario Idle --scenario 'Playing, list view'
   py scripts\measure-footprint.py --pid 1234 --scenario Idle
 """
 
@@ -182,7 +182,7 @@ examples:
 def parse_settings(argv: list[str] | None) -> Settings:
     parser = argparse.ArgumentParser(
         prog="scripts/measure-footprint.py",
-        description="Measures Melodia's memory, CPU and GPU footprint on Linux or Windows. The "
+        description="Measures Tunebirch's memory, CPU and GPU footprint on Linux or Windows. The "
         "docstring at the top of the script explains every column.",
         epilog=EXAMPLES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -190,17 +190,17 @@ def parse_settings(argv: list[str] | None) -> Settings:
     parser.add_argument(
         "--exe",
         metavar="PATH",
-        help="Binary to launch. Defaults to the release build: cargo build --release -p melodia",
+        help="Binary to launch. Defaults to the release build: cargo build --release -p tunebirch",
     )
     parser.add_argument(
         "--data-dir",
         metavar="DIR",
-        help="Data root to launch against, passed as MELODIA_DATA_DIR, so every run sees the "
+        help="Data root to launch against, passed as TUNEBIRCH_DATA_DIR, so every run sees the "
         "same library.",
     )
     parser.add_argument(
         "--pid",
-        help="Measure an already running Melodia instead of launching one. Its startup is past, "
+        help="Measure an already running Tunebirch instead of launching one. Its startup is past, "
         f'so there is no "{STARTUP_SCENARIO}" window.',
     )
     parser.add_argument(
@@ -248,7 +248,7 @@ def parse_settings(argv: list[str] | None) -> Settings:
     attach_pid = None
     if args.pid is not None:
         if args.exe is not None or args.data_dir is not None:
-            raise Failure("--pid measures a running Melodia, so it takes neither --exe nor --data-dir.")
+            raise Failure("--pid measures a running Tunebirch, so it takes neither --exe nor --data-dir.")
         if not re.fullmatch(r"[1-9][0-9]*", args.pid):
             raise Failure(f"--pid must be a process id, not {args.pid}.")
         attach_pid = int(args.pid)
@@ -266,7 +266,7 @@ def parse_settings(argv: list[str] | None) -> Settings:
     if to_microseconds(interval) > to_microseconds(duration):
         raise Failure("--interval-seconds must not exceed --duration-seconds.")
 
-    binary = "Melodia.exe" if WINDOWS else "Melodia"
+    binary = "Tunebirch.exe" if WINDOWS else "Tunebirch"
     exe = Path(args.exe) if args.exe else REPO_ROOT / "target" / "release" / binary
     out_dir = (
         Path(args.out_dir)
@@ -358,9 +358,9 @@ class Terminal:
         self.title(title)
         if setup:
             print(f"  {setup}")
-            print("  Keep Melodia's window visible and unminimized, then press Enter.", flush=True)
+            print("  Keep Tunebirch's window visible and unminimized, then press Enter.", flush=True)
         else:
-            print("  Set Melodia up for it, keep its window visible and unminimized, then press Enter.", flush=True)
+            print("  Set Tunebirch up for it, keep its window visible and unminimized, then press Enter.", flush=True)
         discard_typeahead()
         # A closed stdin reads end-of-input at once, which would sample a scenario nobody set up.
         if not sys.stdin.readline():
@@ -390,7 +390,7 @@ def discard_typeahead() -> None:
 
 @dataclass
 class Target:
-    """The Melodia being measured, and when its clock started."""
+    """The Tunebirch being measured, and when its clock started."""
 
     pid: int
     started: float
@@ -405,9 +405,9 @@ class Target:
 def launch(settings: Settings) -> Target:
     exe = settings.exe
     if not exe.is_file() or not os.access(exe, os.X_OK):
-        raise Failure(f"No Melodia binary at {exe}. Build one with: cargo build --release -p melodia")
+        raise Failure(f"No Tunebirch binary at {exe}. Build one with: cargo build --release -p tunebirch")
 
-    # A session of its own, so Ctrl-C here or closing the terminal leaves Melodia running. On
+    # A session of its own, so Ctrl-C here or closing the terminal leaves Tunebirch running. On
     # Windows that means no console at all, since a console build would otherwise share this one.
     # Its log is mirrored to stderr, which would scroll the progress bar away.
     detached: dict[str, Any] = (
@@ -415,34 +415,34 @@ def launch(settings: Settings) -> Target:
     )
     popen = subprocess.Popen(
         [str(exe)],
-        env=melodia_environment(settings),
+        env=tunebirch_environment(settings),
         stdin=subprocess.DEVNULL,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         **detached,
     )
     origin = (
-        f"launched with MELODIA_DATA_DIR={settings.data_dir}"
+        f"launched with TUNEBIRCH_DATA_DIR={settings.data_dir}"
         if settings.data_dir
         else "launched against its default data root"
     )
     return Target(popen.pid, time.monotonic(), origin, popen)
 
 
-def melodia_environment(settings: Settings) -> dict[str, str]:
+def tunebirch_environment(settings: Settings) -> dict[str, str]:
     environment = dict(os.environ)
     if settings.data_dir:
-        environment["MELODIA_DATA_DIR"] = str(Path(settings.data_dir).resolve())
+        environment["TUNEBIRCH_DATA_DIR"] = str(Path(settings.data_dir).resolve())
     return environment
 
 
 def logs_dir(settings: Settings) -> str | None:
-    """Where the launched Melodia logs, as its --logs answers.
+    """Where the launched Tunebirch logs, as its --logs answers.
 
     Asked here rather than left to the user, since a Windows release build prints nothing to a
     console.
     """
-    answer = run_quietly([str(settings.exe), "--logs"], env=melodia_environment(settings))
+    answer = run_quietly([str(settings.exe), "--logs"], env=tunebirch_environment(settings))
     lines = (answer or "").splitlines()
     return lines[0] if lines else None
 
@@ -469,7 +469,7 @@ class ScenarioResult:
 
 
 class Run:
-    """One Melodia measured from launch or attach to the report."""
+    """One Tunebirch measured from launch or attach to the report."""
 
     def __init__(
         self, settings: Settings, terminal: Terminal, target: Target, backend: LinuxBackend | WindowsBackend
@@ -483,19 +483,19 @@ class Run:
 
     def measure(self) -> None:
         target = self.target
-        print(f"Measuring Melodia (pid {target.pid}), {target.origin}.", flush=True)
+        print(f"Measuring Tunebirch (pid {target.pid}), {target.origin}.", flush=True)
         self.names = list(self.settings.scenarios)
         first_prompted = 0
         if target.launched:
             self.names.insert(0, STARTUP_SCENARIO)
             title = self.scenario_title(0)
             self.terminal.title(title)
-            print("  Sampled from the launch. Leave Melodia alone until the next prompt.", flush=True)
+            print("  Sampled from the launch. Leave Tunebirch alone until the next prompt.", flush=True)
             self.measure_scenario(0, title)
             first_prompted = 1
 
         # From the launch or the attach, so the startup window counts toward the settle.
-        self.wait(Countdown("Waiting for Melodia to settle", self.settings.settle_seconds, target.started))
+        self.wait(Countdown("Waiting for Tunebirch to settle", self.settings.settle_seconds, target.started))
 
         for index in range(first_prompted, len(self.names)):
             title = self.scenario_title(index)
@@ -504,7 +504,7 @@ class Run:
             self.measure_scenario(index, title)
 
         self.save_report()
-        print(f"Melodia (pid {target.pid}) is still running. Close it before the next run.")
+        print(f"Tunebirch (pid {target.pid}) is still running. Close it before the next run.")
 
     def scenario_title(self, index: int) -> str:
         return f"Scenario {index + 1}/{len(self.names)}: {self.names[index]}"
@@ -514,7 +514,7 @@ class Run:
         self.terminal.clear_progress()
 
     def wait_until(self, countdown: Countdown, target: float) -> None:
-        # Sleeps in short slices so the bar keeps moving and an exited Melodia is noticed promptly.
+        # Sleeps in short slices so the bar keeps moving and an exited app is noticed promptly.
         while True:
             self.assert_running()
             remaining = target - countdown.elapsed()
@@ -527,22 +527,22 @@ class Run:
         popen = self.target.popen
         if popen is None:
             if not self.backend.running():
-                raise Failure(f"Melodia (pid {self.target.pid}) exited.")
+                raise Failure(f"Tunebirch (pid {self.target.pid}) exited.")
             return
-        # poll() also reaps it: a launched Melodia that exits stays a zombie until then.
+        # poll() also reaps it: a launched Tunebirch that exits stays a zombie until then.
         code = popen.poll()
         if code is None:
             return
         # A forwarded launch exits cleanly, so a crash or a kill must not be blamed on one.
         if code == 0:
             raise Failure(
-                "Melodia exited with code 0. Straight after a launch that means another instance "
+                "Tunebirch exited with code 0. Straight after a launch that means another instance "
                 "holds this data root and the launch was forwarded to it: close that one, or "
                 "measure it with --pid."
             )
         logs = logs_dir(self.settings)
         hint = f" Its log is in {logs}." if logs else ""
-        raise Failure(f"Melodia exited with code {exit_status(code)}.{hint}")
+        raise Failure(f"Tunebirch exited with code {exit_status(code)}.{hint}")
 
     def measure_scenario(self, index: int, title: str) -> None:
         interval = to_microseconds(self.settings.interval_seconds)
@@ -568,7 +568,7 @@ class Run:
             counters = self.backend.read_sample()
         except OSError as error:
             self.assert_running()
-            raise Failure(f"Could not read Melodia's counters: {error}") from error
+            raise Failure(f"Could not read Tunebirch's counters: {error}") from error
         return {"seconds": seconds, **counters}
 
     # Memory is the median sample, so one spike can't set a scenario's figure. CPU is the total over
@@ -613,7 +613,7 @@ class Run:
     def format_report(self) -> str:
         backend = self.backend
         lines = [
-            f"# Melodia footprint, {datetime.now():%Y-%m-%d %H:%M}",
+            f"# Tunebirch footprint, {datetime.now():%Y-%m-%d %H:%M}",
             "",
             f"- Binary: {self.describe_binary()}",
             f"- Process: {self.target.origin}",
@@ -661,7 +661,7 @@ class Run:
             )
             first_line = answer.stdout.splitlines()[:1]
             if answer.returncode == 0 and first_line:
-                version = first_line[0].removeprefix("Melodia ")
+                version = first_line[0].removeprefix("Tunebirch ")
         except (OSError, subprocess.TimeoutExpired):
             pass
         return f"{shown}, version {version}, built {built:%Y-%m-%d %H:%M}"
@@ -951,8 +951,8 @@ class LinuxBackend:
         return describe_output(output)
 
     def find_window_output(self) -> str:
-        token = f"melodia-footprint-{os.getpid()}-{random.randrange(1 << 32)}"
-        with tempfile.TemporaryDirectory(prefix="melodia-footprint-") as scratch:
+        token = f"tunebirch-footprint-{os.getpid()}-{random.randrange(1 << 32)}"
+        with tempfile.TemporaryDirectory(prefix="tunebirch-footprint-") as scratch:
             script = Path(scratch) / f"{token}.js"
             script.write_text(KWIN_FIND_OUTPUT.format(pid=self.pid, token=token))
             since = int(time.time())
@@ -1107,7 +1107,7 @@ class NvidiaMonitor:
 
     def utilization(self, pid: int, start: int, end: int) -> float | None:
         # pmon prints "-" for a second without a utilization sample, which is an idle one. Seconds
-        # come from every process's rows, so a second with no Melodia row still counts, as an idle
+        # come from every process's rows, so a second with no Tunebirch row still counts, as an idle
         # one.
         wanted = str(pid)
         busiest: dict[str | None, int] = {}
@@ -1485,7 +1485,7 @@ class GpuCounters:
     """The "GPU Process Memory" and "GPU Engine" counters Task Manager reads, through PDH.
 
     Instances are named pid_<pid>_luid_<adapter>_..., one per adapter or engine, and there are none
-    until Melodia opens its GPU device, after Startup's first samples.
+    until Tunebirch opens its GPU device, after Startup's first samples.
     """
 
     PATHS = {
@@ -1577,7 +1577,7 @@ class WindowsBackend:
         if not self.handle:
             if ctypes.get_last_error() == ERROR_ACCESS_DENIED:
                 raise Failure(
-                    f"Access to pid {pid} was denied. If Melodia runs as administrator, run the "
+                    f"Access to pid {pid} was denied. If Tunebirch runs as administrator, run the "
                     "script as administrator too."
                 )
             raise Failure(f"No process with pid {pid}.")

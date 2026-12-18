@@ -1,0 +1,182 @@
+use tunebirch_core::error::AppError;
+
+#[cfg(target_os = "linux")]
+use super::desktop::{HostDesktop, host_desktop};
+
+#[cfg(target_os = "linux")]
+pub mod gnome;
+#[cfg(target_os = "linux")]
+pub mod kwin;
+
+/// `Copy`, every variant being a unit one: a detected capability passed by value to whatever acts
+/// on it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AlwaysOnTopMethod {
+    Native,
+    #[cfg(target_os = "linux")]
+    KwinDbus,
+    #[cfg(target_os = "linux")]
+    GnomeExtension,
+    Unsupported,
+}
+
+#[derive(Debug, Clone)]
+pub struct AlwaysOnTopCapability {
+    pub supported: bool,
+    pub reason: Option<String>,
+    pub method: AlwaysOnTopMethod,
+    pub use_native_decorations: bool,
+}
+
+impl AlwaysOnTopCapability {
+    fn native() -> Self {
+        Self::supported(AlwaysOnTopMethod::Native)
+    }
+
+    fn supported(method: AlwaysOnTopMethod) -> Self {
+        Self { supported: true, reason: None, method, use_native_decorations: false }
+    }
+
+    #[cfg(target_os = "linux")]
+    fn unsupported(reason: &str) -> Self {
+        Self {
+            supported: false,
+            reason: Some(reason.to_owned()),
+            method: AlwaysOnTopMethod::Unsupported,
+            use_native_decorations: false,
+        }
+    }
+}
+
+/// Detected once at startup and cached on `AppState`, which [`apply`] routes by.
+#[cfg(not(target_os = "linux"))]
+pub fn detect_capability() -> AlwaysOnTopCapability {
+    AlwaysOnTopCapability::native()
+}
+
+#[cfg(target_os = "linux")]
+pub fn detect_capability() -> AlwaysOnTopCapability {
+    detect_capability_linux()
+}
+
+#[cfg(target_os = "linux")]
+fn detect_capability_linux() -> AlwaysOnTopCapability {
+    let session_type = std::env::var("XDG_SESSION_TYPE").unwrap_or_default();
+
+    if session_type != "wayland" && std::env::var("WAYLAND_DISPLAY").is_err() {
+        return AlwaysOnTopCapability::native();
+    }
+
+    // One blocking connection for the probes and every later apply, which drops to
+    // `spawn_blocking` first.
+    let Ok(conn) = session_connection() else {
+        return AlwaysOnTopCapability::unsupported("D-Bus session bus not available");
+    };
+
+    match host_desktop() {
+        HostDesktop::Kde if probe_dbus_service(&conn, kwin::KWIN_SERVICE) => {
+            AlwaysOnTopCapability::supported(AlwaysOnTopMethod::KwinDbus)
+        }
+        HostDesktop::Kde => AlwaysOnTopCapability::unsupported("KWin D-Bus service not available"),
+        HostDesktop::Gnome if probe_gnome_window_calls(&conn) => {
+            AlwaysOnTopCapability::supported(AlwaysOnTopMethod::GnomeExtension)
+        }
+        // Without the extension, native decorations leave the titlebar's own "Always on Top".
+        HostDesktop::Gnome => AlwaysOnTopCapability {
+            supported: false,
+            reason: None,
+            method: AlwaysOnTopMethod::Unsupported,
+            use_native_decorations: true,
+        },
+        HostDesktop::Other => AlwaysOnTopCapability::unsupported(
+            "Always-on-top is not supported on this Wayland compositor",
+        ),
+    }
+}
+
+/// Applies the user's pin. `Native` is a no-op here, winit's window level having to be set on the
+/// UI thread by `window_chrome::controls` first. `Unsupported` errs so the UI can revert its
+/// optimistic toggle.
+///
+/// Takes the method and directory rather than an `AppState`: a platform adapter naming the app's
+/// whole state is the edge this crate exists on the far side of.
+#[cfg_attr(
+    not(target_os = "linux"),
+    allow(
+        unused_variables,
+        clippy::unused_async,
+        reason = "`pinned` is consumed only by the KwinDbus + GnomeExtension Linux match arms; the same arms are the only ones that await — non-Linux falls through to the synchronous Native/Unsupported branches"
+    )
+)]
+pub async fn apply(
+    method: AlwaysOnTopMethod,
+    data_dir: &std::path::Path,
+    pinned: bool,
+) -> Result<(), AppError> {
+    match method {
+        AlwaysOnTopMethod::Native => Ok(()),
+        #[cfg(target_os = "linux")]
+        AlwaysOnTopMethod::KwinDbus => kwin::set_always_on_top(data_dir, pinned).await,
+        #[cfg(target_os = "linux")]
+        AlwaysOnTopMethod::GnomeExtension => gnome::set_always_on_top(pinned).await,
+        AlwaysOnTopMethod::Unsupported => {
+            Err(AppError::window_msg("Always-on-top is not supported on this desktop"))
+        }
+    }
+}
+
+/// Sends every change the window manager makes to the pin to `reports`, whoever makes it. Only
+/// `KWin` can say; elsewhere `reports` is dropped, which ends a receiver's loop.
+#[cfg(target_os = "linux")]
+pub async fn watch_changes(
+    method: AlwaysOnTopMethod,
+    data_dir: &std::path::Path,
+    reports: tokio::sync::watch::Sender<bool>,
+) -> Result<(), AppError> {
+    match method {
+        AlwaysOnTopMethod::KwinDbus => kwin::watch_keep_above(data_dir, reports).await,
+        AlwaysOnTopMethod::Native
+        | AlwaysOnTopMethod::GnomeExtension
+        | AlwaysOnTopMethod::Unsupported => Ok(()),
+    }
+}
+
+/// `parking_lot` because no caller awaits while holding it: detection is synchronous and every
+/// later caller is inside `spawn_blocking`.
+#[cfg(target_os = "linux")]
+static SESSION_CONN: parking_lot::Mutex<Option<zbus::blocking::Connection>> =
+    parking_lot::Mutex::new(None);
+
+#[cfg(target_os = "linux")]
+pub(crate) fn session_connection() -> Result<zbus::blocking::Connection, AppError> {
+    let mut guard = SESSION_CONN.lock();
+    if let Some(c) = guard.as_ref() {
+        return Ok(c.clone());
+    }
+    let conn = zbus::blocking::Connection::session()
+        .map_err(|e| AppError::window("D-Bus connection failed", e))?;
+    *guard = Some(conn.clone());
+    Ok(conn)
+}
+
+#[cfg(target_os = "linux")]
+fn probe_dbus_service(conn: &zbus::blocking::Connection, name: &str) -> bool {
+    let result = (|| {
+        let proxy = zbus::blocking::fdo::DBusProxy::new(conn)?;
+        let names = proxy.list_names()?;
+        Ok::<bool, zbus::Error>(names.iter().any(|n| n.as_str() == name))
+    })();
+    result.unwrap_or(false)
+}
+
+#[cfg(target_os = "linux")]
+fn probe_gnome_window_calls(conn: &zbus::blocking::Connection) -> bool {
+    conn.call_method(
+        Some(gnome::SHELL_SERVICE),
+        gnome::WINDOWS_PATH,
+        Some(gnome::WINDOWS_INTERFACE),
+        "List",
+        &(),
+    )
+    .is_ok()
+}

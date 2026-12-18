@@ -35,7 +35,7 @@ focus-stealing prevention. Upstream has no equivalent. `ui::shell::tray_bridge`
 calls it after a tray restore, which on X11 maps a minimized window again
 without focusing it, so retiring the fork needs a replacement there.
 
-Melodia builds it via the `[patch.crates-io]` block in the repo-root
+Tunebirch builds it via the `[patch.crates-io]` block in the repo-root
 `Cargo.toml` — see that comment for the full rationale and the upstream-bump
 procedure. The tree has been trimmed to only what's needed to compile the
 crate: upstream `examples/`, `tests/`, `docs/`, tooling configs and project

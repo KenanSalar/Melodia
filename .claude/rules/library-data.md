@@ -1,19 +1,21 @@
 ---
 paths:
-  - crates/melodia-app/src/library/**/*.rs
-  - crates/melodia-app/src/tasks/file_event_processor/**/*.rs
-  - crates/melodia-store/src/database/**/*.rs
-  - crates/melodia-store/src/media/ingest/**/*.rs
-  - crates/melodia-store/src/media/cue/**/*.rs
-  - crates/melodia-core/src/utils/audio_ext.rs
-  - crates/melodia-core/src/utils/fold.rs
-  - crates/melodia-core/src/utils/trash_dir.rs
-  - crates/melodia-net/src/services/net/lyrics_directory/recording.rs
-  - crates/melodia-platform/src/services/platform/single_instance.rs
-  - crates/melodia-views/src/ui/playlists/**/*.rs
-  - crates/melodia-ui/ui/views/my-library/playlist-detail.slint
-  - crates/melodia-ui/ui/components/track-list/track-context-menu.slint
-  - crates/melodia-ui/ui/components/dialog/tag-editor-body.slint
+  - crates/tunebirch-app/src/library/**/*.rs
+  - crates/tunebirch-app/src/tasks/file_event_processor/**/*.rs
+  - crates/tunebirch-store/src/database/**/*.rs
+  - crates/tunebirch-store/src/media/ingest/**/*.rs
+  - crates/tunebirch-store/src/media/cue/**/*.rs
+  - crates/tunebirch-artwork/src/media/image/**/*.rs
+  - crates/tunebirch-core/src/config.rs
+  - crates/tunebirch-core/src/utils/audio_ext.rs
+  - crates/tunebirch-core/src/utils/fold.rs
+  - crates/tunebirch-core/src/utils/trash_dir.rs
+  - crates/tunebirch-net/src/services/net/lyrics_directory/recording.rs
+  - crates/tunebirch-platform/src/services/platform/single_instance.rs
+  - crates/tunebirch-views/src/ui/playlists/**/*.rs
+  - crates/tunebirch-ui/ui/views/my-library/playlist-detail.slint
+  - crates/tunebirch-ui/ui/components/track-list/track-context-menu.slint
+  - crates/tunebirch-ui/ui/components/dialog/tag-editor-body.slint
   - migrations/**/*.sql
 ---
 
@@ -23,6 +25,11 @@ paths:
 
 ## Scan and artwork
 
+- **A writer stores an artwork column as `<store>/<file>`**: it turns the file `store_image` or
+  `compose_artwork` answers into it through `config::stored_artwork_path`, and only a read that
+  opens, stats or hands out the file resolves it, through `Paths::artwork_file`. A cache key, a
+  comparison and a value copied into another row keep the stored form; `CoverThumbs` resolves its
+  own keys.
 - **A column naming a stored file joins `queries::artwork::ARTWORK_COLUMNS` in the migration that
   adds it**, or the artwork sweep deletes what it names. An undo that writes back a row naming a
   file nothing can rebuild holds it in an `ArtworkHold` taken before the delete commits.
@@ -48,7 +55,7 @@ paths:
   move or rewrite carries an exclusion as it carries a row** (`queries::excluded_files`,
   `scan::moves`), or a removed duplicate comes back. An exclusion covers a whole file, so nothing
   excludes a cue sheet's track (`DuplicateCopy::is_removable`).
-- **A path where Melodia writes only tags into a file carries its loudness row**
+- **A path where Tunebirch writes only tags into a file carries its loudness row**
   (`queries::loudness::carry_over`), or the next pass decodes its album again, and the general
   ingest never does.
 - **A track filed outside the library links to no album, artist or genre**

@@ -57,7 +57,7 @@ jobs:
             # branch, which would otherwise draft against the default branch.
             gh release create "$TAG" --draft \
               --target "$GITHUB_SHA" \
-              --title "Melodia $TAG" \
+              --title "Tunebirch $TAG" \
               --generate-notes
           fi
 

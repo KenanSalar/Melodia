@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-r"""Subsets the two Material Symbols Rounded faces down to the icon ligatures Melodia renders.
+r"""Subsets the two Material Symbols Rounded faces down to the icon ligatures Tunebirch renders.
 
     python3 scripts/subset-icon-fonts.py
     py scripts\subset-icon-fonts.py
@@ -19,7 +19,7 @@ box. `scripts/check-icons.py` re-derives the used set from the source tree and f
 
 Sources
     Read from `scripts/fonts-src/` (gitignored, several MiB each) and written to
-    `crates/melodia-ui/ui/assets/fonts/`, never over their own input, so a face can always be
+    `crates/tunebirch-ui/ui/assets/fonts/`, never over their own input, so a face can always be
     subset again after adding an icon. Name the sources as the outputs:
 
         scripts/fonts-src/MaterialSymbolsRounded.ttf
@@ -47,7 +47,7 @@ from fontTools.varLib import instancer
 ROOT = Path(__file__).resolve().parent.parent
 ICONS = ROOT / "scripts" / "icons.txt"
 SOURCES = ROOT / "scripts" / "fonts-src"
-FONTS = ROOT / "crates" / "melodia-ui" / "ui" / "assets" / "fonts"
+FONTS = ROOT / "crates" / "tunebirch-ui" / "ui" / "assets" / "fonts"
 
 # Each face and the FILL it is instanced at from a variable source.
 FACES = (("MaterialSymbolsRounded.ttf", 0), ("MaterialSymbolsRoundedFilled.ttf", 1))
@@ -59,10 +59,10 @@ def main() -> None:
     if not ICONS.is_file():
         sys.exit(f"ERROR: {ICONS} not found.")
     names = [line.strip() for line in ICONS.read_text(encoding="utf-8").splitlines() if line.strip()]
-    with tempfile.TemporaryDirectory(prefix="melodia-icons-") as scratch:
+    with tempfile.TemporaryDirectory(prefix="tunebirch-icons-") as scratch:
         for face, fill in FACES:
             subset_face(face, fill, names, Path(scratch))
-    print("\nDone. Re-run `cargo build --release -p melodia` to embed the new subsets.")
+    print("\nDone. Re-run `cargo build --release -p tunebirch` to embed the new subsets.")
 
 
 def subset_face(face: str, fill: int, names: list[str], scratch: Path) -> None:

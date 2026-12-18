@@ -3,7 +3,7 @@
 #
 # Rules for adding an entry to `ignore`:
 #
-#   1. Include the advisory ID, the reason it doesn't apply to Melodia, and a `revisit:` date.
+#   1. Include the advisory ID, the reason it doesn't apply to Tunebirch, and a `revisit:` date.
 #   2. Prefer pinning around the flagged crate, or removing the dep, over ignoring. Use this list
 #      only for transitive deps with no upgrade path that we've confirmed are safe to ship.
 #   3. Re-evaluate every `revisit:` date, since a stale entry hides real findings.
@@ -46,7 +46,7 @@ ignore = [
     "RUSTSEC-2026-0441",
 
     # chrono 0.4.45 unmaintained: Slint 1.19.1's i-slint-core requires it at its newest release and
-    # is its only holder, no Melodia crate naming it. A vulnerability would arrive as its own
+    # is its only holder, no Tunebirch crate naming it. A vulnerability would arrive as its own
     # advisory, which this doesn't silence. Leaves once Slint drops it.
     # revisit: 2026-12-11
     "RUSTSEC-2026-0543",

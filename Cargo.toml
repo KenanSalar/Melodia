@@ -19,7 +19,7 @@ exclude = ["winit"]
 # `build-{rpm,appimage,tarball}.sh`) anchor on this table by name and take the
 # first `version = ` inside it, so that entry stays first.
 [workspace.package]
-version = "0.25.0"
+version = "0.26.0"
 edition = "2024"
 license = "AGPL-3.0-or-later"
 # Lockstep with `rust-toolchain.toml` and `clippy.toml`'s `msrv`.
@@ -27,7 +27,7 @@ rust-version = "1.100"
 # Here rather than on `[package]` because `ui::settings::about` reads
 # `CARGO_PKG_REPOSITORY`, and a member that inherits nothing gets an empty string
 # and only *logs* about it.
-repository = "https://github.com/KenanSalar/Melodia"
+repository = "https://github.com/KenanSalar/Tunebirch"
 
 # Every dependency is declared here rather than in the member that uses it, and the
 # reason is the one `slint` taught: a drifted version resolves two copies of a crate
@@ -191,7 +191,7 @@ fast_image_resize = { version = "6.2.0", features = ["image"] }
 # IDCTs by coefficient content, not by request). Every tier draws a cover far smaller
 # than the store holds; `image_decode::decode_capped_to` falls back to `image`.
 jpeg-decoder = "0.3.2"
-# Material 3 dynamic colour. `quantize` is turned on by melodia-artwork alone, the one
+# Material 3 dynamic colour. `quantize` is turned on by tunebirch-artwork alone, the one
 # crate that picks a seed from pixels; `serde` and `libm` stay off.
 material-colors = "0.5.0"
 # The backdrop's quantizer, beside rather than instead of the one above: median-cut
@@ -246,6 +246,10 @@ thiserror = "2.0.21"
 # rolled-back `latest.json` reports `UpToDate` where string equality would downgrade.
 minisign-verify = "0.3.2"
 semver = "1.0.28"
+# A tarball install's update is the release `.tar.gz`, its binary and licences read out of it.
+# Entries are only read, never `unpack`ed, so tar's `xattr` restore has nothing to do.
+flate2 = "1.1.11"
+tar = { version = "0.4.47", default-features = false }
 
 # OS integrations
 rfd = "0.18.0"
@@ -264,7 +268,7 @@ tempfile = "3.27.0"
 # Several playlists export as one archive of `.m3u8` files. Deflate is the one method an
 # archive zipped elsewhere reliably uses; the defaults add AES, bzip2, Deflate64, lzma,
 # xz, zstd, PPMd and zopfli for nothing we write or expect to read. `deflate-flate2` names
-# no backend of its own: `lofty` already builds `flate2` with its pure-Rust one, and a tree
+# no backend of its own: the `flate2` line above builds the pure-Rust one, and a tree
 # that lost that would fail to compile rather than misbehave. `jiff-1` dates each entry from
 # the export's local `civil::DateTime`, where the default `time` would stamp it UTC now.
 zip = { version = "9.9.0", default-features = false, features = ["deflate-flate2", "jiff-1"] }
@@ -318,13 +322,17 @@ windows-sys = { version = "0.61.2", features = [
     "Win32_System_SystemServices",
     "Win32_System_Threading",
 ] }
+# The COM and WinRT interfaces `windows-sys` declares none of. Held to the release
+# `wasapi`, cpal and souvlaki resolve, since any other is a second copy; each member
+# names the features it takes.
+windows = "0.62.2"
 # `canonicalize` returns the extended-length form (`\\?\C:\...`), which lands in
 # `folders.path` and then fails to match the plain paths `read_dir` yields, greying
 # Browse rows out as disk-only. Reached through `utils::canonicalize_path`.
 dunce = "1.0.5"
 # Embeds the icon the taskbar and Explorer show in place of the generic placeholder, and
 # the version info Task Manager names the app from. `wix/main.wxs` reads the same
-# `assets/melodia.ico`.
+# `assets/tunebirch.ico`.
 winresource = "0.1.34"
 
 # Windows and macOS
@@ -415,7 +423,7 @@ strip = "debuginfo"
 #
 # The cost to re-check if this ever moves is frame time, not throughput: some of what this
 # sizes down is property-binding evaluation, which runs per frame rather than at mount.
-[profile.release.package.melodia-ui]
+[profile.release.package.tunebirch-ui]
 opt-level = "s"
 
 # Line tables keep file:line in a backtrace and drop the variable records only a debugger
@@ -504,4 +512,4 @@ rowan = { opt-level = 3 }
 # it touches. On MSVC an rlib is a COFF archive with 32-bit member offsets, and rustc panics
 # writing one that outgrows them rather than erroring; GNU archives move to a 64-bit symbol
 # table, so only Windows sees it. Named so it holds when the profile's `debug` is raised.
-melodia-views = { debug = "line-tables-only" }
+tunebirch-views = { debug = "line-tables-only" }

@@ -1,14 +1,14 @@
 ---
 paths:
-  - crates/melodia-store/src/media/ingest/**/*.rs
-  - crates/melodia-artwork/src/media/image/**/*.rs
-  - crates/melodia-app/src/tasks/**/*.rs
-  - crates/melodia-app/src/library/playlist_files.rs
-  - crates/melodia-app/src/library/playlist_files/**/*.rs
-  - crates/melodia-store/src/database/queries/**/*.rs
-  - crates/melodia-app/src/library/lyrics/**/*.rs
-  - crates/melodia-platform/src/services/platform/single_instance.rs
-  - crates/melodia-platform/src/services/platform/always_on_top/**/*.rs
+  - crates/tunebirch-store/src/media/ingest/**/*.rs
+  - crates/tunebirch-artwork/src/media/image/**/*.rs
+  - crates/tunebirch-app/src/tasks/**/*.rs
+  - crates/tunebirch-app/src/library/playlist_files.rs
+  - crates/tunebirch-app/src/library/playlist_files/**/*.rs
+  - crates/tunebirch-store/src/database/queries/**/*.rs
+  - crates/tunebirch-app/src/library/lyrics/**/*.rs
+  - crates/tunebirch-platform/src/services/platform/single_instance.rs
+  - crates/tunebirch-platform/src/services/platform/always_on_top/**/*.rs
 ---
 
 # BLAKE3 Best Practices

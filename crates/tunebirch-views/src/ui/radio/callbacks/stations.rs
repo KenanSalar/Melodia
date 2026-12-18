@@ -1,0 +1,263 @@
+//! The row actions all three tabs share, one door per action: a door over one card splits on
+//! `id == 0`, a door over a selection on the tab, each split spelled once here rather than at
+//! every mount.
+
+use std::sync::Arc;
+
+use slint::{ComponentHandle, Model};
+
+use crate::ui::radio::{RadioTab, RadioUi, browse, kept, tab_from_index};
+use crate::ui::{clipboard, launcher};
+use tunebirch_app::library;
+use tunebirch_app::library::clipboard::{StationField, StationText, station_lines};
+use tunebirch_app::state::AppState;
+use tunebirch_core::entities::radio::{DirectoryStation, KeptList, RadioStation};
+use tunebirch_core::error::AppError;
+use tunebirch_ui::{AppWindow, Radio, RadioStationRow};
+
+/// Whether a row names a station that already has a database row.
+fn is_kept(row: &RadioStationRow) -> bool {
+    super::super::station_has_row(i64::from(row.id))
+}
+
+pub(super) fn wire(ui: &AppWindow, state: &AppState, radio_ui: &Arc<RadioUi>) {
+    let g = ui.global::<Radio>();
+    let weak = ui.as_weak();
+
+    {
+        let s = state.clone();
+        let ru = radio_ui.clone();
+        let weak = weak.clone();
+        g.on_play_station(move |row| {
+            if is_kept(&row) {
+                play_kept(&s, &ru, &weak, i64::from(row.id));
+                return;
+            }
+            let Some((station, logo)) = browse::resolve(&ru, &row.uuid) else {
+                return;
+            };
+            play_browsed(&s, &ru, &weak, station, logo);
+        });
+    }
+
+    {
+        let s = state.clone();
+        let ru = radio_ui.clone();
+        let weak = weak.clone();
+        g.on_toggle_favorite(move |row| {
+            if is_kept(&row) {
+                set_kept_favorites(&s, &ru, &weak, vec![i64::from(row.id)], !row.is_favorite);
+                return;
+            }
+            let Some(station) = browse::resolve(&ru, &row.uuid) else {
+                return;
+            };
+            set_browsed_favorites(&s, &ru, &weak, vec![station], !row.is_favorite);
+        });
+    }
+
+    {
+        let s = state.clone();
+        let ru = radio_ui.clone();
+        let weak = weak.clone();
+        g.on_set_favorites(move |tab, keys, favorite| {
+            let Some(ui) = weak.upgrade() else { return };
+            match tab_from_index(&ui.global::<Radio>(), tab) {
+                RadioTab::Browse => {
+                    let stations = browse::resolve_keys(&ru, keys.iter());
+                    set_browsed_favorites(&s, &ru, &weak, stations, favorite);
+                }
+                tab => {
+                    // A hand-typed station's card has no heart, so the set's favorite skips it too:
+                    // un-favoriting one drops it from the only list that shows it.
+                    let ids: Vec<i64> = kept::resolve_keys(&ru, tab, keys.iter().map(i64::from))
+                        .into_iter()
+                        .filter(|station| station.station_uuid.is_some())
+                        .map(|station| station.id)
+                        .collect();
+                    set_kept_favorites(&s, &ru, &weak, ids, favorite);
+                }
+            }
+        });
+    }
+
+    {
+        let s = state.clone();
+        g.on_open_homepage(move |url| {
+            if url.is_empty() {
+                return;
+            }
+            s.runtime.spawn(launcher::open_target(url.to_string(), "radio::open_homepage"));
+        });
+    }
+
+    {
+        let ru = radio_ui.clone();
+        let weak = weak.clone();
+        g.on_copy_stations(move |tab, field, keys| {
+            let Some(ui) = weak.upgrade() else { return };
+            let Some(field) = StationField::from_token(&field) else {
+                log::warn!("radio copy: unknown field {field}");
+                return;
+            };
+            let text = match tab_from_index(&ui.global::<Radio>(), tab) {
+                RadioTab::Browse => {
+                    let stations = browse::resolve_keys(&ru, keys.iter());
+                    station_lines(stations.iter().map(|(station, _)| browsed_text(station)), field)
+                }
+                tab => {
+                    let stations = kept::resolve_keys(&ru, tab, keys.iter().map(i64::from));
+                    station_lines(stations.iter().map(kept_text), field)
+                }
+            };
+            clipboard::write(&ui, &text);
+        });
+    }
+}
+
+/// What a kept station offers a Copy entry, its website read through the user's own first.
+fn kept_text(station: &RadioStation) -> StationText<'_> {
+    StationText { name: &station.name, stream_url: &station.stream_url, website: station.website() }
+}
+
+fn browsed_text(station: &DirectoryStation) -> StationText<'_> {
+    StationText {
+        name: &station.name,
+        stream_url: &station.stream_url,
+        website: station.homepage.as_deref(),
+    }
+}
+
+/// Tune to a station that already has a row.
+fn play_kept(state: &AppState, radio_ui: &Arc<RadioUi>, weak: &slint::Weak<AppWindow>, id: i64) {
+    let (s, ru, weak) = (state.clone(), radio_ui.clone(), weak.clone());
+    state.runtime.spawn(async move {
+        if let Err(e) = library::radio::play_station(&s, id).await {
+            log::warn!("radio::play_station: {}", tunebirch_core::error::describe(&e));
+        }
+        refresh_lists(&s, &ru, &weak);
+    });
+}
+
+/// Tune to a station that is still only a directory answer, keeping it on the way.
+fn play_browsed(
+    state: &AppState,
+    radio_ui: &Arc<RadioUi>,
+    weak: &slint::Weak<AppWindow>,
+    station: DirectoryStation,
+    logo: Option<String>,
+) {
+    let (s, ru, weak) = (state.clone(), radio_ui.clone(), weak.clone());
+    state.runtime.spawn(async move {
+        if let Err(e) = library::radio::play_directory_station(&s, &station, logo.as_deref()).await
+        {
+            log::warn!("radio::play_station: {}", tunebirch_core::error::describe(&e));
+        }
+        refresh_lists(&s, &ru, &weak);
+    });
+}
+
+/// Re-reads the kept lists after any action that moved a row, a tab pick painting from cache: a
+/// play stamps the row (a browsed one writes it first) and a favorite moves membership. A failed
+/// play refreshes too, the play being counted before the stream opens.
+fn refresh_lists(state: &AppState, radio_ui: &Arc<RadioUi>, weak: &slint::Weak<AppWindow>) {
+    let (s, ru) = (state.clone(), radio_ui.clone());
+    let _ = weak.upgrade_in_event_loop(move |ui| kept::refresh(&ui, &s, &ru));
+}
+
+/// The favorite over every kept station in `ids`, then one re-read. Not optimistic: un-favoriting
+/// moves the row out of Favorites, so the refetch is the update. Favorites' own heart is
+/// `super::removal`'s.
+fn set_kept_favorites(
+    state: &AppState,
+    radio_ui: &Arc<RadioUi>,
+    weak: &slint::Weak<AppWindow>,
+    ids: Vec<i64>,
+    favorite: bool,
+) {
+    let (s, ru, weak) = (state.clone(), radio_ui.clone(), weak.clone());
+    state.runtime.spawn(async move {
+        if let Err(e) = set_kept_favorite(&s, ids, favorite).await {
+            log::warn!("radio: favorite toggle failed: {}", tunebirch_core::error::describe(&e));
+        }
+        refresh_lists(&s, &ru, &weak);
+    });
+}
+
+/// Un-favoriting goes through the removal, the heart and the trash owing the same cleanup: a row
+/// neither tab lists is one nothing can reach.
+async fn set_kept_favorite(
+    state: &AppState,
+    ids: Vec<i64>,
+    favorite: bool,
+) -> Result<(), AppError> {
+    if favorite {
+        for id in ids {
+            library::radio::set_favorite(&state.db, id, true).await?;
+        }
+        return Ok(());
+    }
+    // No undo: the card stays, and pressing its heart again is one.
+    library::radio::remove_stations(&state.db, ids, KeptList::Favorites).await.map(drop)
+}
+
+/// Keeps or releases directory stations with their session logos, optimistically, a favorite not
+/// being list membership on Browse. A station already where `wanted` puts it is left alone, so a
+/// failed write puts back exactly what was there.
+fn set_browsed_favorites(
+    state: &AppState,
+    radio_ui: &Arc<RadioUi>,
+    weak: &slint::Weak<AppWindow>,
+    stations: Vec<(DirectoryStation, Option<String>)>,
+    wanted: bool,
+) {
+    let Some(ui) = weak.upgrade() else { return };
+    let moving: Vec<(DirectoryStation, Option<String>)> = {
+        let favorite_uuids = radio_ui.favorite_uuids.lock();
+        stations
+            .into_iter()
+            .filter(|(station, _)| favorite_uuids.contains(&station.station_uuid) != wanted)
+            .collect()
+    };
+    if moving.is_empty() {
+        return;
+    }
+    for (station, _) in &moving {
+        radio_ui.set_local_favorite(&station.station_uuid, wanted);
+    }
+    browse::apply(&ui, radio_ui);
+
+    let (s, ru, weak) = (state.clone(), radio_ui.clone(), weak.clone());
+    state.runtime.spawn(async move {
+        let mut reverted = false;
+        for (station, logo) in moving {
+            if let Err(e) = set_browsed_favorite(&s, &station, logo.as_deref(), wanted).await {
+                log::warn!(
+                    "radio: favorite toggle failed: {}",
+                    tunebirch_core::error::describe(&e)
+                );
+                // Put the heart back; a routine failure, so a log line rather than a toast.
+                ru.set_local_favorite(&station.station_uuid, !wanted);
+                reverted = true;
+            }
+        }
+        if reverted {
+            let ru = ru.clone();
+            let _ = weak.upgrade_in_event_loop(move |ui| browse::apply(&ui, &ru));
+        }
+        // The kept list gained or lost stations, and Browse's own hearts come off the same fetch.
+        refresh_lists(&s, &ru, &weak);
+    });
+}
+
+/// The write is unconditional so the facade has a row to resolve, and un-favoriting takes the
+/// trash's cleanup: a station released without a play behind it is listed by neither tab.
+async fn set_browsed_favorite(
+    state: &AppState,
+    station: &DirectoryStation,
+    logo: Option<&str>,
+    wanted: bool,
+) -> Result<(), AppError> {
+    let id = library::radio::set_directory_favorite(&state.db, station, wanted, logo).await?;
+    if wanted { Ok(()) } else { library::radio::delete_if_unlisted(&state.db, id).await }
+}

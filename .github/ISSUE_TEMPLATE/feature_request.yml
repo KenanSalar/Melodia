@@ -1,5 +1,5 @@
 name: Feature request
-description: Suggest something Melodia should be able to do
+description: Suggest something Tunebirch should be able to do
 labels: ["enhancement"]
 type: Feature
 body:
@@ -7,14 +7,14 @@ body:
     attributes:
       value: |
         Before opening this, please check the
-        [existing issues](https://github.com/KenanSalar/Melodia/issues?q=is%3Aissue),
+        [existing issues](https://github.com/KenanSalar/Tunebirch/issues?q=is%3Aissue),
         since it may already be planned.
 
   - type: textarea
     id: problem
     attributes:
       label: What problem does this solve?
-      description: What are you trying to do that Melodia makes hard or impossible today?
+      description: What are you trying to do that Tunebirch makes hard or impossible today?
     validations:
       required: true
 

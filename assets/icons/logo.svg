@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Tunebirch logo">
+  <title>Tunebirch</title>
+  <rect id="tile" width="256" height="256" rx="58" fill="#0F5E5A"/>
+  <g id="mark" transform="translate(0 -4)">
+    <g id="band" fill="#FFF4E2">
+      <path d="M24 150 V136 A104 104 0 0 1 232 136 V150 H208 V136 A80 80 0 0 0 48 136 V150 Z"/>
+      <rect x="24" y="128" width="40" height="96" rx="18"/>
+      <rect x="192" y="128" width="40" height="96" rx="18"/>
+    </g>
+    <path id="band-pad" fill="#D9C7A8" d="M58.72 96 A80 80 0 0 1 197.28 96 A4 4 0 0 1 190.35 100 A72 72 0 0 0 65.65 100 A4 4 0 0 1 58.72 96 Z"/>
+    <g id="cushions" fill="#D9C7A8">
+      <rect x="50" y="146" width="14" height="60" rx="7"/>
+      <rect x="192" y="146" width="14" height="60" rx="7"/>
+    </g>
+    <g id="meter" fill="#F79A62">
+      <path d="M77 168 H103 V204 A8 8 0 0 1 95 212 H85 A8 8 0 0 1 77 204 Z"/>
+      <path d="M115 132 H141 V204 A8 8 0 0 1 133 212 H123 A8 8 0 0 1 115 204 Z"/>
+      <path d="M153 156 H179 V204 A8 8 0 0 1 171 212 H161 A8 8 0 0 1 153 204 Z"/>
+    </g>
+    <g id="peaks" fill="#D9C7A8">
+      <path d="M77 160 V144 A8 8 0 0 1 85 136 H95 A8 8 0 0 1 103 144 V160 Z"/>
+      <path d="M115 124 V108 A8 8 0 0 1 123 100 H133 A8 8 0 0 1 141 108 V124 Z"/>
+      <path d="M153 148 V132 A8 8 0 0 1 161 124 H171 A8 8 0 0 1 179 132 V148 Z"/>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,51 @@
+[package]
+name = "tunebirch-store"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+description = "The SQLite library, the scanner and everything that reads or writes a track's tags"
+publish = false
+
+[lib]
+doctest = false
+
+[dependencies]
+tunebirch-core = { path = "../tunebirch-core" }
+# The scanner and the metadata reader both cache covers through the store.
+tunebirch-artwork = { path = "../tunebirch-artwork" }
+# The duration probe for the containers lofty can't measure, the check that a tag write kept the
+# audio, and the loudness types the store records: its edge into the audio stack's bottom tier.
+tunebirch-audio = { path = "../tunebirch-audio" }
+
+rusqlite.workspace = true
+tokio.workspace = true
+lofty.workspace = true
+walkdir.workspace = true
+notify.workspace = true
+notify-debouncer-full.workspace = true
+rayon.workspace = true
+blake3.workspace = true
+image.workspace = true
+jiff.workspace = true
+log.workspace = true
+chardetng.workspace = true
+encoding_rs.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+dunce.workspace = true
+
+[build-dependencies]
+blake3.workspace = true
+
+[dev-dependencies]
+tunebirch-testkit = { path = "../tunebirch-testkit" }
+# The scan and watcher suites build a library under a throwaway root.
+tempfile.workspace = true
+# The pool's reaper is walked on a paused clock, which only `test-util` supplies, and
+# `cargo test -p tunebirch-store` unifies no feature from another member.
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

@@ -10,8 +10,8 @@ build. The toolchain is pinned by `rust-toolchain.toml`, so cargo picks the righ
 on its own.
 
 A build from this repository keeps its library, settings and database in a separate
-`Melodia-dev` data directory, so you can break things without touching an installed
-copy. Set `MELODIA_DATA_DIR` if you want a scratch directory of your own.
+`Tunebirch-dev` data directory, so you can break things without touching an installed
+copy. Set `TUNEBIRCH_DATA_DIR` if you want a scratch directory of your own.
 
 Run this once per clone, so the tree-wide formatting commits stay out of `git blame`:
 
@@ -49,7 +49,7 @@ problem goes through the [security policy](SECURITY.md) instead, never a public 
 ## Before you build something big
 
 For a fix or a small improvement, just open a PR. For anything with real scope, open
-an issue first so we can agree on the shape. Melodia is opinionated about where things
+an issue first so we can agree on the shape. Tunebirch is opinionated about where things
 live, and a conversation up front is cheaper than a rewrite after review.
 
 Before proposing a different library, a different threading shape or a different boundary
@@ -70,7 +70,7 @@ one.
 - **Say how you tested it.** For UI changes that means running the app, not just
   `cargo test`.
 - **A change that alters the sound updates its fingerprint** in
-  `crates/melodia/tests/effect_fingerprints.rs`: what the failure heard, and the why in the
+  `crates/tunebirch/tests/effect_fingerprints.rs`: what the failure heard, and the why in the
   commit message.
 - **A change to playback runs `scripts/compare-playback.py`** on Linux and pastes its table
   into the description, so a review sees what it costs against its base.
@@ -89,7 +89,7 @@ for `let ... else`.
 
 If you add, change or remove a user-facing string, wrap it in `@tr(...)` and run
 `scripts/update-translations.py`. It rebuilds the template,
-`crates/melodia-ui/translations/melodia-ui.pot`, which nobody edits by hand. In every
+`crates/tunebirch-ui/translations/tunebirch-ui.pot`, which nobody edits by hand. In every
 catalogue beside it, each new or changed string comes back as an empty `msgstr`, or as a
 `#, fuzzy` guess where gettext found a near match, for you to finish. A note for
 translators goes in the `.slint` file as one `// Translators: …` line directly above the line
@@ -111,7 +111,7 @@ the usual cause is a path: build them with `Path::join` or `MAIN_SEPARATOR_STR` 
 than spelling a separator, in fixtures as much as in code.
 
 Coverage is a separate manual run (**Actions → Deploy Coverage → Run workflow**),
-published to [kenansalar.github.io/Melodia](https://kenansalar.github.io/Melodia/).
+published to [kenansalar.github.io/Tunebirch](https://kenansalar.github.io/Tunebirch/).
 
 ## On AI
 
@@ -123,6 +123,6 @@ rather than trusting generated tests.
 If your assistant speaks MCP, `cargo mcp` runs the debug build with Slint's embedded MCP
 server, which lets it read the element tree, click, type and take screenshots in the
 running app. Point the client at `http://127.0.0.1:9315/mcp`; with Claude Code that is
-`claude mcp add --transport http melodia-ui http://127.0.0.1:9315/mcp`. The server
+`claude mcp add --transport http tunebirch-ui http://127.0.0.1:9315/mcp`. The server
 listens on localhost only and has no authentication, and only a `cargo mcp` build carries
 it, never a release.

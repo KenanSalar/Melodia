@@ -39,9 +39,9 @@ The online half ships off. The guard is a single early return in the facade rath
 the UI, which is [ADR 15](0015-radio-ships-off-guarded-at-the-facade.md)'s shape and is taken for
 ADR 15's reason: two shipped product descriptions name online lyrics among the features that ship
 switched off, and a lookup that shipped on would make both of them false.
-`crates/melodia/tests/lyrics_switch.rs` holds it in two halves, an equality on the single reading of
-the flag inside the facade and a walk over every crate for a mention of the directory client outside
-it.
+`crates/tunebirch/tests/lyrics_switch.rs` holds it in two halves, an equality on the single reading
+of the flag inside the facade and a walk over every crate for a mention of the directory client
+outside it.
 
 The cache is keyed on a hash of the track's path. [ADR 20](0020-artwork-swept-not-refcounted.md)'s
 artwork store hashes contents instead, and the difference is deliberate rather than an oversight. A

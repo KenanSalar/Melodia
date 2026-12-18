@@ -1,7 +1,7 @@
 ---
 paths:
-  - crates/melodia-ui/ui/**/*.slint
-  - crates/melodia-views/src/ui/**/*.rs
+  - crates/tunebirch-ui/ui/**/*.slint
+  - crates/tunebirch-views/src/ui/**/*.rs
 ---
 
 # UI patterns: what already exists
@@ -12,7 +12,7 @@ right, and is wrong* is `slint-pitfalls.md`.
 
 ## Catalogue
 
-Paths are under `crates/melodia-ui/ui/components/` unless stated.
+Paths are under `crates/tunebirch-ui/ui/components/` unless stated.
 
 - **Overlays.** `Tooltip` (an in-tree pill) and `TooltipFrame` (its top-layer mount, for a host
   Slint paints before its occluder). `PopupSurface` wraps every `PopupWindow` body, `MenuSurface` a
@@ -120,7 +120,7 @@ Paths are under `crates/melodia-ui/ui/components/` unless stated.
   `PagedTrackList`. A grouped list is still one keyset, each header a negative id its fetch reads
   through a lead row, its groups drawn as cards (`ui::duplicates`, `duplicate-row.slint`).
 - **A drag lifting a pick lifts every pick** (`picked-run()`), and every tier moves through
-  `melodia_core::utils::block_move`.
+  `tunebirch_core::utils::block_move`.
 - **Shared wiring.** The four details go through `callbacks::track_detail`, the four grid tabs
   through `callbacks::grid_tab`, the nine track lists' queue actions through `callbacks::track_list`
   and eight of them through `wire_row_selection`, Browse keeping its own; a new one implements the

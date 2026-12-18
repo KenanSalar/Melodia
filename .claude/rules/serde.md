@@ -1,17 +1,17 @@
 ---
 paths:
-  - crates/melodia-core/src/entities/**/*.rs
-  - crates/melodia-app/src/services/**/*.rs
-  - crates/melodia-integrations/src/services/integrations/**/*.rs
-  - crates/melodia-net/src/services/net/**/*.rs
-  - crates/melodia-net/src/media/fetch/**/*.rs
-  - crates/melodia-platform/src/services/platform/**/*.rs
-  - crates/melodia-app/src/library/**/*.rs
-  - crates/melodia-app/src/state/**/*.rs
-  - crates/melodia-engine/src/player/engine/**/*.rs
-  - crates/melodia-store/src/media/ingest/**/*.rs
-  - crates/melodia-core/src/utils/atomic_file.rs
-  - crates/melodia-core/src/error.rs
+  - crates/tunebirch-core/src/entities/**/*.rs
+  - crates/tunebirch-app/src/services/**/*.rs
+  - crates/tunebirch-integrations/src/services/integrations/**/*.rs
+  - crates/tunebirch-net/src/services/net/**/*.rs
+  - crates/tunebirch-net/src/media/fetch/**/*.rs
+  - crates/tunebirch-platform/src/services/platform/**/*.rs
+  - crates/tunebirch-app/src/library/**/*.rs
+  - crates/tunebirch-app/src/state/**/*.rs
+  - crates/tunebirch-engine/src/player/engine/**/*.rs
+  - crates/tunebirch-store/src/media/ingest/**/*.rs
+  - crates/tunebirch-core/src/utils/atomic_file.rs
+  - crates/tunebirch-core/src/error.rs
 ---
 
 # Serde Best Practices

@@ -1,7 +1,7 @@
 ---
 paths:
-  - crates/melodia-audio/src/player/source/**/*.rs
-  - crates/melodia/tests/**/*.rs
+  - crates/tunebirch-audio/src/player/source/**/*.rs
+  - crates/tunebirch/tests/**/*.rs
 ---
 
 # Symphonia Best Practices

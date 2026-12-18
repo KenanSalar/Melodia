@@ -3,11 +3,11 @@
 ## Reporting a vulnerability
 
 Report it privately through
-[GitHub's vulnerability reporting](https://github.com/KenanSalar/Melodia/security/advisories/new)
+[GitHub's vulnerability reporting](https://github.com/KenanSalar/Tunebirch/security/advisories/new)
 rather than in an issue, a discussion or a pull request, so it stays out of public view until a
 fix ships.
 
-Include the Melodia version (Settings → About), your OS and install method, and the steps or
+Include the Tunebirch version (Settings → About), your OS and install method, and the steps or
 input that trigger it.
 
 ## Supported versions

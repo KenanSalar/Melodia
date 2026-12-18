@@ -39,7 +39,7 @@ jobs:
       # `predicate-quantifier: every` is what makes the `!` lines do anything,
       # the default `some` plus `**` matching every file and never skipping.
       # `assets/` and `.github/` are excluded per file, both holding real inputs
-      # (`melodia.ico`, the `include_*!`d payloads, the composites the jobs run):
+      # (`tunebirch.ico`, the `include_*!`d payloads, the composites the jobs run):
       # a file leaves only once nothing builds, reads or runs it before a merge.
       # The release workflows and CODEOWNERS stay in too: nothing exercises them
       # before a tag, and a control of that reach failing closed is worth a run.
@@ -113,11 +113,11 @@ jobs:
       - name: cargo clippy
         run: cargo clippy --all-targets --locked --workspace -- -D warnings
 
-  # The full suite, `crates/melodia/tests/headless.rs` included, and plain `cargo test`: nobody
+  # The full suite, `crates/tunebirch/tests/headless.rs` included, and plain `cargo test`: nobody
   # reads a coverage delta to decide a merge, so deploy-coverage.yml runs the
   # instrumented build on demand. The `CARGO_BUILD_JOBS: 4` memory cap overrides
   # .cargo/config.toml's jobs=8: past the ceiling nothing fails, it swaps, and
-  # the job looks like a hang. The peak is one `rustc` on `melodia-ui`, so the
+  # the job looks like a hang. The peak is one `rustc` on `tunebirch-ui`, so the
   # next lever is a smaller generated unit: `split-debuginfo`, `debug = 0`,
   # `codegen-units` and fewer test binaries were measured and don't move it.
   # `line-tables-only` is a build-time cap rather than a memory one: `cargo test`
@@ -213,7 +213,7 @@ jobs:
     steps:
       # Derived from `needs:` above rather than restating it, so adding a job is
       # one edit. `toJSON` can't see a job that never reached `needs:`; that half
-      # is pinned by `crates/melodia/tests/packaging.rs`'s
+      # is pinned by `crates/tunebirch/tests/packaging.rs`'s
       # `the_aggregate_waits_on_every_job_in_the_gate_workflow`. Through `env:`
       # rather than `${{ }}` in the script, interpolating into bash being the
       # shape that goes wrong.

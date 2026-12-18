@@ -5,9 +5,10 @@ r"""Regenerates the Discord Rich Presence art in `assets/discord/`.
     py scripts\gen-discord-assets.py
 
 The images are uploaded by hand to the Discord Developer Portal. The icon and cover derive from the
-logo SVGs; the play and pause badges are drawn here and have no other source.
+logo; the play and pause badges are drawn here and have no other source.
 
-    app-icon.png  General Information > App Icon, and the Rich Presence art key "melodia"
+    app-icon.png  General Information > App Icon, and the Rich Presence art keys "tunebirch" and
+                  "melodia", the key v0.25.0 and earlier send
     cover.png     Rich Presence > Cover Image (16:9)
     playing.png   the Rich Presence art key "playing"
     paused.png    the Rich Presence art key "paused"
@@ -27,17 +28,18 @@ from dataclasses import dataclass
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LOGO_TILE = ROOT / "assets/icons/logo-with-background.svg"
-LOGO_MARK = ROOT / "crates/melodia-ui/ui/assets/icons/logo-without-background.svg"
+LOGO = ROOT / "assets/icons/logo.svg"
 OUT = ROOT / "assets/discord"
 
 ICON_SIZE = 1024  # the canvas the badges' coordinates are drawn on
 COVER_WIDTH, COVER_HEIGHT = 1024, 576
 
-BACKGROUND = "#1e1e2e"  # Catppuccin Mocha's base
-# The logo's `ml-grad` stops: recolouring the logo means recolouring these.
-GRADIENT_START = "#89b4fa"
-GRADIENT_END = "#94e2d5"
+# The logo's `tile` and `meter` fills: recolouring the logo means recolouring these.
+BACKGROUND = "#0F5E5A"
+INK = "#F79A62"
+
+# Without the write time, a rerun changes only the files whose pixels did.
+UNSTAMPED = ("-define", "png:exclude-chunk=date,time")
 
 
 class Failure(Exception):
@@ -54,10 +56,8 @@ class Tools:
 @dataclass(frozen=True)
 class Badge:
     name: str
-    # ImageMagick options that paint the shape on a black canvas, the fill already white.
+    # ImageMagick options that paint the shape on the background, the fill already `INK`.
     drawing: tuple[str, ...]
-    # Opposite corners of the shape's box, so the gradient's whole range lands on it.
-    corners: tuple[str, str]
 
 
 BADGES = (
@@ -65,10 +65,9 @@ BADGES = (
         "playing",
         # The wide, round-joined stroke is what rounds the triangle's corners.
         (
-            "-stroke", "white", "-strokewidth", "64",
+            "-stroke", INK, "-strokewidth", "64",
             "-draw", "stroke-linejoin round polygon 400,320 400,704 730,512",
         ),
-        ("400,320", "730,704"),
     ),
     Badge(
         "paused",
@@ -76,7 +75,6 @@ BADGES = (
             "-draw", "roundrectangle 312,296 456,728 48,48",
             "-draw", "roundrectangle 568,296 712,728 48,48",
         ),
-        ("312,296", "712,728"),
     ),
 )
 
@@ -86,9 +84,12 @@ def main() -> int:
         inkscape = find_tool("inkscape", "Inkscape")
         magick = find_tool("magick", "ImageMagick 7")
         OUT.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(prefix="melodia-discord-") as scratch:
+        with tempfile.TemporaryDirectory(prefix="tunebirch-discord-") as scratch:
             tools = Tools(inkscape, magick, Path(scratch))
-            written = [paint_app_icon(tools), paint_cover(tools)]
+            written = [
+                paint_logo(tools, "app-icon.png", ICON_SIZE, ICON_SIZE),
+                paint_logo(tools, "cover.png", COVER_WIDTH, COVER_HEIGHT),
+            ]
             written += [paint_badge(tools, badge) for badge in BADGES]
 
         print(f"Wrote Discord assets to {OUT}:")
@@ -108,54 +109,24 @@ def find_tool(name: str, package: str) -> str:
     return found
 
 
-def paint_app_icon(tools: Tools) -> Path:
-    """Flattens the logo tile onto a full square, which Discord rounds itself."""
-    tile = rasterize(tools, LOGO_TILE, ICON_SIZE, ICON_SIZE)
-    out = OUT / "app-icon.png"
+def paint_logo(tools: Tools, name: str, width: int, height: int) -> Path:
+    """Centres the tile on its own petrol, hiding its corners: Discord rounds or crops it."""
+    tile = rasterize(tools, LOGO, height, height)
+    out = OUT / name
     run(
         tools.magick,
-        "-size", f"{ICON_SIZE}x{ICON_SIZE}", f"xc:{BACKGROUND}",
-        tile, "-gravity", "center", "-composite", out,
-    )
-    return out
-
-
-def paint_cover(tools: Tools) -> Path:
-    logo = rasterize(tools, LOGO_MARK, COVER_HEIGHT, COVER_HEIGHT)
-    out = OUT / "cover.png"
-    run(
-        tools.magick,
-        "-size", f"{COVER_WIDTH}x{COVER_HEIGHT}", f"xc:{BACKGROUND}",
-        logo, "-gravity", "center", "-composite", out,
+        "-size", f"{width}x{height}", f"xc:{BACKGROUND}",
+        tile, "-gravity", "center", "-composite", *UNSTAMPED, out,
     )
     return out
 
 
 def paint_badge(tools: Tools, badge: Badge) -> Path:
-    """Fills the badge's shape with the logo's gradient, over the background."""
-    canvas = f"{ICON_SIZE}x{ICON_SIZE}"
-    mask = tools.scratch / f"{badge.name}-mask.png"
-    gradient = tools.scratch / f"{badge.name}-gradient.png"
-    shape = tools.scratch / f"{badge.name}-shape.png"
     out = OUT / f"{badge.name}.png"
-
-    run(tools.magick, "-size", canvas, "xc:black", "-fill", "white", *badge.drawing, mask)
-    start, end = badge.corners
     run(
         tools.magick,
-        "-size", canvas, "xc:",
-        "-sparse-color", "barycentric", f"{start} {GRADIENT_START} {end} {GRADIENT_END}",
-        gradient,
-    )
-    run(
-        tools.magick,
-        gradient, "(", mask, "-alpha", "off", ")",
-        "-compose", "CopyOpacity", "-composite", shape,
-    )
-    run(
-        tools.magick,
-        "-size", canvas, f"xc:{BACKGROUND}",
-        shape, "-compose", "over", "-composite", out,
+        "-size", f"{ICON_SIZE}x{ICON_SIZE}", f"xc:{BACKGROUND}",
+        "-fill", INK, *badge.drawing, *UNSTAMPED, out,
     )
     return out
 

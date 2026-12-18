@@ -110,7 +110,7 @@ strip = "debuginfo"   # Drop DWARF but keep symbols — end-user panic backtrace
   tree's convention
 - Use `std::mem::take()` or `std::mem::replace()` instead of clone-then-clear patterns
 - Global-allocator swaps (`mimalloc`/`jemalloc`) trade RSS for speed — measure peak RSS before
-  adopting. **Melodia caveat:** mimalloc's per-thread segments across the app's many long-lived
+  adopting. **Tunebirch caveat:** mimalloc's per-thread segments across the app's many long-lived
   threads caused a large idle-RSS regression and was reverted; don't propose allocator swaps here
 - Custom allocators are stable for `Vec` and `Box` (1.100: `Allocator`, `Vec::new_in`,
   `Box::new_in`). A per-collection arena is an RSS decision like the global swap above, measured

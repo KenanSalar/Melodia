@@ -6,8 +6,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Question or usage help
-    url: https://github.com/KenanSalar/Melodia/discussions/categories/q-a
+    url: https://github.com/KenanSalar/Tunebirch/discussions/categories/q-a
     about: Ask how something works, or check whether it has already been answered.
   - name: Report a security vulnerability
-    url: https://github.com/KenanSalar/Melodia/security/advisories/new
+    url: https://github.com/KenanSalar/Tunebirch/security/advisories/new
     about: Privately, so it stays out of public view until a fix ships.

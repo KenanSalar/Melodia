@@ -1,0 +1,4472 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: tunebirch-ui\n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: 2026-10-08 00:00+0000\n"
+"Last-Translator: Kenan Salar\n"
+"Language-Team: none\n"
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: ui/app-window.slint ui/layout/sidebar.slint
+#: ui/views/settings/settings-nav.slint
+msgid "Search"
+msgstr "Tìm kiếm"
+
+#: ui/app-window.slint ui/layout/sidebar.slint ui/views/radio-view.slint
+msgid "Browse"
+msgstr "Duyệt"
+
+#: ui/app-window.slint ui/layout/sidebar.slint ui/views/favorites-view.slint
+#: ui/views/radio-view.slint ui/views/settings/undo-section.slint
+msgid "Favorites"
+msgstr "Yêu thích"
+
+#: ui/app-window.slint ui/layout/sidebar.slint
+msgid "My Library"
+msgstr "Thư viện của tôi"
+
+#: ui/app-window.slint ui/layout/sidebar.slint ui/views/radio-view.slint
+#: ui/views/recently-played-view.slint
+msgid "Recently Played"
+msgstr "Đã phát gần đây"
+
+#: ui/app-window.slint ui/layout/sidebar.slint
+msgid "Settings"
+msgstr "Cài đặt"
+
+#: ui/app-window.slint ui/layout/sidebar.slint ui/views/settings-view.slint
+#: ui/views/settings/pages/radio-page.slint
+#: ui/views/settings/radio-section.slint
+msgid "Radio"
+msgstr "Radio"
+
+#: ui/components/caption-buttons.slint
+#: ui/components/macos-titlebar-cluster.slint
+msgid "Minimize"
+msgstr "Thu nhỏ"
+
+#: ui/components/caption-buttons.slint
+#: ui/components/macos-titlebar-cluster.slint
+msgid "Maximize"
+msgstr "Phóng to"
+
+#: ui/components/caption-buttons.slint
+#: ui/components/macos-titlebar-cluster.slint
+msgid "Restore"
+msgstr "Khôi phục xuống"
+
+#: ui/components/caption-buttons.slint
+#: ui/components/macos-titlebar-cluster.slint
+#: ui/views/settings/duplicates-section.slint
+msgid "Close"
+msgstr "Đóng"
+
+#. Translators: `{}` is how many items are selected
+#: ui/components/context-menu.slint
+#: ui/components/grid/station-context-menu.slint
+msgid "Remove {} from Favorites"
+msgstr "Xóa {} mục khỏi Yêu thích"
+
+#. Translators: `{}` is how many items are selected
+#: ui/components/context-menu.slint
+msgid "Add {} to Favorites"
+msgstr "Thêm {} mục vào Yêu thích"
+
+#: ui/components/context-menu.slint ui/components/grid/card-context-menu.slint
+msgid "Add to Favorites"
+msgstr "Thêm vào Yêu thích"
+
+#: ui/components/context-menu.slint ui/components/grid/card-context-menu.slint
+#: ui/components/grid/station-context-menu.slint
+msgid "Remove from Favorites"
+msgstr "Xóa khỏi Yêu thích"
+
+#: ui/components/dialog/add-station-body.slint
+#: ui/components/grid/station-context-menu.slint
+msgid "Stream URL"
+msgstr "URL luồng phát"
+
+#: ui/components/dialog/add-station-body.slint
+msgid "Name (optional)"
+msgstr "Tên (không bắt buộc)"
+
+#: ui/components/dialog/add-station-body.slint
+msgid "Leave blank to use the station's own name"
+msgstr "Để trống để dùng tên riêng của đài"
+
+#: ui/components/dialog/add-station-body.slint
+#: ui/components/grid/station-context-menu.slint
+#: ui/components/station-facts.slint
+msgid "Website"
+msgstr "Trang web"
+
+#: ui/components/dialog/add-station-body.slint
+msgid "Logo URL"
+msgstr "URL logo"
+
+#: ui/components/dialog/add-station-body.slint
+msgid "Leave blank to look for a logo on the website above."
+msgstr "Để trống để tìm logo trên trang web ở trên."
+
+#: ui/components/dialog/add-station-body.slint
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/components/track-list/column-toggle-popup.slint
+#: ui/components/track-list/track-list-header.slint ui/settings.slint
+#: ui/views/radio/suggestion-pill.slint ui/views/radio/tab-pills.slint
+#: ui/views/search/top-result-card.slint
+msgid "Genre"
+msgstr "Thể loại"
+
+#: ui/components/dialog/add-station-body.slint
+msgid "Jazz, Blues"
+msgstr "Jazz, Blues"
+
+#: ui/components/dialog/add-station-body.slint
+#: ui/views/radio/suggestion-pill.slint ui/views/radio/tab-pills.slint
+msgid "Country"
+msgstr "Quốc gia"
+
+#: ui/components/dialog/add-station-body.slint
+msgid "Tunisia"
+msgstr "Tunisia"
+
+#: ui/components/dialog/add-station-body.slint
+msgid "The directory owns this station's name and stream. What it left blank is yours to fill in; leave a field empty to remove it again."
+msgstr "Danh bạ quản lý tên và luồng phát của đài này. Những gì danh bạ để trống là phần bạn có thể điền; để trống một trường để xóa lại thông tin đó."
+
+#: ui/components/dialog/add-station-body.slint
+msgid "Checking the stream…"
+msgstr "Đang kiểm tra luồng phát…"
+
+#: ui/components/dialog/credit-editor.slint
+#: ui/components/dialog/name-list-editor.slint ui/globals/dialog.slint
+#: ui/views/radio/tab-pills.slint
+msgid "Add"
+msgstr "Thêm"
+
+#: ui/components/dialog/dialog.slint
+#: ui/components/dialog/export-playlist-picker.slint
+#: ui/components/grid/artist-grid.slint ui/components/grid/genre-grid.slint
+#: ui/components/grid/playlist-grid.slint ui/globals/hero-chips.slint
+#: ui/globals/search.slint ui/views/queue-panel/queue-panel.slint
+msgid "{n} track"
+msgid_plural "{n} tracks"
+msgstr[0] "{n} bản nhạc"
+
+#: ui/components/dialog/dialog.slint
+msgid "Remove waits until the library scan finishes."
+msgstr "Xóa sẽ chờ đến khi quét thư viện xong."
+
+#. Translators: {} is the picked copies' total size, as 1.2 GB.
+#: ui/components/dialog/dialog.slint
+msgid "{n} copy picked · {}"
+msgid_plural "{n} copies picked · {}"
+msgstr[0] "Đã chọn {n} bản sao · {}"
+
+#: ui/components/dialog/dialog.slint
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/grid/station-context-menu.slint ui/views/favorites-view.slint
+#: ui/views/my-library/tab-pills.slint ui/views/radio/tab-pills.slint
+msgid "Name"
+msgstr "Tên"
+
+#: ui/components/dialog/dialog.slint
+msgid "Playlist name"
+msgstr "Tên danh sách phát"
+
+#: ui/components/dialog/dialog.slint
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Description (optional)"
+msgstr "Mô tả (không bắt buộc)"
+
+#: ui/components/dialog/dialog.slint
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Add a description…"
+msgstr "Thêm mô tả…"
+
+#: ui/components/dialog/dialog.slint
+#: ui/components/onboarding/onboarding-overlay.slint ui/views/browse-view.slint
+msgid "Back"
+msgstr "Quay lại"
+
+#: ui/components/dialog/dialog.slint
+msgid "Save and Edit Timing"
+msgstr "Lưu và sửa thời gian"
+
+#: ui/components/dialog/dialog.slint
+msgid "Finish"
+msgstr "Hoàn tất"
+
+#: ui/components/dialog/dialog.slint ui/views/settings/scrobbling-section.slint
+msgid "Open Last.fm"
+msgstr "Mở Last.fm"
+
+#: ui/components/dialog/dialog.slint ui/views/settings/scrobbling-section.slint
+msgid "Connect"
+msgstr "Kết nối"
+
+#: ui/components/dialog/dialog.slint
+msgid "Continue"
+msgstr "Tiếp tục"
+
+#: ui/components/dialog/dialog.slint ui/components/dialog/tag-editor-body.slint
+#: ui/components/settings/folder-row.slint ui/globals/dialog.slint
+#: ui/views/settings/library-section.slint
+msgid "Remove"
+msgstr "Xóa"
+
+#: ui/components/dialog/dialog.slint ui/globals/dialog.slint
+#: ui/views/settings/headphones-section.slint
+msgid "Apply"
+msgstr "Áp dụng"
+
+#: ui/components/dialog/dialog.slint
+msgid "Review"
+msgstr "Xem lại"
+
+#: ui/components/dialog/dialog.slint
+msgid "Turn On"
+msgstr "Bật"
+
+#: ui/components/dialog/duplicate-row.slint
+msgid "Identical files"
+msgstr "Tệp giống hệt nhau"
+
+#: ui/components/dialog/duplicate-row.slint
+msgid "Same release"
+msgstr "Cùng bản phát hành"
+
+#: ui/components/dialog/duplicate-row.slint
+msgid "Review: no artist tag"
+msgstr "Xem lại: không có thẻ nghệ sĩ"
+
+#: ui/components/dialog/duplicate-row.slint
+msgid "Review: different recordings"
+msgstr "Xem lại: bản thu khác nhau"
+
+#: ui/components/dialog/duplicate-row.slint
+msgid "Review: different releases"
+msgstr "Xem lại: bản phát hành khác nhau"
+
+#: ui/components/dialog/duplicate-row.slint
+msgid "Review: different track numbers"
+msgstr "Xem lại: số bản nhạc khác nhau"
+
+#: ui/components/dialog/duplicate-row.slint
+msgid "Dismissed"
+msgstr "Đã bỏ qua"
+
+#: ui/components/dialog/duplicate-row.slint
+msgid "{n} copy"
+msgid_plural "{n} copies"
+msgstr[0] "{n} bản sao"
+
+#. Translators: on the copy that is the current track, playing or paused.
+#: ui/components/dialog/duplicate-row.slint
+msgid "Now Playing"
+msgstr "Đang phát"
+
+#: ui/components/dialog/duplicate-row.slint
+msgid "From a cue sheet"
+msgstr "Từ tệp CUE"
+
+#. Translators: {} is the day the copy joined the library, as 2026-11-02.
+#: ui/components/dialog/duplicate-row.slint
+msgid "Added {}"
+msgstr "Đã thêm {}"
+
+#: ui/components/dialog/duplicate-row.slint
+#: ui/components/dialog/kept-out-body.slint
+#: ui/components/now-playing/overflow-menu.slint
+msgid "More"
+msgstr "Khác"
+
+#: ui/components/dialog/duplicates-body.slint
+msgid "{n} copy will leave the library."
+msgid_plural "{n} copies will leave the library."
+msgstr[0] "{n} bản sao sẽ rời khỏi thư viện."
+
+#: ui/components/dialog/duplicates-body.slint
+msgid "Its file stays where it is, and later scans leave it out."
+msgid_plural "Their files stay where they are, and later scans leave them out."
+msgstr[0] "Tệp vẫn ở nguyên chỗ cũ, và các lần quét sau sẽ bỏ qua."
+
+#: ui/components/dialog/duplicates-body.slint
+msgid "Its plays, rating, heart and playlist places move to the copy you keep."
+msgid_plural "Their plays, ratings, hearts and playlist places move to the copies you keep."
+msgstr[0] "Lượt phát, đánh giá, trái tim và vị trí trong danh sách phát được chuyển sang bản sao được giữ lại."
+
+#. Translators: use the Settings row's own "Files kept out of the library".
+#: ui/components/dialog/duplicates-body.slint
+msgid "You can find it, or bring it back, under Files kept out of the library in Settings."
+msgid_plural "You can find them, or bring them back, under Files kept out of the library in Settings."
+msgstr[0] "Bạn có thể tìm hoặc đưa chúng trở lại trong mục Tệp nằm ngoài thư viện, ở phần Cài đặt."
+
+#. Translators: {n} counts songs found more than once, each with its copies.
+#: ui/components/dialog/duplicates-body.slint
+msgid "{n} group"
+msgid_plural "{n} groups"
+msgstr[0] "{n} nhóm"
+
+#: ui/components/dialog/duplicates-body.slint
+msgid "Suggested Picks"
+msgstr "Lựa chọn gợi ý"
+
+#: ui/components/dialog/duplicates-body.slint
+msgid "Clear Picks"
+msgstr "Bỏ chọn"
+
+#. Translators: {} is how many groups were marked Not Duplicates.
+#: ui/components/dialog/duplicates-body.slint
+msgid "Show Dismissed ({})"
+msgstr "Hiện mục đã bỏ qua ({})"
+
+#: ui/components/dialog/duplicates-body.slint
+msgid "Looking for duplicates…"
+msgstr "Đang tìm bản trùng lặp…"
+
+#: ui/components/dialog/duplicates-body.slint
+msgid "Couldn't search the library."
+msgstr "Không thể tìm trong thư viện."
+
+#: ui/components/dialog/duplicates-body.slint
+msgid "No duplicates found"
+msgstr "Không tìm thấy bản trùng lặp"
+
+#: ui/components/dialog/duplicates-body.slint
+msgid "Every group left is one you marked Not Duplicates."
+msgstr "Mọi nhóm còn lại đều đã được đánh dấu Không trùng lặp."
+
+#: ui/components/dialog/duplicates-body.slint
+msgid "No song is in the library more than once."
+msgstr "Không có bài hát nào xuất hiện nhiều lần trong thư viện."
+
+#: ui/components/dialog/duplicates-menus.slint
+msgid "Not Duplicates"
+msgstr "Không trùng lặp"
+
+#: ui/components/dialog/duplicates-menus.slint
+msgid "Count as Duplicates"
+msgstr "Coi là trùng lặp"
+
+#: ui/components/dialog/duplicates-menus.slint
+msgid "Keep This Copy"
+msgstr "Giữ bản sao này"
+
+#: ui/components/dialog/duplicates-menus.slint
+msgid "Keep Copies in This Folder"
+msgstr "Giữ các bản sao trong thư mục này"
+
+#: ui/components/dialog/duplicates-menus.slint
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Open Containing Folder"
+msgstr "Mở thư mục chứa tệp"
+
+#: ui/components/dialog/duplicates-menus.slint
+#: ui/components/grid/card-context-menu.slint
+msgid "Copy Path"
+msgstr "Sao chép đường dẫn"
+
+#: ui/components/dialog/duplicates-menus.slint
+#: ui/components/dialog/kept-out-body.slint
+msgid "Bring Back"
+msgstr "Đưa trở lại"
+
+#: ui/components/dialog/export-playlist-picker.slint
+msgid "No playlists to export"
+msgstr "Không có danh sách phát nào để xuất"
+
+#: ui/components/dialog/export-playlist-picker.slint
+msgid "Several playlists are saved as one .zip file, which you can import directly without extracting it."
+msgstr "Nhiều danh sách phát được lưu thành một tệp .zip, bạn có thể nhập trực tiếp mà không cần giải nén."
+
+#: ui/components/dialog/headphone-picker-body.slint
+msgid "Find a model…"
+msgstr "Tìm mẫu…"
+
+#: ui/components/dialog/headphone-picker-body.slint
+#: ui/components/dialog/kept-out-body.slint ui/views/radio/browse-tab.slint
+#: ui/views/radio/facet-chip.slint
+msgid "Loading…"
+msgstr "Đang tải…"
+
+#: ui/components/dialog/headphone-picker-body.slint
+msgid "Couldn't reach AutoEq"
+msgstr "Không thể kết nối với AutoEq"
+
+#: ui/components/dialog/headphone-picker-body.slint
+msgid "AutoEq's list couldn't be read"
+msgstr "Không thể đọc danh sách của AutoEq"
+
+#: ui/components/dialog/headphone-picker-body.slint
+msgid "No model matches"
+msgstr "Không có mẫu nào khớp"
+
+#: ui/components/dialog/headphone-picker-body.slint
+msgid "A correction file can still be imported from the card."
+msgstr "Bạn vẫn có thể nhập tệp hiệu chỉnh từ thẻ."
+
+#: ui/components/dialog/headphone-picker-body.slint
+msgid "Couldn't reach AutoEq. Check your connection and try again."
+msgstr "Không thể kết nối với AutoEq. Hãy kiểm tra kết nối và thử lại."
+
+#: ui/components/dialog/headphone-picker-body.slint
+msgid "AutoEq's profile for this model holds lines Tunebirch can't read."
+msgstr "Hồ sơ của AutoEq cho mẫu này có những dòng Tunebirch không đọc được."
+
+#: ui/components/dialog/headphone-picker-body.slint
+msgid "Couldn't apply the correction. See the log for details."
+msgstr "Không thể áp dụng hiệu chỉnh. Xem nhật ký để biết chi tiết."
+
+#. Translators: {} names who measured the headphones, as oratory1990.
+#: ui/components/dialog/headphone-picker-body.slint
+msgid "Measured by {}"
+msgstr "Đo bởi {}"
+
+#. Translators: {} is the day the copy left the library, as 2026-11-02.
+#: ui/components/dialog/kept-out-body.slint
+msgid "Removed {}"
+msgstr "Đã xóa {}"
+
+#: ui/components/dialog/kept-out-body.slint
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} tệp"
+
+#: ui/components/dialog/kept-out-body.slint
+msgid "Copy All Paths"
+msgstr "Sao chép tất cả đường dẫn"
+
+#: ui/components/dialog/kept-out-body.slint
+msgid "Bring All Back"
+msgstr "Đưa tất cả trở lại"
+
+#: ui/components/dialog/kept-out-body.slint
+msgid "Bringing back…"
+msgstr "Đang đưa trở lại…"
+
+#: ui/components/dialog/kept-out-body.slint
+msgid "Couldn't read the list."
+msgstr "Không thể đọc danh sách."
+
+#: ui/components/dialog/kept-out-body.slint
+msgid "Nothing is kept out"
+msgstr "Không có tệp nào bị loại ra"
+
+#: ui/components/dialog/kept-out-body.slint
+msgid "Every removed copy is back in the library."
+msgstr "Mọi bản sao đã xóa đều đã trở lại thư viện."
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Title and artist…"
+msgstr "Tên bài và nghệ sĩ…"
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Instrumental"
+msgstr "Không lời"
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Plain"
+msgstr "Thường"
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Synced"
+msgstr "Đồng bộ"
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Word-timed"
+msgstr "Theo từng từ"
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "\"Look up lyrics online\" is off"
+msgstr "\"Tìm lời bài hát trực tuyến\" đang tắt"
+
+#: ui/components/dialog/lyrics-finder-body.slint ui/views/search-view.slint
+msgid "Searching…"
+msgstr "Đang tìm kiếm…"
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "lrclib.net asked Tunebirch to wait"
+msgstr "lrclib.net đề nghị Tunebirch chờ"
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Couldn't search lrclib.net"
+msgstr "Không thể tìm trên lrclib.net"
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "No lyrics match"
+msgstr "Không có lời nào khớp"
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Turning it on lets Tunebirch ask lrclib.net for this track, and for any track without lyrics of its own."
+msgstr "Khi bật, Tunebirch sẽ hỏi lrclib.net lời cho bản nhạc này và cho mọi bản nhạc không kèm lời."
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Press Enter to search again in a minute."
+msgstr "Nhấn Enter sau một phút để tìm lại."
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Check your connection, then press Enter to search again."
+msgstr "Hãy kiểm tra kết nối, rồi nhấn Enter để tìm lại."
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Try fewer words, or the title alone."
+msgstr "Thử bớt từ, hoặc chỉ tên bài."
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Couldn't keep the pick. See the log for details."
+msgstr "Không thể lưu lựa chọn. Xem nhật ký để biết chi tiết."
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "Pick a match to read its lyrics."
+msgstr "Chọn một kết quả để đọc lời bài hát."
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "lrclib.net files this recording as instrumental."
+msgstr "lrclib.net ghi bản thu này là không lời."
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "The lyrics file beside this track is shown ahead of this pick."
+msgstr "Tệp lời bài hát bên cạnh bản nhạc này được hiển thị trước lựa chọn này."
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "The timed lyrics in this track's tags are shown ahead of this pick."
+msgstr "Lời có mốc thời gian trong thẻ của bản nhạc này được hiển thị trước lựa chọn này."
+
+#: ui/components/dialog/lyrics-finder-body.slint
+msgid "This track's tags hold lyrics, which are shown ahead of an untimed pick."
+msgstr "Thẻ của bản nhạc này có lời, được hiển thị trước một lựa chọn không có mốc thời gian."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Switched off"
+msgstr "Đã tắt"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "A filter type Tunebirch doesn't run"
+msgstr "Loại bộ lọc Tunebirch không chạy"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Frequency out of range"
+msgstr "Tần số nằm ngoài phạm vi"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Gain out of range"
+msgstr "Độ khuếch đại nằm ngoài phạm vi"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Q out of range"
+msgstr "Q nằm ngoài phạm vi"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Not a line Tunebirch can read"
+msgstr "Không phải dòng Tunebirch đọc được"
+
+#. Translators: {} is the line's number in the file, then why it goes unused.
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Line {}: {}"
+msgstr "Dòng {}: {}"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Paste a parametric EQ profile, as AutoEq writes it, or choose its file."
+msgstr "Dán một hồ sơ EQ tham số như AutoEq ghi, hoặc chọn tệp của nó."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Choose File…"
+msgstr "Chọn tệp…"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "The file couldn't be read."
+msgstr "Không thể đọc tệp."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "That's larger than a parametric EQ profile can be."
+msgstr "Tệp này lớn hơn mức một hồ sơ EQ tham số có thể có."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "This profile sets each ear apart, and Tunebirch applies one curve to both."
+msgstr "Hồ sơ này chỉnh riêng từng bên tai, còn Tunebirch áp dụng một đường cong cho cả hai."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "There's no filter here Tunebirch can run."
+msgstr "Không có bộ lọc nào ở đây mà Tunebirch chạy được."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "This profile holds {n} filter, more than Tunebirch can run."
+msgid_plural "This profile holds {n} filters, more than Tunebirch can run."
+msgstr[0] "Hồ sơ này có {n} bộ lọc, nhiều hơn mức Tunebirch có thể chạy."
+
+#. Translators: {} is the imported file's name.
+#: ui/components/dialog/parametric-import-body.slint
+#: ui/components/settings/correction-controls.slint
+msgid "From {}"
+msgstr "Từ {}"
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "{n} filter will be applied."
+msgid_plural "{n} filters will be applied."
+msgstr[0] "Sẽ áp dụng {n} bộ lọc."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "Every line will be used."
+msgstr "Mọi dòng đều sẽ được dùng."
+
+#: ui/components/dialog/parametric-import-body.slint
+msgid "{n} line won't be used:"
+msgid_plural "{n} lines won't be used:"
+msgstr[0] "{n} dòng sẽ không được dùng:"
+
+#: ui/components/dialog/playlist-mosaic-picker.slint
+msgid "No artwork"
+msgstr "Không có ảnh bìa"
+
+#: ui/components/dialog/playlist-mosaic-picker.slint
+msgid "{} / 4 selected"
+msgstr "Đã chọn {} / 4"
+
+#: ui/components/dialog/playlist-mosaic-picker.slint
+#: ui/views/queue-panel/queue-panel.slint
+#: ui/views/settings/headphones-section.slint
+msgid "Clear"
+msgstr "Xóa"
+
+#: ui/components/dialog/playlist-mosaic-picker.slint
+msgid "None of the tracks these rules match have artwork."
+msgstr "Không bản nhạc nào khớp với các quy tắc này có ảnh bìa."
+
+#: ui/components/dialog/playlist-mosaic-picker.slint
+msgid "Add tracks to this playlist to pick artwork."
+msgstr "Thêm bản nhạc vào danh sách phát này để chọn ảnh bìa."
+
+#: ui/components/dialog/playlist-mosaic-picker.slint
+msgid "Select up to 4 tracks"
+msgstr "Chọn tối đa 4 bản nhạc"
+
+#: ui/components/dialog/playlist-picker.slint
+msgid "Already added"
+msgstr "Đã thêm"
+
+#: ui/components/dialog/playlist-picker.slint
+msgid "{} of {} already added"
+msgstr "{} / {} đã được thêm"
+
+#: ui/components/dialog/scrobble-lastfm-body.slint
+msgid "Click Open Last.fm to approve Tunebirch in your browser."
+msgstr "Nhấn Mở Last.fm để cấp quyền cho Tunebirch trong trình duyệt."
+
+#: ui/components/dialog/scrobble-lastfm-body.slint
+msgid "After approving Tunebirch in your browser, click Finish."
+msgstr "Sau khi cấp quyền cho Tunebirch trong trình duyệt, hãy nhấn Hoàn tất."
+
+#: ui/components/dialog/scrobble-lastfm-body.slint
+#: ui/components/dialog/scrobble-listenbrainz-body.slint
+#: ui/globals/player.slint
+msgid "Connecting…"
+msgstr "Đang kết nối…"
+
+#: ui/components/dialog/scrobble-listenbrainz-body.slint
+msgid "User token"
+msgstr "Mã thông báo người dùng"
+
+#: ui/components/dialog/scrobble-listenbrainz-body.slint
+msgid "Paste your ListenBrainz user token"
+msgstr "Dán mã thông báo người dùng ListenBrainz của bạn"
+
+#: ui/components/dialog/scrobble-listenbrainz-body.slint
+msgid "Find your token on your ListenBrainz profile settings page."
+msgstr "Bạn có thể tìm mã thông báo trên trang cài đặt hồ sơ ListenBrainz."
+
+#: ui/components/dialog/selectable-picker.slint
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/grid/station-context-menu.slint
+#: ui/components/text-edit-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Select all"
+msgstr "Chọn tất cả"
+
+#: ui/components/dialog/selectable-picker.slint
+msgid "{} selected"
+msgstr "Đã chọn {}"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "value"
+msgstr "giá trị"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "days"
+msgstr "ngày"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "number"
+msgstr "số"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/settings/replaygain-controls.slint
+#: ui/components/track-copy-items.slint
+#: ui/components/track-list/column-toggle-popup.slint
+#: ui/components/track-list/track-list-header.slint ui/settings.slint
+#: ui/views/search/top-result-card.slint
+msgid "Album"
+msgstr "Album"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Album Artist"
+msgstr "Nghệ sĩ album"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-copy-items.slint
+#: ui/components/track-list/column-toggle-popup.slint
+#: ui/components/track-list/track-list-header.slint ui/settings.slint
+#: ui/views/my-library/tab-pills.slint ui/views/search/top-result-card.slint
+msgid "Artist"
+msgstr "Nghệ sĩ"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/components/track-copy-items.slint
+#: ui/components/track-list/column-toggle-popup.slint
+#: ui/components/track-list/track-list-header.slint ui/settings.slint
+msgid "Title"
+msgstr "Tiêu đề"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Credits"
+msgstr "Ghi công"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "ISRC"
+msgstr "ISRC"
+
+#. Translators: a musical key, as in A minor
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Key"
+msgstr "Giọng"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Mood"
+msgstr "Tâm trạng"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "BPM"
+msgstr "BPM"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Duration (sec)"
+msgstr "Thời lượng (giây)"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/station-facts.slint ui/views/radio/tab-pills.slint
+msgid "Plays"
+msgstr "Lượt phát"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/components/track-list/column-toggle-popup.slint
+#: ui/components/track-list/track-list-header.slint ui/settings.slint
+#: ui/views/my-library/tab-pills.slint
+msgid "Year"
+msgstr "Năm"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Bitrate (kbps)"
+msgstr "Tốc độ bit (kbps)"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/rating-menu-row.slint ui/settings.slint
+msgid "Rating"
+msgstr "Đánh giá"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Sample rate (Hz)"
+msgstr "Tần số lấy mẫu (Hz)"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Skips"
+msgstr "Lượt bỏ qua"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Date added"
+msgstr "Ngày thêm"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/components/mini-player/mini-controls.slint
+#: ui/components/now-playing/overflow-menu.slint
+#: ui/layout/now-playing-bar.slint
+#: ui/views/settings/overflow-menu-section.slint
+msgid "Favorite"
+msgstr "Yêu thích"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "File size (bytes)"
+msgstr "Kích thước tệp (byte)"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+#: ui/views/radio/tab-pills.slint
+msgid "Last played"
+msgstr "Phát lần cuối"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "contains"
+msgstr "chứa"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "does not contain"
+msgstr "không chứa"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "is"
+msgstr "là"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "is not"
+msgstr "không phải là"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "ends with"
+msgstr "kết thúc bằng"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "is not set"
+msgstr "chưa đặt"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "is set"
+msgstr "đã đặt"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "starts with"
+msgstr "bắt đầu bằng"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "at least"
+msgstr "ít nhất"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "greater than"
+msgstr "lớn hơn"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "at most"
+msgstr "nhiều nhất"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "less than"
+msgstr "nhỏ hơn"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "is false"
+msgstr "là sai"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "is true"
+msgstr "là đúng"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "in the last"
+msgstr "trong vòng"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "not in the last"
+msgstr "không trong vòng"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "all"
+msgstr "tất cả"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "any"
+msgstr "một trong"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "least recently added"
+msgstr "thêm vào cũ nhất"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "most recently added"
+msgstr "thêm vào mới nhất"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "least played"
+msgstr "phát ít nhất"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "most played"
+msgstr "phát nhiều nhất"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "least recently played"
+msgstr "lâu chưa phát nhất"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "most recently played"
+msgstr "phát gần đây nhất"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "highest rated"
+msgstr "đánh giá cao nhất"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "random"
+msgstr "ngẫu nhiên"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Smart playlist name"
+msgstr "Tên danh sách phát thông minh"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Match"
+msgstr "Thỏa mãn"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "of the following rules"
+msgstr "các quy tắc sau"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Add rule"
+msgstr "Thêm quy tắc"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "Limit to"
+msgstr "Giới hạn"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "N"
+msgstr "N"
+
+#: ui/components/dialog/smart-playlist-editor-body.slint
+msgid "tracks by"
+msgstr "bản nhạc, chọn theo"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Arranger"
+msgstr "Người phối khí"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Composer"
+msgstr "Nhà soạn nhạc"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Conductor"
+msgstr "Nhạc trưởng"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Lyricist"
+msgstr "Người viết lời"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Performer"
+msgstr "Người trình bày"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "DJ Mixer"
+msgstr "DJ hòa âm"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Engineer"
+msgstr "Kỹ sư âm thanh"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Mixer"
+msgstr "Kỹ sư hòa âm"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Producer"
+msgstr "Nhà sản xuất"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Remixer"
+msgstr "Người remix"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Replace…"
+msgstr "Thay thế…"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "The hidden audio before a cue sheet's first track can't be edited here."
+msgstr "Không thể sửa phần âm thanh ẩn trước bản nhạc đầu tiên của tệp CUE tại đây."
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "This track's cue sheet is the track list inside its FLAC file, which holds no titles and can't be edited here."
+msgstr "Tệp CUE của bản nhạc này là danh sách bản nhạc nằm trong tệp FLAC của nó, không chứa tên bài và không thể sửa tại đây."
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Changes are saved to the cue sheet, where album, album artist, disc and barcode apply to every track it lists. Fields a cue sheet can't hold are read-only."
+msgstr "Các thay đổi được lưu vào tệp CUE, nơi album, nghệ sĩ album, đĩa và mã vạch áp dụng cho mọi bản nhạc trong tệp. Các trường mà tệp CUE không thể chứa là chỉ đọc."
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Details"
+msgstr "Chi tiết"
+
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/components/now-playing/lyrics-menu.slint ui/settings.slint
+#: ui/views/now-playing-view.slint ui/views/settings-view.slint
+#: ui/views/settings/lyrics-section.slint
+#: ui/views/settings/pages/lyrics-page.slint
+msgid "Lyrics"
+msgstr "Lời bài hát"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Summary"
+msgstr "Tóm tắt"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Tags"
+msgstr "Thẻ"
+
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/components/settings/replaygain-controls.slint ui/settings.slint
+msgid "Track"
+msgstr "Bản nhạc"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Total"
+msgstr "Tổng"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Disc"
+msgstr "Đĩa"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Original Year"
+msgstr "Năm gốc"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Comment"
+msgstr "Ghi chú"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Subtitle"
+msgstr "Tiêu đề phụ"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Disc Subtitle"
+msgstr "Tiêu đề phụ của đĩa"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Grouping"
+msgstr "Nhóm"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Work"
+msgstr "Tác phẩm"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Movement"
+msgstr "Chương"
+
+#. Translators: the movement's number, as in movement 2 of 4
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Number"
+msgstr "Số"
+
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/components/onboarding/appearance-panel.slint ui/settings.slint
+#: ui/views/radio/suggestion-pill.slint ui/views/radio/tab-pills.slint
+#: ui/views/settings-view.slint ui/views/settings/language-section.slint
+#: ui/views/settings/pages/language-page.slint
+msgid "Language"
+msgstr "Ngôn ngữ"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Copyright"
+msgstr "Bản quyền"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Record Label"
+msgstr "Hãng đĩa"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Catalog Number"
+msgstr "Số danh mục"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Barcode"
+msgstr "Mã vạch"
+
+#. Translators: the physical medium a release came out on: CD, vinyl
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Media"
+msgstr "Phương tiện"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Release Type"
+msgstr "Loại phát hành"
+
+#: ui/components/dialog/tag-editor-body.slint ui/settings.slint
+msgid "Release Country"
+msgstr "Quốc gia phát hành"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Part of a compilation"
+msgstr "Thuộc một tuyển tập"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Insert found lyrics"
+msgstr "Chèn lời đã tìm thấy"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Path"
+msgstr "Đường dẫn"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Codec"
+msgstr "Codec"
+
+#: ui/components/dialog/tag-editor-body.slint ui/components/station-facts.slint
+#: ui/views/radio/suggestion-pill.slint ui/views/radio/tab-pills.slint
+msgid "Bitrate"
+msgstr "Tốc độ bit"
+
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/views/settings/output-section.slint
+msgid "Sample Rate"
+msgstr "Tần số lấy mẫu"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Bit Depth"
+msgstr "Độ sâu bit"
+
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/views/settings/output-section.slint
+msgid "Channels"
+msgstr "Kênh"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Size"
+msgstr "Kích thước"
+
+#: ui/components/dialog/tag-editor-body.slint
+#: ui/views/my-library/tab-pills.slint
+msgid "Duration"
+msgstr "Thời lượng"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "Modified"
+msgstr "Ngày sửa đổi"
+
+#: ui/components/dialog/tag-editor-body.slint
+msgid "BLAKE3"
+msgstr "BLAKE3"
+
+#: ui/components/grid/album-grid.slint
+#: ui/components/track-list/track-list-row.slint ui/globals/player.slint
+msgid "Unknown artist"
+msgstr "Nghệ sĩ không xác định"
+
+#: ui/components/grid/artist-grid.slint ui/globals/hero-chips.slint
+#: ui/globals/search.slint ui/views/my-library-view.slint
+msgid "{n} album"
+msgid_plural "{n} albums"
+msgstr[0] "{n} album"
+
+#: ui/components/grid/browse-card-grid.slint
+msgid "Folder"
+msgstr "Thư mục"
+
+#: ui/components/grid/card-context-menu.slint
+msgid "Artist - Album"
+msgstr "Nghệ sĩ - Album"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/grid/station-context-menu.slint
+#: ui/components/now-playing/play-button.slint
+#: ui/components/track-list/track-context-menu.slint
+#: ui/views/radio/tab-pills.slint
+msgid "Play"
+msgstr "Phát"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/now-playing/overflow-menu.slint ui/views/favorites-view.slint
+#: ui/views/my-library/tab-pills.slint ui/views/recently-played-view.slint
+#: ui/views/settings/overflow-menu-section.slint
+msgid "Shuffle"
+msgstr "Trộn bài"
+
+#. Translators: `{}` is how many items are selected
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Play {} Next"
+msgstr "Phát {} mục tiếp theo"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Play Next"
+msgstr "Phát tiếp theo"
+
+#. Translators: `{}` is how many items are selected
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Add {} to Queue"
+msgstr "Thêm {} mục vào hàng đợi"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Add to Queue"
+msgstr "Thêm vào hàng đợi"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "New Playlist…"
+msgstr "Danh sách phát mới…"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Add to Playlist"
+msgstr "Thêm vào danh sách phát"
+
+#. Translators: `{}` is how many items are selected
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Edit Tags for {}"
+msgstr "Sửa thẻ cho {} mục"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Edit Tags…"
+msgstr "Sửa thẻ…"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Edit {} Tracks"
+msgstr "Sửa {} bản nhạc"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Edit Track Information"
+msgstr "Sửa thông tin bản nhạc"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/grid/station-context-menu.slint
+#: ui/components/station-facts.slint ui/components/text-edit-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Copy"
+msgstr "Sao chép"
+
+#: ui/components/grid/card-context-menu.slint
+msgid "Copy Name"
+msgstr "Sao chép tên"
+
+#: ui/components/grid/card-context-menu.slint ui/settings.slint
+#: ui/views/settings/diagnostics-section.slint
+msgid "Open Folder"
+msgstr "Mở thư mục"
+
+#: ui/components/grid/card-context-menu.slint
+msgid "Show in File Manager"
+msgstr "Hiện trong trình quản lý tệp"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Go to Artist"
+msgstr "Đi tới nghệ sĩ"
+
+#: ui/components/grid/card-context-menu.slint
+#: ui/components/grid/station-context-menu.slint
+#: ui/components/track-list/track-context-menu.slint
+msgid "Clear selection"
+msgstr "Bỏ chọn"
+
+#: ui/components/grid/card-context-menu.slint
+msgid "Rename…"
+msgstr "Đổi tên…"
+
+#: ui/components/grid/card-context-menu.slint
+msgid "Edit Artwork…"
+msgstr "Sửa ảnh bìa…"
+
+#: ui/components/grid/card-context-menu.slint
+msgid "Edit Rules…"
+msgstr "Sửa quy tắc…"
+
+#: ui/components/grid/card-context-menu.slint
+msgid "Convert to Regular Playlist"
+msgstr "Chuyển thành danh sách phát thường"
+
+#: ui/components/grid/card-context-menu.slint
+msgid "Delete {} Playlists"
+msgstr "Xóa {} danh sách phát"
+
+#: ui/components/grid/card-context-menu.slint
+msgid "Delete Playlist"
+msgstr "Xóa danh sách phát"
+
+#: ui/components/grid/playlist-grid.slint
+msgid "0 tracks"
+msgstr "0 bản nhạc"
+
+#: ui/components/grid/station-context-menu.slint
+msgid "Open Website"
+msgstr "Mở trang web"
+
+#: ui/components/grid/station-context-menu.slint
+msgid "Edit…"
+msgstr "Sửa…"
+
+#. Translators: `{}` is how many stations are selected
+#: ui/components/grid/station-context-menu.slint
+msgid "Remove {} from Recently Played"
+msgstr "Xóa {} đài khỏi Đã phát gần đây"
+
+#: ui/components/grid/station-context-menu.slint
+msgid "Remove from Recently Played"
+msgstr "Xóa khỏi Đã phát gần đây"
+
+#: ui/components/mini-player/mini-captions.slint
+msgid "Full Player"
+msgstr "Trình phát đầy đủ"
+
+#: ui/components/mini-player/mini-captions.slint
+msgid "Show Up Next"
+msgstr "Hiện danh sách tiếp theo"
+
+#: ui/components/mini-player/mini-captions.slint
+#: ui/components/now-playing/lyrics-controls.slint
+#: ui/views/settings/lyrics-section.slint
+msgid "Show lyrics"
+msgstr "Hiện lời bài hát"
+
+#: ui/components/mini-player/mini-controls.slint
+#: ui/components/now-playing/overflow-menu.slint
+#: ui/layout/now-playing-bar.slint
+#: ui/views/settings/overflow-menu-section.slint
+msgid "Pin on Top"
+msgstr "Ghim trên cùng"
+
+#: ui/components/mini-player/mini-controls.slint
+#: ui/components/now-playing/overflow-menu.slint
+#: ui/layout/now-playing-bar.slint
+msgid "Unpin from Top"
+msgstr "Bỏ ghim trên cùng"
+
+#: ui/components/mini-player/mini-controls.slint
+msgid "Album Backdrop: off"
+msgstr "Phông nền album: tắt"
+
+#: ui/components/mini-player/mini-controls.slint
+msgid "Album Backdrop: on"
+msgstr "Phông nền album: bật"
+
+#: ui/components/mini-player/mini-controls.slint
+#: ui/components/now-playing/overflow-menu.slint
+#: ui/layout/now-playing-bar.slint
+msgid "Unfavorite"
+msgstr "Bỏ yêu thích"
+
+#: ui/components/mini-player/mini-controls.slint
+#: ui/layout/now-playing-bar.slint
+msgid "Shuffle: off"
+msgstr "Trộn bài: tắt"
+
+#: ui/components/mini-player/mini-controls.slint
+#: ui/layout/now-playing-bar.slint
+msgid "Shuffle: on"
+msgstr "Trộn bài: bật"
+
+#: ui/components/mini-player/mini-controls.slint
+#: ui/layout/now-playing-bar.slint
+msgid "Repeat: off"
+msgstr "Lặp lại: tắt"
+
+#: ui/components/mini-player/mini-controls.slint
+#: ui/layout/now-playing-bar.slint
+msgid "Repeat: one"
+msgstr "Lặp lại: một bài"
+
+#: ui/components/mini-player/mini-controls.slint
+#: ui/layout/now-playing-bar.slint
+msgid "Repeat: all"
+msgstr "Lặp lại: tất cả"
+
+#: ui/components/now-playing/flyout-presets.slint
+#: ui/components/now-playing/overflow-menu.slint
+#: ui/components/now-playing/visualizer-flyout.slint
+msgid "Off"
+msgstr "Tắt"
+
+#: ui/components/now-playing/flyout-presets.slint
+msgid "15 min"
+msgstr "15 phút"
+
+#: ui/components/now-playing/flyout-presets.slint
+msgid "30 min"
+msgstr "30 phút"
+
+#: ui/components/now-playing/flyout-presets.slint
+msgid "45 min"
+msgstr "45 phút"
+
+#: ui/components/now-playing/flyout-presets.slint
+msgid "60 min"
+msgstr "60 phút"
+
+#: ui/components/now-playing/flyout-presets.slint
+msgid "90 min"
+msgstr "90 phút"
+
+#: ui/components/now-playing/flyout-presets.slint
+msgid "End of track"
+msgstr "Hết bản nhạc"
+
+#: ui/components/now-playing/flyout-presets.slint
+msgid "Bars"
+msgstr "Cột"
+
+#: ui/components/now-playing/flyout-presets.slint
+msgid "Mirrored"
+msgstr "Đối xứng"
+
+#: ui/components/now-playing/flyout-presets.slint
+msgid "Waveform"
+msgstr "Dạng sóng"
+
+#. Translators: lyrics timing; {} is seconds, each line lit that much sooner.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s earlier"
+msgstr "Sớm {} giây"
+
+#. Translators: lyrics timing; {} is seconds, each line lit that much later.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "{} s later"
+msgstr "Trễ {} giây"
+
+#. Translators: lyrics timing; no shift, the sheet's times, file or online.
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "As written"
+msgstr "Như bản gốc"
+
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/views/settings/lyrics-section.slint
+msgid "Show romanization"
+msgstr "Hiện phiên âm Latin"
+
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/components/onboarding/features-panel.slint
+#: ui/views/settings/lyrics-section.slint
+msgid "Look up lyrics online"
+msgstr "Tìm lời bài hát trực tuyến"
+
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/views/settings/lyrics-section.slint
+msgid "Look up automatically"
+msgstr "Tự động tìm"
+
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "Find lyrics…"
+msgstr "Tìm lời bài hát…"
+
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "Save to file"
+msgstr "Lưu vào tệp"
+
+#: ui/components/now-playing/lyrics-menu.slint
+msgid "Edit lyrics…"
+msgstr "Sửa lời bài hát…"
+
+#: ui/components/now-playing/lyrics-menu.slint
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Edit timing"
+msgstr "Sửa thời gian"
+
+#: ui/components/now-playing/lyrics-panel.slint
+msgid "Looking for lyrics…"
+msgstr "Đang tìm lời bài hát…"
+
+#: ui/components/now-playing/lyrics-panel.slint
+msgid "This track has no words"
+msgstr "Bản nhạc này không có lời"
+
+#: ui/components/now-playing/lyrics-panel.slint
+msgid "No lyrics found"
+msgstr "Không tìm thấy lời bài hát"
+
+#: ui/components/now-playing/lyrics-panel.slint
+msgid "Couldn't reach the lyrics service"
+msgstr "Không thể kết nối với dịch vụ lời bài hát"
+
+#: ui/components/now-playing/lyrics-panel.slint
+msgid "Lyrics lookup is off"
+msgstr "Tính năng tìm lời bài hát đang tắt"
+
+#: ui/components/now-playing/lyrics-panel.slint
+msgid "Play something to see its lyrics"
+msgstr "Hãy phát một bài để xem lời"
+
+#. Translators: "Lyrics menu" is the menu whose tooltip reads "Lyrics"
+#: ui/components/now-playing/lyrics-panel.slint
+msgid "Turn it on in the Lyrics menu"
+msgstr "Bật tính năng này trong menu Lời bài hát"
+
+#. Translators: "Lyrics menu" is the menu whose tooltip reads "Lyrics"
+#: ui/components/now-playing/lyrics-panel.slint
+msgid "Find them in the Lyrics menu"
+msgstr "Tìm lời trong menu Lời bài hát"
+
+#: ui/components/now-playing/overflow-menu.slint
+#: ui/components/onboarding/onboarding-overlay.slint
+msgid "Done"
+msgstr "Xong"
+
+#: ui/components/now-playing/overflow-menu.slint
+#: ui/views/settings/output-section.slint
+msgid "Speed"
+msgstr "Tốc độ"
+
+#: ui/components/now-playing/overflow-menu.slint
+msgid "Sleep timer"
+msgstr "Hẹn giờ tắt"
+
+#: ui/components/now-playing/overflow-menu.slint
+msgid "Track end"
+msgstr "Cuối bản nhạc"
+
+#: ui/components/now-playing/overflow-menu.slint
+msgid "On"
+msgstr "Bật"
+
+#: ui/components/now-playing/overflow-menu.slint
+#: ui/views/settings/overflow-menu-section.slint
+msgid "Repeat"
+msgstr "Lặp lại"
+
+#: ui/components/now-playing/overflow-menu.slint
+#: ui/components/now-playing/queue-button.slint
+#: ui/views/queue-panel/queue-panel.slint
+#: ui/views/settings/overflow-menu-section.slint
+#: ui/views/settings/undo-section.slint
+msgid "Queue"
+msgstr "Hàng đợi"
+
+#: ui/components/now-playing/play-button.slint
+msgid "Pause (hold to stop)"
+msgstr "Tạm dừng (giữ để dừng hẳn)"
+
+#: ui/components/now-playing/play-button.slint
+msgid "Play (hold to stop)"
+msgstr "Phát (giữ để dừng hẳn)"
+
+#: ui/components/now-playing/play-button.slint
+msgid "Pause"
+msgstr "Tạm dừng"
+
+#: ui/components/now-playing/sleep-timer-flyout.slint
+msgid "Start"
+msgstr "Bắt đầu"
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Earlier"
+msgstr "Sớm hơn"
+
+#: ui/components/now-playing/timing-editor/step-button.slint
+msgid "Later"
+msgstr "Muộn hơn"
+
+#. Translators: lines of a lyrics sheet that have no time yet.
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "{n} line with no time"
+msgid_plural "{n} lines with no time"
+msgstr[0] "{n} dòng chưa có thời gian"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Set to now"
+msgstr "Đặt về bây giờ"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/components/settings/scan-progress.slint ui/globals/dialog-forms.slint
+#: ui/globals/dialog.slint ui/views/queue-panel/queue-panel.slint
+#: ui/views/radio/tab-pills.slint ui/views/settings/appearance-section.slint
+#: ui/views/settings/duplicates-section.slint
+#: ui/views/settings/headphones-section.slint
+#: ui/views/settings/library-section.slint
+#: ui/views/settings/output-section.slint
+#: ui/views/settings/scrobbling-section.slint
+#: ui/views/settings/window-chrome-section.slint
+msgid "Cancel"
+msgstr "Hủy"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop your timing changes?"
+msgstr "Bỏ các thay đổi thời gian?"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Close the editor without saving? This can't be undone."
+msgstr "Đóng trình chỉnh sửa mà không lưu? Không thể hoàn tác thao tác này."
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Drop changes"
+msgstr "Bỏ thay đổi"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Keep editing"
+msgstr "Tiếp tục chỉnh sửa"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+#: ui/globals/dialog-forms.slint ui/globals/dialog.slint
+msgid "Save"
+msgstr "Lưu"
+
+#: ui/components/now-playing/timing-editor/timing-editor.slint
+msgid "Saving…"
+msgstr "Đang lưu…"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Play from here"
+msgstr "Phát từ đây"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Hide words"
+msgstr "Ẩn các từ"
+
+#: ui/components/now-playing/timing-editor/timing-row.slint
+msgid "Show words"
+msgstr "Hiện các từ"
+
+#: ui/components/now-playing/up-next-list.slint
+msgid "No tracks up next"
+msgstr "Không có bản nhạc tiếp theo"
+
+#: ui/components/now-playing/visualizer-picker.slint
+#: ui/views/settings/animations-section.slint
+msgid "Visualizer"
+msgstr "Sóng nhạc"
+
+#: ui/components/onboarding/appearance-panel.slint ui/views/settings-view.slint
+#: ui/views/settings/appearance-section.slint
+#: ui/views/settings/pages/appearance-page.slint
+msgid "Appearance"
+msgstr "Diện mạo"
+
+#: ui/components/onboarding/appearance-panel.slint
+msgid "Pick how Tunebirch looks. Every change applies as you make it."
+msgstr "Chọn diện mạo cho Tunebirch. Mọi thay đổi được áp dụng ngay khi bạn chọn."
+
+#: ui/components/onboarding/appearance-panel.slint
+#: ui/views/settings/appearance-section.slint
+msgid "Theme"
+msgstr "Chủ đề"
+
+#: ui/components/onboarding/appearance-panel.slint
+#: ui/views/settings/appearance-section.slint
+msgid "Theme Variant"
+msgstr "Biến thể chủ đề"
+
+#: ui/components/onboarding/appearance-panel.slint
+#: ui/views/settings/appearance-section.slint
+msgid "System"
+msgstr "Hệ thống"
+
+#: ui/components/onboarding/appearance-panel.slint
+#: ui/views/settings/appearance-section.slint
+msgid "Dark"
+msgstr "Tối"
+
+#: ui/components/onboarding/appearance-panel.slint
+#: ui/views/settings/appearance-section.slint
+msgid "Light"
+msgstr "Sáng"
+
+#: ui/components/onboarding/appearance-panel.slint
+#: ui/views/settings/appearance-section.slint
+msgid "Accent Color"
+msgstr "Màu nhấn"
+
+#: ui/components/onboarding/features-panel.slint
+#: ui/views/settings/update-section.slint
+msgid "Check for updates automatically"
+msgstr "Tự động kiểm tra bản cập nhật"
+
+#: ui/components/onboarding/features-panel.slint
+#: ui/views/settings/update-section.slint
+msgid "Once a day, Tunebirch asks GitHub whether a newer version is out."
+msgstr "Mỗi ngày một lần, Tunebirch hỏi GitHub xem đã có phiên bản mới hơn chưa."
+
+#: ui/components/onboarding/features-panel.slint
+msgid "What Tunebirch can reach"
+msgstr "Những gì Tunebirch có thể kết nối"
+
+#: ui/components/onboarding/features-panel.slint
+msgid "Tunebirch works offline. These are the parts that reach out."
+msgstr "Tunebirch hoạt động ngoại tuyến. Đây là những phần có kết nối ra bên ngoài."
+
+#: ui/components/onboarding/features-panel.slint
+#: ui/views/settings/radio-section.slint
+msgid "Internet radio"
+msgstr "Radio trực tuyến"
+
+#: ui/components/onboarding/features-panel.slint
+#: ui/views/settings/radio-section.slint
+msgid "Browse and play live stations from radio-browser.info"
+msgstr "Duyệt và phát các đài trực tiếp từ radio-browser.info"
+
+#: ui/components/onboarding/features-panel.slint
+#: ui/views/settings/discord-section.slint
+msgid "Show the track you're playing on your Discord profile"
+msgstr "Hiện bản nhạc bạn đang phát trên hồ sơ Discord"
+
+#: ui/components/onboarding/features-panel.slint
+#: ui/views/settings/lyrics-section.slint
+msgid "Let Tunebirch ask lrclib.net for lyrics"
+msgstr "Cho phép Tunebirch hỏi lrclib.net để lấy lời bài hát"
+
+#: ui/components/onboarding/features-panel.slint
+#: ui/views/settings/scrobbling-section.slint
+msgid "Scrobbling"
+msgstr "Scrobbling"
+
+#: ui/components/onboarding/features-panel.slint
+msgid "Send what you play to Last.fm or ListenBrainz"
+msgstr "Gửi những gì bạn nghe tới Last.fm hoặc ListenBrainz"
+
+#: ui/components/onboarding/features-panel.slint
+msgid "Set Up"
+msgstr "Thiết lập"
+
+#: ui/components/onboarding/music-panel.slint
+msgid "Your music"
+msgstr "Nhạc của bạn"
+
+#: ui/components/onboarding/music-panel.slint
+msgid "Add the folders your music lives in. Tunebirch picks up changes to them on its own."
+msgstr "Thêm các thư mục chứa nhạc của bạn. Tunebirch sẽ tự nhận biết các thay đổi trong đó."
+
+#: ui/components/onboarding/music-panel.slint
+msgid "{n} folder in your library"
+msgid_plural "{n} folders in your library"
+msgstr[0] "{n} thư mục trong thư viện của bạn"
+
+#: ui/components/onboarding/music-panel.slint
+#: ui/views/settings/library-section.slint
+msgid "Add a folder to scan for music files."
+msgstr "Thêm thư mục để quét tìm tệp nhạc."
+
+#: ui/components/onboarding/music-panel.slint
+msgid "Your Music folder: {}"
+msgstr "Thư mục Nhạc của bạn: {}"
+
+#: ui/components/onboarding/music-panel.slint
+msgid "Add Music Folder"
+msgstr "Thêm thư mục Nhạc"
+
+#: ui/components/onboarding/music-panel.slint
+#: ui/views/settings/library-section.slint
+msgid "Add Folder"
+msgstr "Thêm thư mục"
+
+#: ui/components/onboarding/music-panel.slint
+msgid "Choose Another Folder"
+msgstr "Chọn thư mục khác"
+
+#. Translators: Tunebirch is the product name and stays as is
+#: ui/components/onboarding/onboarding-overlay.slint
+msgid "Welcome to Tunebirch"
+msgstr "Chào mừng đến với Tunebirch"
+
+#: ui/components/onboarding/onboarding-overlay.slint
+msgid "Three quick steps to set Tunebirch up. You can change any of it later in Settings."
+msgstr "Ba bước nhanh để thiết lập Tunebirch. Bạn có thể thay đổi mọi thứ sau này trong phần Cài đặt."
+
+#: ui/components/onboarding/onboarding-overlay.slint
+msgid "Skip"
+msgstr "Bỏ qua"
+
+#: ui/components/onboarding/onboarding-overlay.slint ui/globals/player.slint
+msgid "Next"
+msgstr "Tiếp theo"
+
+#. Translators: `{}` is how many items are selected
+#: ui/components/rating-menu-row.slint
+msgid "Rating for {}"
+msgstr "Đánh giá cho {} mục"
+
+#: ui/components/search-bar.slint
+msgid "Search…"
+msgstr "Tìm kiếm…"
+
+#: ui/components/settings/correction-controls.slint
+msgid "Enable headphone correction"
+msgstr "Bật hiệu chỉnh tai nghe"
+
+#: ui/components/settings/correction-controls.slint
+msgid "Even out how your headphones color the sound, with a correction measured for their model"
+msgstr "Cân bằng cách tai nghe của bạn tô màu âm thanh, bằng một hiệu chỉnh được đo cho mẫu của nó"
+
+#: ui/components/settings/correction-controls.slint
+msgid "Find corrections online"
+msgstr "Tìm hiệu chỉnh trực tuyến"
+
+#: ui/components/settings/correction-controls.slint
+msgid "Look headphone models up in AutoEq's list on github.com"
+msgstr "Tra mẫu tai nghe trong danh sách của AutoEq trên github.com"
+
+#: ui/components/settings/correction-controls.slint
+msgid "Find Headphones"
+msgstr "Tìm tai nghe"
+
+#: ui/components/settings/correction-controls.slint
+#: ui/components/settings/parametric-bands.slint
+#: ui/views/my-library/tab-pills.slint ui/views/radio/tab-pills.slint
+msgid "Import"
+msgstr "Nhập"
+
+#. Translators: a headphone model, then who measured it.
+#: ui/components/settings/correction-controls.slint
+msgid "{} · measured by {}"
+msgstr "{} · đo bởi {}"
+
+#: ui/components/settings/correction-controls.slint
+msgid "Pasted profile"
+msgstr "Hồ sơ đã dán"
+
+#: ui/components/settings/correction-controls.slint
+msgid "No correction set for this device"
+msgstr "Chưa đặt hiệu chỉnh cho thiết bị này"
+
+#: ui/components/settings/crossfeed-controls.slint
+#: ui/views/settings/output-section.slint
+msgid "Crossfeed"
+msgstr "Crossfeed"
+
+#: ui/components/settings/crossfeed-controls.slint
+msgid "Each ear hears a little of the other channel, as from speakers"
+msgstr "Mỗi tai nghe được một chút kênh bên kia, như khi nghe loa"
+
+#: ui/components/settings/crossfeed-controls.slint
+msgid "Strength"
+msgstr "Cường độ"
+
+#. Translators: crossfeed's strength, at the slider's low end.
+#: ui/components/settings/crossfeed-controls.slint
+msgid "Subtle"
+msgstr "Nhẹ"
+
+#. Translators: crossfeed's strength, in the slider's middle.
+#: ui/components/settings/crossfeed-controls.slint
+msgid "Medium"
+msgstr "Vừa"
+
+#. Translators: crossfeed's strength, at the slider's high end.
+#: ui/components/settings/crossfeed-controls.slint
+msgid "Strong"
+msgstr "Mạnh"
+
+#: ui/components/settings/equalizer-controls.slint
+#: ui/views/settings/animations-section.slint
+#: ui/views/settings/output-section.slint ui/views/settings/undo-section.slint
+msgid "Equalizer"
+msgstr "Bộ chỉnh âm"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Enable equalizer"
+msgstr "Bật bộ chỉnh âm"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Shape the sound with ten fixed bands, or with parametric filters of your own"
+msgstr "Điều chỉnh âm thanh với mười dải tần cố định, hoặc với các bộ lọc tham số của riêng bạn"
+
+#: ui/components/settings/equalizer-controls.slint
+#: ui/components/settings/replaygain-controls.slint
+msgid "Preamp"
+msgstr "Tiền khuếch đại"
+
+#. Translators: the equalizer's mode, ten fixed bands or parametric filters
+#: ui/components/settings/equalizer-controls.slint
+msgid "Mode"
+msgstr "Chế độ"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Parametric"
+msgstr "Tham số"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Ten bands"
+msgstr "Mười dải"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Classical"
+msgstr "Cổ điển"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Flat"
+msgstr "Phẳng"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Jazz"
+msgstr "Jazz"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Pop"
+msgstr "Pop"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Rock"
+msgstr "Rock"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Bass Boost"
+msgstr "Tăng âm trầm"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Electronic"
+msgstr "Điện tử"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Treble Boost"
+msgstr "Tăng âm cao"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Vocal"
+msgstr "Giọng hát"
+
+#: ui/components/settings/equalizer-controls.slint
+msgid "Custom"
+msgstr "Tùy chỉnh"
+
+#: ui/components/settings/equalizer-controls.slint
+#: ui/components/settings/parametric-bands.slint
+msgid "Reset"
+msgstr "Đặt lại"
+
+#: ui/components/settings/folder-row.slint
+msgid "Rescan"
+msgstr "Quét lại"
+
+#: ui/components/settings/headphones-controls.slint
+msgid "Headphones"
+msgstr "Tai nghe"
+
+#: ui/components/settings/heard-device-row.slint
+msgid "Each device keeps its own equalizer curve, correction and crossfeed"
+msgstr "Mỗi thiết bị giữ đường cong bộ chỉnh âm, hiệu chỉnh và crossfeed riêng"
+
+#: ui/components/settings/heard-device-row.slint ui/settings.slint
+msgid "System Default"
+msgstr "Mặc định hệ thống"
+
+#: ui/components/settings/heard-device-row.slint
+#: ui/views/settings/output-section.slint
+#: ui/views/settings/scrobbling-section.slint
+msgid "Not connected"
+msgstr "Chưa kết nối"
+
+#. Translators: {} is an output device's name.
+#: ui/components/settings/heard-device-row.slint
+msgid "{} (not connected)"
+msgstr "{} (chưa kết nối)"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "High shelf"
+msgstr "Kệ cao"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Low shelf"
+msgstr "Kệ thấp"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Peak"
+msgstr "Đỉnh"
+
+#: ui/components/settings/parametric-bands.slint
+msgid "No bands yet. Add one, or import a parametric EQ file."
+msgstr "Chưa có dải nào. Hãy thêm một dải, hoặc nhập tệp EQ tham số."
+
+#: ui/components/settings/parametric-bands.slint
+msgid "Add band"
+msgstr "Thêm dải"
+
+#: ui/components/settings/replaygain-controls.slint
+#: ui/views/settings/output-section.slint
+msgid "ReplayGain"
+msgstr "ReplayGain"
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Enable ReplayGain"
+msgstr "Bật ReplayGain"
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Evens out the volume between tracks using their loudness tags. Add them with a tool like rsgain or loudgain, or have Tunebirch measure the tracks that lack them."
+msgstr "Cân bằng âm lượng giữa các bản nhạc dựa trên thẻ độ lớn âm thanh của chúng. Hãy thêm thẻ bằng công cụ như rsgain hoặc loudgain, hoặc để Tunebirch đo các bản nhạc chưa có thẻ."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Normalization mode"
+msgstr "Chế độ chuẩn hóa"
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic uses album levels while an album plays in order, and track levels for everything else."
+msgstr "Tự động dùng mức âm lượng của album khi một album phát theo thứ tự, và mức của từng bản nhạc cho mọi trường hợp khác."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Prevent clipping"
+msgstr "Ngăn méo tiếng"
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Measure untagged tracks"
+msgstr "Đo các bản nhạc chưa có thẻ"
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Measures the loudness of tracks without tags in the background, so they're evened out too. Your files are left unchanged."
+msgstr "Đo độ lớn âm thanh của các bản nhạc chưa có thẻ ở chế độ nền để chúng cũng được cân bằng. Tệp của bạn được giữ nguyên."
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Automatic"
+msgstr "Tự động"
+
+#. Translators: tracks measured so far, then the total
+#: ui/components/settings/replaygain-controls.slint
+msgid "Waiting for a library scan · {} / {n} track measured"
+msgid_plural "Waiting for a library scan · {} / {n} tracks measured"
+msgstr[0] "Đang chờ quét thư viện · Đã đo {} / {n} bản nhạc"
+
+#. Translators: tracks measured so far, then the total
+#: ui/components/settings/replaygain-controls.slint
+msgid "Stopped · {} / {n} track measured"
+msgid_plural "Stopped · {} / {n} tracks measured"
+msgstr[0] "Đã dừng · Đã đo {} / {n} bản nhạc"
+
+#. Translators: tracks measured so far, then the total
+#: ui/components/settings/replaygain-controls.slint
+msgid "{} / {n} track measured"
+msgid_plural "{} / {n} tracks measured"
+msgstr[0] "Đã đo {} / {n} bản nhạc"
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Measure"
+msgstr "Đo"
+
+#: ui/components/settings/replaygain-controls.slint
+msgid "Stop"
+msgstr "Dừng"
+
+#: ui/components/settings/scan-progress.slint
+msgid "Looking for music… {n} file found"
+msgid_plural "Looking for music… {n} files found"
+msgstr[0] "Đang tìm nhạc… đã tìm thấy {n} tệp"
+
+#: ui/components/settings/scan-progress.slint
+msgid "Finishing up…"
+msgstr "Đang hoàn tất…"
+
+#: ui/components/settings/scan-progress.slint
+msgid "Stopping…"
+msgstr "Đang dừng…"
+
+#. Translators: files read so far, the total, then the file being read
+#: ui/components/settings/scan-progress.slint
+msgid "{} / {} files · {}"
+msgstr "{} / {} tệp · {}"
+
+#. Translators: files read so far, then the total
+#: ui/components/settings/scan-progress.slint
+msgid "{} / {} files"
+msgstr "{} / {} tệp"
+
+#: ui/components/sort-menu-popup.slint
+msgid "Sort"
+msgstr "Sắp xếp"
+
+#: ui/components/station-facts.slint
+msgid "Stream"
+msgstr "Luồng phát"
+
+#: ui/components/station-facts.slint
+msgid "Copy stream URL"
+msgstr "Sao chép URL luồng phát"
+
+#: ui/components/station-facts.slint
+msgid "Open in your browser"
+msgstr "Mở trong trình duyệt"
+
+#: ui/components/station-facts.slint ui/views/radio/suggestion-pill.slint
+#: ui/views/radio/tab-pills.slint
+msgid "Format"
+msgstr "Định dạng"
+
+#: ui/components/station-facts.slint ui/views/radio/station-grid.slint
+msgid "{} kbps"
+msgstr "{} kbps"
+
+#: ui/components/station-facts.slint
+msgid "Votes"
+msgstr "Lượt bình chọn"
+
+#: ui/components/station-facts.slint
+msgid "{n} vote"
+msgid_plural "{n} votes"
+msgstr[0] "{n} lượt bình chọn"
+
+#: ui/components/station-facts.slint ui/globals/hero-chips.slint
+msgid "{n} play"
+msgid_plural "{n} plays"
+msgstr[0] "{n} lượt phát"
+
+#: ui/components/station-facts.slint
+msgid "Recently played on this station"
+msgstr "Đã phát gần đây trên đài này"
+
+#: ui/components/station-facts.slint
+msgid "Copy Title"
+msgstr "Sao chép tiêu đề"
+
+#: ui/components/station-facts.slint
+msgid "Copy Artist"
+msgstr "Sao chép nghệ sĩ"
+
+#: ui/components/text-edit-menu.slint
+msgid "Cut"
+msgstr "Cắt"
+
+#: ui/components/text-edit-menu.slint
+msgid "Paste"
+msgstr "Dán"
+
+#: ui/components/track-copy-items.slint
+msgid "Artist - Title"
+msgstr "Nghệ sĩ - Tiêu đề"
+
+#: ui/components/track-copy-items.slint
+msgid "File Path"
+msgstr "Đường dẫn tệp"
+
+#: ui/components/track-list/column-toggle-popup.slint
+msgid "Columns"
+msgstr "Cột"
+
+#: ui/components/track-list/column-toggle-popup.slint
+msgid "Artwork"
+msgstr "Ảnh bìa"
+
+#. Translators: the heart shown beside a favourite track's title
+#: ui/components/track-list/column-toggle-popup.slint
+msgid "Favorite mark"
+msgstr "Dấu yêu thích"
+
+#. Translators: the stars beside a track's title while its row is hovered
+#: ui/components/track-list/column-toggle-popup.slint
+msgid "Rating on hover"
+msgstr "Đánh giá khi di chuột"
+
+#: ui/components/track-list/column-toggle-popup.slint
+#: ui/components/track-list/track-list-header.slint
+msgid "Length"
+msgstr "Độ dài"
+
+#. Translators: the heart shown in place of a track's length on hover
+#: ui/components/track-list/column-toggle-popup.slint
+msgid "Favorite on hover"
+msgstr "Yêu thích khi di chuột"
+
+#. Translators: `{}` is how many items are selected
+#: ui/components/track-list/track-context-menu.slint
+msgid "Add {} to Playlist"
+msgstr "Thêm {} mục vào danh sách phát"
+
+#: ui/components/track-list/track-context-menu.slint
+msgid "Go to Album"
+msgstr "Đi tới album"
+
+#: ui/components/track-list/track-context-menu.slint
+msgid "Go to Genre"
+msgstr "Đi tới thể loại"
+
+#. Translators: `{}` is how many items are selected
+#: ui/components/track-list/track-context-menu.slint
+msgid "Remove {} from Playlist"
+msgstr "Xóa {} mục khỏi danh sách phát"
+
+#: ui/components/track-list/track-context-menu.slint
+msgid "Remove from Playlist"
+msgstr "Xóa khỏi danh sách phát"
+
+#. Translators: `{}` is how many items are selected
+#: ui/components/track-list/track-context-menu.slint
+msgid "Remove {} from Queue"
+msgstr "Xóa {} mục khỏi hàng đợi"
+
+#: ui/components/track-list/track-context-menu.slint
+msgid "Remove from Queue"
+msgstr "Xóa khỏi hàng đợi"
+
+#: ui/components/track-list/track-list-row.slint
+msgid "Unknown album"
+msgstr "Album không xác định"
+
+#: ui/globals/artist-images-text.slint
+msgid "Look up artist pictures online"
+msgstr "Tìm ảnh nghệ sĩ trực tuyến"
+
+#: ui/globals/artist-images-text.slint
+msgid "Let Tunebirch ask deezer.com for pictures of your artists"
+msgstr "Cho phép Tunebirch hỏi deezer.com để lấy ảnh nghệ sĩ của bạn"
+
+#: ui/globals/curated.slint ui/globals/hero-chips.slint
+msgid "{n} favorite"
+msgid_plural "{n} favorites"
+msgstr[0] "{n} mục yêu thích"
+
+#: ui/globals/dialog-forms.slint
+msgid "That token wasn't accepted. Check it and try again."
+msgstr "Mã thông báo không được chấp nhận. Hãy kiểm tra và thử lại."
+
+#: ui/globals/dialog-forms.slint
+msgid "Couldn't reach the service. Check your connection and try again."
+msgstr "Không thể kết nối với dịch vụ. Hãy kiểm tra kết nối và thử lại."
+
+#: ui/globals/dialog-forms.slint
+msgid "Not approved yet. Approve Tunebirch in your browser, then click Finish."
+msgstr "Chưa được cấp quyền. Hãy cấp quyền cho Tunebirch trong trình duyệt rồi nhấn Hoàn tất."
+
+#: ui/globals/dialog-forms.slint
+msgid "Couldn't save your credentials."
+msgstr "Không thể lưu thông tin đăng nhập."
+
+#: ui/globals/dialog-forms.slint
+msgid "Edit Station"
+msgstr "Sửa đài"
+
+#: ui/globals/dialog-forms.slint
+msgid "Station Details"
+msgstr "Chi tiết đài"
+
+#: ui/globals/dialog-forms.slint
+msgid "Couldn't reach that address. Check the URL and your connection."
+msgstr "Không thể kết nối tới địa chỉ đó. Hãy kiểm tra URL và kết nối mạng."
+
+#: ui/globals/dialog-forms.slint
+msgid "That address doesn't play as audio Tunebirch can decode."
+msgstr "Địa chỉ đó không phát ra âm thanh mà Tunebirch có thể giải mã."
+
+#: ui/globals/dialog-forms.slint
+msgid "Couldn't save the station."
+msgstr "Không thể lưu đài."
+
+#: ui/globals/dialog-forms.slint
+msgid "That doesn't look like a web address. It should start with https://"
+msgstr "Đó không giống một địa chỉ web. Địa chỉ phải bắt đầu bằng https://"
+
+#: ui/globals/dialog.slint ui/views/my-library/tab-pills.slint
+msgid "New Playlist"
+msgstr "Danh sách phát mới"
+
+#: ui/globals/dialog.slint
+msgid "Create"
+msgstr "Tạo"
+
+#: ui/globals/dialog.slint
+msgid "Rename Playlist"
+msgstr "Đổi tên danh sách phát"
+
+#: ui/globals/dialog.slint
+msgid "Delete playlist?"
+msgstr "Xóa danh sách phát?"
+
+#: ui/globals/dialog.slint
+msgid "This playlist has too many tracks to undo, so deleting it can't be undone. The tracks themselves stay in your library."
+msgstr "Danh sách phát này có quá nhiều bản nhạc nên không thể hoàn tác việc xóa. Bản thân các bản nhạc vẫn ở trong thư viện của bạn."
+
+#: ui/globals/dialog.slint
+msgid "The playlist and its track order will be removed. The tracks themselves stay in your library."
+msgstr "Danh sách phát và thứ tự bản nhạc của nó sẽ bị xóa. Bản thân các bản nhạc vẫn ở trong thư viện của bạn."
+
+#: ui/globals/dialog.slint
+msgid "Delete"
+msgstr "Xóa"
+
+#: ui/globals/dialog.slint
+msgid "Delete {n} playlist?"
+msgid_plural "Delete {n} playlists?"
+msgstr[0] "Xóa {n} danh sách phát?"
+
+#: ui/globals/dialog.slint
+msgid "These playlists have too many tracks to undo, so deleting them can't be undone. The tracks themselves stay in your library."
+msgstr "Các danh sách phát này có quá nhiều bản nhạc nên không thể hoàn tác việc xóa. Bản thân các bản nhạc vẫn ở trong thư viện của bạn."
+
+#: ui/globals/dialog.slint
+msgid "The playlists and their track order will be removed. The tracks themselves stay in your library."
+msgstr "Các danh sách phát và thứ tự bản nhạc của chúng sẽ bị xóa. Bản thân các bản nhạc vẫn ở trong thư viện của bạn."
+
+#: ui/globals/dialog.slint
+msgid "Remove from Recently Played?"
+msgstr "Xóa khỏi Đã phát gần đây?"
+
+#: ui/globals/dialog.slint
+msgid "Remove from favorites?"
+msgstr "Xóa khỏi mục yêu thích?"
+
+#. Translators: {} is the station's name.
+#: ui/globals/dialog.slint
+msgid "\"{}\" will be removed from Recently Played."
+msgstr "\"{}\" sẽ bị xóa khỏi Đã phát gần đây."
+
+#. Translators: {} is the station's name.
+#: ui/globals/dialog.slint
+msgid "\"{}\" will be removed from your stations, along with its play history."
+msgstr "\"{}\" sẽ bị xóa khỏi danh sách đài của bạn, cùng với lịch sử phát của đài."
+
+#. Translators: {} is the station's name.
+#: ui/globals/dialog.slint
+msgid "\"{}\" will be removed from your favorites."
+msgstr "\"{}\" sẽ bị xóa khỏi mục yêu thích của bạn."
+
+#: ui/globals/dialog.slint
+msgid "Remove {n} station from Recently Played?"
+msgid_plural "Remove {n} stations from Recently Played?"
+msgstr[0] "Xóa {n} đài khỏi Đã phát gần đây?"
+
+#: ui/globals/dialog.slint
+msgid "Remove {n} station from favorites?"
+msgid_plural "Remove {n} stations from favorites?"
+msgstr[0] "Xóa {n} đài khỏi mục yêu thích?"
+
+#: ui/globals/dialog.slint
+msgid "There are too many stations to undo, so removing them from Recently Played can't be undone."
+msgstr "Có quá nhiều đài nên không thể hoàn tác việc xóa khỏi Đã phát gần đây."
+
+#: ui/globals/dialog.slint
+msgid "There are too many stations to undo, so removing them can't be undone. Any you added by hand are removed from your stations, along with their play history."
+msgstr "Có quá nhiều đài nên không thể hoàn tác việc xóa. Những đài bạn tự thêm sẽ bị xóa khỏi danh sách đài, cùng với lịch sử phát của chúng."
+
+#: ui/globals/dialog.slint
+msgid "The stations will be removed from Recently Played."
+msgstr "Các đài sẽ bị xóa khỏi Đã phát gần đây."
+
+#: ui/globals/dialog.slint
+msgid "The stations will be removed from your favorites. Any you added by hand are removed from your stations, along with their play history."
+msgstr "Các đài sẽ bị xóa khỏi mục yêu thích của bạn. Những đài bạn tự thêm sẽ bị xóa khỏi danh sách đài, cùng với lịch sử phát của chúng."
+
+#: ui/globals/dialog.slint
+msgid "Edit Rules"
+msgstr "Sửa quy tắc"
+
+#: ui/globals/dialog.slint
+msgid "Convert to regular playlist?"
+msgstr "Chuyển thành danh sách phát thường?"
+
+#: ui/globals/dialog.slint
+msgid "It keeps the tracks it holds now, and its rules are removed for good."
+msgstr "Danh sách giữ lại các bản nhạc hiện có, và các quy tắc của nó bị xóa vĩnh viễn."
+
+#: ui/globals/dialog.slint
+msgid "Convert"
+msgstr "Chuyển"
+
+#: ui/globals/dialog.slint ui/views/my-library/tab-pills.slint
+msgid "New Smart Playlist"
+msgstr "Danh sách phát thông minh mới"
+
+#: ui/globals/dialog.slint
+msgid "Edit Artwork"
+msgstr "Sửa ảnh bìa"
+
+#: ui/globals/dialog.slint
+msgid "Export Playlists"
+msgstr "Xuất danh sách phát"
+
+#: ui/globals/dialog.slint
+msgid "Choose playlists to export."
+msgstr "Chọn danh sách phát để xuất."
+
+#: ui/globals/dialog.slint ui/views/my-library/tab-pills.slint
+#: ui/views/radio/tab-pills.slint
+msgid "Export"
+msgstr "Xuất"
+
+#: ui/globals/dialog.slint
+msgid "Find Lyrics"
+msgstr "Tìm lời bài hát"
+
+#. Translators: {} is the playing track's length, as 3:45.
+#: ui/globals/dialog.slint
+msgid "lrclib.net's matches for this track, which runs {}."
+msgstr "Kết quả của lrclib.net cho bản nhạc này, dài {}."
+
+#: ui/globals/dialog.slint
+msgid "Import a Correction"
+msgstr "Nhập hiệu chỉnh"
+
+#: ui/globals/dialog.slint
+msgid "Import Bands"
+msgstr "Nhập dải tần"
+
+#: ui/globals/duplicates.slint
+msgid "{n} copy removed from the library"
+msgid_plural "{n} copies removed from the library"
+msgstr[0] "Đã xóa {n} bản sao khỏi thư viện"
+
+#: ui/globals/duplicates.slint
+msgid "{n} copy skipped, as it was playing or had already gone."
+msgid_plural "{n} copies skipped, as they were playing or had already gone."
+msgstr[0] "Đã bỏ qua {n} bản sao vì đang phát hoặc đã không còn."
+
+#: ui/globals/duplicates.slint
+msgid "Couldn't remove the copies"
+msgstr "Không thể xóa các bản sao"
+
+#: ui/globals/duplicates.slint
+msgid "Nothing left the library. See the log for details."
+msgstr "Không có gì rời khỏi thư viện. Xem nhật ký để biết chi tiết."
+
+#: ui/globals/duplicates.slint
+msgid "{n} file brought back to the library"
+msgid_plural "{n} files brought back to the library"
+msgstr[0] "Đã đưa {n} tệp trở lại thư viện"
+
+#: ui/globals/duplicates.slint
+msgid "{n} file wasn't found or couldn't be read, so it stays on the list."
+msgid_plural "{n} files weren't found or couldn't be read, so they stay on the list."
+msgstr[0] "{n} tệp không tìm thấy hoặc không đọc được, nên vẫn ở trong danh sách."
+
+#: ui/globals/duplicates.slint
+msgid "Couldn't bring the file back"
+msgid_plural "Couldn't bring the files back"
+msgstr[0] "Không thể đưa tệp trở lại"
+
+#: ui/globals/duplicates.slint ui/globals/undo-text.slint ui/settings.slint
+msgid "See the log for details."
+msgstr "Xem nhật ký để biết chi tiết."
+
+#: ui/globals/hero-chips.slint ui/views/my-library-view.slint
+msgid "{n} artist"
+msgid_plural "{n} artists"
+msgstr[0] "{n} nghệ sĩ"
+
+#: ui/globals/hero-chips.slint
+msgid "{n} disc"
+msgid_plural "{n} discs"
+msgstr[0] "{n} đĩa"
+
+#: ui/globals/hero-chips.slint ui/settings.slint
+msgid "Compilation"
+msgstr "Tuyển tập"
+
+#: ui/globals/player.slint
+msgid "No track playing"
+msgstr "Không có bản nhạc nào đang phát"
+
+#. Translators: a state on the station pill, not the Pause button's verb
+#: ui/globals/player.slint
+msgid "Paused"
+msgstr "Đang tạm dừng"
+
+#: ui/globals/player.slint
+msgid "Buffering…"
+msgstr "Đang tải bộ đệm…"
+
+#. Translators: a short pill in place of a track's seek bar
+#: ui/globals/player.slint
+msgid "LIVE"
+msgstr "TRỰC TIẾP"
+
+#: ui/globals/player.slint
+msgid "Previous (hold to rewind)"
+msgstr "Bài trước (giữ để tua lại)"
+
+#: ui/globals/player.slint
+msgid "Previous"
+msgstr "Bài trước"
+
+#: ui/globals/player.slint
+msgid "Next (hold to fast-forward)"
+msgstr "Bài tiếp theo (giữ để tua nhanh)"
+
+#: ui/globals/signal-path.slint
+msgid "Nothing is playing"
+msgstr "Không có gì đang phát"
+
+#: ui/globals/signal-path.slint
+msgid "Bit-perfect: the device receives the decoder's samples untouched"
+msgstr "Bit-perfect: thiết bị nhận nguyên vẹn các mẫu từ bộ giải mã"
+
+#: ui/globals/signal-path.slint
+msgid "Enhanced: only effects you chose change the sound"
+msgstr "Tăng cường: chỉ các hiệu ứng bạn chọn mới thay đổi âm thanh"
+
+#: ui/globals/signal-path.slint
+msgid "Fallback: exclusive output was refused, so the system mixer is in the way"
+msgstr "Dự phòng: đầu ra độc quyền bị từ chối, nên bộ trộn âm của hệ thống nằm trên đường tín hiệu"
+
+#: ui/globals/signal-path.slint
+msgid "Lossy: the file is compressed, so the device gets the decoder's reconstruction of the recording"
+msgstr "Nén mất dữ liệu: tệp đã bị nén, nên thiết bị nhận bản tái tạo bản thu âm từ bộ giải mã"
+
+#: ui/globals/signal-path.slint
+msgid "Converted: the sound is changed on its way to the device"
+msgstr "Đã chuyển đổi: âm thanh bị thay đổi trên đường tới thiết bị"
+
+#: ui/globals/signal-path.slint
+msgid "Bit-perfect"
+msgstr "Bit-perfect"
+
+#: ui/globals/signal-path.slint
+msgid "Enhanced"
+msgstr "Tăng cường"
+
+#: ui/globals/signal-path.slint
+msgid "Fallback"
+msgstr "Dự phòng"
+
+#: ui/globals/signal-path.slint
+msgid "Lossy"
+msgstr "Nén mất dữ liệu"
+
+#: ui/globals/signal-path.slint
+msgid "Converted"
+msgstr "Đã chuyển đổi"
+
+#: ui/globals/undo-text.slint ui/views/settings/undo-section.slint
+msgid "Undo"
+msgstr "Hoàn tác"
+
+#: ui/globals/undo-text.slint
+msgid "Equalizer reset"
+msgstr "Đã đặt lại bộ chỉnh âm"
+
+#: ui/globals/undo-text.slint
+msgid "Equalizer bands replaced"
+msgstr "Đã thay thế các dải của bộ chỉnh âm"
+
+#: ui/globals/undo-text.slint
+msgid "Headphone correction cleared"
+msgstr "Đã xóa hiệu chỉnh tai nghe"
+
+#: ui/globals/undo-text.slint
+msgid "Recent searches cleared"
+msgstr "Đã xóa các tìm kiếm gần đây"
+
+#. Translators: {} is the playlist's name.
+#: ui/globals/undo-text.slint
+msgid "{n} track removed from {}"
+msgid_plural "{n} tracks removed from {}"
+msgstr[0] "Đã xóa {n} bản nhạc khỏi {}"
+
+#. Translators: {} is the playlist's name.
+#: ui/globals/undo-text.slint
+msgid "{} deleted"
+msgstr "Đã xóa {}"
+
+#: ui/globals/undo-text.slint
+msgid "{n} playlist deleted"
+msgid_plural "{n} playlists deleted"
+msgstr[0] "Đã xóa {n} danh sách phát"
+
+#. Translators: {} is the playlist's name.
+#: ui/globals/undo-text.slint
+msgid "{} is now a regular playlist"
+msgstr "{} giờ là danh sách phát thường"
+
+#. Translators: {} is the station's name.
+#: ui/globals/undo-text.slint
+msgid "{} removed from Favorites"
+msgstr "Đã xóa {} khỏi Yêu thích"
+
+#: ui/globals/undo-text.slint
+msgid "{n} station removed from Favorites"
+msgid_plural "{n} stations removed from Favorites"
+msgstr[0] "Đã xóa {n} đài khỏi Yêu thích"
+
+#. Translators: {} is the station's name.
+#: ui/globals/undo-text.slint
+msgid "{} removed from Recently Played"
+msgstr "Đã xóa {} khỏi Đã phát gần đây"
+
+#: ui/globals/undo-text.slint
+msgid "{n} station removed from Recently Played"
+msgid_plural "{n} stations removed from Recently Played"
+msgstr[0] "Đã xóa {n} đài khỏi Đã phát gần đây"
+
+#: ui/globals/undo-text.slint
+msgid "{n} track removed from Favorites"
+msgid_plural "{n} tracks removed from Favorites"
+msgstr[0] "Đã xóa {n} bản nhạc khỏi Yêu thích"
+
+#: ui/globals/undo-text.slint
+msgid "{n} track removed from the queue"
+msgid_plural "{n} tracks removed from the queue"
+msgstr[0] "Đã xóa {n} bản nhạc khỏi hàng đợi"
+
+#: ui/globals/undo-text.slint
+msgid "Queue cleared"
+msgstr "Đã xóa hàng đợi"
+
+#: ui/globals/undo-text.slint
+msgid "Queue replaced"
+msgstr "Đã thay thế hàng đợi"
+
+#: ui/globals/undo-text.slint
+msgid "Timing changes dropped"
+msgstr "Đã bỏ các thay đổi thời gian"
+
+#: ui/globals/undo-text.slint
+msgid "Too many to undo"
+msgstr "Quá nhiều để hoàn tác"
+
+#: ui/globals/undo-text.slint
+msgid "Couldn't undo"
+msgstr "Không thể hoàn tác"
+
+#. Translators: the action a click takes, expanding the sidebar
+#: ui/layout/sidebar.slint
+msgid "Expand"
+msgstr "Mở rộng"
+
+#: ui/layout/sidebar.slint
+msgid "Collapse"
+msgstr "Thu gọn"
+
+#: ui/settings.slint
+msgid "File watching disabled"
+msgstr "Đã tắt theo dõi tệp"
+
+#: ui/settings.slint
+msgid "Tracks won't reflect disk changes until you re-enable it."
+msgstr "Các bản nhạc sẽ không cập nhật theo thay đổi trên ổ đĩa cho đến khi bạn bật lại."
+
+#: ui/settings.slint
+msgid "Library re-syncing"
+msgstr "Đang đồng bộ lại thư viện"
+
+#: ui/settings.slint
+msgid "Filesystem event burst — rescanning your folders."
+msgstr "Có quá nhiều sự kiện hệ thống tệp, đang quét lại các thư mục của bạn."
+
+#: ui/settings.slint
+msgid "Restoring cover art"
+msgstr "Đang khôi phục ảnh bìa"
+
+#: ui/settings.slint
+msgid "Some cover art was missing. Tunebirch is restoring it from your music files."
+msgstr "Một số ảnh bìa bị thiếu. Tunebirch đang khôi phục chúng từ các tệp nhạc của bạn."
+
+#: ui/settings.slint
+msgid "Update available"
+msgstr "Có bản cập nhật"
+
+#: ui/settings.slint
+msgid "Tunebirch {} is ready to install."
+msgstr "Tunebirch {} đã sẵn sàng để cài đặt."
+
+#: ui/settings.slint
+msgid "Install"
+msgstr "Cài đặt"
+
+#: ui/settings.slint
+msgid "Update installed"
+msgstr "Đã cài đặt bản cập nhật"
+
+#: ui/settings.slint
+msgid "Restart Tunebirch to start using the new version."
+msgstr "Khởi động lại Tunebirch để bắt đầu dùng phiên bản mới."
+
+#: ui/settings.slint ui/views/settings/appearance-section.slint
+#: ui/views/settings/window-chrome-section.slint
+msgid "Restart"
+msgstr "Khởi động lại"
+
+#: ui/settings.slint
+msgid "Update failed"
+msgstr "Cập nhật thất bại"
+
+#: ui/settings.slint
+msgid "Couldn't reach the update server. Check your internet connection."
+msgstr "Không thể kết nối với máy chủ cập nhật. Hãy kiểm tra kết nối internet."
+
+#: ui/settings.slint
+msgid "Signature check failed. The downloaded update may be corrupted; please try again."
+msgstr "Kiểm tra chữ ký thất bại. Bản cập nhật đã tải có thể bị hỏng; vui lòng thử lại."
+
+#: ui/settings.slint
+msgid "The update server returned an unexpected response."
+msgstr "Máy chủ cập nhật trả về phản hồi không mong đợi."
+
+#: ui/settings.slint
+msgid "Couldn't write the downloaded update to disk."
+msgstr "Không thể ghi bản cập nhật đã tải xuống ổ đĩa."
+
+#: ui/settings.slint
+msgid "Update failed. See logs for details."
+msgstr "Cập nhật thất bại. Xem nhật ký để biết chi tiết."
+
+#: ui/settings.slint
+msgid "Diagnostics report saved"
+msgstr "Đã lưu báo cáo chẩn đoán"
+
+#: ui/settings.slint
+msgid "Saved to {}"
+msgstr "Đã lưu vào {}"
+
+#: ui/settings.slint
+msgid "Couldn't save the diagnostics report"
+msgstr "Không thể lưu báo cáo chẩn đoán"
+
+#: ui/settings.slint
+msgid "Tunebirch crashed last time"
+msgstr "Tunebirch đã gặp sự cố ở lần chạy trước"
+
+#: ui/settings.slint
+msgid "A crash report was written. Open the log folder to find it."
+msgstr "Một báo cáo sự cố đã được ghi lại. Mở thư mục nhật ký để xem."
+
+#: ui/settings.slint
+msgid "Enjoying Tunebirch?"
+msgstr "Bạn thích Tunebirch chứ?"
+
+#: ui/settings.slint
+msgid "It's free and open source, built in my spare time. If it's useful to you, you can support me. You'll only see this once."
+msgstr "Tunebirch miễn phí và mã nguồn mở, được tôi xây dựng trong thời gian rảnh. Nếu thấy hữu ích, bạn có thể ủng hộ tôi. Thông báo này chỉ hiện một lần."
+
+#: ui/settings.slint
+msgid "Support"
+msgstr "Ủng hộ"
+
+#: ui/settings.slint
+msgid "Audio device disconnected"
+msgstr "Thiết bị âm thanh đã ngắt kết nối"
+
+#: ui/settings.slint
+msgid "Playback won't be audible until you reconnect it and restart Tunebirch."
+msgstr "Bạn sẽ không nghe thấy âm thanh cho đến khi kết nối lại thiết bị và khởi động lại Tunebirch."
+
+#: ui/settings.slint
+msgid "{n} playlist imported"
+msgid_plural "{n} playlists imported"
+msgstr[0] "Đã nhập {n} danh sách phát"
+
+#: ui/settings.slint
+msgid "{n} track added · {} missing"
+msgid_plural "{n} tracks added · {} missing"
+msgstr[0] "Đã thêm {n} bản nhạc · thiếu {}"
+
+#: ui/settings.slint
+msgid "{n} track added"
+msgid_plural "{n} tracks added"
+msgstr[0] "Đã thêm {n} bản nhạc"
+
+#: ui/settings.slint
+msgid "Import failed"
+msgstr "Nhập thất bại"
+
+#: ui/settings.slint
+msgid "Couldn't read the selected playlist file(s)."
+msgstr "Không thể đọc (các) tệp danh sách phát đã chọn."
+
+#: ui/settings.slint
+msgid "{n} playlist exported"
+msgid_plural "{n} playlists exported"
+msgstr[0] "Đã xuất {n} danh sách phát"
+
+#: ui/settings.slint
+msgid "Export failed"
+msgstr "Xuất thất bại"
+
+#: ui/settings.slint
+msgid "Couldn't write the playlist files."
+msgstr "Không thể ghi các tệp danh sách phát."
+
+#: ui/settings.slint
+msgid "These playlists are too large for one .zip file. Export fewer at a time."
+msgstr "Các danh sách phát này quá lớn để gói vào một tệp .zip. Hãy xuất ít danh sách hơn mỗi lần."
+
+#: ui/settings.slint
+msgid "{n} station added"
+msgid_plural "{n} stations added"
+msgstr[0] "Đã thêm {n} đài"
+
+#: ui/settings.slint
+msgid "{n} was already in your list."
+msgid_plural "{n} were already in your list."
+msgstr[0] "{n} đài đã có sẵn trong danh sách của bạn."
+
+#: ui/settings.slint
+msgid "Couldn't read any stations from the selected file(s)."
+msgstr "Không thể đọc đài nào từ (các) tệp đã chọn."
+
+#: ui/settings.slint
+msgid "{n} station exported"
+msgid_plural "{n} stations exported"
+msgstr[0] "Đã xuất {n} đài"
+
+#: ui/settings.slint
+msgid "Couldn't write the station list."
+msgstr "Không thể ghi danh sách đài."
+
+#: ui/settings.slint
+msgid "Playback error"
+msgstr "Lỗi phát nhạc"
+
+#: ui/settings.slint
+msgid "Something went wrong"
+msgstr "Đã xảy ra lỗi"
+
+#: ui/settings.slint
+msgid "Loved tracks"
+msgstr "Bản nhạc đã thích"
+
+#: ui/settings.slint
+msgid "Lyrics saved"
+msgstr "Đã lưu lời bài hát"
+
+#: ui/settings.slint
+msgid "Timing changes kept"
+msgstr "Đã giữ các thay đổi thời gian"
+
+#: ui/settings.slint
+msgid "Kept timing changes no longer match the lyrics"
+msgstr "Các thay đổi thời gian đã giữ không còn khớp với lời bài hát"
+
+#: ui/settings.slint
+msgid "Older kept timing changes dropped"
+msgstr "Đã bỏ các thay đổi thời gian cũ hơn"
+
+#: ui/settings.slint
+msgid "Copied to clipboard"
+msgstr "Đã sao chép vào bộ nhớ tạm"
+
+#: ui/settings.slint
+msgid "Nothing to copy"
+msgstr "Không có gì để sao chép"
+
+#: ui/settings.slint
+msgid "Vote not counted"
+msgstr "Bình chọn không được tính"
+
+#: ui/settings.slint
+msgid "Exclusive output unavailable"
+msgstr "Không thể dùng đầu ra độc quyền"
+
+#: ui/settings.slint
+msgid "Exclusive output was refused, so Tunebirch is playing shared for now. The Output section of Settings says why."
+msgstr "Đầu ra độc quyền bị từ chối, nên Tunebirch tạm thời phát ở chế độ dùng chung. Mục Đầu ra trong Cài đặt có giải thích lý do."
+
+#: ui/settings.slint
+msgid "{} refused exclusive output, so Tunebirch is playing shared for now. The Output section of Settings says why."
+msgstr "{} đã từ chối đầu ra độc quyền, nên Tunebirch tạm thời phát ở chế độ dùng chung. Mục Đầu ra trong Cài đặt có giải thích lý do."
+
+#: ui/settings.slint ui/views/settings/appearance-section.slint
+#: ui/views/settings/window-chrome-section.slint
+msgid "Restart Required"
+msgstr "Cần khởi động lại"
+
+#: ui/settings.slint
+msgid "Tunebirch couldn't relaunch itself. Close and reopen it to apply the change."
+msgstr "Tunebirch không thể tự khởi động lại. Hãy đóng và mở lại để áp dụng thay đổi."
+
+#: ui/settings.slint
+msgid "Folder watch limit reached"
+msgstr "Đã đạt giới hạn theo dõi thư mục"
+
+#. Translators: keep fs.inotify.max_user_watches as is, a Linux setting.
+#: ui/settings.slint
+msgid "Changes in some library folders show up only after the next scan. Raise fs.inotify.max_user_watches, then restart Tunebirch."
+msgstr "Thay đổi trong một số thư mục thư viện chỉ hiện ra sau lần quét tiếp theo. Hãy tăng fs.inotify.max_user_watches rồi khởi động lại Tunebirch."
+
+#: ui/settings.slint
+msgid "Can't watch a folder"
+msgstr "Không thể theo dõi một thư mục"
+
+#: ui/settings.slint
+msgid "Added to {n} playlist"
+msgid_plural "Added to {n} playlists"
+msgstr[0] "Đã thêm vào {n} danh sách phát"
+
+#: ui/settings.slint
+msgid "‹multiple values›"
+msgstr "‹nhiều giá trị›"
+
+#: ui/settings.slint
+msgid "{n} track updated"
+msgid_plural "{n} tracks updated"
+msgstr[0] "Đã cập nhật {n} bản nhạc"
+
+#: ui/settings.slint
+msgid "{n} file failed"
+msgid_plural "{n} files failed"
+msgstr[0] "{n} tệp bị lỗi"
+
+#: ui/settings.slint
+msgid "{n} file has unsupported fields"
+msgid_plural "{n} files have unsupported fields"
+msgstr[0] "{n} tệp có trường không được hỗ trợ"
+
+#: ui/settings.slint
+msgid "{} can't be saved to {} files"
+msgstr "Không thể lưu {} vào tệp {}"
+
+#: ui/settings.slint
+msgid "Disc Total"
+msgstr "Tổng số đĩa"
+
+#: ui/settings.slint
+msgid "Track Total"
+msgstr "Tổng số bản nhạc"
+
+#: ui/settings.slint
+msgid "Movement Number"
+msgstr "Số chương"
+
+#: ui/settings.slint
+msgid "Movement Total"
+msgstr "Tổng số chương"
+
+#: ui/settings.slint
+msgid "Couldn't save tags"
+msgstr "Không thể lưu thẻ"
+
+#: ui/settings.slint
+msgid "No tracks were updated."
+msgstr "Không có bản nhạc nào được cập nhật."
+
+#: ui/views/browse-view.slint
+msgid "No library folders configured"
+msgstr "Chưa thiết lập thư mục thư viện nào"
+
+#: ui/views/browse-view.slint
+msgid "Open Settings to add a folder"
+msgstr "Mở Cài đặt để thêm thư mục"
+
+#: ui/views/browse-view.slint
+msgid "Open Settings"
+msgstr "Mở Cài đặt"
+
+#: ui/views/browse-view.slint
+msgid "Could not load folder"
+msgstr "Không thể tải thư mục"
+
+#: ui/views/browse-view.slint
+msgid "Empty folder"
+msgstr "Thư mục trống"
+
+#: ui/views/browse-view.slint
+msgid "Card view"
+msgstr "Dạng thẻ"
+
+#: ui/views/browse-view.slint
+msgid "List view"
+msgstr "Dạng danh sách"
+
+#: ui/views/favorites-view.slint ui/views/recently-played-view.slint
+msgid "Filter most played…"
+msgstr "Lọc mục phát nhiều nhất…"
+
+#: ui/views/favorites-view.slint ui/views/my-library-view.slint
+msgid "Filter artists…"
+msgstr "Lọc nghệ sĩ…"
+
+#: ui/views/favorites-view.slint
+msgid "Filter favorites…"
+msgstr "Lọc mục yêu thích…"
+
+#: ui/views/favorites-view.slint
+msgid "Favorite Artists"
+msgstr "Nghệ sĩ yêu thích"
+
+#: ui/views/favorites-view.slint ui/views/recently-played-view.slint
+msgid "Most Played"
+msgstr "Phát nhiều nhất"
+
+#: ui/views/favorites-view.slint ui/views/my-library-view.slint
+#: ui/views/recently-played-view.slint ui/views/search/songs-section.slint
+msgid "Songs"
+msgstr "Bài hát"
+
+#: ui/views/favorites-view.slint
+msgid "No favorites yet"
+msgstr "Chưa có mục yêu thích nào"
+
+#: ui/views/favorites/artists-tab.slint
+msgid "No favorite artists yet"
+msgstr "Chưa có nghệ sĩ yêu thích nào"
+
+#: ui/views/favorites/artists-tab.slint
+msgid "Favorite a song and its artist appears here."
+msgstr "Hãy yêu thích một bài hát và nghệ sĩ của bài đó sẽ hiện ở đây."
+
+#: ui/views/favorites/most-played-tab.slint ui/views/radio-view.slint
+#: ui/views/recently-played/most-played-tab.slint
+msgid "Nothing played yet"
+msgstr "Chưa phát gì"
+
+#: ui/views/favorites/most-played-tab.slint
+msgid "Play one of your favorites and it will show up here."
+msgstr "Hãy phát một mục yêu thích và nó sẽ hiện ở đây."
+
+#: ui/views/my-library-view.slint
+msgid "{n} song"
+msgid_plural "{n} songs"
+msgstr[0] "{n} bài hát"
+
+#: ui/views/my-library-view.slint
+msgid "{n} genre"
+msgid_plural "{n} genres"
+msgstr[0] "{n} thể loại"
+
+#: ui/views/my-library-view.slint
+msgid "{n} playlist"
+msgid_plural "{n} playlists"
+msgstr[0] "{n} danh sách phát"
+
+#: ui/views/my-library-view.slint ui/views/my-library/artist-detail.slint
+#: ui/views/my-library/tab-pills.slint ui/views/search-view.slint
+msgid "Albums"
+msgstr "Album"
+
+#: ui/views/my-library-view.slint ui/views/search-view.slint
+#: ui/views/settings/artists-section.slint
+msgid "Artists"
+msgstr "Nghệ sĩ"
+
+#: ui/views/my-library-view.slint
+msgid "Genres"
+msgstr "Thể loại"
+
+#: ui/views/my-library-view.slint ui/views/settings/undo-section.slint
+msgid "Playlists"
+msgstr "Danh sách phát"
+
+#: ui/views/my-library-view.slint
+msgid "Filter tracks & albums…"
+msgstr "Lọc bản nhạc và album…"
+
+#: ui/views/my-library-view.slint
+msgid "Filter tracks…"
+msgstr "Lọc bản nhạc…"
+
+#: ui/views/my-library-view.slint
+msgid "Filter albums…"
+msgstr "Lọc album…"
+
+#: ui/views/my-library-view.slint
+msgid "Filter genres…"
+msgstr "Lọc thể loại…"
+
+#: ui/views/my-library-view.slint
+msgid "Filter playlists…"
+msgstr "Lọc danh sách phát…"
+
+#: ui/views/my-library/albums-tab.slint
+msgid "No albums yet"
+msgstr "Chưa có album nào"
+
+#: ui/views/my-library/albums-tab.slint ui/views/my-library/artists-tab.slint
+#: ui/views/my-library/genres-tab.slint
+msgid "Add a music folder in Settings to start building your library."
+msgstr "Thêm thư mục nhạc trong Cài đặt để bắt đầu xây dựng thư viện."
+
+#: ui/views/my-library/artists-tab.slint
+msgid "No artists yet"
+msgstr "Chưa có nghệ sĩ nào"
+
+#: ui/views/my-library/genres-tab.slint
+msgid "No genres yet"
+msgstr "Chưa có thể loại nào"
+
+#. Translators: `{n}` is how many tracks are being dragged into the playlist
+#: ui/views/my-library/playlist-detail.slint
+msgid "Add {n} track to this playlist"
+msgid_plural "Add {n} tracks to this playlist"
+msgstr[0] "Thêm {n} bản nhạc vào danh sách phát này"
+
+#: ui/views/my-library/playlist-detail.slint
+msgid "No matching tracks"
+msgstr "Không có bản nhạc phù hợp"
+
+#: ui/views/my-library/playlist-detail.slint
+msgid "No tracks yet"
+msgstr "Chưa có bản nhạc nào"
+
+#: ui/views/my-library/playlist-detail.slint
+msgid "No tracks match these rules."
+msgstr "Không có bản nhạc nào khớp với các quy tắc này."
+
+#: ui/views/my-library/playlist-detail.slint
+msgid "Drag music files here, or add tracks via any track's overflow menu."
+msgstr "Kéo tệp nhạc vào đây, hoặc thêm bản nhạc qua menu mở rộng của bất kỳ bản nhạc nào."
+
+#: ui/views/my-library/playlist-detail.slint
+msgid "Drop files to add to this playlist"
+msgstr "Thả tệp để thêm vào danh sách phát này"
+
+#: ui/views/my-library/playlists-tab.slint
+msgid "No playlists yet"
+msgstr "Chưa có danh sách phát nào"
+
+#: ui/views/my-library/playlists-tab.slint
+msgid "Click \"+ New Playlist\" to create one."
+msgstr "Nhấn \"+ Danh sách phát mới\" để tạo."
+
+#: ui/views/my-library/tab-pills.slint
+msgid "Tracks"
+msgstr "Bản nhạc"
+
+#: ui/views/my-library/tab-pills.slint
+msgid "Edit artwork"
+msgstr "Sửa ảnh bìa"
+
+#: ui/views/my-library/tab-pills.slint
+msgid "Rename"
+msgstr "Đổi tên"
+
+#: ui/views/my-library/tab-pills.slint
+msgid "Edit rules"
+msgstr "Sửa quy tắc"
+
+#: ui/views/my-library/tab-pills.slint
+msgid "Convert to regular playlist"
+msgstr "Chuyển thành danh sách phát thường"
+
+#: ui/views/my-library/tab-pills.slint
+msgid "Delete playlist"
+msgstr "Xóa danh sách phát"
+
+#: ui/views/my-library/tab-pills.slint
+msgid "Create an empty playlist"
+msgstr "Tạo danh sách phát trống"
+
+#: ui/views/my-library/tab-pills.slint
+msgid "Create a playlist from rules"
+msgstr "Tạo danh sách phát từ quy tắc"
+
+#: ui/views/my-library/tab-pills.slint
+msgid "More playlist actions"
+msgstr "Thao tác khác với danh sách phát"
+
+#: ui/views/now-playing-view.slint ui/views/radio/tab-pills.slint
+msgid "Vote"
+msgstr "Bình chọn"
+
+#. Translators: a heading in place of "Up Next", so keep it as short
+#: ui/views/now-playing-view.slint
+msgid "Station"
+msgstr "Đài"
+
+#: ui/views/now-playing-view.slint
+msgid "Up Next"
+msgstr "Tiếp theo"
+
+#: ui/views/placeholder-view.slint
+msgid "Coming soon"
+msgstr "Sắp ra mắt"
+
+#. Translators: `{n}` is how many tracks are being dragged into the queue
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Add {n} track to the queue"
+msgid_plural "Add {n} tracks to the queue"
+msgstr[0] "Thêm {n} bản nhạc vào hàng đợi"
+
+#. Translators: `{}` names the dragged album, artist, genre or playlist
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Add \"{}\" to the queue"
+msgstr "Thêm \"{}\" vào hàng đợi"
+
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Add {n} album to the queue"
+msgid_plural "Add {n} albums to the queue"
+msgstr[0] "Thêm {n} album vào hàng đợi"
+
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Add {n} artist to the queue"
+msgid_plural "Add {n} artists to the queue"
+msgstr[0] "Thêm {n} nghệ sĩ vào hàng đợi"
+
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Add {n} genre to the queue"
+msgid_plural "Add {n} genres to the queue"
+msgstr[0] "Thêm {n} thể loại vào hàng đợi"
+
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Add {n} playlist to the queue"
+msgid_plural "Add {n} playlists to the queue"
+msgstr[0] "Thêm {n} danh sách phát vào hàng đợi"
+
+#: ui/views/queue-panel/queue-panel.slint
+msgid "No tracks"
+msgstr "Không có bản nhạc"
+
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Clear queue"
+msgstr "Xóa hàng đợi"
+
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Clear queue?"
+msgstr "Xóa hàng đợi?"
+
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Remove all tracks from the queue? This can't be undone. The playing track plays to its end."
+msgstr "Xóa tất cả bản nhạc khỏi hàng đợi? Không thể hoàn tác thao tác này. Bản nhạc đang phát sẽ phát hết."
+
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Queue is empty"
+msgstr "Hàng đợi trống"
+
+#: ui/views/queue-panel/queue-panel.slint
+msgid "Drop to add to queue"
+msgstr "Thả để thêm vào hàng đợi"
+
+#: ui/views/radio-view.slint ui/views/radio/suggestion-pill.slint
+msgid "{n} station"
+msgid_plural "{n} stations"
+msgstr[0] "{n} đài"
+
+#: ui/views/radio-view.slint
+msgid "Search stations…"
+msgstr "Tìm đài…"
+
+#: ui/views/radio-view.slint
+msgid "Filter stations…"
+msgstr "Lọc đài…"
+
+#: ui/views/radio-view.slint
+msgid "No stations kept yet"
+msgstr "Chưa lưu đài nào"
+
+#: ui/views/radio-view.slint
+msgid "Star a station in Browse, or add one by URL."
+msgstr "Gắn sao cho một đài trong mục Duyệt, hoặc thêm đài bằng URL."
+
+#: ui/views/radio-view.slint
+msgid "Stations you listen to show up here."
+msgstr "Các đài bạn nghe sẽ hiện ở đây."
+
+#: ui/views/radio/browse-tab.slint
+msgid "Searching the directory…"
+msgstr "Đang tìm trong danh bạ…"
+
+#: ui/views/radio/browse-tab.slint
+msgid "Stations are coming from radio-browser.info."
+msgstr "Các đài được lấy từ radio-browser.info."
+
+#: ui/views/radio/browse-tab.slint
+msgid "The station directory is unreachable"
+msgstr "Không thể kết nối với danh bạ đài"
+
+#: ui/views/radio/browse-tab.slint
+msgid "Check your connection and try again."
+msgstr "Hãy kiểm tra kết nối và thử lại."
+
+#: ui/views/radio/browse-tab.slint
+msgid "Try again"
+msgstr "Thử lại"
+
+#: ui/views/radio/browse-tab.slint ui/views/radio/kept-stations-tab.slint
+msgid "No stations matched"
+msgstr "Không có đài nào phù hợp"
+
+#: ui/views/radio/browse-tab.slint ui/views/radio/kept-stations-tab.slint
+msgid "Try a different name, or clear a filter."
+msgstr "Hãy thử tên khác, hoặc bỏ một bộ lọc."
+
+#: ui/views/radio/browse-tab.slint
+msgid "Load more stations"
+msgstr "Tải thêm đài"
+
+#: ui/views/radio/facet-chip.slint
+msgid "Filter…"
+msgstr "Lọc…"
+
+#: ui/views/radio/facet-chip.slint
+msgid "Nothing to pick from"
+msgstr "Không có gì để chọn"
+
+#: ui/views/radio/station-detail.slint
+msgid "The directory reached this station on its last check."
+msgstr "Danh bạ đã kết nối được với đài này ở lần kiểm tra gần nhất."
+
+#: ui/views/radio/station-detail.slint
+msgid "The directory could not reach this station on its last check."
+msgstr "Danh bạ không kết nối được với đài này ở lần kiểm tra gần nhất."
+
+#: ui/views/radio/suggestion-pill.slint ui/views/radio/tab-pills.slint
+msgid "{} kbps and up"
+msgstr "Từ {} kbps trở lên"
+
+#: ui/views/radio/suggestion-pill.slint
+msgid "{}: {}"
+msgstr "{}: {}"
+
+#: ui/views/radio/tab-pills.slint
+msgid "Add Station"
+msgstr "Thêm đài"
+
+#: ui/views/radio/tab-pills.slint
+msgid "Added"
+msgstr "Đã thêm"
+
+#: ui/views/radio/tab-pills.slint
+msgid "More station actions"
+msgstr "Thao tác khác với đài"
+
+#: ui/views/radio/tab-pills.slint
+msgid "Edit"
+msgstr "Sửa"
+
+#: ui/views/recently-played-view.slint
+msgid "Filter recently played…"
+msgstr "Lọc mục đã phát gần đây…"
+
+#: ui/views/recently-played-view.slint
+msgid "No recently played tracks"
+msgstr "Chưa có bản nhạc nào phát gần đây"
+
+#: ui/views/recently-played/most-played-tab.slint
+msgid "Play something and it will show up here."
+msgstr "Hãy phát một bài và nó sẽ hiện ở đây."
+
+#: ui/views/search-view.slint
+msgid "Search your library…"
+msgstr "Tìm trong thư viện…"
+
+#: ui/views/search/no-results.slint
+msgid "No results found"
+msgstr "Không tìm thấy kết quả"
+
+#: ui/views/search/no-results.slint
+msgid "Try a different search term"
+msgstr "Hãy thử từ khóa khác"
+
+#: ui/views/search/recent-searches.slint
+msgid "Recent"
+msgstr "Gần đây"
+
+#: ui/views/search/recent-searches.slint
+msgid "Clear all"
+msgstr "Xóa tất cả"
+
+#: ui/views/search/songs-section.slint
+msgid "Show less"
+msgstr "Thu gọn"
+
+#: ui/views/search/songs-section.slint
+msgid "Show all {} songs"
+msgstr "Hiện tất cả {} bài hát"
+
+#: ui/views/search/top-result-card.slint
+msgid "Top Result"
+msgstr "Kết quả hàng đầu"
+
+#: ui/views/settings-view.slint ui/views/settings/output-section.slint
+#: ui/views/settings/pages/effects-page.slint
+msgid "Effects"
+msgstr "Hiệu ứng"
+
+#: ui/views/settings-view.slint ui/views/settings/pages/library-page.slint
+msgid "Library"
+msgstr "Thư viện"
+
+#: ui/views/settings-view.slint ui/views/settings/output-section.slint
+#: ui/views/settings/pages/output-page.slint
+msgid "Output"
+msgstr "Đầu ra"
+
+#: ui/views/settings-view.slint ui/views/settings/pages/playback-page.slint
+#: ui/views/settings/playback-section.slint
+msgid "Playback"
+msgstr "Phát nhạc"
+
+#: ui/views/settings-view.slint ui/views/settings/pages/window-page.slint
+#: ui/views/settings/window-chrome-section.slint
+msgid "Window"
+msgstr "Cửa sổ"
+
+#: ui/views/settings-view.slint ui/views/settings/pages/integrations-page.slint
+msgid "Integrations"
+msgstr "Tích hợp"
+
+#: ui/views/settings-view.slint ui/views/settings/pages/updates-page.slint
+#: ui/views/settings/update-section.slint
+msgid "Updates"
+msgstr "Cập nhật"
+
+#: ui/views/settings-view.slint ui/views/settings/about-section.slint
+#: ui/views/settings/pages/about-page.slint
+msgid "About"
+msgstr "Giới thiệu"
+
+#: ui/views/settings-view.slint
+#: ui/views/settings/pages/accessibility-page.slint
+msgid "Accessibility"
+msgstr "Trợ năng"
+
+#: ui/views/settings-view.slint
+msgid "Search settings…"
+msgstr "Tìm cài đặt…"
+
+#. Translators: `{}` is the version number, such as 0.9.2
+#: ui/views/settings/about-section.slint
+msgid "Version {}"
+msgstr "Phiên bản {}"
+
+#. Translators: `{}` is the author's name, a proper noun kept as is
+#: ui/views/settings/about-section.slint
+msgid "Made by {}"
+msgstr "Tạo bởi {}"
+
+#. Translators: support as in funding the project, not technical support
+#: ui/views/settings/about-section.slint
+msgid "Support Tunebirch"
+msgstr "Ủng hộ Tunebirch"
+
+#: ui/views/settings/about-section.slint
+msgid "Tunebirch is free and open source. Support helps keep it going."
+msgstr "Tunebirch miễn phí và mã nguồn mở. Sự ủng hộ của bạn giúp dự án tiếp tục phát triển."
+
+#: ui/views/settings/about-section.slint
+msgid "License"
+msgstr "Giấy phép"
+
+#: ui/views/settings/about-section.slint
+msgid "Welcome Guide"
+msgstr "Hướng dẫn chào mừng"
+
+#: ui/views/settings/about-section.slint
+msgid "Run the first-run setup again."
+msgstr "Chạy lại phần thiết lập lần đầu."
+
+#. Translators: a button in a narrow slot, so keep it short
+#: ui/views/settings/about-section.slint
+msgid "Show"
+msgstr "Hiện"
+
+#: ui/views/settings/animations-section.slint
+msgid "Animations"
+msgstr "Hoạt ảnh"
+
+#: ui/views/settings/animations-section.slint
+msgid "Play Button Animation"
+msgstr "Hiệu ứng nút phát"
+
+#: ui/views/settings/animations-section.slint
+msgid "Visual effect on the play button while music is playing"
+msgstr "Hiệu ứng hình ảnh trên nút phát khi đang phát nhạc"
+
+#: ui/views/settings/animations-section.slint
+msgid "Show an audio visualizer on the Now Playing screen"
+msgstr "Hiện sóng nhạc trên màn hình Đang phát"
+
+#: ui/views/settings/animations-section.slint
+msgid "Visualizer Style"
+msgstr "Kiểu sóng nhạc"
+
+#: ui/views/settings/animations-section.slint
+msgid "Choose how the visualizer draws the audio"
+msgstr "Chọn cách hiển thị sóng nhạc"
+
+#: ui/views/settings/animations-section.slint
+#: ui/views/settings/appearance-section.slint
+msgid "None"
+msgstr "Không có"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Material You Accent"
+msgstr "Màu nhấn Material You"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Take the accent color from the current track's artwork."
+msgstr "Lấy màu nhấn từ ảnh bìa của bản nhạc hiện tại."
+
+#: ui/views/settings/appearance-section.slint
+msgid "Color Style"
+msgstr "Kiểu màu"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Active — palette derived from the current track's artwork."
+msgstr "Đang bật: bảng màu lấy từ ảnh bìa của bản nhạc hiện tại."
+
+#: ui/views/settings/appearance-section.slint
+msgid "Generate theme colors from album artwork."
+msgstr "Tạo màu chủ đề từ ảnh bìa album."
+
+#: ui/views/settings/appearance-section.slint
+msgid "Aurora Backdrop"
+msgstr "Phông nền cực quang"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Paint album, playlist and Now Playing headers with a wash of the album's own colors, instead of a blurred copy of its cover art. Nothing needs blurring, so headers appear sooner and Tunebirch stays lighter. Restart required to apply."
+msgstr "Tô phần đầu trang album, danh sách phát và Đang phát bằng một lớp màu lấy từ chính album, thay vì bản sao làm mờ của ảnh bìa. Không cần làm mờ nên phần đầu trang hiện nhanh hơn và Tunebirch nhẹ hơn. Cần khởi động lại để áp dụng."
+
+#: ui/views/settings/appearance-section.slint
+msgid "Tonal Spot"
+msgstr "Tonal Spot"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Content"
+msgstr "Nội dung"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Vibrant"
+msgstr "Rực rỡ"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Expressive"
+msgstr "Biểu cảm"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Fidelity"
+msgstr "Trung thực"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Neutral"
+msgstr "Trung tính"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Monochrome"
+msgstr "Đơn sắc"
+
+#: ui/views/settings/appearance-section.slint
+msgid "Changing the backdrop style requires restarting Tunebirch. Restart now?"
+msgstr "Thay đổi kiểu phông nền cần khởi động lại Tunebirch. Khởi động lại ngay?"
+
+#: ui/views/settings/diagnostics-section.slint
+msgid "Diagnostics"
+msgstr "Chẩn đoán"
+
+#: ui/views/settings/diagnostics-section.slint
+msgid "Logs"
+msgstr "Nhật ký"
+
+#: ui/views/settings/diagnostics-section.slint
+msgid "Where Tunebirch writes its log files and crash reports."
+msgstr "Nơi Tunebirch ghi tệp nhật ký và báo cáo sự cố."
+
+#: ui/views/settings/diagnostics-section.slint
+msgid "Diagnostics report"
+msgstr "Báo cáo chẩn đoán"
+
+#: ui/views/settings/diagnostics-section.slint
+msgid "One text file with your system details, settings and recent logs, for attaching to a bug report."
+msgstr "Một tệp văn bản chứa thông tin hệ thống, cài đặt và nhật ký gần đây, để đính kèm vào báo cáo lỗi."
+
+#: ui/views/settings/diagnostics-section.slint
+msgid "Verbose logging"
+msgstr "Ghi nhật ký chi tiết"
+
+#: ui/views/settings/diagnostics-section.slint
+msgid "Record extra detail. Turn this on, reproduce the problem, then save a report."
+msgstr "Ghi thêm chi tiết. Bật tùy chọn này, tái hiện sự cố rồi lưu báo cáo."
+
+#: ui/views/settings/diagnostics-section.slint
+msgid "Save…"
+msgstr "Lưu…"
+
+#: ui/views/settings/discord-section.slint
+msgid "Show album artwork"
+msgstr "Hiện ảnh bìa album"
+
+#: ui/views/settings/discord-section.slint
+msgid "Look up cover art online (via Deezer or iTunes) to show on the card"
+msgstr "Tìm ảnh bìa trực tuyến (qua Deezer hoặc iTunes) để hiện trên thẻ"
+
+#: ui/views/settings/discord-section.slint
+msgid "Hide while paused"
+msgstr "Ẩn khi tạm dừng"
+
+#: ui/views/settings/discord-section.slint
+msgid "Remove the card when paused instead of showing a paused marker"
+msgstr "Gỡ thẻ khi tạm dừng thay vì hiện dấu tạm dừng"
+
+#: ui/views/settings/discord-section.slint
+msgid "Status"
+msgstr "Trạng thái"
+
+#: ui/views/settings/discord-section.slint
+msgid "Connected to Discord"
+msgstr "Đã kết nối với Discord"
+
+#: ui/views/settings/discord-section.slint
+msgid "Discord not running"
+msgstr "Discord chưa chạy"
+
+#: ui/views/settings/duplicates-section.slint
+msgid "Duplicates"
+msgstr "Bản trùng lặp"
+
+#: ui/views/settings/duplicates-section.slint
+msgid "Duplicate tracks"
+msgstr "Bản nhạc trùng lặp"
+
+#: ui/views/settings/duplicates-section.slint
+msgid "Find songs the library holds more than once, and pick the copies you don't need."
+msgstr "Tìm các bài hát có nhiều bản trong thư viện và chọn những bản sao bạn không cần."
+
+#: ui/views/settings/duplicates-section.slint
+msgid "Files kept out of the library"
+msgstr "Tệp nằm ngoài thư viện"
+
+#: ui/views/settings/duplicates-section.slint
+msgid "{n} removed copy. Its file is still on disk, and scans leave it out."
+msgid_plural "{n} removed copies. Their files are still on disk, and scans leave them out."
+msgstr[0] "{n} bản sao đã xóa. Tệp vẫn còn trên ổ đĩa, và các lần quét sẽ bỏ qua."
+
+#: ui/views/settings/duplicates-section.slint
+#: ui/views/settings/lyrics-section.slint
+msgid "Find…"
+msgstr "Tìm…"
+
+#: ui/views/settings/duplicates-section.slint
+msgid "Duplicate Tracks"
+msgstr "Bản nhạc trùng lặp"
+
+#: ui/views/settings/duplicates-section.slint
+msgid "Songs the library seems to hold more than once. Pick the copies you don't need."
+msgstr "Những bài hát dường như có nhiều bản trong thư viện. Hãy chọn những bản sao bạn không cần."
+
+#: ui/views/settings/duplicates-section.slint
+msgid "Show…"
+msgstr "Hiển thị…"
+
+#: ui/views/settings/duplicates-section.slint
+msgid "Files Kept Out of the Library"
+msgstr "Tệp nằm ngoài thư viện"
+
+#: ui/views/settings/duplicates-section.slint
+msgid "Copies you removed as duplicates. Their files stay where they are, and scans leave them out until you bring them back."
+msgstr "Các bản sao bạn đã xóa vì trùng lặp. Tệp vẫn ở nguyên chỗ cũ, và các lần quét sẽ bỏ qua cho đến khi bạn đưa chúng trở lại."
+
+#. Translators: an equalizer preset, such as Rock or Jazz
+#: ui/views/settings/equalizer-section.slint
+msgid "Preset"
+msgstr "Cài đặt sẵn"
+
+#. Translators: the equalizer's frequency bands
+#: ui/views/settings/equalizer-section.slint
+msgid "Bands"
+msgstr "Dải tần"
+
+#: ui/views/settings/file-watching-section.slint
+msgid "File Watching"
+msgstr "Theo dõi tệp"
+
+#: ui/views/settings/file-watching-section.slint
+msgid "Watch for file changes"
+msgstr "Theo dõi thay đổi tệp"
+
+#: ui/views/settings/file-watching-section.slint
+msgid "Automatically detect when files are added, removed, or changed in your library folders."
+msgstr "Tự động phát hiện khi tệp được thêm, xóa hoặc thay đổi trong các thư mục thư viện."
+
+#: ui/views/settings/headphones-section.slint
+msgid "Find Your Headphones"
+msgstr "Tìm tai nghe của bạn"
+
+#: ui/views/settings/headphones-section.slint
+msgid "AutoEq's corrections, one measurement for each model."
+msgstr "Các hiệu chỉnh của AutoEq, mỗi mẫu một phép đo."
+
+#: ui/views/settings/library-section.slint
+msgid "Manage Folders"
+msgstr "Quản lý thư mục"
+
+#: ui/views/settings/library-section.slint
+msgid "Library Folders"
+msgstr "Thư mục thư viện"
+
+#: ui/views/settings/library-section.slint
+msgid "Remove Folder?"
+msgstr "Xóa thư mục?"
+
+#. Translators: `{}` is the absolute path of the folder being removed
+#: ui/views/settings/library-section.slint
+msgid "Remove \"{}\" from your library? All tracks under this folder will be removed from the library and from your playlists."
+msgstr "Xóa \"{}\" khỏi thư viện? Tất cả bản nhạc trong thư mục này sẽ bị xóa khỏi thư viện và khỏi các danh sách phát của bạn."
+
+#: ui/views/settings/library-section.slint
+msgid "No folders added"
+msgstr "Chưa thêm thư mục nào"
+
+#: ui/views/settings/lyrics-section.slint
+msgid "Show the playing track's words in Now Playing instead of Up Next"
+msgstr "Hiện lời của bản nhạc đang phát trong Đang phát thay cho Tiếp theo"
+
+#: ui/views/settings/lyrics-section.slint
+msgid "When a track carries no words of its own, ask lrclib.net for them"
+msgstr "Khi bản nhạc không kèm lời, hỏi lrclib.net"
+
+#: ui/views/settings/lyrics-section.slint
+msgid "Print how a line sounds in Latin letters under the words, for a script that does not use them"
+msgstr "Hiện cách đọc của mỗi dòng bằng chữ Latin bên dưới lời, với những hệ chữ không dùng chữ Latin"
+
+#: ui/views/settings/lyrics-section.slint
+msgid "Find lyrics"
+msgstr "Tìm lời bài hát"
+
+#: ui/views/settings/lyrics-section.slint
+msgid "Pick the playing track's lyrics from lrclib.net's matches"
+msgstr "Chọn lời của bản nhạc đang phát từ các kết quả của lrclib.net"
+
+#: ui/views/settings/lyrics-section.slint
+msgid "Turn on \"Look up lyrics online\" above first"
+msgstr "Hãy bật \"Tìm lời bài hát trực tuyến\" ở trên trước"
+
+#: ui/views/settings/lyrics-section.slint
+msgid "Turn on \"Show lyrics\" above first"
+msgstr "Hãy bật \"Hiện lời bài hát\" ở trên trước"
+
+#: ui/views/settings/mini-player-section.slint
+msgid "Miniplayer"
+msgstr "Trình phát mini"
+
+#: ui/views/settings/mini-player-section.slint
+msgid "Window Buttons"
+msgstr "Nút cửa sổ"
+
+#: ui/views/settings/mini-player-section.slint
+msgid "The minimize, full player and close buttons in the miniplayer's corner."
+msgstr "Các nút thu nhỏ, trình phát đầy đủ và đóng ở góc trình phát mini."
+
+#: ui/views/settings/mini-player-section.slint
+msgid "Album Backdrop"
+msgstr "Phông nền album"
+
+#: ui/views/settings/mini-player-section.slint
+msgid "Paint the miniplayer with the colors of the album that is playing, as the Now Playing view does."
+msgstr "Tô trình phát mini bằng màu của album đang phát, giống như màn hình Đang phát."
+
+#: ui/views/settings/output-section.slint
+msgid "Output Mode"
+msgstr "Chế độ đầu ra"
+
+#: ui/views/settings/output-section.slint
+msgid "Exclusive gives Tunebirch the audio device alone: other apps can't play through it while Tunebirch plays, and the system mixer can't change the sound"
+msgstr "Độc quyền cho Tunebirch dùng riêng thiết bị âm thanh: các ứng dụng khác không thể phát qua thiết bị khi Tunebirch đang phát, và bộ trộn âm của hệ thống không thể thay đổi âm thanh"
+
+#: ui/views/settings/output-section.slint
+msgid "Output Device"
+msgstr "Thiết bị đầu ra"
+
+#: ui/views/settings/output-section.slint
+msgid "Exclusive Device"
+msgstr "Thiết bị độc quyền"
+
+#: ui/views/settings/output-section.slint
+msgid "The sound card Tunebirch plays through"
+msgstr "Card âm thanh mà Tunebirch phát qua"
+
+#: ui/views/settings/output-section.slint
+msgid "The sound card exclusive output takes"
+msgstr "Card âm thanh mà đầu ra độc quyền sử dụng"
+
+#: ui/views/settings/output-section.slint
+msgid "Unsupported Sample Rates"
+msgstr "Tần số lấy mẫu không được hỗ trợ"
+
+#: ui/views/settings/output-section.slint
+msgid "What exclusive output does when the device can't run a track's sample rate: hand the device back and play that track through the system mixer, or keep the device and convert the track to a rate it can run"
+msgstr "Cách đầu ra độc quyền xử lý khi thiết bị không chạy được tần số lấy mẫu của bản nhạc: trả lại thiết bị và phát bản nhạc đó qua bộ trộn âm của hệ thống, hoặc giữ thiết bị và chuyển bản nhạc sang tần số mà thiết bị chạy được"
+
+#: ui/views/settings/output-section.slint
+msgid "Buffer Period"
+msgstr "Chu kỳ bộ đệm"
+
+#: ui/views/settings/output-section.slint
+msgid "How much audio the device is handed at a time. Longer periods ride out a busy system; shorter ones react sooner"
+msgstr "Lượng âm thanh được giao cho thiết bị mỗi lần. Chu kỳ dài hơn chịu được hệ thống bận; chu kỳ ngắn hơn phản hồi nhanh hơn"
+
+#: ui/views/settings/output-section.slint
+msgid "Polling Mode"
+msgstr "Chế độ thăm dò"
+
+#: ui/views/settings/output-section.slint
+msgid "Top the device up on a timer instead of waiting for it to ask. Try it if a USB device stutters or crackles in exclusive mode"
+msgstr "Nạp dữ liệu cho thiết bị theo bộ hẹn giờ thay vì chờ thiết bị yêu cầu. Hãy thử nếu thiết bị USB bị giật hoặc rè ở chế độ độc quyền"
+
+#: ui/views/settings/output-section.slint
+msgid "Hardware Volume"
+msgstr "Âm lượng phần cứng"
+
+#: ui/views/settings/output-section.slint
+msgid "Turn the device's own volume control instead of scaling the samples, so the volume slider keeps the sound bit-perfect. That control is the device's system volume, and it's put back when Tunebirch lets go of the device. Devices without one keep Tunebirch's own volume"
+msgstr "Điều chỉnh âm lượng của chính thiết bị thay vì thay đổi biên độ mẫu, để thanh âm lượng giữ âm thanh bit-perfect. Điều khiển đó là âm lượng hệ thống của thiết bị và sẽ được khôi phục khi Tunebirch trả lại thiết bị. Thiết bị không có điều khiển này sẽ dùng âm lượng riêng của Tunebirch"
+
+#: ui/views/settings/output-section.slint
+msgid "Give the Device Back When Paused"
+msgstr "Trả lại thiết bị khi tạm dừng"
+
+#: ui/views/settings/output-section.slint
+msgid "After five minutes paused, hand the device back so other apps can play through it. Pressing play takes it again"
+msgstr "Sau năm phút tạm dừng, trả lại thiết bị để các ứng dụng khác có thể phát qua. Nhấn phát sẽ chiếm lại thiết bị"
+
+#: ui/views/settings/output-section.slint
+msgid "Silence After a Rate Change"
+msgstr "Khoảng lặng sau khi đổi tần số"
+
+#: ui/views/settings/output-section.slint
+msgid "Some DACs mute for a moment while they switch sample rates. A short silence at each change keeps the start of the track from being cut off"
+msgstr "Một số DAC tắt tiếng trong giây lát khi chuyển tần số lấy mẫu. Một khoảng lặng ngắn ở mỗi lần đổi giúp phần đầu bản nhạc không bị mất"
+
+#: ui/views/settings/output-section.slint
+msgid "Match the File's Sample Rate"
+msgstr "Khớp tần số lấy mẫu của tệp"
+
+#: ui/views/settings/output-section.slint
+msgid "Reopen the audio device at each track's own rate, so the system doesn't resample it. The system has to allow that rate"
+msgstr "Mở lại thiết bị âm thanh theo tần số riêng của từng bản nhạc, để hệ thống không lấy mẫu lại. Hệ thống phải cho phép tần số đó"
+
+#: ui/views/settings/output-section.slint
+msgid "Sample-Rate Conversion"
+msgstr "Chuyển đổi tần số lấy mẫu"
+
+#: ui/views/settings/output-section.slint
+msgid "How a track is converted when its sample rate isn't the device's, or the speed isn't 1×. Linear uses less CPU and softens the highest frequencies; Band-Limited keeps the full treble"
+msgstr "Cách một bản nhạc được chuyển đổi khi tần số lấy mẫu của nó khác với thiết bị, hoặc tốc độ không phải 1×. Tuyến tính tốn ít CPU hơn và làm dịu các tần số cao nhất; Giới hạn băng tần giữ trọn dải âm cao"
+
+#: ui/views/settings/output-section.slint
+#: ui/views/settings/overflow-menu-section.slint
+msgid "Signal Path"
+msgstr "Đường tín hiệu"
+
+#: ui/views/settings/output-section.slint
+msgid "What reaches the audio device, and what changes it on the way. Bit-perfect means nothing does"
+msgstr "Những gì tới được thiết bị âm thanh, và những gì thay đổi nó trên đường đi. Bit-perfect nghĩa là không có gì thay đổi"
+
+#: ui/views/settings/output-section.slint
+msgid "the device is in use by another app"
+msgstr "thiết bị đang được ứng dụng khác sử dụng"
+
+#: ui/views/settings/output-section.slint
+msgid "{} holds the device"
+msgstr "{} đang giữ thiết bị"
+
+#: ui/views/settings/output-section.slint
+msgid "another app holds the device"
+msgstr "một ứng dụng khác đang giữ thiết bị"
+
+#: ui/views/settings/output-section.slint
+msgid "the device can't run at this sample rate"
+msgstr "thiết bị không chạy được ở tần số lấy mẫu này"
+
+#: ui/views/settings/output-section.slint
+msgid "the device can't play this many channels"
+msgstr "thiết bị không phát được số kênh này"
+
+#: ui/views/settings/output-section.slint
+msgid "the device takes no sample format that holds this track"
+msgstr "thiết bị không nhận định dạng mẫu nào chứa được bản nhạc này"
+
+#: ui/views/settings/output-section.slint
+msgid "the chosen device isn't connected"
+msgstr "thiết bị đã chọn chưa được kết nối"
+
+#: ui/views/settings/output-section.slint
+msgid "exclusive output isn't available on this system"
+msgstr "đầu ra độc quyền không khả dụng trên hệ thống này"
+
+#: ui/views/settings/output-section.slint
+msgid "the device doesn't allow exclusive control, which its Advanced properties in the Sound control panel can turn on"
+msgstr "thiết bị không cho phép điều khiển độc quyền; bạn có thể bật tính năng này trong thuộc tính Nâng cao của thiết bị tại bảng điều khiển Âm thanh"
+
+#: ui/views/settings/output-section.slint
+msgid "the device couldn't be opened"
+msgstr "không thể mở thiết bị"
+
+#: ui/views/settings/output-section.slint ui/views/settings/undo-section.slint
+msgid "Headphone correction"
+msgstr "Hiệu chỉnh tai nghe"
+
+#: ui/views/settings/output-section.slint
+msgid "No effects"
+msgstr "Không có hiệu ứng"
+
+#. Translators: two effects' names, as ReplayGain and Equalizer.
+#: ui/views/settings/output-section.slint
+msgid "{} and {}"
+msgstr "{} và {}"
+
+#. Translators: three effects' names, in the order they apply.
+#: ui/views/settings/output-section.slint
+msgid "{}, {} and {}"
+msgstr "{}, {} và {}"
+
+#. Translators: four effects' names, in the order they apply.
+#: ui/views/settings/output-section.slint
+msgid "{}, {}, {} and {}"
+msgstr "{}, {}, {} và {}"
+
+#: ui/views/settings/output-section.slint
+msgid "Shared"
+msgstr "Dùng chung"
+
+#: ui/views/settings/output-section.slint
+msgid "Exclusive"
+msgstr "Độc quyền"
+
+#: ui/views/settings/output-section.slint
+msgid "Play Through the System Mixer"
+msgstr "Phát qua bộ trộn âm của hệ thống"
+
+#: ui/views/settings/output-section.slint
+msgid "Resample and Keep Exclusive"
+msgstr "Lấy mẫu lại và giữ độc quyền"
+
+#: ui/views/settings/output-section.slint
+msgid "{} ms"
+msgstr "{} ms"
+
+#: ui/views/settings/output-section.slint
+msgid "The device is running at {}"
+msgstr "Thiết bị đang chạy ở {}"
+
+#: ui/views/settings/output-section.slint
+msgid "Linear"
+msgstr "Tuyến tính"
+
+#: ui/views/settings/output-section.slint
+msgid "Band-Limited"
+msgstr "Giới hạn băng tần"
+
+#: ui/views/settings/output-section.slint
+msgid "Make Bit-Perfect"
+msgstr "Chuyển sang Bit-perfect"
+
+#: ui/views/settings/output-section.slint
+msgid "Switch to Exclusive Output?"
+msgstr "Chuyển sang đầu ra độc quyền?"
+
+#: ui/views/settings/output-section.slint
+msgid "Bit-perfect playback needs exclusive output. Other apps can't play through the device while Tunebirch does, and the system volume stops applying: Tunebirch's own volume goes to full unless Hardware Volume is on."
+msgstr "Phát bit-perfect cần đầu ra độc quyền. Các ứng dụng khác không thể phát qua thiết bị khi Tunebirch đang phát, và âm lượng hệ thống không còn tác dụng: âm lượng riêng của Tunebirch sẽ lên mức tối đa trừ khi bật Âm lượng phần cứng."
+
+#: ui/views/settings/output-section.slint
+msgid "Switch"
+msgstr "Chuyển"
+
+#: ui/views/settings/output-section.slint
+msgid "Source"
+msgstr "Nguồn"
+
+#: ui/views/settings/output-section.slint
+msgid "{}, decoded from a lossy codec"
+msgstr "{}, giải mã từ codec nén mất dữ liệu"
+
+#: ui/views/settings/output-section.slint
+msgid "{}, rounded to fit 32-bit float"
+msgstr "{}, làm tròn cho vừa số thực 32-bit"
+
+#: ui/views/settings/output-section.slint
+msgid "Normal"
+msgstr "Bình thường"
+
+#: ui/views/settings/output-section.slint
+msgid "Volume"
+msgstr "Âm lượng"
+
+#: ui/views/settings/output-section.slint
+msgid "Muted"
+msgstr "Đã tắt tiếng"
+
+#: ui/views/settings/output-section.slint
+msgid "{}% (the device muted)"
+msgstr "{}% (thiết bị đã tắt tiếng)"
+
+#: ui/views/settings/output-section.slint
+msgid "{}% on the device"
+msgstr "{}% trên thiết bị"
+
+#: ui/views/settings/output-section.slint
+msgid "{}% (the device at {}%)"
+msgstr "{}% (thiết bị ở mức {}%)"
+
+#: ui/views/settings/output-section.slint
+#: ui/views/settings/playback-section.slint
+msgid "Crossfade"
+msgstr "Chuyển tiếp mượt"
+
+#: ui/views/settings/output-section.slint
+msgid "Fading between tracks"
+msgstr "Đang chuyển tiếp mượt giữa các bản nhạc"
+
+#: ui/views/settings/output-section.slint
+msgid "Not fading"
+msgstr "Không chuyển tiếp mượt"
+
+#: ui/views/settings/output-section.slint
+msgid "{} resampled linearly to {}"
+msgstr "{} được lấy mẫu lại tuyến tính thành {}"
+
+#: ui/views/settings/output-section.slint
+msgid "{} resampled to {}"
+msgstr "{} được lấy mẫu lại thành {}"
+
+#: ui/views/settings/output-section.slint
+msgid "Mixed down for the device"
+msgstr "Đã trộn giảm kênh cho thiết bị"
+
+#: ui/views/settings/output-section.slint
+msgid "Unchanged"
+msgstr "Không thay đổi"
+
+#: ui/views/settings/output-section.slint
+msgid "Device"
+msgstr "Thiết bị"
+
+#: ui/views/settings/output-section.slint
+msgid "{} refused exclusive output because {}. Playing shared on {}"
+msgstr "{} đã từ chối đầu ra độc quyền vì {}. Đang phát dùng chung trên {}"
+
+#: ui/views/settings/output-section.slint
+msgid "{}, shared: exclusive output was refused because {}"
+msgstr "{}, dùng chung: đầu ra độc quyền bị từ chối vì {}"
+
+#: ui/views/settings/output-section.slint
+msgid "{}, shared: the system mixer may still convert it"
+msgstr "{}, dùng chung: bộ trộn âm của hệ thống vẫn có thể chuyển đổi"
+
+#: ui/views/settings/output-section.slint
+msgid "{}, exclusive"
+msgstr "{}, độc quyền"
+
+#: ui/views/settings/output-section.slint
+msgid "{}, exclusive, in a format that can't hold the source exactly"
+msgstr "{}, độc quyền, ở định dạng không chứa được nguồn một cách chính xác"
+
+#: ui/views/settings/overflow-menu-section.slint
+msgid "Player Bar"
+msgstr "Thanh trình phát"
+
+#: ui/views/settings/overflow-menu-section.slint
+msgid "Overflow Menu Buttons"
+msgstr "Nút trong menu mở rộng"
+
+#: ui/views/settings/overflow-menu-section.slint
+msgid "Move selected buttons into a compact overflow menu in the player bar"
+msgstr "Chuyển các nút đã chọn vào một menu mở rộng gọn trên thanh trình phát"
+
+#: ui/views/settings/playback-section.slint
+msgid "Gapless Playback"
+msgstr "Phát liền mạch"
+
+#: ui/views/settings/playback-section.slint
+msgid "Seamless transitions between tracks without silence gaps"
+msgstr "Chuyển tiếp giữa các bản nhạc không có khoảng lặng"
+
+#: ui/views/settings/playback-section.slint
+msgid "Resume on Startup"
+msgstr "Tiếp tục phát khi khởi động"
+
+#: ui/views/settings/playback-section.slint
+msgid "Automatically resume the last track from where you left off when the app starts"
+msgstr "Tự động phát tiếp bản nhạc cuối cùng từ chỗ bạn dừng khi ứng dụng khởi động"
+
+#: ui/views/settings/playback-section.slint
+msgid "Overlap the end of one track with the start of the next"
+msgstr "Chồng phần cuối của bản nhạc này lên phần đầu của bản tiếp theo"
+
+#: ui/views/settings/playback-section.slint
+msgid "Overlap the end of one track with the start of the next, unless the device has to change format between them"
+msgstr "Chồng phần cuối của bản nhạc này lên phần đầu của bản tiếp theo, trừ khi thiết bị phải đổi định dạng giữa hai bản"
+
+#: ui/views/settings/playback-section.slint
+msgid "Crossfade duration"
+msgstr "Thời lượng chuyển tiếp mượt"
+
+#: ui/views/settings/playback-section.slint
+msgid "How long the two tracks overlap"
+msgstr "Thời gian hai bản nhạc chồng lên nhau"
+
+#: ui/views/settings/playback-section.slint
+msgid "Except on the same album"
+msgstr "Trừ khi cùng album"
+
+#: ui/views/settings/playback-section.slint
+msgid "Keep tracks from one album gapless, so continuous mixes stay seamless"
+msgstr "Giữ các bản nhạc trong cùng album liền mạch, để các bản mix liên tục không bị ngắt quãng"
+
+#: ui/views/settings/playback-section.slint
+msgid "Skip silence between tracks"
+msgstr "Bỏ qua khoảng lặng giữa các bản nhạc"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out where a track's music ends and start the next where its music begins, leaving out the silence at either end"
+msgstr "Giảm dần âm lượng một bản nhạc tại nơi phần nhạc kết thúc và bắt đầu bản tiếp theo tại nơi phần nhạc của nó bắt đầu, bỏ qua khoảng lặng ở hai đầu"
+
+#: ui/views/settings/playback-section.slint
+msgid "Also on manual track change"
+msgstr "Cả khi chuyển bài thủ công"
+
+#: ui/views/settings/playback-section.slint
+msgid "Crossfade when you skip to the next or previous track, not only at the end of one"
+msgstr "Chuyển tiếp mượt cả khi bạn chuyển sang bản trước hoặc bản tiếp theo, không chỉ khi hết một bản"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade out on pause"
+msgstr "Giảm dần âm lượng khi tạm dừng"
+
+#: ui/views/settings/playback-section.slint
+msgid "Fade the music out when pausing or stopping, and back in when resuming"
+msgstr "Giảm dần âm lượng khi tạm dừng hoặc dừng, và tăng dần trở lại khi tiếp tục"
+
+#. Translators: `{}` is a duration in seconds, such as 2.5
+#: ui/views/settings/playback-section.slint
+#: ui/views/settings/undo-section.slint
+msgid "{} s"
+msgstr "{} giây"
+
+#: ui/views/settings/radio-section.slint
+msgid "Hide segmented stations"
+msgstr "Ẩn đài phát theo phân đoạn"
+
+#: ui/views/settings/radio-section.slint
+msgid "Segmented (HLS) streams play, but take longer to start"
+msgstr "Luồng phân đoạn (HLS) vẫn phát được, nhưng mất nhiều thời gian hơn để bắt đầu"
+
+#: ui/views/settings/radio-section.slint
+msgid "Report plays to the directory"
+msgstr "Báo lượt phát cho danh bạ"
+
+#: ui/views/settings/radio-section.slint
+msgid "An anonymous count is what orders stations by popularity"
+msgstr "Số lượt đếm ẩn danh này dùng để xếp hạng đài theo độ phổ biến"
+
+#: ui/views/settings/ratings-section.slint
+msgid "Ratings"
+msgstr "Đánh giá"
+
+#: ui/views/settings/ratings-section.slint
+msgid "Save ratings to files"
+msgstr "Lưu đánh giá vào tệp"
+
+#: ui/views/settings/ratings-section.slint
+msgid "Write star ratings into each file's tags, so they survive a rescan and other players can read them."
+msgstr "Ghi số sao đánh giá vào thẻ của từng tệp, để không bị mất khi quét lại và các trình phát khác cũng đọc được."
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Last.fm"
+msgstr "Last.fm"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Scrobble to Last.fm"
+msgstr "Scrobble lên Last.fm"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Report each play to your Last.fm account"
+msgstr "Báo mỗi lượt phát cho tài khoản Last.fm của bạn"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Sync loved tracks to Last.fm"
+msgstr "Đồng bộ bản nhạc đã thích lên Last.fm"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Mark tracks you love as loved on Last.fm — turning this on syncs your existing favorites"
+msgstr "Đánh dấu bản nhạc bạn yêu thích là \"đã thích\" trên Last.fm; bật tùy chọn này sẽ đồng bộ các mục yêu thích hiện có"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "ListenBrainz"
+msgstr "ListenBrainz"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Scrobble to ListenBrainz"
+msgstr "Scrobble lên ListenBrainz"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Report each play to your ListenBrainz account"
+msgstr "Báo mỗi lượt phát cho tài khoản ListenBrainz của bạn"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Sync loved tracks to ListenBrainz"
+msgstr "Đồng bộ bản nhạc đã thích lên ListenBrainz"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Mark tracks you love as loved on ListenBrainz — turning this on syncs your existing favorites (needs MusicBrainz IDs)"
+msgstr "Đánh dấu bản nhạc bạn yêu thích là \"đã thích\" trên ListenBrainz; bật tùy chọn này sẽ đồng bộ các mục yêu thích hiện có (cần ID MusicBrainz)"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "MusicBrainz Picard adds these IDs to your files, identifying each track by its audio."
+msgstr "MusicBrainz Picard thêm các ID này vào tệp của bạn, nhận diện từng bản nhạc qua âm thanh của nó."
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Scrobble radio songs"
+msgstr "Scrobble bài hát từ radio"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Songs heard in full on a station go to your connected scrobbling services"
+msgstr "Bài hát được nghe trọn vẹn trên một đài sẽ được gửi tới các dịch vụ scrobble đã kết nối"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Connected as {}"
+msgstr "Đã kết nối với tên {}"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Not configured in this build"
+msgstr "Chưa được cấu hình trong bản dựng này"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Connect Last.fm"
+msgstr "Kết nối Last.fm"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Disconnect"
+msgstr "Ngắt kết nối"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Connect ListenBrainz"
+msgstr "Kết nối ListenBrainz"
+
+#: ui/views/settings/scrobbling-section.slint
+msgid "Turn on Last.fm or ListenBrainz above first"
+msgstr "Hãy bật Last.fm hoặc ListenBrainz ở trên trước"
+
+#: ui/views/settings/settings-router.slint
+msgid "No matching settings"
+msgstr "Không có cài đặt phù hợp"
+
+#: ui/views/settings/undo-section.slint
+msgid "Offer undo after a removal"
+msgstr "Đề nghị hoàn tác sau khi xóa"
+
+#: ui/views/settings/undo-section.slint
+msgid "Show a notice with an Undo button after something is removed. Ctrl+Z works too while it is up."
+msgstr "Hiện thông báo có nút Hoàn tác sau khi xóa một thứ gì đó. Ctrl+Z cũng hoạt động khi thông báo còn hiện."
+
+#: ui/views/settings/undo-section.slint
+msgid "Also for a single item"
+msgstr "Cả khi chỉ có một mục"
+
+#: ui/views/settings/undo-section.slint
+msgid "Offer undo when only one track, playlist, station or favorite goes. Clear all, Reset and Clear queue always offer it."
+msgstr "Đề nghị hoàn tác cả khi chỉ xóa một bản nhạc, danh sách phát, đài hoặc mục yêu thích. Xóa tất cả, Đặt lại và Xóa hàng đợi luôn đề nghị hoàn tác."
+
+#: ui/views/settings/undo-section.slint
+msgid "Tracks removed from a playlist, deleted playlists, and a converted smart playlist's rules."
+msgstr "Bản nhạc bị xóa khỏi danh sách phát, các danh sách phát đã xóa và quy tắc của danh sách phát thông minh đã chuyển đổi."
+
+#: ui/views/settings/undo-section.slint
+msgid "Tracks removed from the queue, Clear queue, and a play that replaces a queue you built."
+msgstr "Bản nhạc bị xóa khỏi hàng đợi, Xóa hàng đợi và việc phát nhạc thay thế hàng đợi do bạn tạo."
+
+#: ui/views/settings/undo-section.slint
+msgid "Tracks removed from Favorites."
+msgstr "Bản nhạc bị xóa khỏi Yêu thích."
+
+#: ui/views/settings/undo-section.slint
+msgid "Radio stations"
+msgstr "Đài radio"
+
+#: ui/views/settings/undo-section.slint
+msgid "Stations removed from Favorites or Recently Played."
+msgstr "Đài bị xóa khỏi Yêu thích hoặc Đã phát gần đây."
+
+#: ui/views/settings/undo-section.slint
+msgid "Resetting the equalizer, or the bands an import replaces."
+msgstr "Đặt lại bộ chỉnh âm, hoặc thay thế các dải tần của nó bằng một lần nhập."
+
+#: ui/views/settings/undo-section.slint
+msgid "Clearing a device's headphone correction."
+msgstr "Xóa hiệu chỉnh tai nghe của một thiết bị."
+
+#: ui/views/settings/undo-section.slint
+msgid "Recent searches"
+msgstr "Tìm kiếm gần đây"
+
+#: ui/views/settings/undo-section.slint
+msgid "Clearing recent searches."
+msgstr "Xóa các tìm kiếm gần đây."
+
+#: ui/views/settings/undo-section.slint
+msgid "Lyrics timing"
+msgstr "Thời gian lời bài hát"
+
+#: ui/views/settings/undo-section.slint
+msgid "Closing the timing editor with changes not saved. Without undo, it asks first."
+msgstr "Đóng trình chỉnh thời gian khi còn thay đổi chưa lưu. Khi tắt hoàn tác, sẽ hỏi trước."
+
+#: ui/views/settings/undo-section.slint
+msgid "Keep the notice up"
+msgstr "Thời gian hiện thông báo"
+
+#: ui/views/settings/undo-section.slint
+msgid "How long the notice waits for a press. It also waits while the pointer is over it or Tunebirch is in the background."
+msgstr "Thông báo chờ bạn nhấn trong bao lâu. Thông báo cũng chờ khi con trỏ đang ở trên nó hoặc Tunebirch chạy ở nền."
+
+#: ui/views/settings/update-section.slint
+msgid "Software Updates"
+msgstr "Cập nhật phần mềm"
+
+#: ui/views/settings/update-section.slint
+msgid "Current version: {}"
+msgstr "Phiên bản hiện tại: {}"
+
+#: ui/views/settings/update-section.slint
+msgid "You're up to date!"
+msgstr "Bạn đang dùng phiên bản mới nhất!"
+
+#: ui/views/settings/update-section.slint
+msgid "Tunebirch {} is the latest version."
+msgstr "Tunebirch {} là phiên bản mới nhất."
+
+#: ui/views/settings/update-section.slint
+msgid "Update Installed"
+msgstr "Đã cài đặt bản cập nhật"
+
+#: ui/views/settings/update-section.slint
+msgid "Restart Tunebirch to apply the update"
+msgstr "Khởi động lại Tunebirch để áp dụng bản cập nhật"
+
+#: ui/views/settings/update-section.slint
+msgid "Version {} Available"
+msgstr "Đã có phiên bản {}"
+
+#: ui/views/settings/update-section.slint
+msgid "Updates are installed outside Tunebirch"
+msgstr "Bản cập nhật được cài đặt bên ngoài Tunebirch"
+
+#: ui/views/settings/update-section.slint
+msgid "Install the new version the same way you installed this one."
+msgstr "Hãy cài đặt phiên bản mới theo cùng cách bạn đã cài đặt phiên bản này."
+
+#: ui/views/settings/update-section.slint
+msgid "Check for Updates"
+msgstr "Kiểm tra cập nhật"
+
+#: ui/views/settings/update-section.slint
+msgid "Checking..."
+msgstr "Đang kiểm tra..."
+
+#: ui/views/settings/update-section.slint
+msgid "Restart Now"
+msgstr "Khởi động lại ngay"
+
+#: ui/views/settings/update-section.slint
+msgid "Download & Install"
+msgstr "Tải xuống và cài đặt"
+
+#: ui/views/settings/update-section.slint
+msgid "Installing..."
+msgstr "Đang cài đặt..."
+
+#: ui/views/settings/update-section.slint
+msgid "Skip this version"
+msgstr "Bỏ qua phiên bản này"
+
+#: ui/views/settings/update-section.slint
+msgid "Critical update"
+msgstr "Bản cập nhật quan trọng"
+
+#: ui/views/settings/update-section.slint
+msgid "This update fixes a critical issue and can't be skipped."
+msgstr "Bản cập nhật này sửa một lỗi nghiêm trọng và không thể bỏ qua."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Managed by the operating system"
+msgstr "Do hệ điều hành quản lý"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Native Title Bar"
+msgstr "Thanh tiêu đề gốc"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Use the operating system's native title bar instead of the custom one. Restart required to apply."
+msgstr "Dùng thanh tiêu đề gốc của hệ điều hành thay cho thanh tùy chỉnh. Cần khởi động lại để áp dụng."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Match Unfocused Window Background"
+msgstr "Khớp nền cửa sổ khi mất tiêu điểm"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Only available with the native title bar."
+msgstr "Chỉ khả dụng với thanh tiêu đề gốc."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Tint the sidebar and now-playing bar toward the content background when the window loses focus."
+msgstr "Phủ màu thanh bên và thanh đang phát theo nền nội dung khi cửa sổ mất tiêu điểm."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Window Corner Radius"
+msgstr "Bo góc cửa sổ"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Window Border"
+msgstr "Viền cửa sổ"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Draw a thin outline around the miniplayer. The full window keeps the border of its system frame."
+msgstr "Vẽ một đường viền mảnh quanh trình phát mini. Cửa sổ đầy đủ giữ viền khung của hệ thống."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Draw a thin outline around the whole window, the miniplayer included."
+msgstr "Vẽ một đường viền mảnh quanh toàn bộ cửa sổ, kể cả trình phát mini."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Available only while the window border is shown."
+msgstr "Chỉ khả dụng khi viền cửa sổ đang hiện."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "System Border Color"
+msgstr "Màu viền hệ thống"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Use the color the operating system draws its own window borders in."
+msgstr "Sử dụng màu mà hệ điều hành dùng cho viền cửa sổ của chính nó."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Material You Border"
+msgstr "Viền Material You"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Tint the system border color with the current track's artwork."
+msgstr "Pha màu viền hệ thống theo ảnh bìa của bản nhạc hiện tại."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Window Border Color"
+msgstr "Màu viền cửa sổ"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Decoration Button Style"
+msgstr "Kiểu nút điều khiển cửa sổ"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Decoration Button Side"
+msgstr "Vị trí nút điều khiển cửa sổ"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "System Tray Icon"
+msgstr "Biểu tượng khay hệ thống"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Show a Tunebirch icon in the system tray with playback controls."
+msgstr "Hiện biểu tượng Tunebirch trong khay hệ thống kèm các nút điều khiển phát nhạc."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Close to Tray"
+msgstr "Đóng xuống khay"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Keep Tunebirch running in the system tray when you close the window, instead of quitting."
+msgstr "Giữ Tunebirch chạy trong khay hệ thống khi bạn đóng cửa sổ, thay vì thoát."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Available only while the system tray icon is active."
+msgstr "Chỉ khả dụng khi biểu tượng khay hệ thống đang bật."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
+msgstr "Chuyển sang thanh tiêu đề gốc cần khởi động lại Tunebirch. Khởi động lại ngay?"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Switching to the custom title bar requires restarting Tunebirch. Restart now?"
+msgstr "Chuyển sang thanh tiêu đề tùy chỉnh cần khởi động lại Tunebirch. Khởi động lại ngay?"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Square"
+msgstr "Vuông"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Left"
+msgstr "Trái"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Right"
+msgstr "Phải"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Changing the system tray icon requires restarting Tunebirch. Restart now?"
+msgstr "Thay đổi biểu tượng khay hệ thống cần khởi động lại Tunebirch. Khởi động lại ngay?"

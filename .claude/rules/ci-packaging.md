@@ -15,5 +15,5 @@ across them.
   `gh api repos/OWNER/REPO/commits/TAG -q .sha`.
 - **Every compiling job installs through `.github/actions/setup-rust`**, and every Linux one,
   release slots included, provisions through `linux-system-deps`.
-- **Before adding a member, grep the `release*.yml` and the packaging scripts for `melodia`.** A
+- **Before adding a member, grep the `release*.yml` and the packaging scripts for `tunebirch`.** A
   step naming something unambiguous with one member breaks deep in a matrix slot, after review.
