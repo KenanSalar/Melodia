@@ -1077,7 +1077,7 @@ took from 554 to 562.
   - `assets/icons/tray.png` (64×64).
   - The Discord art in `assets/discord/`, from `gen-discord-assets.py`. The script reads the one
     SVG, and its `BACKGROUND` is the tile's petrol `#0F5E5A`. The play and pause badges are flat
-    apricot `#F79A62`, the waveform's colour. The art is uploaded in Phase 8.
+    apricot `#F79A62`, the meter's colour. The art is uploaded in Phase 8.
 - **Deleted, since nothing recolours the logo any more:**
   - `Theme.brand-mark` and the titlebar's `colorize`
   - the tray's light-panel repaint:
@@ -1125,6 +1125,20 @@ detail with the mark at 0.74 of the tile.
 - About's first row and the welcome card show the tile at 48 px, through a `leading-image` on
   `SettingRow` and `DialogHeader`.
 
+**5e. The bold meter (done, 2026-12-18)**, the waveform still blurring at the taskbar's 24 px, and
+plain headphones with bars reading as the `headphones` and `graphic_eq` glyphs the app's own UI
+draws.
+- `logo.svg` keeps the tile and its four colours. The mark is bold headphones, a sand pad lining
+  the band and sand cushions set into the cups, holding a three-bar level meter: apricot bars under
+  sand peaks, cut apart by the tile's petrol.
+- Picked from the concepts, size ladders and taskbar mocks in `~/Downloads/logo-tests`.
+- `assets/tunebirch.ico` (`main.wxs`'s recipe) and `assets/icons/tray.png` are re-rendered from
+  it, the tray through ImageMagick's librsvg, Inkscape not being on the Windows machine. The
+  Discord art follows in Phase 8, step 6.
+- **Hand check (passed 2026-12-18)**, on Windows: the titlebar, About's row, the welcome card, the
+  taskbar, Alt-Tab, and the tray on a dark and a light taskbar.
+- **Open:** the README's `settings.png` shows the previous mark in the titlebar, so it is retaken.
+
 ### Phase 6: the crates pass (no behaviour change)
 - The 14 crates and their folders, and `-p` in the workflows and scripts.
 - `MELODIA_REPO_ROOT`.
@@ -1152,7 +1166,7 @@ detail with the mark at 0.74 of the tile.
 4. Coverage moves to `kenansalar.github.io/Tunebirch`. Pages project sites aren't redirected.
 5. Update the description, topics, social preview and project board.
 6. Discord portal: the application is renamed Tunebirch and keeps its ID (done ahead of the tag).
-   5d's larger mark means the art is uploaded again: `scripts/gen-discord-assets.py` regenerates
+   5e's new mark means the art is uploaded again: `scripts/gen-discord-assets.py` regenerates
    `app-icon.png` and `cover.png` on Linux, Inkscape being there, for the App Icon, the Cover
    Image, and the art keys `tunebirch` and `melodia`, the key v0.25.0 and older send. The
    `playing` and `paused` badges draw no logo and stay.

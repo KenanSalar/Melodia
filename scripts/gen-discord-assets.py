@@ -34,7 +34,7 @@ OUT = ROOT / "assets/discord"
 ICON_SIZE = 1024  # the canvas the badges' coordinates are drawn on
 COVER_WIDTH, COVER_HEIGHT = 1024, 576
 
-# The logo's `tile` and `waveform` fills: recolouring the logo means recolouring these.
+# The logo's `tile` and `meter` fills: recolouring the logo means recolouring these.
 BACKGROUND = "#0F5E5A"
 INK = "#F79A62"
 
