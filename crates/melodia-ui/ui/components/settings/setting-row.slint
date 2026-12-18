@@ -8,6 +8,10 @@ import { DisabledScrim } from "disabled-scrim.slint";
 // `@children`.
 export component SettingRow inherits Rectangle {
     in property <string> icon;
+    // A mark the icon font hasn't got and mustn't recolour, drawn in the glyph's slot.
+    in property <image>  leading-image;
+    // Past the glyph's width, the labels leave the column the other rows share.
+    in property <length> leading-image-size: SettingsPage.row-icon-w;
     in property <string> label;
     in property <string> description;
     in property <bool>   disabled: false;
@@ -19,18 +23,30 @@ export component SettingRow inherits Rectangle {
     property <float> dim: root.disabled ? Theme.dim-disabled : 0.0;
     animate dim { duration: Theme.dur-fast; easing: ease-in-out; }
 
+    property <bool> has-image: root.leading-image.width > 0;
+
     HorizontalLayout {
         padding: Theme.pad-lg;
         spacing: Theme.pad-lg;
         alignment: stretch;
 
         // Pinned, so the labels start at one x however narrow a glyph is.
-        MaterialIcon {
+        if !root.has-image: MaterialIcon {
             cross-axis-self-alignment: center;
             name: root.icon;
             icon-size: SettingsPage.row-icon-w;
             icon-color: Theme.text;
             fade: 1.0 - root.dim;
+        }
+
+        if root.has-image: Image {
+            cross-axis-self-alignment: center;
+            source: root.leading-image;
+            width: root.leading-image-size;
+            height: root.leading-image-size;
+            image-fit: contain;
+            // Childless, so the opacity makes no layer to crop.
+            opacity: 1.0 - root.dim;
         }
 
         VerticalLayout {

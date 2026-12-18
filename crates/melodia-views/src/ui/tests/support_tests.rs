@@ -26,7 +26,8 @@ fn the_support_toast_and_the_card_open_the_same_page() {
 /// and the wrong thing to do to someone else's logo.
 #[test]
 fn the_kofi_mark_is_an_unrecoloured_image() {
-    let (_, after) = SECTION.split_once("leading-image:").unwrap_or_default();
+    let (_, kofi_button) = SECTION.split_once("label: root.kofi-label;").unwrap_or_default();
+    let (_, after) = kofi_button.split_once("leading-image:").unwrap_or_default();
     let mount = after.split_once(';').map_or_default(|(value, _)| value);
 
     assert!(

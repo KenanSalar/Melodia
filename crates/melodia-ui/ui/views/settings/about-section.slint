@@ -61,7 +61,9 @@ export component AboutSection inherits Rectangle {
         title: root.card-title;
 
         if root.show-app: SettingRow {
-            icon: "info";
+            leading-image: @image-url("../../../../../assets/icons/logo.svg");
+            // The welcome card's tile, so the app's mark reads at one size in both.
+            leading-image-size: 48px;
             label: root.app-label;
             description: root.version-desc;
         }
