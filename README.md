@@ -56,7 +56,7 @@ The shots below are a handful of the themes, all on the default aurora backdrop;
     <td width="50%"><img src="assets/screenshots/album.png" alt="My Library on the Albums tab"><br><sub><b>Albums</b>: a virtualized cover grid, sorted by name, year, or artist.</sub></td>
   </tr>
   <tr>
-    <td><img src="assets/screenshots/playlist-detail.png" alt="A playlist opened inside My Library"><br><sub><b>Detail in place</b>: opening a playlist grows the band into its banner, tabs still in reach.</sub></td>
+    <td><img src="assets/screenshots/genre-queue.png" alt="My Library on the Genres tab with the queue panel beside it"><br><sub><b>Queue</b>: a resizable side panel docked beside the page, here My Library on Genres.</sub></td>
     <td><img src="assets/screenshots/search.png" alt="Search view"><br><sub><b>Search</b>: a top-result card over songs, albums, artists, and genres.</sub></td>
   </tr>
 </table>

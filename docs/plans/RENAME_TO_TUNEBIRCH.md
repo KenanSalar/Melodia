@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 4, 5a and 5b done; 5c next, then Phases 6 and 7; Phase 8 follows the merge) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 5 done; Phases 6 and 7 next; Phase 8 follows the merge) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -1049,7 +1049,7 @@ took from 554 to 562.
 - CLAUDE.md, `.claude/rules/*` and the ADR mentions, and `.gitignore`. `.cargo/config.toml` holds
   only `MELODIA_REPO_ROOT` (Phase 6).
 
-### Phase 5: the new logo and the Tunebirch theme
+### Phase 5: the new logo and the Tunebirch theme (done)
 **5a. The logo (done)** (the prepared one,
 `~/Downloads/detailed-headphones/app-icons/headphones-studio-petrol-sand.svg`)
 - **One SVG, used everywhere.** The tile with its petrol background serves the launcher, the
@@ -1111,7 +1111,9 @@ took from 554 to 562.
 - Docs: the README's "Six theme families" (`:20`, `:192`, `:194`) becomes seven, with Tunebirch in
   the list.
 
-**5c.** The README screenshots are retaken once the logo and the theme are in.
+**5c. The README screenshots (done)**, retaken once the logo and the theme were in. The Library
+grid's copy of `playlist-detail.png` became `genre-queue.png`; the banner at the top keeps the
+detail shot.
 
 ### Phase 6: the crates pass (no behaviour change)
 - The 14 crates and their folders, and `-p` in the workflows and scripts.
