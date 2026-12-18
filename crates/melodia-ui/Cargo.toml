@@ -14,8 +14,8 @@ publish = false
 doctest = false
 # There is no `#[test]` or bench here, and either flag left at its default
 # compiles that generated file a second time in test mode, the one thing this
-# crate exists to avoid: `test` under `cargo test --workspace`, `bench` under
-# `--all-targets`. Clippy still lints the lib through `RUSTC_WORKSPACE_WRAPPER`.
+# crate exists to avoid: `--all-targets` reads both, `cargo test` only `test`.
+# Clippy still lints the lib through `RUSTC_WORKSPACE_WRAPPER`.
 test = false
 bench = false
 
