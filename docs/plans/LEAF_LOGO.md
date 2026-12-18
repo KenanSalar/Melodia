@@ -80,6 +80,7 @@ This plan follows their recipes.
 
 1. **`assets/icons/logo.svg`** takes b-leaf-v12's drawing, with the veins as filled capsules (see
    Decisions).
+   - The mark is drawn 1.1× larger, scaled about its own centre so its place in the tile holds.
    - IDs: `tile`, `mark`, `blade-shade`, `blade-lit`, `veins`, `stalk-and-midrib`.
    - The `<title>`, `role` and `aria-label` stay.
 2. **`assets/tunebirch.ico`**, from `main.wxs`'s recipe.
@@ -91,7 +92,8 @@ This plan follows their recipes.
 
 **Checks:**
 - `logo.svg` draws two-tone through Qt's `QSvgRenderer`, librsvg and Inkscape.
-- At 2048 px, Inkscape's render matches b-leaf-v12's except for edge noise from the vein change.
+- At 2048 px, Inkscape's render matches b-leaf-v12's, scaled the same way, except for edge noise
+  from the vein change.
 - `magick identify assets/tunebirch.ico` lists 256, 128, 96, 64, 48, 32, 24 and 16.
 
 ## Phase 2: hand checks
