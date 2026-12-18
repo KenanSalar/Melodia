@@ -1206,9 +1206,9 @@ draws.
       Required".
 
 ### Phase 7: Tests (done)
-- **The scope:** the two pins Phase 4 removed, made to hold for Tunebirch. No other test was
-  added. Nothing else was disabled, the other test functions the branch removed being renamed or
-  gone with the code they covered.
+- **The scope:** the two pins Phase 4 removed, made to hold for Tunebirch, then the stored artwork
+  paths read against a real data folder. Nothing else was disabled, the other test functions the
+  branch removed being renamed or gone with the code they covered.
 - **The backup pin** is rewritten against the move's `rename_backups`, in
   `boot/tests/legacy_move_inside_tests.rs`, keeping the original's fixture. The loose scheme and
   the pre-migration backup are adopted, and the live database and a hand-made backup are its
@@ -1219,13 +1219,31 @@ draws.
   `radio_files_tests.rs`. The writer's round trips keep the new spelling covered.
 - Both are compat pieces: #116 deletes the test file with `legacy_move/`, and flips the two
   fixtures back once the old prefix stops being read.
+- **The stored artwork paths:** the suites rooted `Paths` nowhere and named every file by an
+  absolute path, so no reader was asked to resolve a stored value, and `""` resolved to nothing
+  that exists. Now pinned against a real root:
+  - `config_tests.rs`: a stored value follows a moved data folder, and an absolute one resolves
+    to itself.
+  - `migrate_tests.rs`: Phase 3's migration over Linux-spelled rows in all six columns, and the
+    paths it must leave alone.
+  - `repair_tests.rs` stores the production form, so repair resolves before it clears.
+  - `material_you_tests.rs` (a coverless track's empty path) and `radio_logos_tests.rs` (a hit
+    in the stored form, and the empty-path guard) root at a folder that exists.
+  - `cover_thumbs_tests.rs` decodes a stored key, and the MPRIS `interface_tests.rs` publishes
+    one as a `file://` URL under the root.
+  - `registry_tests.rs`: every theme's accents cover its variants, and its System pair names
+    variants it has.
 - **Checks (passed 2026-12-18):**
   - Each pin fails on the code it guards:
     - a loose-backup matcher taking any `melodia.db…` name, which moved the live database
     - an adoption that renames over the kept copy, which overwrote it
     - `value_in` without the old prefix, which failed exactly the two export tests of
       `tunebirch-app`'s 1,124
-  - fmt, clippy and the whole suite: 5,294 tests, no failures.
+    - for the artwork paths: each reader resolving the stored value as it is, the empty-path
+      guards dropped, the migration's `UPDATE albums` dropped or its store test loosened to
+      "contains a store's name", and a mistyped theme key. Each failed its own tests, plus those
+      resolving through the code it broke.
+  - fmt, clippy and the whole suite: 5,303 tests, no failures.
 
 ### Phase 8: owner tasks, around the tag (after the PR with Phases 6 and 7 has merged)
 1. Set `RADIO_BLOCKLIST` again from a local build of the branch, then rename the repo to

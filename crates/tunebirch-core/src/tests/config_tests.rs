@@ -1,6 +1,6 @@
 //! Which root a boot lands on: the environment override, and the two the build's shape picks
-//! between when there isn't one. Then how an artwork file under it is spelled, which only Windows
-//! can get wrong.
+//! between when there isn't one. Then how an artwork file under it is stored and found again, the
+//! spelling being what only Windows can get wrong.
 //!
 //! Everything under the root is [`Paths::rooted_at`], which `crates/tunebirch/tests/headless.rs`
 //! covers by handing it a tempdir. The choice above it decides which database opens.
@@ -80,6 +80,39 @@ fn each_build_shape_lands_on_its_own_root() -> AppResult<()> {
     assert_eq!(installed.file_name().and_then(|name| name.to_str()), Some(DATA_DIR_NAME));
     assert_eq!(dev.file_name().and_then(|name| name.to_str()), Some(DEV_DATA_DIR_NAME));
     assert_eq!(installed.parent(), dev.parent());
+    Ok(())
+}
+
+/// Stored relative to the data folder, a row keeps naming its file once the folder moves.
+#[test]
+fn a_stored_artwork_path_follows_the_data_folder_it_is_read_under() -> AppResult<()> {
+    let cwd = std::env::current_dir()?;
+    let before = Paths::rooted_at(cwd.join("old-root"));
+    let after = Paths::rooted_at(cwd.join("new-root"));
+    let file = "0123456789abcdef.jpg";
+    let stores = [
+        (&before.artwork_dir, &after.artwork_dir),
+        (&before.artists_dir, &after.artists_dir),
+        (&before.radio_logos_dir, &after.radio_logos_dir),
+    ];
+
+    for (written_in, found_in) in stores {
+        let stored = stored_artwork_path(&written_in.join(file));
+
+        assert_eq!(after.artwork_file(&stored), found_in.join(file), "stored as {stored}");
+    }
+    Ok(())
+}
+
+/// The migration leaves a file outside every store absolute, and the data folder has no say in
+/// where that file is.
+#[test]
+fn an_artwork_path_outside_the_data_folder_resolves_to_itself() -> AppResult<()> {
+    let cwd = std::env::current_dir()?;
+    let paths = Paths::rooted_at(cwd.join("data-root"));
+    let outside = cwd.join("music").join("Album").join("cover.jpg");
+
+    assert_eq!(paths.artwork_file(&outside), outside);
     Ok(())
 }
 

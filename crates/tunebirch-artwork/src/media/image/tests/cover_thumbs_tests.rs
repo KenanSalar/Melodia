@@ -18,6 +18,24 @@ fn new_decodes_to_row_tier_size() -> TestResult {
     Ok(())
 }
 
+/// Rows name their covers relative to the data folder, and every grid and hero hands the tier
+/// that value unresolved.
+#[test]
+fn a_stored_key_decodes_from_the_data_folder_it_is_rooted_at() -> TestResult {
+    let (root, source) = write_test_png(600)?;
+    let paths = Paths::rooted_at(root.path().to_path_buf());
+    std::fs::create_dir(&paths.artwork_dir)?;
+    let cover = paths.artwork_dir.join("stored.png");
+    std::fs::rename(&source, &cover)?;
+    let stored = tunebirch_core::config::stored_artwork_path(&cover);
+    let thumbs = CoverThumbs::new(Arc::new(paths));
+
+    let buf = thumbs.get_or_load_rgb8(Path::new(&stored)).ok_or("the stored key didn't decode")?;
+
+    assert_eq!(buf.width(), ROW_THUMB_SIZE);
+    Ok(())
+}
+
 /// A cover smaller than the tier is drawn at the tier's size either way — `image-fit: cover` on a
 /// GPU texture magnifies it at draw time. Padding the buffer out to the tile only spends memory
 /// on pixels carrying no information, and the box-filtered upscale it used to bake in looks

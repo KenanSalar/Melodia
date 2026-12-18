@@ -12,7 +12,6 @@ use std::path::PathBuf;
 use tempfile::TempDir;
 
 use super::*;
-use crate::state::fixtures::unrooted_paths;
 use tunebirch_core::error::AppError;
 use tunebirch_engine::player::engine::fixtures::{test_track, test_view_model};
 
@@ -33,8 +32,7 @@ type TestResult<T = ()> = Result<T, Box<dyn std::error::Error>>;
 struct Harness {
     coordinator: Coordinator,
     appearance: AppearanceSnapshot,
-    /// Held only so the receiver below has a live sender behind it.
-    _view_model_tx: watch::Sender<Option<PlayerViewModel>>,
+    view_model_tx: watch::Sender<Option<PlayerViewModel>>,
     view_model_rx: watch::Receiver<Option<PlayerViewModel>>,
     repaint_rx: watch::Receiver<SystemColorState>,
     cover: PathBuf,
@@ -51,11 +49,10 @@ impl Harness {
         os.theme = os_theme.to_owned();
         let (repaint_tx, repaint_rx) = watch::channel(os.clone());
 
-        let mut track = Arc::unwrap_or_clone(test_track("Song", None, None));
-        track.artwork_path = Some(cover.to_string_lossy().into_owned());
         let (view_model_tx, view_model_rx) =
-            watch::channel(Some(test_view_model(Some(Arc::new(track)), None, 200_000)));
-        let paths = Arc::new(unrooted_paths());
+            watch::channel(Some(deck_with(&cover.to_string_lossy())));
+        // A data folder exists, so an empty stored path resolves to something that is there.
+        let paths = Arc::new(Paths::rooted_at(cover_dir.path().to_path_buf()));
 
         Ok(Self {
             coordinator: Coordinator {
@@ -71,7 +68,7 @@ impl Harness {
                 dynamic_color_style: style.to_owned(),
                 theme_variant: variant.to_owned(),
             },
-            _view_model_tx: view_model_tx,
+            view_model_tx,
             view_model_rx,
             repaint_rx,
             cover,
@@ -84,6 +81,10 @@ impl Harness {
     fn retire_cover(&self) -> Result<(), AppError> {
         std::fs::remove_file(&self.cover)?;
         Ok(())
+    }
+
+    fn put_on_deck(&self, artwork_path: &str) {
+        self.view_model_tx.send_replace(Some(deck_with(artwork_path)));
     }
 
     async fn tick(&mut self) {
@@ -101,6 +102,12 @@ impl Harness {
         let _ = self.repaint_rx.borrow_and_update();
         published
     }
+}
+
+fn deck_with(artwork_path: &str) -> PlayerViewModel {
+    let mut track = Arc::unwrap_or_clone(test_track("Song", None, None));
+    track.artwork_path = Some(artwork_path.to_owned());
+    test_view_model(Some(Arc::new(track)), None, 200_000)
 }
 
 /// The look one wake settles on for a given variant string over a given OS signal.
@@ -194,6 +201,23 @@ async fn a_repeated_clear_does_not_republish() -> TestResult {
 
     coordinator.tick().await;
     assert!(!coordinator.published(), "an already-clear state has nothing to say twice");
+    Ok(())
+}
+
+/// A coverless track stores an empty path. Taken for a cover, it fails an extraction and
+/// republishes on every wake.
+#[tokio::test]
+async fn a_coverless_track_clears_the_palette_without_republishing() -> TestResult {
+    let mut coordinator = Harness::new("material3", STYLE, "dark", "dark")?;
+    coordinator.tick().await;
+    assert!(coordinator.look().is_some(), "arrange: a palette to lose");
+    coordinator.put_on_deck("");
+    coordinator.tick().await;
+    let _ = coordinator.published();
+
+    coordinator.tick().await;
+
+    assert_eq!((coordinator.look(), coordinator.published()), (None, false));
     Ok(())
 }
 

@@ -6,7 +6,7 @@ use tempfile::TempDir;
 
 use super::forget_missing;
 use crate::state::HoldCount;
-use tunebirch_core::config::Paths;
+use tunebirch_core::config::{Paths, stored_artwork_path};
 use tunebirch_core::error::AppError;
 use tunebirch_store::database::queries::fixtures::{
     execute, fetch_one, insert_test_track, quoted, set_test_artwork,
@@ -38,8 +38,9 @@ impl Library {
         Ok(Self { db, paths, track, restoring: HoldCount::new(), tmp })
     }
 
-    async fn set_cover(&self, track: i64, path: &Path) -> Result<(), AppError> {
-        set_test_artwork(&self.db, track, &as_str(path)).await
+    /// Stored as a writer stores it, relative to the data folder, which the check has to resolve.
+    async fn set_cover(&self, track: i64, file: &Path) -> Result<(), AppError> {
+        set_test_artwork(&self.db, track, &stored_artwork_path(file)).await
     }
 
     async fn cover(&self) -> Result<Option<String>, AppError> {
@@ -61,7 +62,10 @@ async fn a_reference_to_a_file_still_in_the_store_is_left_alone() -> Result<(), 
 
     let notice = forget_missing(&library.db, &library.paths, &library.restoring).await?;
 
-    assert_eq!((notice.is_some(), library.cover().await?), (false, Some(as_str(&stored))));
+    assert_eq!(
+        (notice.is_some(), library.cover().await?),
+        (false, Some(stored_artwork_path(&stored)))
+    );
     Ok(())
 }
 
@@ -112,7 +116,7 @@ async fn clearing_a_cover_hands_the_album_one_a_sibling_still_holds() -> Result<
     .await?;
     library.set_cover(library.track, &gone).await?;
     library.set_cover(sibling, &held).await?;
-    let gone_cover = quoted(&as_str(&gone));
+    let gone_cover = quoted(&stored_artwork_path(&gone));
     execute(
         &library.db,
         &format!("UPDATE albums SET artwork_path = {gone_cover} WHERE name = 'Album'"),
@@ -123,6 +127,6 @@ async fn clearing_a_cover_hands_the_album_one_a_sibling_still_holds() -> Result<
 
     let album: Option<String> =
         fetch_one(&library.db, "SELECT artwork_path FROM albums WHERE name = 'Album'").await?;
-    assert_eq!(album, Some(as_str(&held)));
+    assert_eq!(album, Some(stored_artwork_path(&held)));
     Ok(())
 }

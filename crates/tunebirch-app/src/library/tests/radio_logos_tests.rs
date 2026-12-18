@@ -4,7 +4,8 @@
 //! function holding an `AppState`, and the backoff was an expression inside one.
 
 use super::*;
-use crate::state::fixtures::unrooted_paths;
+use crate::state::fixtures::{seeded_root, unrooted_paths};
+use tunebirch_core::config::stored_artwork_path;
 
 type TestResult = Result<(), Box<dyn std::error::Error>>;
 
@@ -78,17 +79,18 @@ fn a_miss_suppresses_its_url_until_the_moment_it_names() {
     assert!(matches!(past, LogoAnswer::Unknown), "and nothing behind it is either");
 }
 
+/// The hit carries the row's stored form, since a station copies it and only a draw resolves it.
 #[test]
 fn a_hit_whose_file_is_still_there_is_the_answer() -> TestResult {
-    let dir = tempfile::tempdir()?;
-    let logo = dir.path().join("logo.png");
+    let (_root, paths) = seeded_root()?;
+    let logo = paths.radio_logos_dir.join("logo.png");
     std::fs::write(&logo, b"png")?;
-    let path = logo.to_string_lossy().into_owned();
+    let stored = stored_artwork_path(&logo);
 
-    let hit = classify_logo_answer(&unrooted_paths(), &answer(Some(&path), None), NOW);
+    let hit = classify_logo_answer(&paths, &answer(Some(&stored), None), NOW);
 
     assert!(
-        matches!(&hit, LogoAnswer::Hit(found) if *found == path),
+        matches!(&hit, LogoAnswer::Hit(found) if *found == stored),
         "a stored file is what lets a session draw the logo without asking"
     );
     Ok(())
@@ -99,22 +101,26 @@ fn a_hit_whose_file_is_still_there_is_the_answer() -> TestResult {
 /// paints an empty tile forever, since nothing re-asks about a station that already has an answer.
 #[test]
 fn a_hit_whose_file_was_swept_is_asked_again_rather_than_drawn() -> TestResult {
-    let dir = tempfile::tempdir()?;
-    let swept = dir.path().join("gone.png").to_string_lossy().into_owned();
+    let (_root, paths) = seeded_root()?;
+    let swept = stored_artwork_path(&paths.radio_logos_dir.join("gone.png"));
 
-    let answered = classify_logo_answer(&unrooted_paths(), &answer(Some(&swept), None), NOW);
+    let answered = classify_logo_answer(&paths, &answer(Some(&swept), None), NOW);
 
     assert!(matches!(answered, LogoAnswer::Unknown), "a path naming nothing is not a hit");
     Ok(())
 }
 
+/// Under a data folder that exists, as every real one does, an empty value resolves to the folder.
 #[test]
-fn an_absent_or_empty_artwork_path_is_not_a_hit() {
-    assert!(!artwork_is_present(&unrooted_paths(), None));
-    assert!(!artwork_is_present(&unrooted_paths(), Some("")));
+fn an_absent_or_empty_artwork_path_is_not_a_hit() -> TestResult {
+    let (_root, paths) = seeded_root()?;
 
-    let answered = classify_logo_answer(&unrooted_paths(), &answer(Some(""), None), NOW);
+    assert!(!artwork_is_present(&paths, None));
+    assert!(!artwork_is_present(&paths, Some("")));
+
+    let answered = classify_logo_answer(&paths, &answer(Some(""), None), NOW);
     assert!(matches!(answered, LogoAnswer::Unknown));
+    Ok(())
 }
 
 /// The arms are mutually exclusive on a row the schema wrote, a hit clearing whatever backoff the

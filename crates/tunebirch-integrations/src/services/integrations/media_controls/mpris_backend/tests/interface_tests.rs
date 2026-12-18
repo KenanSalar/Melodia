@@ -16,9 +16,42 @@ fn player() -> (Player, mpsc::Receiver<PlayerEvent>) {
 }
 
 fn player_with(published: Published) -> (Player, mpsc::Receiver<PlayerEvent>) {
+    player_rooted_at(PathBuf::new(), published)
+}
+
+fn player_rooted_at(
+    data_root: PathBuf,
+    published: Published,
+) -> (Player, mpsc::Receiver<PlayerEvent>) {
     let (events, received) = mpsc::channel(4);
-    let paths = Arc::new(Paths::rooted_at(PathBuf::new()));
+    let paths = Arc::new(Paths::rooted_at(data_root));
     (Player { published: Arc::new(Mutex::new(published)), events, paths }, received)
+}
+
+// --- Metadata ---------------------------------------------------------------
+
+/// Rows store a cover relative to the data folder, and a panel loads only what the URL names whole.
+#[test]
+fn a_stored_cover_is_published_as_a_file_url_under_the_data_folder() {
+    let data_root = std::env::temp_dir().join("data-root");
+    let (player, _received) = player_rooted_at(
+        data_root.clone(),
+        Published {
+            metadata: Some(PublishedMetadata {
+                title: "Sunset Drive".to_owned(),
+                secondary: None,
+                album: None,
+                artwork_path: Some("artwork/0123456789abcdef.jpg".to_owned()),
+                duration_ms: None,
+            }),
+            ..Published::default()
+        },
+    );
+
+    let metadata = player.metadata();
+
+    let expected = format!("file://{}/artwork/0123456789abcdef.jpg", data_root.display());
+    assert_eq!(metadata.get("mpris:artUrl"), Some(&Value::new(expected)));
 }
 
 // --- Position ---------------------------------------------------------------

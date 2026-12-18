@@ -319,3 +319,36 @@ fn every_theme_default_variant_and_accent_resolve() {
         );
     }
 }
+
+/// `hex_in` answers a variant the accent has no colour for with its first colour, so a mistyped
+/// key paints one shade's accent on another with nothing failing.
+#[test]
+fn every_accent_has_a_colour_in_every_variant() {
+    for theme in registry() {
+        let mut variants: Vec<&str> = theme.variants.iter().map(|variant| variant.id).collect();
+        variants.sort_unstable();
+        for accent in theme.accents {
+            let mut keyed: Vec<&str> =
+                accent.per_variant.iter().map(|&(variant, _)| variant).collect();
+            keyed.sort_unstable();
+
+            assert_eq!(keyed, variants, "{}: accent {:?}", theme.id, accent.id);
+        }
+    }
+}
+
+/// A System half naming no variant paints the default one, whichever way the desktop leans.
+#[test]
+fn every_system_chip_maps_to_variants_the_theme_has() {
+    for theme in registry().iter().filter(|theme| theme.supports_system_mode) {
+        for (half, variant) in
+            [("dark", theme.system_dark_variant), ("light", theme.system_light_variant)]
+        {
+            assert!(
+                theme.variant(variant).is_some(),
+                "{}: system {half} names {variant:?}, which is not one of its variants",
+                theme.id,
+            );
+        }
+    }
+}

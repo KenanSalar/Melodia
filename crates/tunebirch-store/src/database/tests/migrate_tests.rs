@@ -458,17 +458,94 @@ const WINDOWS_ARTWORK_ROWS: &str = r"
         VALUES (3, 'Station', 'https://radio.test/live', 'then',
                 'C:\Users\someone\AppData\Roaming\Tunebirch\radio-logos\00112233aabbccdd.png');";
 
-fn migrated_windows_artwork() -> Result<Connection, AppError> {
+/// Artwork rows as a Linux install wrote them: a store file in each of the six columns, and track
+/// covers that only look like store files, nested under a store, under a store's name higher up,
+/// or outside every store.
+const LINUX_ARTWORK_ROWS: &str = "
+    INSERT INTO folders (id, path, added_at) VALUES (1, '/music', 'then');
+    INSERT INTO artists (id, name, image_path)
+        VALUES (50, 'Artist', '/home/u/.local/share/Tunebirch/artists/fedcba9876543210.jpg');
+    INSERT INTO albums (id, name, artist_id, artwork_path)
+        VALUES (60, 'Album', 50, '/home/u/.local/share/Tunebirch/artwork/89abcdef01234567.jpg');
+    INSERT INTO playlists (id, name, thumbnail_path, created_at, updated_at)
+        VALUES (70, 'Mix', '/home/u/.local/share/Tunebirch/artwork/76543210fedcba98.png',
+                'then', 'then');
+    INSERT INTO radio_stations (id, name, stream_url, date_added, artwork_path)
+        VALUES (3, 'Station', 'https://radio.test/live', 'then',
+                '/home/u/.local/share/Tunebirch/radio-logos/00112233aabbccdd.png');
+    INSERT INTO radio_logo_answers (favicon_url, artwork_path, answered_at)
+        VALUES ('https://radio.test/favicon.ico',
+                '/home/u/.local/share/Tunebirch/radio-logos/ddccbbaa33221100.png', 'then');
+    INSERT INTO tracks (id, file_path, file_name, title, folder_id, date_added, artwork_path)
+        VALUES (5, '/music/a.flac', 'a.flac', 'A', 1, 'then',
+                '/home/u/.local/share/Tunebirch/artwork/0123456789abcdef.jpg'),
+               (6, '/music/b.flac', 'b.flac', 'B', 1, 'then',
+                '/home/u/.local/share/Tunebirch/artwork/ab/0123456789abcdef.jpg'),
+               (7, '/music/c.flac', 'c.flac', 'C', 1, 'then', '/music/artwork/Album/cover.jpg'),
+               (8, '/music/d.flac', 'd.flac', 'D', 1, 'then', '/music/Album/cover.jpg');";
+
+fn migrated_artwork(rows: &str) -> Result<Connection, AppError> {
     let mut conn = Connection::open_in_memory()?;
     migrate_where(&mut conn, |version| version < RELATIVE_ARTWORK)?;
-    conn.execute_batch(WINDOWS_ARTWORK_ROWS)?;
+    conn.execute_batch(rows)?;
     migrate_where(&mut conn, |version| version == RELATIVE_ARTWORK)?;
     Ok(conn)
 }
 
 #[test]
+fn a_store_file_is_rewritten_to_its_store_and_name_in_every_column() -> Result<(), AppError> {
+    let conn = migrated_artwork(LINUX_ARTWORK_ROWS)?;
+
+    let rows: Vec<(String, String)> = sql::fetch_all(
+        &conn,
+        "SELECT 'albums', artwork_path FROM albums WHERE id = 60 \
+         UNION ALL SELECT 'artists', image_path FROM artists WHERE id = 50 \
+         UNION ALL SELECT 'playlists', thumbnail_path FROM playlists WHERE id = 70 \
+         UNION ALL SELECT 'radio_logo_answers', artwork_path FROM radio_logo_answers \
+         UNION ALL SELECT 'radio_stations', artwork_path FROM radio_stations WHERE id = 3 \
+         UNION ALL SELECT 'tracks', artwork_path FROM tracks WHERE id = 5 \
+         ORDER BY 1",
+        (),
+    )?;
+
+    let expected = [
+        ("albums", "artwork/89abcdef01234567.jpg"),
+        ("artists", "artists/fedcba9876543210.jpg"),
+        ("playlists", "artwork/76543210fedcba98.png"),
+        ("radio_logo_answers", "radio-logos/ddccbbaa33221100.png"),
+        ("radio_stations", "radio-logos/00112233aabbccdd.png"),
+        ("tracks", "artwork/0123456789abcdef.jpg"),
+    ];
+    assert_eq!(rows, expected.map(|(table, path)| (table.to_owned(), path.to_owned())));
+    Ok(())
+}
+
+/// The store has to be the file's own folder: the migration can't know the data folder, and a
+/// store's name higher up the path is a user's folder.
+#[test]
+fn a_path_not_directly_in_a_store_is_left_as_it_is() -> Result<(), AppError> {
+    let conn = migrated_artwork(LINUX_ARTWORK_ROWS)?;
+
+    let paths: Vec<String> = sql::fetch_all(
+        &conn,
+        "SELECT artwork_path FROM tracks WHERE id IN (6, 7, 8) ORDER BY id",
+        (),
+    )?;
+
+    assert_eq!(
+        paths,
+        [
+            "/home/u/.local/share/Tunebirch/artwork/ab/0123456789abcdef.jpg",
+            "/music/artwork/Album/cover.jpg",
+            "/music/Album/cover.jpg",
+        ]
+    );
+    Ok(())
+}
+
+#[test]
 fn a_windows_store_file_is_rewritten_to_its_store_and_name() -> Result<(), AppError> {
-    let conn = migrated_windows_artwork()?;
+    let conn = migrated_artwork(WINDOWS_ARTWORK_ROWS)?;
 
     let rows: Vec<(String, String)> = sql::fetch_all(
         &conn,
@@ -490,7 +567,7 @@ fn a_windows_store_file_is_rewritten_to_its_store_and_name() -> Result<(), AppEr
 
 #[test]
 fn a_windows_path_outside_every_store_is_left_as_it_is() -> Result<(), AppError> {
-    let conn = migrated_windows_artwork()?;
+    let conn = migrated_artwork(WINDOWS_ARTWORK_ROWS)?;
 
     let path: String = sql::fetch_one(&conn, "SELECT artwork_path FROM tracks WHERE id = 9", ())?;
 
