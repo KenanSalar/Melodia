@@ -38,6 +38,9 @@ COVER_WIDTH, COVER_HEIGHT = 1024, 576
 BACKGROUND = "#0F5E5A"
 INK = "#F79A62"
 
+# Without the write time, a rerun changes only the files whose pixels did.
+UNSTAMPED = ("-define", "png:exclude-chunk=date,time")
+
 
 class Failure(Exception):
     """Ends the run with its message on stderr rather than a traceback."""
@@ -113,7 +116,7 @@ def paint_logo(tools: Tools, name: str, width: int, height: int) -> Path:
     run(
         tools.magick,
         "-size", f"{width}x{height}", f"xc:{BACKGROUND}",
-        tile, "-gravity", "center", "-composite", out,
+        tile, "-gravity", "center", "-composite", *UNSTAMPED, out,
     )
     return out
 
@@ -123,7 +126,7 @@ def paint_badge(tools: Tools, badge: Badge) -> Path:
     run(
         tools.magick,
         "-size", f"{ICON_SIZE}x{ICON_SIZE}", f"xc:{BACKGROUND}",
-        "-fill", INK, *badge.drawing, out,
+        "-fill", INK, *badge.drawing, *UNSTAMPED, out,
     )
     return out
 

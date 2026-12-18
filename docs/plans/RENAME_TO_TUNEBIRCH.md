@@ -1120,7 +1120,7 @@ detail with the mark at 0.74 of the tile.
 - Every element of the mark is drawn at full size, and raised 6 units. Its outline was centred,
   but its ink, weighted by the cups and the waveform, sat 15 units below the tile's centre.
 - `assets/tunebirch.ico` (`main.wxs`'s recipe) and `assets/icons/tray.png` are re-rendered from
-  it. The Discord art follows in Phase 8, step 6.
+  it.
 - A simpler design for the sizes under 48 px was tried first and dropped on the hand check.
 - About's first row and the welcome card show the tile at 48 px, through a `leading-image` on
   `SettingRow` and `DialogHeader`.
@@ -1132,12 +1132,18 @@ draws.
   the band and sand cushions set into the cups, holding a three-bar level meter: apricot bars under
   sand peaks, cut apart by the tile's petrol.
 - Picked from the concepts, size ladders and taskbar mocks in `~/Downloads/logo-tests`.
-- `assets/tunebirch.ico` (`main.wxs`'s recipe) and `assets/icons/tray.png` are re-rendered from
-  it, the tray through ImageMagick's librsvg, Inkscape not being on the Windows machine. The
-  Discord art follows in Phase 8, step 6.
+- `assets/tunebirch.ico` is re-rendered from it with `main.wxs`'s recipe. On Windows the tray went
+  through ImageMagick, whose render softens the band pad, so on Linux Inkscape re-renders
+  `assets/icons/tray.png` by the recipe on `TRAY_PNG`.
+- The Discord art is regenerated on Linux with `gen-discord-assets.py`, which leaves the PNGs'
+  write time out so a rerun changes only the files whose pixels did. The `playing` and `paused`
+  badges come out pixel for pixel the same.
 - **Hand check (passed 2026-12-18)**, on Windows: the titlebar, About's row, the welcome card, the
   taskbar, Alt-Tab, and the tray on a dark and a light taskbar.
-- **Open:** the README's `settings.png` shows the previous mark in the titlebar, so it is retaken.
+- **Hand check on Linux (done, 2026-12-18):** the titlebar, About's row, the welcome card, and the
+  tray on a dark and a light Plasma panel.
+- **The README screenshots (done, 2026-12-18)**: every shot showing the titlebar is retaken with
+  the new mark.
 
 ### Phase 6: the crates pass (no behaviour change)
 - The 14 crates and their folders, and `-p` in the workflows and scripts.
@@ -1165,11 +1171,8 @@ draws.
 3. Never create a repo named Melodia on the account again. That would end the redirect.
 4. Coverage moves to `kenansalar.github.io/Tunebirch`. Pages project sites aren't redirected.
 5. Update the description, topics, social preview and project board.
-6. Discord portal: the application is renamed Tunebirch and keeps its ID (done ahead of the tag).
-   5e's new mark means the art is uploaded again: `scripts/gen-discord-assets.py` regenerates
-   `app-icon.png` and `cover.png` on Linux, Inkscape being there, for the App Icon, the Cover
-   Image, and the art keys `tunebirch` and `melodia`, the key v0.25.0 and older send. The
-   `playing` and `paused` badges draw no logo and stay.
+6. Discord portal (done ahead of the tag, 2026-12-18): the application is renamed Tunebirch and
+   keeps its ID, and 5e's art is uploaded where `gen-discord-assets.py`'s docstring places it.
 7. Last.fm: rename the API application if the site allows it, and keep the key.
 8. Attestations: the README and `release.yml` use `gh attestation verify <file> --owner KenanSalar`.
    It verified v0.25.0's tarball and RPM on 2026-12-17, and a wrong owner failed. Confirm it on a
