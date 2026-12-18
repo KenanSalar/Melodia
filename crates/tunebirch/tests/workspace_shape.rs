@@ -62,8 +62,7 @@ fn member_manifests() -> Vec<(String, String)> {
 ///
 /// **Two shapes, because the crate prefix is not on the re-export line in either of the
 /// interesting ones.** A plain `pub use tunebirch_x::Thing;` spells it; a `use tunebirch_x::…::m;`
-/// followed by `pub use m::Thing;` does not, and that is the form `tunebirch-app`'s radio facade
-/// shipped — `tunebirch-views` reached a `tunebirch-net` constant through it while naming neither.
+/// followed by `pub use m::Thing;` does not, yet hands a dependent the same item.
 /// So the names each file binds from a member are collected first, and a re-export whose path
 /// starts at one of them counts.
 #[test]

@@ -12,12 +12,13 @@
 set -euo pipefail
 
 FIX="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=SCRIPTDIR/minisign-keygen.sh
+source "$FIX/minisign-keygen.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"
 
-# -E for `regen-versioned.sh`'s reason.
-minisign -G -E -W -p manifest.pub -s manifest.key >/dev/null
+ed25519_keygen manifest.pub manifest.key
 
 # A plausible-shaped latest.json body; the test only cares about the
 # bytes signed, not the JSON content. Keep it small so the fixture is

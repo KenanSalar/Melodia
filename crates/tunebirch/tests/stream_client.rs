@@ -1,8 +1,7 @@
 //! Every stream opens through the shared HTTP client.
 //!
-//! The pin used to sit in `tunebirch-audio` and exempt itself, naming the constructors being how
-//! it forbade them. Out here it needs no exemption, and the question it asks was never audio's
-//! to answer alone: any crate could reach for a one-line constructor.
+//! It sits outside every `src/` the walk reads, so naming the constructors needs no exemption, and
+//! the question isn't audio's alone: any crate could reach for a one-line constructor.
 
 use tunebirch_testkit::rust_sources;
 

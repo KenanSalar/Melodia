@@ -78,10 +78,8 @@ fn truncated_signature_is_parse_error() -> TestResult {
 
 #[test]
 fn non_prehashed_signature_is_rejected() -> TestResult {
-    // The fixture signature is in the legacy format (`minisign -l`), not
-    // prehashed. `verify_stream` must reject
-    // before processing any data, otherwise a release accidentally
-    // signed without `-H` would silently break the streaming path.
+    // Signed in the legacy format (`minisign -l`), which `verify_stream` must refuse before
+    // reading any data, or a release signed that way silently breaks the streaming path.
     let pk = PublicKey::decode(TEST_PUBKEY_FILE)?;
     let result = verify_stream(Cursor::new(TEST_NOHASH_DATA), TEST_NOHASH_SIG, &pk, None);
     assert!(matches!(result, Err(MinisignError::NotPrehashed)), "got {result:?}");

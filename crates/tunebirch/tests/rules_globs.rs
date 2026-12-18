@@ -1,7 +1,7 @@
 //! Every `paths:` glob in `.claude/rules/` still matches something.
 //!
-//! It lived in `tunebirch-testkit` because that crate owns `RULES_DIR`, which put a question about
-//! the repository inside the crate every other member dev-depends on.
+//! Here rather than in `tunebirch-testkit`, which owns `RULES_DIR`: a question about the
+//! repository has no place in the crate every other member dev-depends on.
 
 use tunebirch_testkit::{REPO_ROOT, RULES_DIR};
 

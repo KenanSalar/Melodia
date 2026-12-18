@@ -1173,6 +1173,8 @@ draws.
     script had moved into its scratch folder. minisign 2, Fedora's, also makes an SLH-DSA key unless
     given `-E`, and minisign-verify reads only Ed25519. Both scripts are fixed, and `regen-data.sh`
     joins them for the base pair, which no script made.
+  - The three share `minisign-keygen.sh`, which passes `-E` only when `minisign -h` lists it:
+    minisign 0.12 exits on it as an unknown option, its getopt string having no `E`.
   - CONTRIBUTING and CLAUDE.md now name the Slint MCP server `tunebirch-ui`, so a registration
     under `melodia-ui` is re-added under the new name.
 - **Checks (passed 2026-12-18):**

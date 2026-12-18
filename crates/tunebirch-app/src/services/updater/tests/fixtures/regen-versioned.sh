@@ -15,13 +15,13 @@
 set -euo pipefail
 
 FIX="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=SCRIPTDIR/minisign-keygen.sh
+source "$FIX/minisign-keygen.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"
 
-# -E: Ed25519, the only key minisign-verify reads; minisign 2 makes an SLH-DSA one otherwise.
-# -W: no password on the secret key. Pair with -W at sign time.
-minisign -G -E -W -p versioned.pub -s versioned.key >/dev/null
+ed25519_keygen versioned.pub versioned.key
 
 printf 'tunebirch-versioned-fixture-payload\n' > test-data-versioned.bin
 

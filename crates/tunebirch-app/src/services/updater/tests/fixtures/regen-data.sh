@@ -12,12 +12,13 @@
 set -euo pipefail
 
 FIX="$(cd "$(dirname "$0")" && pwd)"
+# shellcheck source=SCRIPTDIR/minisign-keygen.sh
+source "$FIX/minisign-keygen.sh"
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 cd "$TMP"
 
-# -E for `regen-versioned.sh`'s reason.
-minisign -G -E -W -p data.pub -s data.key >/dev/null
+ed25519_keygen data.pub data.key
 
 printf 'hello tunebirch updater test\n' > test-data.bin
 cp "$FIX/test-data-nohash.bin" test-data-nohash.bin

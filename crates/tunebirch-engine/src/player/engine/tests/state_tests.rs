@@ -1062,10 +1062,8 @@ fn every_player_action_names_what_it_did() {
 
 // --- The transport builders ------------------------------------------------
 //
-// These came from `tunebirch-app`'s `library/tests/playback_tests.rs`, where they had grown up
-// beside the doors that call them. The doors are worth a test of their own and now have one; the
-// builders belong here, next to the machine they are part of. Several arrived over weaker
-// namesakes that assigned a field and asserted it back, and those went.
+// The builders are tested here, beside the machine they belong to; the doors that call them have
+// their own tests in `tunebirch-app`'s `library/tests/playback_tests.rs`.
 
 /// A queue of `count` tracks sitting at the top, with nothing on the deck yet.
 fn queued(count: i64) -> PlayerState {

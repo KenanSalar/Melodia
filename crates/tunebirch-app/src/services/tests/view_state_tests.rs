@@ -169,9 +169,9 @@ fn test_view_sort_in_view_state() -> Result<(), AppError> {
     Ok(())
 }
 
-// Both halves of the nav-index bound now sit in `crates/tunebirch/tests/cross_tier.rs`: the write
+// Both halves of the nav-index bound sit in `crates/tunebirch/tests/cross_tier.rs`: the write
 // clamp is this crate's and the read guard the binary's, and no crate can `include_str!` both.
-// What stays here is the round trip itself, which needs neither.
+// The round trip itself needs neither, so it is tested here.
 
 /// A `views.json` naming Radio comes back naming Radio.
 #[test]

@@ -15,9 +15,9 @@ fn playback_status_as_str_all_variants() {
     assert_eq!(PlaybackStatus::Loading.as_str(), "loading");
 }
 
-/// Both enums reach the view model the same way, as whatever `as_str` returns, and only
-/// `PlaybackStatus` had a case for it. `crates/tunebirch/tests/view_model_strings.rs` holds the
-/// other half: that the sheet compares against these strings and not some others.
+/// Both enums reach the view model the same way, as whatever `as_str` returns, so each takes the
+/// same case. `crates/tunebirch/tests/view_model_strings.rs` holds the other half: that the sheet
+/// compares against these strings and not some others.
 #[test]
 fn repeat_mode_as_str_all_variants() {
     assert_eq!(RepeatMode::Off.as_str(), "off");
