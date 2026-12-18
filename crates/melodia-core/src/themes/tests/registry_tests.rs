@@ -7,11 +7,19 @@ use super::*;
 use crate::themes::palette::{LUMA_B, LUMA_G, LUMA_R, LUMA_THRESHOLD, on_accent_hex};
 
 #[test]
-fn registry_lists_six_themes_in_display_order() {
+fn registry_lists_seven_themes_in_display_order() {
     let ids: Vec<_> = registry().iter().map(|t| t.id).collect();
     assert_eq!(
         ids,
-        vec!["catppuccin", "gnome-adwaita", "kde-breeze", "macos", "material3", "windows-fluent"],
+        vec![
+            "catppuccin",
+            "gnome-adwaita",
+            "kde-breeze",
+            "macos",
+            "material3",
+            "tunebirch",
+            "windows-fluent",
+        ],
     );
 }
 
@@ -153,7 +161,8 @@ fn theme_index_matches_registry_order() {
     assert_eq!(theme_index("kde-breeze"), 2);
     assert_eq!(theme_index("macos"), 3);
     assert_eq!(theme_index("material3"), 4);
-    assert_eq!(theme_index("windows-fluent"), 5);
+    assert_eq!(theme_index("tunebirch"), 5);
+    assert_eq!(theme_index("windows-fluent"), 6);
     // Unknown id falls back to 0.
     assert_eq!(theme_index("not-a-theme"), 0);
 }

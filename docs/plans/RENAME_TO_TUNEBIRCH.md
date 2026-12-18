@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 4 and 5a done; 5b next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 4, 5a and 5b done; 5c next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -1093,7 +1093,7 @@ took from 554 to 562.
 - Phase 4 already renamed the installed icon to `tunebirch.svg`, along with `Icon=` and the
   policy's `icon_name`. This phase changes only what they show.
 
-**5b. The Tunebirch theme** (an extra choice; no default or behaviour changes)
+**5b. The Tunebirch theme (done)** (an extra choice; no default or behaviour changes)
 - `melodia-core/src/themes/tunebirch.rs`, a `ThemeDef` in `catppuccin.rs`'s shape: a `Palette` per
   variant, accents per variant, a default variant and accent, and System mapped to its dark and
   light variants.
@@ -1102,7 +1102,7 @@ took from 554 to 562.
 - Its variants run Dark, then Light. That is the order the generic chips label
   (`[@tr("Dark"), @tr("Light"), @tr("System")]` in `appearance-section.slint:96-98` and the
   onboarding `appearance-panel.slint`), so neither Slint file changes and no strings are added.
-- **The hex values come from the logo's colours**, and you approve them before they're committed.
+- **The hex values come from the logo's colours**, approved as proposed on 2026-12-18.
   The starting points are petrol `#0F5E5A`, cream `#FFF4E2`, sand `#D9C7A8` and apricot `#F79A62`.
   Every slot is hand-written as Catppuccin's are, none derived in Slint, so a custom theme can
   override each one.
@@ -1240,3 +1240,6 @@ took from 554 to 562.
     - On Windows: the tray in a light and a dark taskbar, the MSI's and the exe's icons, and
       clippy over the Windows-only edits.
     - The launcher icon after a package install.
+
+  5b passed 2026-12-18 on a `cargo mcp` build over a copied data folder, its colours taken as
+  proposed.

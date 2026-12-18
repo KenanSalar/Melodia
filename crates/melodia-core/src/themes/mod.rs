@@ -7,6 +7,7 @@ pub mod gnome;
 pub mod kde;
 pub mod macos;
 pub mod material3;
+pub mod tunebirch;
 pub mod windows;
 
 pub mod palette;
@@ -24,6 +25,7 @@ static REGISTRY: &[&ThemeDef] = &[
     &kde::KDE,
     &macos::MACOS,
     &material3::MATERIAL3,
+    &tunebirch::TUNEBIRCH,
     &windows::WINDOWS,
 ];
 

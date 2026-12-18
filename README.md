@@ -17,7 +17,7 @@
 - **Gapless playback and crossfade**, an equalizer with ten bands or parametric filters of your own, headphone correction and crossfeed, each kept apart for every output device, ReplayGain that can measure untagged tracks itself, and playback speed from 0.25× to 2.0×
 - **Timed lyrics**, lit word by word where a sheet times its words, from LRC or Apple Music's TTML in a file beside the track or its tags, or an opt-in online lookup, romanized for around a hundred scripts
 - **Internet radio** from a worldwide directory or your own stream URLs, off until you switch it on
-- **Six theme families** in light and dark, and Material You colors drawn from the playing artwork
+- **Seven theme families** in light and dark, and Material You colors drawn from the playing artwork
 - **A library that keeps up**: parallel scanning, live folder watching, full-text search, smart playlists, and tag editing written back to the files
 - **A responsive mini-player** the window collapses into as you shrink it
 - **Last.fm and ListenBrainz scrobbling**, Discord Rich Presence, and the OS media controls
@@ -189,9 +189,9 @@ Shrink the window and the full UI collapses into a mini-player that grows with i
 </details>
 
 <details>
-<summary><b>Themes</b>: six families in light and dark, and Material You</summary>
+<summary><b>Themes</b>: seven families in light and dark, and Material You</summary>
 
-- Six families, each with light and dark variants and configurable accents: **Catppuccin** (Latte, Frappé, Macchiato, Mocha), **Material 3**, **GNOME Adwaita**, **KDE Breeze**, **Windows Fluent**, and **macOS**
+- Seven families, each with light and dark variants and configurable accents: **Catppuccin** (Latte, Frappé, Macchiato, Mocha), **Material 3**, **GNOME Adwaita**, **KDE Breeze**, **Windows Fluent**, **macOS**, and **Tunebirch**, in the colors of the app's logo
 - System dark/light is followed automatically and KDE color schemes are read from `kdeglobals`. A first launch starts on the desktop's own theme (Windows Fluent, KDE Breeze, or GNOME Adwaita, in the system's light or dark mode), and on Catppuccin Mocha anywhere else
 - Material You derives a palette from the current artwork in seven color styles, fading the window into each new cover's colors, and the accent and window outline can follow the artwork too. Material 3 and Material You follow Google's 2025 Material color spec wherever it defines the style
 - Headers paint an aurora of the album's own colors by default, or a blurred cover instead
