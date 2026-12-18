@@ -44,8 +44,9 @@ export component NowPlayingBar inherits Rectangle {
 
     // No divider: the content panel's border draws the seam, following its corners.
     HorizontalLayout {
-        padding-left: clamp(root.bar-w * 0.02, 10px, 16px);
-        padding-right: clamp(root.bar-w * 0.02, 10px, 16px);
+        // The sidebar's inset, so the track cell's fill lines up with the rows above it.
+        padding-left: Theme.pad-sm;
+        padding-right: Theme.pad-sm;
         spacing: clamp(root.bar-w * 0.015, 6px, 12px);
         alignment: stretch;
 
