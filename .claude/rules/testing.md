@@ -2,8 +2,8 @@
 paths:
   - crates/*/src/**/tests/*.rs
   - crates/*/src/**/fixtures.rs
-  - crates/melodia/tests/**/*.rs
-  - crates/melodia-testkit/src/**/*.rs
+  - crates/tunebirch/tests/**/*.rs
+  - crates/tunebirch-testkit/src/**/*.rs
   - crates/*/Cargo.toml
   - .cargo/config.toml
 ---
@@ -175,7 +175,7 @@ none of which a passing run can show:
 - **Filesystem work goes in a temp directory** that cleans itself up, never a path under the
   repo or the user's home.
 - **Seed anything random** and print the seed on failure so it reproduces:
-  `melodia_testkit::random_input` draws from one, and its `Sweep` prints it.
+  `tunebirch_testkit::random_input` draws from one, and its `Sweep` prints it.
 - **Do not depend on iteration order** of a hash map or set, or on the order a filesystem
   walk returns entries. Sort before asserting, or compare as sets.
 - **Join paths, never spell separators.** A hand-written `/` seeds data the test's own code
@@ -253,7 +253,7 @@ cases (`rstest`), a faster runner (`nextest`), fuzzing (`cargo-fuzz`), UB detect
   matching DSL costs to learn is not a saving.
 - **This workspace deliberately runs none of them**, so proposing one is an argument to
   make on its merits rather than a default to reach for.
-- **Random input a test draws comes from `melodia_testkit::random_input`, never `rand`**,
+- **Random input a test draws comes from `tunebirch_testkit::random_input`, never `rand`**,
   whose `StdRng` promises no sequence across platforms or releases. `rand` appears in a test
   only where production code takes an `Rng`.
 - **Allocation counting is `allocation-counter` per thread, named by

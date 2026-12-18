@@ -1,17 +1,17 @@
 ---
 paths:
-  - crates/melodia-ui/ui/**/*.slint
-  - crates/melodia-views/src/ui/**/*.rs
-  - crates/melodia/src/boot/**/*.rs
-  - crates/melodia-core/src/themes/**/*.rs
-  - crates/melodia-ui/build.rs
+  - crates/tunebirch-ui/ui/**/*.slint
+  - crates/tunebirch-views/src/ui/**/*.rs
+  - crates/tunebirch/src/boot/**/*.rs
+  - crates/tunebirch-core/src/themes/**/*.rs
+  - crates/tunebirch-ui/build.rs
 ---
 
 # Slint Best Practices
 
 ## Project Layout
 
-- Use `.slint` files compiled via `crates/melodia-ui/build.rs`
+- Use `.slint` files compiled via `crates/tunebirch-ui/build.rs`
   (`slint_build::compile_with_config("ui/app-window.slint", …)`) — **do not** use the
   `slint::slint!{}` macro outside of toy demos. Files give you syntax highlighting, partial
   rebuilds, and proper diagnostics. The whole tree lives inside that crate, so those paths are
@@ -19,7 +19,7 @@ paths:
 - The tree compiles at the edition `build.rs` names, which a Slint bump leaves alone: raising it is
   a change of its own, weighed against the behaviour changes that release's editions page lists.
 - One root component per app, additional components per file. Group by folder:
-  `crates/melodia-ui/ui/layout/`, `.../views/`, `.../components/`.
+  `crates/tunebirch-ui/ui/layout/`, `.../views/`, `.../components/`.
 - A single `theme.slint` global holds design tokens (brushes, sizes, durations) — every other
   component imports `Theme` and reads from it.
 - Mirror Rust struct definitions used at the boundary in a `models.slint` file
@@ -206,6 +206,6 @@ paths:
 - **Forgetting `ModelRc::from(rc.clone())`** — passing the `Rc` directly doesn't compile; wrap in
   `ModelRc`.
 - **Using `slint::slint!` for non-trivial code** — gives no incremental rebuild benefit and
-  pollutes diff readability. Stick to `.slint` files + `crates/melodia-ui/build.rs`.
+  pollutes diff readability. Stick to `.slint` files + `crates/tunebirch-ui/build.rs`.
 - **Blocking the UI thread** with synchronous DB queries or HTTP — drop frames, freeze the app.
   Always do I/O on the tokio runtime.

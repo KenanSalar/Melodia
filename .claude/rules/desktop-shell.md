@@ -1,29 +1,29 @@
 ---
 paths:
-  - crates/melodia-views/src/ui/window_chrome/**/*.rs
-  - crates/melodia-views/src/ui/shell/tray_bridge.rs
-  - crates/melodia-views/src/ui/appearance/theme_paint.rs
-  - crates/melodia-views/src/ui/appearance/window_border.rs
-  - crates/melodia-views/src/ui/appearance/window_settings.rs
-  - crates/melodia-views/src/ui/callbacks/updater/mod.rs
-  - crates/melodia-platform/src/services/platform/tray/**/*.rs
-  - crates/melodia-platform/src/services/platform/registry.rs
-  - crates/melodia-integrations/src/services/integrations/media_controls/**/*.rs
-  - crates/melodia-app/src/services/settings/interface.rs
-  - crates/melodia-app/src/tasks/device_volume.rs
-  - crates/melodia/src/main.rs
-  - crates/melodia/src/boot/**/*.rs
-  - crates/melodia-ui/ui/app-window.slint
-  - crates/melodia-ui/ui/globals/dialog.slint
-  - crates/melodia-ui/ui/globals/shell.slint
-  - crates/melodia-ui/ui/layout/sidebar.slint
-  - crates/melodia-ui/ui/layout/now-playing-bar.slint
-  - crates/melodia-ui/ui/views/queue-panel/queue-panel.slint
-  - crates/melodia-ui/ui/components/custom-titlebar.slint
-  - crates/melodia-ui/ui/components/caption-buttons.slint
-  - crates/melodia-ui/ui/components/mini-player/*.slint
-  - crates/melodia-ui/ui/views/settings/window-chrome-section.slint
-  - crates/melodia-ui/ui/views/settings/mini-player-section.slint
+  - crates/tunebirch-views/src/ui/window_chrome/**/*.rs
+  - crates/tunebirch-views/src/ui/shell/tray_bridge.rs
+  - crates/tunebirch-views/src/ui/appearance/theme_paint.rs
+  - crates/tunebirch-views/src/ui/appearance/window_border.rs
+  - crates/tunebirch-views/src/ui/appearance/window_settings.rs
+  - crates/tunebirch-views/src/ui/callbacks/updater/mod.rs
+  - crates/tunebirch-platform/src/services/platform/tray/**/*.rs
+  - crates/tunebirch-platform/src/services/platform/registry.rs
+  - crates/tunebirch-integrations/src/services/integrations/media_controls/**/*.rs
+  - crates/tunebirch-app/src/services/settings/interface.rs
+  - crates/tunebirch-app/src/tasks/device_volume.rs
+  - crates/tunebirch/src/main.rs
+  - crates/tunebirch/src/boot/**/*.rs
+  - crates/tunebirch-ui/ui/app-window.slint
+  - crates/tunebirch-ui/ui/globals/dialog.slint
+  - crates/tunebirch-ui/ui/globals/shell.slint
+  - crates/tunebirch-ui/ui/layout/sidebar.slint
+  - crates/tunebirch-ui/ui/layout/now-playing-bar.slint
+  - crates/tunebirch-ui/ui/views/queue-panel/queue-panel.slint
+  - crates/tunebirch-ui/ui/components/custom-titlebar.slint
+  - crates/tunebirch-ui/ui/components/caption-buttons.slint
+  - crates/tunebirch-ui/ui/components/mini-player/*.slint
+  - crates/tunebirch-ui/ui/views/settings/window-chrome-section.slint
+  - crates/tunebirch-ui/ui/views/settings/mini-player-section.slint
 ---
 
 # The desktop shell: window chrome, tray, media keys

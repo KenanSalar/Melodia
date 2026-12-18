@@ -20,7 +20,7 @@ and Cargo.lock is what pins it.
 Debian packages carry a fuller machine-readable version of this at
 /usr/share/doc/tunebirch/copyright; the two are kept in step by
 the_debian_copyright_quotes_the_licences_it_ships, in
-crates/melodia/tests/packaging.rs.
+crates/tunebirch/tests/packaging.rs.
 
 
 Vazirmatn
@@ -40,9 +40,9 @@ sizes. Vazirmatn's own glyph outlines, capHeight, x-height and the usWin* clip
 bounds are untouched.
 
 Files:
-  crates/melodia-ui/ui/assets/fonts/vazirmatn/Vazirmatn-Regular.ttf
-  crates/melodia-ui/ui/assets/fonts/vazirmatn/Vazirmatn-Medium.ttf
-  crates/melodia-ui/ui/assets/fonts/vazirmatn/Vazirmatn-SemiBold.ttf
+  crates/tunebirch-ui/ui/assets/fonts/vazirmatn/Vazirmatn-Regular.ttf
+  crates/tunebirch-ui/ui/assets/fonts/vazirmatn/Vazirmatn-Medium.ttf
+  crates/tunebirch-ui/ui/assets/fonts/vazirmatn/Vazirmatn-SemiBold.ttf
 
 Upstream declares NO Reserved Font Name -- its copyright line names the project
 and stops there -- so OFL section 5 imposes no rename on the patched build, and
@@ -71,9 +71,9 @@ positioning, into the Vazirmatn faces. No outline is altered. This is the
 release Vazirmatn's own Latin was imported from, so the added letters match it.
 
 Files:
-  crates/melodia-ui/ui/assets/fonts/vazirmatn/Vazirmatn-Regular.ttf
-  crates/melodia-ui/ui/assets/fonts/vazirmatn/Vazirmatn-Medium.ttf
-  crates/melodia-ui/ui/assets/fonts/vazirmatn/Vazirmatn-SemiBold.ttf
+  crates/tunebirch-ui/ui/assets/fonts/vazirmatn/Vazirmatn-Regular.ttf
+  crates/tunebirch-ui/ui/assets/fonts/vazirmatn/Vazirmatn-Medium.ttf
+  crates/tunebirch-ui/ui/assets/fonts/vazirmatn/Vazirmatn-SemiBold.ttf
 
 Merged rather than shipped beside Vazirmatn, so the faces keep the Vazirmatn
 name and carry it under upstream's OFL, which is how upstream already ships its
@@ -93,8 +93,8 @@ ligatures listed in `scripts/icons.txt`, by glyph id with --no-layout-closure so
 the closure can't pull the rest of the catalogue back in. No outline is altered.
 
 Files:
-  crates/melodia-ui/ui/assets/fonts/MaterialSymbolsRounded.ttf
-  crates/melodia-ui/ui/assets/fonts/MaterialSymbolsRoundedFilled.ttf
+  crates/tunebirch-ui/ui/assets/fonts/MaterialSymbolsRounded.ttf
+  crates/tunebirch-ui/ui/assets/fonts/MaterialSymbolsRoundedFilled.ttf
 
 Neither face carries a license string in its name table, in the subsets or in
 the pristine upstream sources -- Apache-2.0.txt is the only copy that travels
@@ -140,7 +140,7 @@ which is also why it is an SVG Image rather than an icon-font glyph -- the mark
 is three colours and a glyph would be one.
 
 Files:
-  crates/melodia-ui/ui/assets/icons/kofi-symbol.svg
+  crates/tunebirch-ui/ui/assets/icons/kofi-symbol.svg
 
 A trade mark rather than licensed software, so there is no license text beside
 this file for it and none to ship. Ko-fi publishes the mark as a brand asset for

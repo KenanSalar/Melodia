@@ -1,17 +1,17 @@
 ---
 paths:
-  - crates/melodia-ui/ui/**/*.slint
-  - crates/melodia-views/src/ui/**/*.rs
-  - crates/melodia/src/boot/**/*.rs
-  - crates/melodia-core/src/themes/**/*.rs
-  - crates/melodia-ui/build.rs
+  - crates/tunebirch-ui/ui/**/*.slint
+  - crates/tunebirch-views/src/ui/**/*.rs
+  - crates/tunebirch/src/boot/**/*.rs
+  - crates/tunebirch-core/src/themes/**/*.rs
+  - crates/tunebirch-ui/build.rs
 ---
 
 # Slint Pitfalls (battle-tested)
 
 Tunebirch-specific, each paid for once already. General Slint patterns are in `slint.md`;
 this file is what builds, looks right, and is wrong. Source paths are Slint 1.19's. The generated
-`app-window.rs` (`target/*/build/melodia-ui/*/out/`) is what a construct compiled to: verify
+`app-window.rs` (`target/*/build/tunebirch-ui/*/out/`) is what a construct compiled to: verify
 there, never in the `.slint`.
 
 ## Layout

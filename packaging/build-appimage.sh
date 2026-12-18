@@ -21,7 +21,7 @@ set -euo pipefail
 source "$(dirname "$0")/build-env.sh"
 
 BINARY="${BINARY:-$REPO_ROOT/target/release/Tunebirch}"
-[[ -f "$BINARY" ]] || { echo "ERROR: $BINARY not found. Run 'cargo build --release -p melodia' first."; exit 1; }
+[[ -f "$BINARY" ]] || { echo "ERROR: $BINARY not found. Run 'cargo build --release -p tunebirch' first."; exit 1; }
 OUTPUT="${1:-Tunebirch-${VERSION}-${ARCH}.AppImage}"
 
 # Fetch linuxdeploy + the AppImage plugin if not cached.

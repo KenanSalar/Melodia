@@ -407,8 +407,8 @@ sudo dnf install fontconfig-devel freetype-devel alsa-lib-devel \
 git clone https://github.com/KenanSalar/Tunebirch.git
 cd Tunebirch
 
-cargo run -p melodia                                     # debug build, runs the app
-cargo build --release -p melodia                         # release → target/release/Tunebirch
+cargo run -p tunebirch                                   # debug build, runs the app
+cargo build --release -p tunebirch                       # release → target/release/Tunebirch
 cargo clippy --all-targets --workspace -- -D warnings    # lint
 cargo test --workspace                                   # tests
 ```

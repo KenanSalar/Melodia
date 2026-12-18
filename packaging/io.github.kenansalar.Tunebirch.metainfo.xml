@@ -16,7 +16,7 @@
   exact same file lands in each: the RPM (packaging/build-rpm.sh), the DEB
   ([package.metadata.deb] assets in Cargo.toml), the AppImage
   (packaging/build-appimage.sh) and per-user tarball installs
-  (crates/melodia-platform/src/services/platform/desktop_integration.rs). Installed to
+  (crates/tunebirch-platform/src/services/platform/desktop_integration.rs). Installed to
   /usr/share/metainfo/ system-wide, or ~/.local/share/metainfo/ per-user.
 
   No <releases> block: the displayed version comes from the owning

@@ -23,10 +23,10 @@ set -euo pipefail
 source "$(dirname "$0")/build-env.sh"
 
 if [[ "${1:-}" == "--build" ]]; then
-  # `-p melodia` because the root is virtual: a bare build would compile every
+  # `-p tunebirch` because the root is virtual: a bare build would compile every
   # member, testkit included, to produce the one binary packaged below.
-  echo "==> cargo build --release -p melodia"
-  cargo build --release -p melodia
+  echo "==> cargo build --release -p tunebirch"
+  cargo build --release -p tunebirch
 fi
 
 BINARY="${BINARY:-$REPO_ROOT/target/release/Tunebirch}"

@@ -1,4 +1,4 @@
 # The Sponsor button on the repository page. The same links are in the app, at
-# Settings → About; both are wired in crates/melodia-views/src/ui/support.rs.
+# Settings → About; both are wired in crates/tunebirch-views/src/ui/support.rs.
 github: KenanSalar
 ko_fi: kenansalar

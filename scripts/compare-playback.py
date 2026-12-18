@@ -51,12 +51,12 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = "playback_cost"
-EXAMPLE_SOURCE = f"crates/melodia/examples/{EXAMPLE}.rs"
+EXAMPLE_SOURCE = f"crates/tunebirch/examples/{EXAMPLE}.rs"
 TARGET_DIR = REPO_ROOT / "target"
 WORK_DIR = TARGET_DIR / "compare-playback"
 BASE_TREE = WORK_DIR / "base"
 BASE_TARGET_DIR = WORK_DIR / "base-target"
-BUILD = ["cargo", "build", "--release", "--locked", "-p", "melodia", "--example", EXAMPLE]
+BUILD = ["cargo", "build", "--release", "--locked", "-p", "tunebirch", "--example", EXAMPLE]
 MAIN_BRANCH = "main"
 DEFAULT_RUNS = 5
 

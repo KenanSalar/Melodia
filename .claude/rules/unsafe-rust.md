@@ -35,16 +35,16 @@ because `dwm_titlebar.rs`'s first `#[allow]` sits on a function holding two of t
 
 | site | what |
 |---|---|
-| `crates/melodia/src/main.rs` | `env::set_var` for `PIPEWIRE_ALSA` |
-| `crates/melodia-platform/…/allocator.rs` | `libc::mallopt` ×3 (the glibc arena / mmap / trim knobs), `libc::malloc_trim`, `GetProcessHeap` and `HeapSetInformation` (Windows' trim) |
-| `crates/melodia-platform/…/dwm_titlebar.rs` | `DwmSetWindowAttribute` ×3 |
-| `crates/melodia-platform/…/registry.rs` | `RegGetValueW` (the DWM accent a window border takes, and the Windows app mode) |
-| `crates/melodia-platform/…/background_priority.rs` | `GetCurrentThread` and `SetThreadPriority` (the loudness pass's threads, lowered to background mode for CPU and I/O together) |
-| `crates/melodia-app/…/settings/data.rs` | `GetUserDefaultLocaleName` |
-| `crates/melodia-playback/…/output/mmcss.rs` | `AvSetMmThreadCharacteristicsW` and `AvRevertMmThreadCharacteristics` (the exclusive writer's MMCSS registration, reverted on the same thread) |
-| `crates/melodia-playback/…/output/endpoint_com.rs` | `CoCreateInstance`, `IMMDeviceEnumerator::GetDevice` and `IMMDevice::Activate` (reaching the endpoint interfaces `wasapi` doesn't wrap), `IDeviceTopology::GetConnector` and `IConnector::GetConnectorIdConnectedTo` (the hardware behind an endpoint), and the read and `CoTaskMemFree` of the string it hands back |
-| `crates/melodia-playback/…/output/endpoint_volume.rs` | `Get`/`SetMasterVolumeLevelScalar` (the claimed device's own volume control, on the exclusive writer's thread) |
-| `crates/melodia-integrations/…/media_controls/smtc_display.rs` | `ISystemMediaTransportControlsInterop::GetForWindow` (the media panel's display, for the clear souvlaki has no call for) |
+| `crates/tunebirch/src/main.rs` | `env::set_var` for `PIPEWIRE_ALSA` |
+| `crates/tunebirch-platform/…/allocator.rs` | `libc::mallopt` ×3 (the glibc arena / mmap / trim knobs), `libc::malloc_trim`, `GetProcessHeap` and `HeapSetInformation` (Windows' trim) |
+| `crates/tunebirch-platform/…/dwm_titlebar.rs` | `DwmSetWindowAttribute` ×3 |
+| `crates/tunebirch-platform/…/registry.rs` | `RegGetValueW` (the DWM accent a window border takes, and the Windows app mode) |
+| `crates/tunebirch-platform/…/background_priority.rs` | `GetCurrentThread` and `SetThreadPriority` (the loudness pass's threads, lowered to background mode for CPU and I/O together) |
+| `crates/tunebirch-app/…/settings/data.rs` | `GetUserDefaultLocaleName` |
+| `crates/tunebirch-playback/…/output/mmcss.rs` | `AvSetMmThreadCharacteristicsW` and `AvRevertMmThreadCharacteristics` (the exclusive writer's MMCSS registration, reverted on the same thread) |
+| `crates/tunebirch-playback/…/output/endpoint_com.rs` | `CoCreateInstance`, `IMMDeviceEnumerator::GetDevice` and `IMMDevice::Activate` (reaching the endpoint interfaces `wasapi` doesn't wrap), `IDeviceTopology::GetConnector` and `IConnector::GetConnectorIdConnectedTo` (the hardware behind an endpoint), and the read and `CoTaskMemFree` of the string it hands back |
+| `crates/tunebirch-playback/…/output/endpoint_volume.rs` | `Get`/`SetMasterVolumeLevelScalar` (the claimed device's own volume control, on the exclusive writer's thread) |
+| `crates/tunebirch-integrations/…/media_controls/smtc_display.rs` | `ISystemMediaTransportControlsInterop::GetForWindow` (the media panel's display, for the clear souvlaki has no call for) |
 
 A new site outside that shape is a different *kind* of thing rather than one more of the
 same, and owes a justification somewhere a reviewer will read — not only in the
@@ -91,8 +91,8 @@ process state, and `cargo test` runs in parallel by default. There is one shape:
 
 **lock → snapshot → clear → set → `catch_unwind(body)` → restore → `resume_unwind`**
 
-and it is written once, in **`melodia_testkit::with_env_set`**
-(`crates/melodia-testkit/src/env.rs`).
+and it is written once, in **`tunebirch_testkit::with_env_set`**
+(`crates/tunebirch-testkit/src/env.rs`).
 Call it. Don't re-roll it — each of those seven steps has been missing from a hand-rolled
 copy at some point, and the restore is the one that goes first.
 
@@ -125,7 +125,7 @@ copy at some point, and the restore is the one that goes first.
   is safe beside one and can still read the value it set: four tests in `settings_tests.rs`
   built a `SettingsData::default()`, which reaches `XDG_CURRENT_DESKTOP` and all four locale
   variables through its serde defaults, beside the tests mutating both.
-  **`melodia_testkit::reading_env(body)`** takes the same lock without touching a variable
+  **`tunebirch_testkit::reading_env(body)`** takes the same lock without touching a variable
   and is how such a test opts in. Nothing enforces it, so an unwrapped reader whose
   assertion turns on what it read is a flaky test, not a style nit.
 - **It is not reentrant, and that is the cost of one lock.** A helper called from inside
@@ -142,7 +142,7 @@ none left anywhere, because the mutation moved behind the safe helpers.
 next, and one sat in `library/settings/tests/folders_tests.rs` over a file with no
 `unsafe` in it at all. Routing a file through the shared helper is exactly the edit that
 strands one, and it has retired four (`target_tests.rs`, `system_install_tests.rs`,
-`linux_pkg_tests.rs`, `settings_tests.rs`). `crates/melodia/tests/headless.rs` is the fifth and
+`linux_pkg_tests.rs`, `settings_tests.rs`). `crates/tunebirch/tests/headless.rs` is the fifth and
 got there the other way — `Paths::rooted_at` left it no reason to touch the environment at all. The
 one that remains is on `with_env_set` itself — on the function, not the file, per the
 narrowest-item rule above.

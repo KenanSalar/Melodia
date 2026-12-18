@@ -1,11 +1,11 @@
 ---
 paths:
-  - crates/melodia-store/src/media/ingest/**/*.rs
-  - crates/melodia-store/src/media/cue/**/*.rs
-  - crates/melodia-artwork/src/media/image/**/*.rs
-  - crates/melodia-app/src/library/tags.rs
-  - crates/melodia-app/src/tasks/file_event_processor/**/*.rs
-  - crates/melodia-views/src/ui/callbacks/tags/**/*.rs
+  - crates/tunebirch-store/src/media/ingest/**/*.rs
+  - crates/tunebirch-store/src/media/cue/**/*.rs
+  - crates/tunebirch-artwork/src/media/image/**/*.rs
+  - crates/tunebirch-app/src/library/tags.rs
+  - crates/tunebirch-app/src/tasks/file_event_processor/**/*.rs
+  - crates/tunebirch-views/src/ui/callbacks/tags/**/*.rs
 ---
 
 # Lofty Best Practices

@@ -1,8 +1,8 @@
 ---
 paths:
-  - crates/melodia-app/src/services/updater/**/*.rs
-  - crates/melodia-platform/src/services/platform/install_kind/**/*.rs
-  - crates/melodia/Cargo.toml
+  - crates/tunebirch-app/src/services/updater/**/*.rs
+  - crates/tunebirch-platform/src/services/platform/install_kind/**/*.rs
+  - crates/tunebirch/Cargo.toml
   - packaging/tunebirch-update-helper
   - packaging/io.github.kenansalar.Tunebirch.update.policy
   - packaging/build-rpm.sh
@@ -15,10 +15,10 @@ paths:
 
 - **The polkit helper's path is spelled in four places**: `swap.rs`'s `HELPER` and its `rpm`/`deb`
   argv, `packaging/tunebirch-update-helper`'s `case`, the policy's `exec.path`, and both packages'
-  install lines (`build-rpm.sh`, `crates/melodia/Cargo.toml`'s deb assets). Nothing pins them
+  install lines (`build-rpm.sh`, `crates/tunebirch/Cargo.toml`'s deb assets). Nothing pins them
   together.
 - **The pre-rename `/usr/bin/melodia` link is spelled three times**: `build-rpm.sh`'s `%install`
-  and `%files`, and the `link_name` entry in `crates/melodia/Cargo.toml`'s deb assets. Nothing
+  and `%files`, and the `link_name` entry in `crates/tunebirch/Cargo.toml`'s deb assets. Nothing
   pins them together; #116 removes all three.
 - **A platform key is spelled in three tables**: `updater_contract.rs` holds `target::format_key`
   to `build-latest-json.py`'s `PLATFORM_PATTERNS`, but nothing holds

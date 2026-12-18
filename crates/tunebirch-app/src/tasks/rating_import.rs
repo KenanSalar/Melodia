@@ -1,0 +1,88 @@
+//! Reads the ratings already in this library's files into their rows, once.
+//!
+//! `scanner::file_is_current` skips an unchanged file, so a library scanned before ratings were
+//! read stays unrated however often it is rescanned, every star another player wrote sitting
+//! unread. **Not a migration**, for [`super::artwork_renormalize`]'s reason. Only unrated
+//! rows are read, and only once, since `rating = 0` can't tell an untouched row from a cleared one.
+
+use std::collections::HashMap;
+
+use crate::state::{AppState, Signal};
+use crate::tasks::{TaskSpawner, one_shot};
+use tunebirch_core::error::AppResult;
+use tunebirch_store::database::DbPool;
+use tunebirch_store::database::queries;
+use tunebirch_store::media::ingest::rating_tags;
+
+/// [`one_shot::OnFailure::Retry`]: two of the three failures write no rows, and a marker over them
+/// would put every rating in the files out of reach, nothing else repairing it. A half-run import
+/// resumes cleanly, the pass reading only what is still unrated.
+pub fn spawn(spawner: &TaskSpawner, state: &AppState) {
+    one_shot::spawn(
+        spawner,
+        state,
+        one_shot::Sweep {
+            label: "Rating import",
+            marker: "ratings_imported_from_tags",
+            done: |flags| flags.ratings_imported_from_tags,
+            mark: |flags| flags.ratings_imported_from_tags = true,
+            on_failure: one_shot::OnFailure::Retry,
+        },
+        |state| async move { import(&state.db, &state.library_changed).await },
+    );
+}
+
+async fn import(db: &DbPool, library_changed: &Signal) -> AppResult<()> {
+    let imported = import_into(db, one_shot::PAGE_ROWS).await?;
+    if imported == 0 {
+        return Ok(());
+    }
+
+    // Nothing else repaints the zeros mounted lists fetched. Once rather than per page, each bump
+    // costing the mounted section a whole re-query.
+    library_changed.bump();
+
+    log::info!("Imported {imported} rating(s) from file tags");
+    Ok(())
+}
+
+/// Answers how many rows took a rating out of a file. `page_rows` is a parameter so a test can
+/// reach a second page.
+async fn import_into(db: &DbPool, page_rows: i64) -> AppResult<usize> {
+    let mut imported = 0;
+    let mut pages = one_shot::Pages::default();
+
+    while let Some(page) = pages
+        .next_page(|after_id| {
+            queries::track::get_unrated_track_paths_after(db, after_id, page_rows)
+        })
+        .await?
+    {
+        let found = one_shot::read_page(page, read_each).await?;
+        if found.is_empty() {
+            continue;
+        }
+
+        // Grouped by value: at most five UPDATEs a page, `set_rating` chunking each.
+        let mut by_rating: HashMap<i32, Vec<i64>> = HashMap::new();
+        for (id, rating) in &found {
+            by_rating.entry(*rating).or_default().push(*id);
+        }
+        for (rating, ids) in &by_rating {
+            queries::track::set_rating(db, ids, *rating).await?;
+        }
+        imported += found.len();
+    }
+
+    Ok(imported)
+}
+
+/// **Blocking**: each file of `unrated` that holds stars, with them.
+fn read_each(unrated: &[(i64, String)]) -> Vec<(i64, i32)> {
+    let reads = one_shot::read_files(unrated, rating_tags::read_stars);
+    reads.read.into_iter().filter_map(|(id, stars)| Some((id, stars?))).collect()
+}
+
+#[cfg(test)]
+#[path = "tests/rating_import_tests.rs"]
+mod tests;

@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 5 done; Phases 6 and 7 next; Phase 8 follows the merge) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 6 done; Phase 7 next; Phase 8 follows the merge) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -139,16 +139,16 @@ Which file owns what:
 
 | Owner | What it holds |
 |---|---|
-| `melodia-core/src/brand.rs` (new) | The one spelling of the display name, the lower-case slug and the app ID: a literal-returning macro for each (`brand_name!`, `brand_slug!`, `brand_app_id!`) for the `concat!` and `include_str!` sites, and the `NAME`, `SLUG` and `APP_ID` constants built from them. |
-| `melodia-ui/ui/globals/brand.slint` (new) | `Brand.name`, an `in` property that `boot/ui_setup/chrome.rs` fills from `brand::NAME`. The window title, the nav-title fallback, the wordmark and About read it. |
+| `tunebirch-core/src/brand.rs` (new) | The one spelling of the display name, the lower-case slug and the app ID: a literal-returning macro for each (`brand_name!`, `brand_slug!`, `brand_app_id!`) for the `concat!` and `include_str!` sites, and the `NAME`, `SLUG` and `APP_ID` constants built from them. |
+| `tunebirch-ui/ui/globals/brand.slint` (new) | `Brand.name`, an `in` property that `boot/ui_setup/chrome.rs` fills from `brand::NAME`. The window title, the nav-title fallback, the wordmark and About read it. |
 | The root `Cargo.toml`'s `repository` | The repo URL. `about.rs`, `RELEASES_BASE`, the lrclib User-Agent and the Discord button read it through `env!("CARGO_PKG_REPOSITORY")`. |
-| `melodia-core/src/config.rs` | `Paths::artwork_file`, the one resolver from a stored artwork path to a file, and its inverse `stored_artwork_path`. |
-| `melodia-integrations/…/media_controls/smtc_display.rs` (new, Windows) | The window's own handle to SMTC's display updater, for the clear souvlaki has no call for. |
-| `crates/melodia/src/boot/legacy_move/` (new, temporary) | The only place that knows the old folder, file names, socket prefix, backup schemes and env vars: `mod.rs` the sequence and its report, `inside.rs` the renames inside the old folder, `commit.rs` the folder rename or merge. Deleting it is #116. |
-| `melodia-app/src/library/export_tag.rs` (new) | The export tags' one prefix, written `#TUNEBIRCH-` and read in either spelling; #116 drops the old one. |
+| `tunebirch-core/src/config.rs` | `Paths::artwork_file`, the one resolver from a stored artwork path to a file, and its inverse `stored_artwork_path`. |
+| `tunebirch-integrations/…/media_controls/smtc_display.rs` (new, Windows) | The window's own handle to SMTC's display updater, for the clear souvlaki has no call for. |
+| `crates/tunebirch/src/boot/legacy_move/` (new, temporary) | The only place that knows the old folder, file names, socket prefix, backup schemes and env vars: `mod.rs` the sequence and its report, `inside.rs` the renames inside the old folder, `commit.rs` the folder rename or merge. Deleting it is #116. |
+| `tunebirch-app/src/library/export_tag.rs` (new) | The export tags' one prefix, written `#TUNEBIRCH-` and read in either spelling; #116 drops the old one. |
 | `single_instance::Instance` | A socket prefix and respawn variable, so the move claims the old app's pair; #116 folds it back into `claim`. |
 | `updater/install/archive.rs` (new) | Getting the binary and `licenses/` out of a verified tarball. |
-| `melodia-core/src/themes/tunebirch.rs` (new) | The Tunebirch theme's variants and accents. |
+| `tunebirch-core/src/themes/tunebirch.rs` (new) | The Tunebirch theme's variants and accents. |
 
 Duplication each phase collapses first:
 - Phase 2 routes the name's literals through `brand`, among them the app ID in `main.rs` and the
@@ -160,6 +160,7 @@ Duplication each phase collapses first:
   them.
 - Phase 5 deletes the logo's recolouring: its colours, spelled in both `theme.slint` and
   `palette.rs`, and the tray's light-panel repaint along with the probes only that repaint reads.
+- Phase 6 drops the deb's `name` key, which repeats the package name cargo-deb defaults to.
 
 One file this plan touches is near the 800-line cap: `app-window.slint` at 754 lines, which Phase 2
 left the same length and nothing later grows. The next largest is `cover_thumbs.rs`, which Phase 3
@@ -1145,20 +1146,64 @@ draws.
 - **The README screenshots (done, 2026-12-18)**: every shot showing the titlebar is retaken with
   the new mark.
 
-### Phase 6: the crates pass (no behaviour change)
-- The 14 crates and their folders, and `-p` in the workflows and scripts.
-- `MELODIA_REPO_ROOT`.
-- The log filter prefix `melodia=` changes in the same commit as the crate names.
-- `packaging.rs`'s `RUNTIME_NAMED` (`melodia/main.rs`).
-- The catalog basename, which comes from the UI package name.
-- `MelodiaUpdater`, `MelodiaTray` and `SupportMelodia`/`support-melodia`.
-- **Found by Phase 4's round 2 survey:**
-  - The deb's `name` key in `crates/melodia/Cargo.toml`, redundant once the package is
-    `tunebirch`.
-  - The `melodia::…` frame strings in `diagnostics_tests.rs` and `crash_report_tests.rs`.
-  - The payload text of the updater's signed test fixtures, `test-data.bin` and
-    `test-data-versioned.bin`. They are re-signed with fresh test keys, as
-    `regen-versioned.sh` does.
+### Phase 6: the crates pass (no behaviour change) (done)
+- **The crates:**
+  - The 14 crates and their folders are `tunebirch-*`, the binary's package `tunebirch`, and `-p`
+    follows in the workflows, scripts and docs. The crate-name tokens went through one script, a
+    one-off exception to editing by hand. Every other spelling was edited by hand.
+  - The catalogs are `tunebirch-ui.po[t]`, slint-build taking the gettext domain from the package
+    name.
+  - The log filter's prefix is `tunebirch=`, in the same change as the crate names.
+  - `packaging.rs`'s `RUNTIME_NAMED` holds `tunebirch/main.rs`, last now that the ledger sorts it
+    after `tasks/`.
+  - `Cargo.lock` was rewritten by `cargo update --workspace`. Parsed, it equals the old one with the
+    14 names mapped.
+- **The identifiers:**
+  - `MelodiaUpdater` is `UpdaterUi`, after the tree's other `*Ui` globals. A bare `Updater` is
+    mangled by Slint's codegen.
+  - `MelodiaTray` is `TrayState`, the name `tray_icon_backend.rs` gives its own.
+  - `SupportMelodia` is `SupportPrompt`, after the `support-prompt-*` callbacks.
+  - `MELODIA_REPO_ROOT` is `TUNEBIRCH_REPO_ROOT`.
+- **Found by Phase 4's round 2 survey, and done:**
+  - The deb's `name` key is gone, cargo-deb defaulting to the package name.
+  - The frame strings in `diagnostics_tests.rs` and `crash_report_tests.rs` read `tunebirch::…`.
+  - `test-data.bin` and `test-data-versioned.bin` say Tunebirch, re-signed under fresh test keys.
+- **Found on the way:**
+  - The regen scripts never ran as documented: a relative `FIX` broke the last copy once the
+    script had moved into its scratch folder. minisign 2, Fedora's, also makes an SLH-DSA key unless
+    given `-E`, and minisign-verify reads only Ed25519. Both scripts are fixed, and `regen-data.sh`
+    joins them for the base pair, which no script made.
+  - CONTRIBUTING and CLAUDE.md now name the Slint MCP server `tunebirch-ui`, so a registration
+    under `melodia-ui` is re-added under the new name.
+- **Checks (passed 2026-12-18):**
+  - fmt, clippy and the whole suite after each of the two changes.
+  - The generated `app-window.rs` carries the Polish catalog.
+  - `cargo metadata` lists only the 14 `tunebirch*` members.
+  - `git grep -i melodia` finds only the two migrations' first lines, this plan, and the compat
+    pieces #116 lists: `legacy_move/`, `export_tag.rs`, `desktop_integration.rs`'s legacy list,
+    the RPM's `Obsoletes`/`Provides`/link and `updater.md`'s note on it, the install and
+    uninstall scripts' pre-rename names, the metainfo `<id>`s, the deb's
+    `conflicts`/`replaces`/`provides` and link, `main.wxs`'s `MELODIA_RELAUNCH` and `Melodia.exe`,
+    and `gen-discord-assets.py`'s old asset key.
+- **Hand check (passed 2026-12-18)**, `cargo mcp` on the real `Tunebirch-dev` with backup and
+  restore, scrobbling, loves and Discord off:
+  - The library opened as left, with the same counts after as before.
+  - About read "Version 0.25.0" through `UpdaterUi`. Updates stayed empty, a source build being
+    unsupported.
+  - Polish translated the UI live, About reading "Wersja 0.25.0" and "Wesprzyj aplikację
+    Tunebirch".
+  - The log carried INFO lines from `tunebirch_*` targets and from `Tunebirch`, and Verbose
+    Logging added DEBUG lines from `tunebirch_app` and `tunebirch_views`.
+  - The tray registered as `tunebirch`. Its Show / Hide item hid and restored the window, and
+    Quit Tunebirch exited cleanly.
+  - With `support_prompt_seen` cleared, the support toast rose two minutes in and its action
+    opened Ko-fi.
+  - **For the next hand check:**
+    - The support toast lands bottom right, over the Verbose switch, so nothing there is
+      pressed while it is armed.
+    - The love drain runs while the love switches are off, gated on reachability alone. The
+      dev folder's 24 queued loves go to Last.fm on every launch, refused with "error 33: Pro
+      Required".
 
 ### Phase 7: Tests
 - Starts with the pins Phase 4 lists as removed.

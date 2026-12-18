@@ -1,10 +1,10 @@
 ---
 paths:
-  - crates/melodia-store/src/media/ingest/**/*.rs
-  - crates/melodia-artwork/src/media/image/**/*.rs
-  - crates/melodia-app/src/tasks/**/*.rs
-  - crates/melodia-app/src/library/**/*.rs
-  - crates/melodia-store/src/database/queries/**/*.rs
+  - crates/tunebirch-store/src/media/ingest/**/*.rs
+  - crates/tunebirch-artwork/src/media/image/**/*.rs
+  - crates/tunebirch-app/src/tasks/**/*.rs
+  - crates/tunebirch-app/src/library/**/*.rs
+  - crates/tunebirch-store/src/database/queries/**/*.rs
 ---
 
 # Rayon Best Practices
@@ -28,8 +28,8 @@ paths:
 - **This tree's global pool is two threads** (`main.rs`'s `GLOBAL_RAYON_THREADS`), shared with
   every JPEG decoded outside a pool, so a bare `par_iter` from a blocking task is neither wide nor
   alone there. Bulk work over library files runs under
-  `melodia_store::media::ingest::scan_pool::ScanPool::install`, which argues why, the loudness pass
-  excepted, on its own low-priority pool (`tasks::loudness::pool`).
+  `tunebirch_store::media::ingest::scan_pool::ScanPool::install`, which argues why, the loudness
+  pass excepted, on its own low-priority pool (`tasks::loudness::pool`).
 - Custom pools via `ThreadPoolBuilder::new().num_threads(n).build()` — use `pool.install(|| ...)`
   to run work on it
 

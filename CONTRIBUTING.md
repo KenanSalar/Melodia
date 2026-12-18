@@ -70,7 +70,7 @@ one.
 - **Say how you tested it.** For UI changes that means running the app, not just
   `cargo test`.
 - **A change that alters the sound updates its fingerprint** in
-  `crates/melodia/tests/effect_fingerprints.rs`: what the failure heard, and the why in the
+  `crates/tunebirch/tests/effect_fingerprints.rs`: what the failure heard, and the why in the
   commit message.
 - **A change to playback runs `scripts/compare-playback.py`** on Linux and pastes its table
   into the description, so a review sees what it costs against its base.
@@ -89,7 +89,7 @@ for `let ... else`.
 
 If you add, change or remove a user-facing string, wrap it in `@tr(...)` and run
 `scripts/update-translations.py`. It rebuilds the template,
-`crates/melodia-ui/translations/melodia-ui.pot`, which nobody edits by hand. In every
+`crates/tunebirch-ui/translations/tunebirch-ui.pot`, which nobody edits by hand. In every
 catalogue beside it, each new or changed string comes back as an empty `msgstr`, or as a
 `#, fuzzy` guess where gettext found a near match, for you to finish. A note for
 translators goes in the `.slint` file as one `// Translators: …` line directly above the line
@@ -123,6 +123,6 @@ rather than trusting generated tests.
 If your assistant speaks MCP, `cargo mcp` runs the debug build with Slint's embedded MCP
 server, which lets it read the element tree, click, type and take screenshots in the
 running app. Point the client at `http://127.0.0.1:9315/mcp`; with Claude Code that is
-`claude mcp add --transport http melodia-ui http://127.0.0.1:9315/mcp`. The server
+`claude mcp add --transport http tunebirch-ui http://127.0.0.1:9315/mcp`. The server
 listens on localhost only and has no authentication, and only a `cargo mcp` build carries
 it, never a release.

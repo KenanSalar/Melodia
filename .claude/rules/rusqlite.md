@@ -1,17 +1,17 @@
 ---
 paths:
-  - crates/melodia-store/src/database/**/*.rs
-  - crates/melodia-core/src/entities/**/*.rs
-  - crates/melodia-core/src/error.rs
-  - crates/melodia-app/src/library/**/*.rs
-  - crates/melodia-app/src/tasks/**/*.rs
-  - crates/melodia-app/src/services/artist_images.rs
-  - crates/melodia-app/src/services/diagnostics.rs
-  - crates/melodia/src/shutdown.rs
+  - crates/tunebirch-store/src/database/**/*.rs
+  - crates/tunebirch-core/src/entities/**/*.rs
+  - crates/tunebirch-core/src/error.rs
+  - crates/tunebirch-app/src/library/**/*.rs
+  - crates/tunebirch-app/src/tasks/**/*.rs
+  - crates/tunebirch-app/src/services/artist_images.rs
+  - crates/tunebirch-app/src/services/diagnostics.rs
+  - crates/tunebirch/src/shutdown.rs
   - migrations/**/*.sql
   - Cargo.toml
-  - crates/melodia-store/Cargo.toml
-  - crates/melodia-core/Cargo.toml
+  - crates/tunebirch-store/Cargo.toml
+  - crates/tunebirch-core/Cargo.toml
 ---
 
 # rusqlite (SQLite) Best Practices
@@ -162,7 +162,7 @@ paths:
 - `VACUUM INTO ?1` is the safe way to copy a *live* database — it runs through the open
   connection, so WAL content is folded in and the output needs no `-wal`/`-shm` beside it. The
   path binds like any value. A test of the copy builds a **file-backed** pool, an in-memory one
-  having no WAL to fold in: `crates/melodia-store/src/database/tests/backup_tests.rs::open_db` is
+  having no WAL to fold in: `crates/tunebirch-store/src/database/tests/backup_tests.rs::open_db` is
   the worked example.
 
 ## WAL and Maintenance

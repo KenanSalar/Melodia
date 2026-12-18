@@ -37,9 +37,9 @@ hit, so this table finds them. A rule missed where needed gets a wider glob, nev
 
 `rust-toolchain.toml` argues its pin and what a bump moves; `README.md` lists the system packages.
 ```bash
-cargo run -p melodia                       # debug
+cargo run -p tunebirch                     # debug
 cargo mcp                                  # debug (preferred), with Slint's MCP server on 127.0.0.1:9315
-cargo build --release -p melodia && target/release/Tunebirch
+cargo build --release -p tunebirch && target/release/Tunebirch
 cargo fmt --all                            # CI gates it with --check
 cargo clippy --all-targets --locked --workspace -- -D warnings   # the whole gate; never cargo check
 cargo test --locked --workspace            # no doctests: `[lib] doctest = false`
@@ -52,17 +52,17 @@ cargo llvm-cov --workspace --html          # coverage → target/llvm-cov/html/
 ### Crates and layering
 
 - **No crate re-exports another member's items**, generated Slint types included
-  (`melodia_ui::AppWindow`). Every member carries `[lints] workspace = true` and sits directly
+  (`tunebirch_ui::AppWindow`). Every member carries `[lints] workspace = true` and sits directly
   under `crates/`. `workspace_shape.rs` holds all three; the ADRs carry why.
-- **The UI reaches the database only through `melodia-app`'s `library/`**: `melodia-views` names
-  neither `melodia-store` nor `melodia-net` in its manifest. A library API returning a type views
-  can't name means an entity missing from `melodia-core`, never a re-export.
-- **A write transaction opens only in `melodia-store`**, each unit of work a store function taking
+- **The UI reaches the database only through `tunebirch-app`'s `library/`**: `tunebirch-views` names
+  neither `tunebirch-store` nor `tunebirch-net` in its manifest. A library API returning a type
+  views can't name means an entity missing from `tunebirch-core`, never a re-export.
+- **A write transaction opens only in `tunebirch-store`**, each unit of work a store function taking
   plain data, every query that takes a transaction `pub(crate)`.
 - **`tasks/` names no `ui::*` and no Slint**, its manifest holding both; a task that needs the UI
-  takes it from its caller. `melodia-platform` names `melodia-core` and nothing else.
+  takes it from its caller. `tunebirch-platform` names `tunebirch-core` and nothing else.
 - **An engine or cover cache that raises a toast, counts a play or reports a missing file** goes
-  through `melodia-core`'s `utils` bridges (`toast`, `play_counts`, `missing_artwork`).
+  through `tunebirch-core`'s `utils` bridges (`toast`, `play_counts`, `missing_artwork`).
 - **No Rust or `.slint` file under `crates/` runs past 800 lines** (`tests/` excepted): split by
   cohesion where logic dominates, compress comments where prose does; a plan counts each grown file.
 
@@ -131,9 +131,9 @@ cargo llvm-cov --workspace --html          # coverage → target/llvm-cov/html/
 ## Slint
 
 Three rules share the UI globs: `slint.md` general, `slint-pitfalls.md` what builds and is wrong,
-`ui-patterns.md` the component to reach for first. The `.slint` tree is `crates/melodia-ui/ui/`.
+`ui-patterns.md` the component to reach for first. The `.slint` tree is `crates/tunebirch-ui/ui/`.
 
-- **No `slint::slint!`**: `.slint` files compile through `crates/melodia-ui/build.rs`.
+- **No `slint::slint!`**: `.slint` files compile through `crates/tunebirch-ui/build.rs`.
 - **Scrollbars only through `OverlayScrollbar`**, both stock scrollbar policies `always-off` on
   every scroller (`scrollbars.rs`).
 - **An `animate` that can read a palette brush carries `enabled: !Theme.recoloring`**, a Material
@@ -161,21 +161,21 @@ Three rules share the UI globs: `slint.md` general, `slint-pitfalls.md` what bui
 - **A new, changed or removed `@tr` string means `scripts/update-translations.py`**, then finishing
   every catalog: no empty `msgstr`, no `#, fuzzy` (`translations.rs`).
 - **A translator note is one `// Translators:` line right above its `@tr`**, no other `@tr` on it.
-- **A new locale's catalog** starts from `crates/melodia-ui` with
-  `msginit --no-translator -l <code> -i translations/melodia-ui.pot -o translations/<code>/LC_MESSAGES/melodia-ui.po`,
+- **A new locale's catalog** starts from `crates/tunebirch-ui` with
+  `msginit --no-translator -l <code> -i translations/tunebirch-ui.pot -o translations/<code>/LC_MESSAGES/tunebirch-ui.po`,
   the script merging only into catalogs that exist. Fill its header as the siblings' are, keeping
   the plural rule `msginit` wrote: a sibling's copied in passes `msgfmt -c` and `translations.rs`
   alike. `SUPPORTED_LOCALES` lists the rest it owes.
 - **The catalog basename tracks the package name**: slint-build derives the gettext domain from
-  `CARGO_PKG_NAME`, so renaming `melodia-ui` renames every catalog.
+  `CARGO_PKG_NAME`, so renaming `tunebirch-ui` renames every catalog.
 
 ## Testing and CI
 
 - **Unit tests live in per-module `tests/` subdirectories** (`#[path = "tests/<name>_tests.rs"]`),
   never inline, overriding `testing.md`. The suite assumes an LF checkout (`.gitattributes`).
-- **A corpus walk lives in `crates/melodia/tests/`, a pin on one named file beside that file**, so
+- **A corpus walk lives in `crates/tunebirch/tests/`, a pin on one named file beside that file**, so
   `cargo test -p <crate>` stays a question about that crate.
-- **With the `melodia-ui` MCP server's tools loaded, check a UI change in the running app through
+- **With the `tunebirch-ui` MCP server's tools loaded, check a UI change in the running app through
   them**: find elements by type name or id, click, type, screenshot. The person starts the app with
   `cargo mcp`; without the tools, stop at the static gates and say what to look at. A page fades in
   after a nav click (`ViewTransition`): a screenshot taken at once can be half drawn, so retake it.

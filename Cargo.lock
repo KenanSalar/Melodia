@@ -3439,328 +3439,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0695a693e38d35838dd34bc3ab19911395f6837ccf55c7271189cfb12cb8b57f"
 
 [[package]]
-name = "melodia"
-version = "0.25.0"
-dependencies = [
- "allocation-counter",
- "async-compat",
- "blake3",
- "dirs",
- "glob",
- "log",
- "melodia-app",
- "melodia-artwork",
- "melodia-audio",
- "melodia-core",
- "melodia-engine",
- "melodia-integrations",
- "melodia-platform",
- "melodia-playback",
- "melodia-store",
- "melodia-testkit",
- "melodia-ui",
- "melodia-views",
- "rayon",
- "reqwest",
- "skrifa 0.50.0",
- "slint",
- "stats_alloc",
- "tempfile",
- "tokio",
- "unicode-normalization",
- "winresource",
-]
-
-[[package]]
-name = "melodia-app"
-version = "0.25.0"
-dependencies = [
- "blake3",
- "dirs",
- "flate2",
- "futures-util",
- "image",
- "jiff",
- "kakasi",
- "lofty",
- "log",
- "melodia-artwork",
- "melodia-audio",
- "melodia-core",
- "melodia-engine",
- "melodia-integrations",
- "melodia-net",
- "melodia-platform",
- "melodia-playback",
- "melodia-store",
- "melodia-testkit",
- "minisign-verify",
- "natord",
- "open",
- "parking_lot",
- "rand 0.10.5",
- "rayon",
- "reqwest",
- "roxmltree",
- "semver",
- "serde",
- "serde_json",
- "tar",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tokio-util",
- "unicode-normalization",
- "unicode-script",
- "uroman",
- "windows-sys 0.61.2",
- "zip",
-]
-
-[[package]]
-name = "melodia-artwork"
-version = "0.25.0"
-dependencies = [
- "blake3",
- "color-thief",
- "fast_image_resize",
- "image",
- "jpeg-decoder",
- "lofty",
- "log",
- "lru",
- "material-colors",
- "melodia-core",
- "melodia-testkit",
- "parking_lot",
- "rayon",
- "slint",
- "tempfile",
-]
-
-[[package]]
-name = "melodia-audio"
-version = "0.25.0"
-dependencies = [
- "ebur128",
- "icy-metadata",
- "lofty",
- "log",
- "melodia-core",
- "melodia-net",
- "melodia-testkit",
- "opus-pure",
- "parking_lot",
- "reqwest",
- "stream-download",
- "symphonia",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "melodia-core"
-version = "0.25.0"
-dependencies = [
- "dirs",
- "dunce",
- "jiff",
- "log",
- "melodia-testkit",
- "parking_lot",
- "rusqlite",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "unicode-normalization",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "melodia-engine"
-version = "0.25.0"
-dependencies = [
- "cpal",
- "log",
- "melodia-audio",
- "melodia-core",
- "melodia-playback",
- "melodia-testkit",
- "parking_lot",
- "rand 0.10.5",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
-name = "melodia-integrations"
-version = "0.25.0"
-dependencies = [
- "log",
- "lru",
- "md5",
- "melodia-core",
- "melodia-engine",
- "melodia-net",
- "melodia-testkit",
- "parking_lot",
- "reqwest",
- "serde",
- "serde_json",
- "souvlaki",
- "tempfile",
- "thiserror 2.0.21",
- "tokio",
- "tokio-util",
- "windows",
- "zbus",
-]
-
-[[package]]
-name = "melodia-net"
-version = "0.25.0"
-dependencies = [
- "blake3",
- "futures-util",
- "log",
- "melodia-core",
- "melodia-testkit",
- "percent-encoding",
- "rand 0.10.5",
- "reqwest",
- "serde",
- "serde-saphyr",
- "serde_json",
- "tokio",
-]
-
-[[package]]
-name = "melodia-platform"
-version = "0.25.0"
-dependencies = [
- "blake3",
- "dirs",
- "flexi_logger",
- "image",
- "interprocess",
- "jiff",
- "ksni",
- "libc",
- "log",
- "melodia-core",
- "melodia-testkit",
- "parking_lot",
- "rustix 1.1.6",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tray-icon",
- "windows-sys 0.61.2",
- "zbus",
-]
-
-[[package]]
-name = "melodia-playback"
-version = "0.25.0"
-dependencies = [
- "alsa",
- "biquad",
- "cpal",
- "log",
- "melodia-audio",
- "melodia-core",
- "melodia-testkit",
- "parking_lot",
- "realfft",
- "rustix 1.1.6",
- "thiserror 2.0.21",
- "tokio",
- "wasapi",
- "windows",
- "windows-core",
- "windows-sys 0.61.2",
- "zbus",
-]
-
-[[package]]
-name = "melodia-store"
-version = "0.25.0"
-dependencies = [
- "blake3",
- "chardetng",
- "dunce",
- "encoding_rs",
- "image",
- "jiff",
- "lofty",
- "log",
- "melodia-artwork",
- "melodia-audio",
- "melodia-core",
- "melodia-testkit",
- "notify",
- "notify-debouncer-full",
- "rayon",
- "rusqlite",
- "tempfile",
- "tokio",
- "walkdir",
-]
-
-[[package]]
-name = "melodia-testkit"
-version = "0.25.0"
-dependencies = [
- "image",
- "tempfile",
-]
-
-[[package]]
-name = "melodia-ui"
-version = "0.25.0"
-dependencies = [
- "slint",
- "slint-build",
-]
-
-[[package]]
-name = "melodia-views"
-version = "0.25.0"
-dependencies = [
- "async-compat",
- "image",
- "jiff",
- "log",
- "lru",
- "material-colors",
- "melodia-app",
- "melodia-artwork",
- "melodia-core",
- "melodia-engine",
- "melodia-integrations",
- "melodia-platform",
- "melodia-playback",
- "melodia-testkit",
- "melodia-ui",
- "open",
- "parking_lot",
- "rand 0.10.5",
- "rfd",
- "slint",
- "tempfile",
- "tokio",
- "tokio-util",
-]
-
-[[package]]
 name = "memchr"
 version = "2.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -7040,6 +6718,328 @@ name = "ttf-parser"
 version = "0.25.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
+
+[[package]]
+name = "tunebirch"
+version = "0.25.0"
+dependencies = [
+ "allocation-counter",
+ "async-compat",
+ "blake3",
+ "dirs",
+ "glob",
+ "log",
+ "rayon",
+ "reqwest",
+ "skrifa 0.50.0",
+ "slint",
+ "stats_alloc",
+ "tempfile",
+ "tokio",
+ "tunebirch-app",
+ "tunebirch-artwork",
+ "tunebirch-audio",
+ "tunebirch-core",
+ "tunebirch-engine",
+ "tunebirch-integrations",
+ "tunebirch-platform",
+ "tunebirch-playback",
+ "tunebirch-store",
+ "tunebirch-testkit",
+ "tunebirch-ui",
+ "tunebirch-views",
+ "unicode-normalization",
+ "winresource",
+]
+
+[[package]]
+name = "tunebirch-app"
+version = "0.25.0"
+dependencies = [
+ "blake3",
+ "dirs",
+ "flate2",
+ "futures-util",
+ "image",
+ "jiff",
+ "kakasi",
+ "lofty",
+ "log",
+ "minisign-verify",
+ "natord",
+ "open",
+ "parking_lot",
+ "rand 0.10.5",
+ "rayon",
+ "reqwest",
+ "roxmltree",
+ "semver",
+ "serde",
+ "serde_json",
+ "tar",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "tunebirch-artwork",
+ "tunebirch-audio",
+ "tunebirch-core",
+ "tunebirch-engine",
+ "tunebirch-integrations",
+ "tunebirch-net",
+ "tunebirch-platform",
+ "tunebirch-playback",
+ "tunebirch-store",
+ "tunebirch-testkit",
+ "unicode-normalization",
+ "unicode-script",
+ "uroman",
+ "windows-sys 0.61.2",
+ "zip",
+]
+
+[[package]]
+name = "tunebirch-artwork"
+version = "0.25.0"
+dependencies = [
+ "blake3",
+ "color-thief",
+ "fast_image_resize",
+ "image",
+ "jpeg-decoder",
+ "lofty",
+ "log",
+ "lru",
+ "material-colors",
+ "parking_lot",
+ "rayon",
+ "slint",
+ "tempfile",
+ "tunebirch-core",
+ "tunebirch-testkit",
+]
+
+[[package]]
+name = "tunebirch-audio"
+version = "0.25.0"
+dependencies = [
+ "ebur128",
+ "icy-metadata",
+ "lofty",
+ "log",
+ "opus-pure",
+ "parking_lot",
+ "reqwest",
+ "stream-download",
+ "symphonia",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "tunebirch-core",
+ "tunebirch-net",
+ "tunebirch-testkit",
+]
+
+[[package]]
+name = "tunebirch-core"
+version = "0.25.0"
+dependencies = [
+ "dirs",
+ "dunce",
+ "jiff",
+ "log",
+ "parking_lot",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tunebirch-testkit",
+ "unicode-normalization",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "tunebirch-engine"
+version = "0.25.0"
+dependencies = [
+ "cpal",
+ "log",
+ "parking_lot",
+ "rand 0.10.5",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tunebirch-audio",
+ "tunebirch-core",
+ "tunebirch-playback",
+ "tunebirch-testkit",
+]
+
+[[package]]
+name = "tunebirch-integrations"
+version = "0.25.0"
+dependencies = [
+ "log",
+ "lru",
+ "md5",
+ "parking_lot",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "souvlaki",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-util",
+ "tunebirch-core",
+ "tunebirch-engine",
+ "tunebirch-net",
+ "tunebirch-testkit",
+ "windows",
+ "zbus",
+]
+
+[[package]]
+name = "tunebirch-net"
+version = "0.25.0"
+dependencies = [
+ "blake3",
+ "futures-util",
+ "log",
+ "percent-encoding",
+ "rand 0.10.5",
+ "reqwest",
+ "serde",
+ "serde-saphyr",
+ "serde_json",
+ "tokio",
+ "tunebirch-core",
+ "tunebirch-testkit",
+]
+
+[[package]]
+name = "tunebirch-platform"
+version = "0.25.0"
+dependencies = [
+ "blake3",
+ "dirs",
+ "flexi_logger",
+ "image",
+ "interprocess",
+ "jiff",
+ "ksni",
+ "libc",
+ "log",
+ "parking_lot",
+ "rustix 1.1.6",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tray-icon",
+ "tunebirch-core",
+ "tunebirch-testkit",
+ "windows-sys 0.61.2",
+ "zbus",
+]
+
+[[package]]
+name = "tunebirch-playback"
+version = "0.25.0"
+dependencies = [
+ "alsa",
+ "biquad",
+ "cpal",
+ "log",
+ "parking_lot",
+ "realfft",
+ "rustix 1.1.6",
+ "thiserror 2.0.21",
+ "tokio",
+ "tunebirch-audio",
+ "tunebirch-core",
+ "tunebirch-testkit",
+ "wasapi",
+ "windows",
+ "windows-core",
+ "windows-sys 0.61.2",
+ "zbus",
+]
+
+[[package]]
+name = "tunebirch-store"
+version = "0.25.0"
+dependencies = [
+ "blake3",
+ "chardetng",
+ "dunce",
+ "encoding_rs",
+ "image",
+ "jiff",
+ "lofty",
+ "log",
+ "notify",
+ "notify-debouncer-full",
+ "rayon",
+ "rusqlite",
+ "tempfile",
+ "tokio",
+ "tunebirch-artwork",
+ "tunebirch-audio",
+ "tunebirch-core",
+ "tunebirch-testkit",
+ "walkdir",
+]
+
+[[package]]
+name = "tunebirch-testkit"
+version = "0.25.0"
+dependencies = [
+ "image",
+ "tempfile",
+]
+
+[[package]]
+name = "tunebirch-ui"
+version = "0.25.0"
+dependencies = [
+ "slint",
+ "slint-build",
+]
+
+[[package]]
+name = "tunebirch-views"
+version = "0.25.0"
+dependencies = [
+ "async-compat",
+ "image",
+ "jiff",
+ "log",
+ "lru",
+ "material-colors",
+ "open",
+ "parking_lot",
+ "rand 0.10.5",
+ "rfd",
+ "slint",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "tunebirch-app",
+ "tunebirch-artwork",
+ "tunebirch-core",
+ "tunebirch-engine",
+ "tunebirch-integrations",
+ "tunebirch-platform",
+ "tunebirch-playback",
+ "tunebirch-testkit",
+ "tunebirch-ui",
+]
 
 [[package]]
 name = "typed-index-collections"

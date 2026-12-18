@@ -26,7 +26,7 @@ Files: *
 Copyright: 2026 Kenan Salar <kenansalar@users.noreply.github.com>
 License: AGPL-3.0-or-later
 
-Files: crates/melodia-ui/ui/assets/fonts/vazirmatn/*
+Files: crates/tunebirch-ui/ui/assets/fonts/vazirmatn/*
 Copyright: 2015 The Vazirmatn Project Authors <https://github.com/rastikerdar/vazirmatn>
  2011 Google Inc. <https://github.com/googlefonts/roboto-3-classic>
 License: OFL-1.1
@@ -39,8 +39,8 @@ Comment: Built by scripts/patch_vazirmatn.py, which merges the Greek, Russian,
  already carries that Latin. Upstream declares no Reserved Font Name, so OFL
  section 5 imposes no rename on the patched build.
 
-Files: crates/melodia-ui/ui/assets/fonts/MaterialSymbolsRounded.ttf
- crates/melodia-ui/ui/assets/fonts/MaterialSymbolsRoundedFilled.ttf
+Files: crates/tunebirch-ui/ui/assets/fonts/MaterialSymbolsRounded.ttf
+ crates/tunebirch-ui/ui/assets/fonts/MaterialSymbolsRoundedFilled.ttf
 Copyright: 2026 Google LLC
 License: Apache-2.0
 Comment: Subset by scripts/subset-icon-fonts.py down to the icon ligatures
@@ -54,7 +54,7 @@ Comment: Vendored fork of winit 0.30.13 carrying three Wayland drag-and-drop
  commits and one that reports where a file drag is, applied through Cargo's
  [patch.crates-io]. See winit/README.md.
 
-Files: crates/melodia-ui/ui/assets/icons/kofi-symbol.svg
+Files: crates/tunebirch-ui/ui/assets/icons/kofi-symbol.svg
 Copyright: Ko-fi
 License: Ko-fi-brand-asset
 Comment: Ko-fi's cup symbol, exactly as published, painted on the one button

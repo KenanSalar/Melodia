@@ -1,0 +1,185 @@
+import { Theme } from "../../theme.slint";
+import { SettingsPage } from "../../globals/settings-page.slint";
+import { UpdaterUi } from "../../globals/updater.slint";
+import { SectionCard } from "../../components/settings/section-card.slint";
+import { SectionDivider } from "../../components/settings/section-divider.slint";
+import { SettingRow } from "../../components/settings/setting-row.slint";
+import { SectionButton } from "../../components/settings/section-button.slint";
+import { ProgressBar } from "../../components/settings/progress-bar.slint";
+import { ToggleSwitch } from "../../components/settings/toggle-switch.slint";
+
+// The Software Updates row is always drawn; the rest stack under it on exclusive conditions read
+// straight off `UpdaterUi`. Search visibility follows `language-section.slint`, each row
+// ANDing its state with the predicate, so a title match shows only the rows whose state holds.
+export component UpdateSection inherits Rectangle {
+    background: transparent;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+
+    in property <string> category-name;
+
+    property <string> card-title: @tr("Updates");
+
+    pure function row-visible(label: string, desc: string) -> bool {
+        return SettingsPage.row-visible(root.category-name, root.card-title,
+                                        label + " " + desc,
+                                        SettingsPage.search-query);
+    }
+
+    property <string> software-label: @tr("Software Updates");
+    property <string> software-desc: @tr("Current version: {}", UpdaterUi.current-version);
+    property <string> up-to-date-label: @tr("You're up to date!");
+    property <string> up-to-date-desc: @tr("Tunebirch {} is the latest version.", UpdaterUi.current-version);
+    property <string> restart-label: @tr("Update Installed");
+    property <string> restart-desc: @tr("Restart Tunebirch to apply the update");
+    property <string> available-label: @tr("Version {} Available", UpdaterUi.available-version);
+    property <string> managed-label: @tr("Updates are installed outside Tunebirch");
+    property <string> managed-desc: @tr("Install the new version the same way you installed this one.");
+    property <string> auto-check-label: @tr("Check for updates automatically");
+    property <string> auto-check-desc: @tr("Once a day, Tunebirch asks GitHub whether a newer version is out.");
+
+    property <bool> show-software: row-visible(software-label, software-desc);
+    // The daily task never runs where no in-app path reaches, so the switch there would describe
+    // nothing.
+    property <bool> show-auto-check: !UpdaterUi.system-managed
+        && row-visible(auto-check-label, auto-check-desc);
+    property <bool> show-up-to-date:
+        UpdaterUi.up-to-date && !UpdaterUi.update-available && !UpdaterUi.restart-needed
+        && row-visible(up-to-date-label, up-to-date-desc);
+    property <bool> show-restart: UpdaterUi.restart-needed
+        && row-visible(restart-label, restart-desc);
+    property <bool> show-update-available:
+        UpdaterUi.update-available && !UpdaterUi.restart-needed
+        && row-visible(available-label, UpdaterUi.notes-short);
+    property <bool> show-error: UpdaterUi.error-message != ""
+        && row-visible("", UpdaterUi.error-message);
+    property <bool> show-system-managed: UpdaterUi.system-managed
+        && row-visible(managed-label, managed-desc);
+
+    // Gated as a whole rather than per row: an unsupported build has no state worth a card, and
+    // routing it through `has-matches` is also what keeps a search for "update" from landing on
+    // an empty one.
+    out property <bool> has-matches: UpdaterUi.updates-supported
+        && (show-software || show-auto-check || show-up-to-date || show-restart
+            || show-update-available || show-error || show-system-managed);
+
+    if has-matches: SectionCard {
+        title: root.card-title;
+
+        if root.show-software: SettingRow {
+            icon: "system_update";
+            label: root.software-label;
+            description: root.software-desc;
+            SectionButton {
+                label: UpdaterUi.is-checking ? @tr("Checking...") : @tr("Check for Updates");
+                icon: "";
+                primary: false;
+                button-enabled: !UpdaterUi.is-checking;
+                clicked => { UpdaterUi.check(); }
+            }
+        }
+
+        // The one control for a task that otherwise runs unannounced from the first launch. The
+        // welcome card discloses it too, but a setting needs a permanent home.
+        if root.show-software && root.show-auto-check: SectionDivider {}
+        if root.show-auto-check: SettingRow {
+            icon: "update";
+            label: root.auto-check-label;
+            description: root.auto-check-desc;
+            ToggleSwitch {
+                checked <=> UpdaterUi.auto-check-enabled;
+                toggled(v) => { UpdaterUi.auto-check-changed(v); }
+            }
+        }
+
+        // Directly under the software row, so it's clear at once why the action
+        // buttons below are missing.
+        if root.show-software && root.show-system-managed: SectionDivider {}
+        if root.show-system-managed: SettingRow {
+            icon: "package_2";
+            label: root.managed-label;
+            description: root.managed-desc;
+        }
+
+        if root.show-software && root.show-up-to-date: SectionDivider {}
+        if root.show-up-to-date: SettingRow {
+            icon: "check_circle";
+            label: root.up-to-date-label;
+            description: root.up-to-date-desc;
+        }
+
+        if root.show-software && root.show-restart: SectionDivider {}
+        if root.show-restart: SettingRow {
+            icon: "restart_alt";
+            label: root.restart-label;
+            description: root.restart-desc;
+            SectionButton {
+                label: @tr("Restart Now");
+                icon: "";
+                primary: true;
+                clicked => { UpdaterUi.restart(); }
+            }
+        }
+
+        // Install and Skip go where no in-app path reaches: the available
+        // version is still worth showing, but the action isn't ours.
+        if root.show-software && root.show-update-available: SectionDivider {}
+        if root.show-update-available: SettingRow {
+            icon: "new_releases";
+            label: root.available-label;
+            description: UpdaterUi.notes-short;
+            // The changelog arrives as one long line; capped to a reading
+            // column it wraps early instead of widening the card.
+            description-max-width: 480px;
+            if !UpdaterUi.system-managed: SectionButton {
+                label: UpdaterUi.is-installing ? @tr("Installing...") : @tr("Download & Install");
+                icon: "";
+                primary: true;
+                button-enabled: !UpdaterUi.is-installing;
+                clicked => { UpdaterUi.install(); }
+            }
+            if !UpdaterUi.system-managed && !UpdaterUi.is-installing
+                    && !UpdaterUi.is-critical: SectionButton {
+                label: @tr("Skip this version");
+                icon: "";
+                primary: false;
+                clicked => { UpdaterUi.skip(); }
+            }
+        }
+        // Stands in for the absent Skip button, so it's clear why this update
+        // can't be dismissed permanently.
+        if root.show-update-available && UpdaterUi.is-critical
+                && !UpdaterUi.system-managed: SettingRow {
+            icon: "shield";
+            label: @tr("Critical update");
+            description: @tr("This update fixes a critical issue and can't be skipped.");
+        }
+        if root.show-update-available && UpdaterUi.is-installing: Rectangle {
+            background: transparent;
+            VerticalLayout {
+                padding-left: Theme.pad-lg;
+                padding-right: Theme.pad-lg;
+                padding-bottom: Theme.pad-md;
+                spacing: Theme.pad-xs;
+
+                ProgressBar {
+                    value: UpdaterUi.download-progress / 100;
+                }
+                Text {
+                    text: UpdaterUi.download-progress + "%";
+                    color: Theme.subtext0;
+                    font-size: Theme.font-size-sm;
+                    horizontal-alignment: right;
+                }
+            }
+        }
+
+        if (root.show-software || root.show-up-to-date || root.show-restart
+                || root.show-update-available) && root.show-error: SectionDivider {}
+        if root.show-error: SettingRow {
+            icon: "error";
+            label: "";
+            description: UpdaterUi.error-message;
+        }
+    }
+}

@@ -129,8 +129,8 @@ DEFAULT_SCENARIOS = list(SCENARIO_SETUP)
 # Both past the database pool's reap, the first counted from the launch and the second from each
 # prompt, so neither startup's reads nor a switch's reach a window. Every connection maps
 # tunebirch.db, and the reaper closes one a minute after its last query (IDLE_TIMEOUT in
-# melodia-store's database/pool/lane.rs). The launch's also clears the heap trim that follows the
-# boot's closes (AFTER_POOL_CLOSES in melodia-app's tasks/heap_trim.rs); pausing or stopping
+# tunebirch-store's database/pool/lane.rs). The launch's also clears the heap trim that follows the
+# boot's closes (AFTER_POOL_CLOSES in tunebirch-app's tasks/heap_trim.rs); pausing or stopping
 # playback sets off another inside the window, which no default scenario does.
 DEFAULT_SETTLE_SECONDS = "90"
 DEFAULT_SWITCH_SETTLE_SECONDS = "70"
@@ -190,7 +190,7 @@ def parse_settings(argv: list[str] | None) -> Settings:
     parser.add_argument(
         "--exe",
         metavar="PATH",
-        help="Binary to launch. Defaults to the release build: cargo build --release -p melodia",
+        help="Binary to launch. Defaults to the release build: cargo build --release -p tunebirch",
     )
     parser.add_argument(
         "--data-dir",
@@ -405,7 +405,7 @@ class Target:
 def launch(settings: Settings) -> Target:
     exe = settings.exe
     if not exe.is_file() or not os.access(exe, os.X_OK):
-        raise Failure(f"No Tunebirch binary at {exe}. Build one with: cargo build --release -p melodia")
+        raise Failure(f"No Tunebirch binary at {exe}. Build one with: cargo build --release -p tunebirch")
 
     # A session of its own, so Ctrl-C here or closing the terminal leaves Tunebirch running. On
     # Windows that means no console at all, since a console build would otherwise share this one.

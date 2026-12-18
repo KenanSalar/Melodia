@@ -30,7 +30,7 @@ jobs:
     # Debug info to zero rather than `line-tables-only`: LLVM coverage carries
     # its own region table in `__llvm_covmap` and reads no DWARF, so the report
     # renders identically without it and nothing reads a backtrace here.
-    # `CARGO_BUILD_JOBS` caps memory, not CPU: `melodia-ui`'s codegen threads
+    # `CARGO_BUILD_JOBS` caps memory, not CPU: `tunebirch-ui`'s codegen threads
     # draw jobserver tokens, and this build has OOM-killed the runner (143).
     env:
       CARGO_BUILD_JOBS: 4
@@ -50,7 +50,7 @@ jobs:
 
       # One instrumented run feeds both outputs; the report phases re-run nothing.
       # No `--ignore-filename-regex`: cargo-llvm-cov's defaults already drop its
-      # whole target dir, `melodia-ui`'s generated `app-window.rs` included.
+      # whole target dir, `tunebirch-ui`'s generated `app-window.rs` included.
       # Without `pipefail`, `tee` swallows a failing `report` and publishes an
       # empty summary.
       - name: Run tests with coverage

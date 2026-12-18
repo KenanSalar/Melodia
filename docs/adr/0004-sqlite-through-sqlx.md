@@ -33,4 +33,4 @@ installed Tunebirch unable to open its own library until that branch shipped.
 
 This ADR was written in September 2026. No argument for this choice existed anywhere in the
 repository; it is reconstructed from the schema, the pool configuration in
-`crates/melodia-store/src/database/mod.rs` and the maintainer's account.
+`crates/tunebirch-store/src/database/mod.rs` and the maintainer's account.

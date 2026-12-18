@@ -191,7 +191,7 @@ fast_image_resize = { version = "6.2.0", features = ["image"] }
 # IDCTs by coefficient content, not by request). Every tier draws a cover far smaller
 # than the store holds; `image_decode::decode_capped_to` falls back to `image`.
 jpeg-decoder = "0.3.2"
-# Material 3 dynamic colour. `quantize` is turned on by melodia-artwork alone, the one
+# Material 3 dynamic colour. `quantize` is turned on by tunebirch-artwork alone, the one
 # crate that picks a seed from pixels; `serde` and `libm` stay off.
 material-colors = "0.5.0"
 # The backdrop's quantizer, beside rather than instead of the one above: median-cut
@@ -423,7 +423,7 @@ strip = "debuginfo"
 #
 # The cost to re-check if this ever moves is frame time, not throughput: some of what this
 # sizes down is property-binding evaluation, which runs per frame rather than at mount.
-[profile.release.package.melodia-ui]
+[profile.release.package.tunebirch-ui]
 opt-level = "s"
 
 # Line tables keep file:line in a backtrace and drop the variable records only a debugger
@@ -512,4 +512,4 @@ rowan = { opt-level = 3 }
 # it touches. On MSVC an rlib is a COFF archive with 32-bit member offsets, and rustc panics
 # writing one that outgrows them rather than erroring; GNU archives move to a 64-bit symbol
 # table, so only Windows sees it. Named so it holds when the profile's `debug` is raised.
-melodia-views = { debug = "line-tables-only" }
+tunebirch-views = { debug = "line-tables-only" }

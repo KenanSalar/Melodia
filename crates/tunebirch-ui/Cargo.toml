@@ -1,0 +1,29 @@
+[package]
+name = "tunebirch-ui"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+description = "Compiled Slint UI for Tunebirch"
+publish = false
+
+[lib]
+# As in every lib here: nothing in it is a doc example, and this one is
+# `slint::include_modules!()` over the whole generated UI. Without it, the first
+# `cargo test --workspace` sends rustdoc walking all of it.
+doctest = false
+# There is no `#[test]` or bench here, and either flag left at its default
+# compiles that generated file a second time in test mode, the one thing this
+# crate exists to avoid: `--all-targets` reads both, `cargo test` only `test`.
+# Clippy still lints the lib through `RUSTC_WORKSPACE_WRAPPER`.
+test = false
+bench = false
+
+[dependencies]
+slint.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
+
+[lints]
+workspace = true

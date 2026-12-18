@@ -1,21 +1,21 @@
 ---
 paths:
-  - crates/melodia-app/src/library/**/*.rs
-  - crates/melodia-app/src/tasks/file_event_processor/**/*.rs
-  - crates/melodia-store/src/database/**/*.rs
-  - crates/melodia-store/src/media/ingest/**/*.rs
-  - crates/melodia-store/src/media/cue/**/*.rs
-  - crates/melodia-artwork/src/media/image/**/*.rs
-  - crates/melodia-core/src/config.rs
-  - crates/melodia-core/src/utils/audio_ext.rs
-  - crates/melodia-core/src/utils/fold.rs
-  - crates/melodia-core/src/utils/trash_dir.rs
-  - crates/melodia-net/src/services/net/lyrics_directory/recording.rs
-  - crates/melodia-platform/src/services/platform/single_instance.rs
-  - crates/melodia-views/src/ui/playlists/**/*.rs
-  - crates/melodia-ui/ui/views/my-library/playlist-detail.slint
-  - crates/melodia-ui/ui/components/track-list/track-context-menu.slint
-  - crates/melodia-ui/ui/components/dialog/tag-editor-body.slint
+  - crates/tunebirch-app/src/library/**/*.rs
+  - crates/tunebirch-app/src/tasks/file_event_processor/**/*.rs
+  - crates/tunebirch-store/src/database/**/*.rs
+  - crates/tunebirch-store/src/media/ingest/**/*.rs
+  - crates/tunebirch-store/src/media/cue/**/*.rs
+  - crates/tunebirch-artwork/src/media/image/**/*.rs
+  - crates/tunebirch-core/src/config.rs
+  - crates/tunebirch-core/src/utils/audio_ext.rs
+  - crates/tunebirch-core/src/utils/fold.rs
+  - crates/tunebirch-core/src/utils/trash_dir.rs
+  - crates/tunebirch-net/src/services/net/lyrics_directory/recording.rs
+  - crates/tunebirch-platform/src/services/platform/single_instance.rs
+  - crates/tunebirch-views/src/ui/playlists/**/*.rs
+  - crates/tunebirch-ui/ui/views/my-library/playlist-detail.slint
+  - crates/tunebirch-ui/ui/components/track-list/track-context-menu.slint
+  - crates/tunebirch-ui/ui/components/dialog/tag-editor-body.slint
   - migrations/**/*.sql
 ---
 
