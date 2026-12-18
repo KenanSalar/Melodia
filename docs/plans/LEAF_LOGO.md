@@ -1,8 +1,8 @@
 # Plan: the birch-leaf logo
 
-Status: proposed. Each phase is ticked here in its own change.
+Status: in progress. Each phase is ticked here in its own change.
 
-- [ ] Phase 1: the leaf becomes `logo.svg`, and every raster is rebuilt from it (Linux)
+- [x] Phase 1: the leaf becomes `logo.svg`, and every raster is rebuilt from it (Linux)
 - [ ] Phase 2: hand checks, Linux and Windows
 - [ ] Phase 3: the README screenshots
 - [ ] Phase 4: Discord and GitHub, around the release
