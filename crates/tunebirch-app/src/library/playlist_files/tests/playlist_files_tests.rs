@@ -332,7 +332,8 @@ async fn a_playlist_that_cannot_be_read_is_reported_without_stopping_the_batch()
 
 /// The three match categories over one file, which is the only place their sum is checkable. A
 /// category that silently swallowed an entry would leave the user a shorter playlist and a
-/// completion toast claiming otherwise.
+/// completion toast claiming otherwise. The hash tag is spelled as an export written before the
+/// rename, which imports until #116.
 #[tokio::test]
 async fn every_entry_is_counted_as_matched_by_path_by_hash_or_missing() -> Result<(), AppError> {
     let tmp = tempfile::tempdir()?;
@@ -342,7 +343,7 @@ async fn every_entry_is_counted_as_matched_by_path_by_hash_or_missing() -> Resul
     let text = format!(
         "#EXTM3U\n#PLAYLIST:Mixed\n\
          #EXTINF:-1,Alpha Song\n{here}\n\
-         #EXTINF:-1,Beta Song\n#TUNEBIRCH-HASH:{hash}\n{moved}\n\
+         #EXTINF:-1,Beta Song\n#MELODIA-HASH:{hash}\n{moved}\n\
          #EXTINF:-1,Nowhere\n{gone}\n",
         here = tmp.path().join("a.mp3").to_string_lossy(),
         hash = hash_of("Beta Song"),

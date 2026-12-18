@@ -157,13 +157,14 @@ fn an_export_keeps_the_directory_s_account_apart_from_the_user_s_answers() {
     );
 }
 
-/// The tag is a comment, so everything that is not this build skips it — including this build
-/// before the tag existed, and every other player the export is meant to open in.
+/// The tag is a comment, so everything that is not this build skips it: this build before the tag
+/// existed, and every other player the export is meant to open in. Both texts spell an export
+/// written before the rename, which imports until #116.
 #[test]
 fn a_reader_that_does_not_know_the_website_tag_still_reads_the_station() {
     let text = "#EXTM3U\n\
                 #EXTINF:-1,Nidaa FM\n\
-                #TUNEBIRCH-WEBSITE:https://nidaa.fm/\n\
+                #MELODIA-WEBSITE:https://nidaa.fm/\n\
                 #SOMETHING-ELSE:ignored\n\
                 https://example.test/one\n";
     assert_eq!(
@@ -182,7 +183,7 @@ fn a_reader_that_does_not_know_the_website_tag_still_reads_the_station() {
     // And an entry with no tag above it must not inherit the previous one's.
     let two = "#EXTM3U\n\
                #EXTINF:-1,One\n\
-               #TUNEBIRCH-WEBSITE:https://one.example/\n\
+               #MELODIA-WEBSITE:https://one.example/\n\
                https://example.test/one\n\
                #EXTINF:-1,Two\n\
                https://example.test/two\n";

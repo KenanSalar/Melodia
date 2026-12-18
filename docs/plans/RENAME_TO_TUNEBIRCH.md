@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 6 done; Phase 7 next; Phase 8 follows the merge) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 7 done; Phase 8 follows the merge) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -689,13 +689,11 @@ took from 554 to 562.
   - `TUNEBIRCH_DATA_DIR` is set: skip the move. The old `MELODIA_DATA_DIR` is logged when present.
 - `backup.rs` drops `adopt_legacy` and its legacy paragraph. `legacy_move`'s `//!` names #116,
   which carries the date the window closes once the release sets it (Phase 8, step 10).
-- **Pins round 1 removed, which Phase 7 restores first.** Nothing holds these until then:
+- **Pins round 1 removed, restored in Phase 7:**
   - `backup_tests.rs`'s `legacy_backups_are_adopted_and_then_pruned` went with `adopt_legacy`
-    (`git log -S legacy_backups_are_adopted` finds it). It is rewritten against
-    `legacy_move::inside`'s backup renames, fixture and all: the loose names, the live database and
-    a hand-made backup as decoys, and a version already kept. Pruning stays pinned in `backup.rs`.
-  - The export parsers' fixtures now spell `#TUNEBIRCH-`, so nothing reads an old `#MELODIA-`
-    export (D2).
+    (`git log -S legacy_backups_are_adopted` finds it).
+  - The export parsers' fixtures were flipped to `#TUNEBIRCH-`, so nothing read an old
+    `#MELODIA-` export (D2).
 - **Hand check, Linux (passed 2026-12-16).**
   - **The real dev move:** the first `cargo mcp` moved `Melodia-dev` to `Tunebirch-dev`, then
     backed up, migrated (Phase 3's migration, first time on this database) and compacted it.
@@ -1207,8 +1205,27 @@ draws.
       dev folder's 24 queued loves go to Last.fm on every launch, refused with "error 33: Pro
       Required".
 
-### Phase 7: Tests
-- Starts with the pins Phase 4 lists as removed.
+### Phase 7: Tests (done)
+- **The scope:** the two pins Phase 4 removed, made to hold for Tunebirch. No other test was
+  added. Nothing else was disabled, the other test functions the branch removed being renamed or
+  gone with the code they covered.
+- **The backup pin** is rewritten against the move's `rename_backups`, in
+  `boot/tests/legacy_move_inside_tests.rs`, keeping the original's fixture. The loose scheme and
+  the pre-migration backup are adopted, and the live database and a hand-made backup are its
+  decoys. A version already kept as `tunebirch-v…` keeps its copy. Pruning stays pinned in
+  `backup_tests.rs`, so the test stops at the six adopted names.
+- **The export pin:** the two import fixtures whose assertions need the tag read spell
+  `#MELODIA-` again. They are the hash match in `playlist_files_tests.rs` and the website in
+  `radio_files_tests.rs`. The writer's round trips keep the new spelling covered.
+- Both are compat pieces: #116 deletes the test file with `legacy_move/`, and flips the two
+  fixtures back once the old prefix stops being read.
+- **Checks (passed 2026-12-18):**
+  - Each pin fails on the code it guards:
+    - a loose-backup matcher taking any `melodia.db…` name, which moved the live database
+    - an adoption that renames over the kept copy, which overwrote it
+    - `value_in` without the old prefix, which failed exactly the two export tests of
+      `tunebirch-app`'s 1,124
+  - fmt, clippy and the whole suite: 5,294 tests, no failures.
 
 ### Phase 8: owner tasks, around the tag (after the PR with Phases 6 and 7 has merged)
 1. Set `RADIO_BLOCKLIST` again from a local build of the branch, then rename the repo to

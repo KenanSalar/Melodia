@@ -229,3 +229,7 @@ fn loose_backup_version(name: &str) -> Option<i64> {
 fn backup_name(version: i64) -> String {
     format!("{}-v{version}{BACKUP_SUFFIX}", brand::SLUG)
 }
+
+#[cfg(test)]
+#[path = "../tests/legacy_move_inside_tests.rs"]
+mod tests;
