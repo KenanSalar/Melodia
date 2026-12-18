@@ -1,6 +1,6 @@
 # Plan: rename Melodia to Tunebirch (#115)
 
-Status: **in progress** (Phases 0 to 4, 5a and 5b done; 5c next) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
+Status: **in progress** (Phases 0 to 4, 5a and 5b done; 5c next, then Phases 6 and 7; Phase 8 follows the merge) · Created: 2026-12-14 · Issue: #115 · Closes the window: #116
 
 ## Context
 
@@ -88,7 +88,7 @@ Each finding below was checked against the code on 2026-12-14.
 9. **The issue's open attestation question, answered.** `gh attestation verify --repo` compares
    against the repo name recorded in the certificate when the attestation was signed. GitHub's
    manual says verification "cannot detect whether the repository or owner has since been
-   renamed". Phase 6 checks which spelling verifies the old releases.
+   renamed". Phase 8 checks which spelling verifies the old releases.
 
 The rest of the issue holds:
 - the six artwork columns
@@ -121,7 +121,7 @@ The rest of the issue holds:
 ## Branch and release
 
 Every phase lands on `feat/app-rename`, and the branch goes into `main` as one PR. That PR is the
-rename release, with Phase 6 around its tag.
+rename release, with Phase 8 around its tag.
 
 - **AppImage and tarball installs** on v0.25.0 or older download the rename by hand once. Their
   installed updater can't swap anything in, and a separate bridge release would have needed the
@@ -171,7 +171,7 @@ took from 554 to 562.
 - The trademark search is clean (Name checks).
 - The redirect needs no rehearsal: `imsnif/what`, renamed to `imsnif/bandwhich` under the same
   owner, answers its old `/releases/latest/download/<asset>` with a 301 to the new name and then a
-  200 (2026-12-15). Phase 6 step 2 checks the real repo.
+  200 (2026-12-15). Phase 8 step 2 checks the real repo.
 
 ### Phase 1: the updater installs AppImage and tarball updates (done)
 - **Fix:**
@@ -271,7 +271,7 @@ took from 554 to 562.
   - the export tags (D2)
   - the legacy names in `backup.rs` and `desktop_integration.rs`, which name files older releases
     left behind
-  - `MelodiaUpdater`, `MelodiaTray`, `SupportMelodia` and `MELODIA_REPO_ROOT` (Phase 7)
+  - `MelodiaUpdater`, `MelodiaTray`, `SupportMelodia` and `MELODIA_REPO_ROOT` (Phase 6)
 - **No test file changed**: the suite pins most of the renamed values and passed unchanged.
   - The hand check below covers the MPRIS names, the tray's, the socket and the window title.
   - Nothing pins these, so each was read against its old literal, and `RELEASES_BASE` against the
@@ -574,7 +574,7 @@ took from 554 to 562.
       link dangles once the binary is gone, so the link was never removed. Reproduced against
       HEAD's script.
     - The crates' `description` fields say Tunebirch. Nothing reads them, and the crate names
-      wait for Phase 7.
+      wait for Phase 6.
     - **A fix to the move, found by the hand check below:**
       - `single_instance::Claim` gains `Held`, for a live copy that holds the name but takes no
         launch: its forward fails, or a restart's wait runs out. Both cases returned `Unenforced`
@@ -687,8 +687,8 @@ took from 554 to 562.
       refuses every later move, and the library comes up empty.
   - `TUNEBIRCH_DATA_DIR` is set: skip the move. The old `MELODIA_DATA_DIR` is logged when present.
 - `backup.rs` drops `adopt_legacy` and its legacy paragraph. `legacy_move`'s `//!` names #116,
-  which carries the date the window closes once the release sets it (Phase 6, step 10).
-- **Pins round 1 removed, which Phase 8 restores first.** Nothing holds these until then:
+  which carries the date the window closes once the release sets it (Phase 8, step 10).
+- **Pins round 1 removed, which Phase 7 restores first.** Nothing holds these until then:
   - `backup_tests.rs`'s `legacy_backups_are_adopted_and_then_pruned` went with `adopt_legacy`
     (`git log -S legacy_backups_are_adopted` finds it). It is rewritten against
     `legacy_move::inside`'s backup renames, fixture and all: the loose names, the live database and
@@ -805,7 +805,7 @@ took from 554 to 562.
     - `UserChoice` is hash-protected, and it names a ProgId the upgrade removes. This machine's
       `.mp3` is one such default.
     - The reset is taken in this release rather than at #116, which would only move it. The
-      release notes say so (Phase 6), and `crates/melodia/Cargo.toml`'s `[[bin]]` comment changes
+      release notes say so (Phase 8), and `crates/melodia/Cargo.toml`'s `[[bin]]` comment changes
       with it.
   - Relaunch on `TUNEBIRCH_RELAUNCH OR MELODIA_RELAUNCH`, both `Property` elements
     `Secure="yes"`: the elevated half sees no public property without it.
@@ -853,7 +853,7 @@ took from 554 to 562.
         `libc6 (>= 2.39)`, and the RPM's highest `GLIBC_` requirement is 2.39.
       - The deb installed in `ubuntu:24.04` (glibc 2.39) and `debian:trixie` (2.41), and both
         `/usr/bin/tunebirch` and the `/usr/bin/melodia` link printed `Tunebirch 0.25.0`.
-    - Checked again on the rename release's draft (Phase 6, step 12), since CI builds the
+    - Checked again on the rename release's draft (Phase 8, step 12), since CI builds the
       artifacts that ship.
 - **Round 2's Linux checks (passed 2026-12-17):**
   - **Static:**
@@ -881,7 +881,7 @@ took from 554 to 562.
     - **Ubuntu 26.04:** the same through the old helper's `deb` path. apt removed `melodia`,
       `/usr/bin/melodia` prints `Tunebirch 0.25.0`, and `apt purge tunebirch` left nothing.
     - Debian trixie couldn't host this check: v0.25.0's x86_64 deb needs `libc6 (>= 2.43)`,
-      because it was built on `ubuntu-26.04`, and trixie has 2.41. Phase 6 step 12 installs the
+      because it was built on `ubuntu-26.04`, and trixie has 2.41. Phase 8 step 12 installs the
       rename release's deb there.
   - **The tarball scripts, under a scratch `HOME`:**
     - Ran v0.25.0's `install-linux.sh`, then the new one.
@@ -978,7 +978,7 @@ took from 554 to 562.
     - `RelaunchTunebirch` started Tunebirch unelevated, and it moved the folder while msiexec was
       still finishing. `%LOCALAPPDATA%\Melodia` was gone after the second boot.
     - Open with lists Tunebirch for `.mp3`, `.flac` and `.cue`, and Default apps opens on its
-      page. The `.mp3` default still named the removed ProgId: the reset Phase 6 announces.
+      page. The `.mp3` default still named the removed ProgId: the reset Phase 8 announces.
     - The media session's source is `Tunebirch.exe`.
   - **The new client's own upgrade (passed):** 0.25.1 was running, and the 0.25.2 MSI ran with
     `TUNEBIRCH_RELAUNCH=1`. It closed in 4 s and relaunched unelevated.
@@ -1043,11 +1043,11 @@ took from 554 to 562.
         matches the release's digest.
 
 **4d. Docs**
-- README (with the attestation command Phase 6 step 8 confirms), CONTRIBUTING (the coverage
-  URL), SECURITY and the issue templates. FUNDING names only a crate path, so it waits for Phase 7.
+- README (with the attestation command Phase 8 step 8 confirms), CONTRIBUTING (the coverage
+  URL), SECURITY and the issue templates. FUNDING names only a crate path, so it waits for Phase 6.
 - `licenses/ATTRIBUTION.txt` and `packaging/debian-copyright`.
 - CLAUDE.md, `.claude/rules/*` and the ADR mentions, and `.gitignore`. `.cargo/config.toml` holds
-  only `MELODIA_REPO_ROOT` (Phase 7).
+  only `MELODIA_REPO_ROOT` (Phase 6).
 
 ### Phase 5: the new logo and the Tunebirch theme
 **5a. The logo (done)** (the prepared one,
@@ -1077,7 +1077,7 @@ took from 554 to 562.
   - `assets/icons/tray.png` (64×64).
   - The Discord art in `assets/discord/`, from `gen-discord-assets.py`. The script reads the one
     SVG, and its `BACKGROUND` is the tile's petrol `#0F5E5A`. The play and pause badges are flat
-    apricot `#F79A62`, the waveform's colour. The art is uploaded in Phase 6.
+    apricot `#F79A62`, the waveform's colour. The art is uploaded in Phase 8.
 - **Deleted, since nothing recolours the logo any more:**
   - `Theme.brand-mark` and the titlebar's `colorize`
   - the tray's light-panel repaint:
@@ -1113,7 +1113,25 @@ took from 554 to 562.
 
 **5c.** The README screenshots are retaken once the logo and the theme are in.
 
-### Phase 6: owner tasks, around the tag (after the PR with Phases 7 and 8 has merged)
+### Phase 6: the crates pass (no behaviour change)
+- The 14 crates and their folders, and `-p` in the workflows and scripts.
+- `MELODIA_REPO_ROOT`.
+- The log filter prefix `melodia=` changes in the same commit as the crate names.
+- `packaging.rs`'s `RUNTIME_NAMED` (`melodia/main.rs`).
+- The catalog basename, which comes from the UI package name.
+- `MelodiaUpdater`, `MelodiaTray` and `SupportMelodia`/`support-melodia`.
+- **Found by Phase 4's round 2 survey:**
+  - The deb's `name` key in `crates/melodia/Cargo.toml`, redundant once the package is
+    `tunebirch`.
+  - The `melodia::…` frame strings in `diagnostics_tests.rs` and `crash_report_tests.rs`.
+  - The payload text of the updater's signed test fixtures, `test-data.bin` and
+    `test-data-versioned.bin`. They are re-signed with fresh test keys, as
+    `regen-versioned.sh` does.
+
+### Phase 7: Tests
+- Starts with the pins Phase 4 lists as removed.
+
+### Phase 8: owner tasks, around the tag (after the PR with Phases 6 and 7 has merged)
 1. Set `RADIO_BLOCKLIST` again from a local build of the branch, then rename the repo to
    `KenanSalar/Tunebirch` right before pushing the tag.
 2. `curl -sSL` the old `releases/latest/download/latest.json` and its `.minisig`; both should return
@@ -1121,8 +1139,9 @@ took from 554 to 562.
 3. Never create a repo named Melodia on the account again. That would end the redirect.
 4. Coverage moves to `kenansalar.github.io/Tunebirch`. Pages project sites aren't redirected.
 5. Update the description, topics, social preview and project board.
-6. Discord portal: rename the application and keep its ID. Upload the art under the `melodia` and
-   `tunebirch` keys.
+6. Discord portal (done ahead of the tag): the application is renamed Tunebirch and keeps its ID,
+   and every Rich Presence image carries the new art, under `tunebirch` and under `melodia`, the
+   key v0.25.0 and older send.
 7. Last.fm: rename the API application if the site allows it, and keep the key.
 8. Attestations: the README and `release.yml` use `gh attestation verify <file> --owner KenanSalar`.
    It verified v0.25.0's tarball and RPM on 2026-12-17, and a wrong owner failed. Confirm it on a
@@ -1150,24 +1169,6 @@ took from 554 to 562.
       `/usr/bin/tunebirch --version` prints `Tunebirch <ver>` in both. Round 2 couldn't run this
       on trixie against v0.25.0's deb.
     - A floor above 2.39 means the draft is rebuilt before anything is published.
-
-### Phase 7: the crates pass (no behaviour change)
-- The 14 crates and their folders, and `-p` in the workflows and scripts.
-- `MELODIA_REPO_ROOT`.
-- The log filter prefix `melodia=` changes in the same commit as the crate names.
-- `packaging.rs`'s `RUNTIME_NAMED` (`melodia/main.rs`).
-- The catalog basename, which comes from the UI package name.
-- `MelodiaUpdater`, `MelodiaTray` and `SupportMelodia`/`support-melodia`.
-- **Found by Phase 4's round 2 survey:**
-  - The deb's `name` key in `crates/melodia/Cargo.toml`, redundant once the package is
-    `tunebirch`.
-  - The `melodia::…` frame strings in `diagnostics_tests.rs` and `crash_report_tests.rs`.
-  - The payload text of the updater's signed test fixtures, `test-data.bin` and
-    `test-data-versioned.bin`. They are re-signed with fresh test keys, as
-    `regen-versioned.sh` does.
-
-### Phase 8: Tests
-- Starts with the pins Phase 4 lists as removed.
 
 ## Verification
 - **Every phase with a source edit:** `cargo fmt --all`, then
@@ -1212,12 +1213,12 @@ took from 554 to 562.
   - `git grep -i melodia`, crate names aside, shows only:
     - the compat pieces #116 lists
     - Phase 5's logo files and icon
-    - Phase 7's identifiers
+    - Phase 6's identifiers
     - the two shipped migrations
 
     Passed 2026-12-17, once `gen-discord-assets.py`'s scratch prefix took the new name. ADR
     0018's `melodia-podcast` and `melodia-radio` are hypothetical crate names, so they go with
-    Phase 7.
+    Phase 6.
 - **Phase 5:**
   - the titlebar mark on a light and a dark palette
   - the tray icon on a light and a dark panel
