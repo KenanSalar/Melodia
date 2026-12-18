@@ -1239,10 +1239,11 @@ detail shot.
   - A dev build's taskbar entry shows Wayland's generic icon until the renamed package is
     installed: Plasma finds the icon through `io.github.kenansalar.Tunebirch.desktop`, and only
     v0.25.0's `com.github.kenansalar.melodia.desktop` is on the machine.
-  - Still open:
-    - On Windows: the tray in a light and a dark taskbar, the MSI's and the exe's icons, and
-      clippy over the Windows-only edits.
-    - The launcher icon after a package install.
+  - The launcher icon needs no install of its own. Phase 4's package upgrades proved the names it
+    is found by, and 5a changes only the file every packager copies to `tunebirch.svg`, plain
+    paths and a rect that any SVG renderer draws.
+  - Still open, on Windows: the tray in a light and a dark taskbar, the MSI's and the exe's
+    icons, and clippy over the Windows-only edits.
 
   5b passed 2026-12-18 on a `cargo mcp` build over a copied data folder, its colours taken as
   proposed.
