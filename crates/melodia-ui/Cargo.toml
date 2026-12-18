@@ -8,15 +8,16 @@ description = "Compiled Slint UI for Tunebirch"
 publish = false
 
 [lib]
-# Same reason the root package sets it: nothing here is a doc example, and this
-# lib is `slint::include_modules!()` over a ~390k-line generated file. Without
-# it, the first `cargo test --workspace` sends rustdoc walking all of it.
+# As in every lib here: nothing in it is a doc example, and this one is
+# `slint::include_modules!()` over the whole generated UI. Without it, the first
+# `cargo test --workspace` sends rustdoc walking all of it.
 doctest = false
-# There is no `#[test]` here to run, and `--workspace` would otherwise compile
-# that generated file a second time as a test target — the one thing this crate
-# exists to avoid. Clippy still lints the lib through `RUSTC_WORKSPACE_WRAPPER`,
-# so nothing is dropped from the gate.
+# There is no `#[test]` or bench here, and either flag left at its default
+# compiles that generated file a second time in test mode, the one thing this
+# crate exists to avoid: `test` under `cargo test --workspace`, `bench` under
+# `--all-targets`. Clippy still lints the lib through `RUSTC_WORKSPACE_WRAPPER`.
 test = false
+bench = false
 
 [dependencies]
 slint.workspace = true
