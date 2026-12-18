@@ -1220,7 +1220,8 @@ draws.
 5. Update the description, topics, social preview and project board.
 6. Discord portal (done ahead of the tag, 2026-12-18): the application is renamed Tunebirch and
    keeps its ID, and 5e's art is uploaded where `gen-discord-assets.py`'s docstring places it.
-7. Last.fm: rename the API application if the site allows it, and keep the key.
+7. Last.fm: keep the key. The site can't rename the API application, so after publishing, send
+   #216's email, which asks for the rename too.
 8. Attestations: the README and `release.yml` use `gh attestation verify <file> --owner KenanSalar`.
    It verified v0.25.0's tarball and RPM on 2026-12-17, and a wrong owner failed. Confirm it on a
    rename-release asset.
@@ -1239,7 +1240,8 @@ draws.
     after the first run, 2026-12-16). So does a default app chosen for audio files: `mimeapps.list`
     names the old desktop ID, which the release removes, and the freedesktop spec skips an entry
     whose app is no longer installed, with no way to carry it across a rename
-    (`mime-apps/latest/default.html`).
+    (`mime-apps/latest/default.html`). Last.fm still lists the app as Melodia when a user connects
+    it, until Last.fm renames the API application (step 7).
 12. Before publishing the draft, check the x86_64 glibc floor (4c):
     - `rpm -qp --requires` on the x86_64 RPM names no `GLIBC_` above 2.39, and the deb's
       `Depends` asks for no `libc6` above 2.39.
