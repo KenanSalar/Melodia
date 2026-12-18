@@ -6721,7 +6721,7 @@ checksum = "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31"
 
 [[package]]
 name = "tunebirch"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "allocation-counter",
  "async-compat",
@@ -6754,7 +6754,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-app"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "blake3",
  "dirs",
@@ -6800,7 +6800,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-artwork"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "blake3",
  "color-thief",
@@ -6821,7 +6821,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-audio"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "ebur128",
  "icy-metadata",
@@ -6843,7 +6843,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-core"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "dirs",
  "dunce",
@@ -6863,7 +6863,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-engine"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "cpal",
  "log",
@@ -6882,7 +6882,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-integrations"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "log",
  "lru",
@@ -6906,7 +6906,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-net"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "blake3",
  "futures-util",
@@ -6924,7 +6924,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-platform"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "blake3",
  "dirs",
@@ -6950,7 +6950,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-playback"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "alsa",
  "biquad",
@@ -6973,7 +6973,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-store"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "blake3",
  "chardetng",
@@ -6998,7 +6998,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-testkit"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "image",
  "tempfile",
@@ -7006,7 +7006,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-ui"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "slint",
  "slint-build",
@@ -7014,7 +7014,7 @@ dependencies = [
 
 [[package]]
 name = "tunebirch-views"
-version = "0.25.0"
+version = "0.26.0"
 dependencies = [
  "async-compat",
  "image",
