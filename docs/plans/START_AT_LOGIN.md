@@ -1,0 +1,302 @@
+# Plan: Start at Login and a hidden start (#224, #225)
+
+Status: proposed. Each phase is ticked here in its own change.
+
+- [ ] Phase 1: `--hidden`, a start that goes straight to the tray
+- [ ] Phase 2: the Start at Login switch, Windows and Linux
+- [ ] Phase 3: Windows closes a copy hidden in the tray for an installer or a session end
+- [ ] Phase 4: Tests
+
+## What changes for the user
+
+Today every start draws the window: from the Start menu, a Startup-folder shortcut, or
+`~/.config/autostart`. Nothing starts Tunebirch at login. A script that closes the window once the
+tray is up still flashes it and races the tray. On Windows, an MSI that Tunebirch didn't start itself
+(a downloaded MSI, winget, Settings ▸ Apps) asks each top-level window to close. When the copy is
+hidden in the tray with Close to Tray on, the main window hides again and winit's message window is
+destroyed. The copy then runs on with a dead tray and the data folder held until the Restart Manager
+kills it, and it loses what it writes at quit.
+
+After this lands, Settings ▸ Window has a Start at Login switch, off by default:
+- **On:** Tunebirch starts at login hidden in the tray and no window is drawn. The window comes from
+  the tray's Show / Hide Window, from a second launch, or from opening a file.
+- **By hand:** `tunebirch --hidden` starts the same way.
+- **No tray:** a hidden start shows the window. That covers the tray icon switched off, and Linux with
+  no StatusNotifier host.
+- **Turned off elsewhere:** the switch reads off when Task Manager, Windows Settings or the desktop's
+  autostart settings switched the entry off.
+- **Windows:** an installer or a logoff closes a copy hidden in the tray the way the tray's Quit
+  does, saving state.
+
+What keeps working:
+- Any start without the flag shows the window.
+- A second launch raises the window, hidden or not.
+- A restart that a setting asks for comes back shown. `shutdown.rs:137,157` respawns with no
+  arguments, and the MSI's relaunch passes none either (`main.wxs:128`).
+- Close to Tray and the tray menu.
+- Files on the command line.
+
+## Decisions
+
+- **The window is created hidden, so media keys work before the first show.** Slint 1.19.1 creates
+  every window on `resumed` with `visible` forced off (`i-slint-backend-winit/winitwindowadapter.rs:741`).
+  The exception is a hidden window on Wayland, which waits for its first show (`lib.rs:670-674`). So
+  on Windows and X11 a hidden start has an `HWND`, and `winit_window().await` resolves. SMTC attaches
+  through that `HWND` instead of on the loop's first pass after `app.show()`. Linux media keys go
+  through MPRIS, which needs no window.
+- **A second `--hidden` launch with no files leaves the running copy alone.** It does this by not
+  connecting at all, because any connection raises the window: the reader calls
+  `on_launch(Vec::new())` on every failure path (`single_instance.rs:199-229`). The frame stays
+  files-only, so an older primary still reads a newer launch. A launch that carries files forwards
+  them as it does today.
+- **The entry is the setting.** Nothing goes into `settings.json`. The switch reads the OS at each
+  start and on every focus, as the Windows app mode is re-read (`winit_filter.rs:303-323`).
+  - Turning it on clears a Task Manager disable mark.
+  - Turning it off deletes the entry.
+- **A development build keeps an entry of its own:** `<app id>.Devel.desktop`, and a
+  `Tunebirch (development)` Run value. That mirrors its separate `Tunebirch-dev` data folder: it can't
+  take over the installed app's entry, and the switch can still be hand-tested under `cargo mcp`.
+- **The MSI removes the entry for the user who uninstalls.** This happens on a full uninstall only,
+  never during an upgrade, because a stale Run value shows as an unnamed "Program" in Task Manager's
+  Startup apps.
+  - RPM and DEB can't reach a user's `~/.config`. The Linux entry therefore carries `TryExec=`, so
+    the session skips it once the binary is gone.
+- **A hidden start shows the window only after the tray has settled.** Linux creates the tray
+  synchronously in `tray_bridge::install`, while Windows defers it to the loop's first pass
+  (`tray_bridge.rs:206-225`). A hidden start posts its "no tray, show the window" check after that
+  deferral. Posted closures run in order, so both platforms read a settled `TRAY_ACTIVE`.
+- **A session end quits the way the tray's Quit does.** On `WM_ENDSESSION` it calls
+  `slint::quit_event_loop()`, and the usual quit path saves state. For an installer, the Restart
+  Manager waits for the exit. For a logoff it is best effort, and the playback monitor's periodic
+  save (`tasks/playback_monitor.rs:41`) already covers the queue and position.
+
+## Structure
+
+Paths below are under `crates/`, and `…` stands for `src/services/platform/` in `tunebirch-platform`.
+
+| File | Owns |
+|---|---|
+| `tunebirch-platform/…/launch.rs` (new) | `Launch { files, start }` and `StartMode::{Shown, Hidden}`, parsed from argv. Also the one spelling of `--hidden`, which the login entry also writes |
+| `tunebirch-platform/…/desktop_entry.rs` (new) | The shipped `.desktop` file rendered with a binary's path (`DESKTOP_ENTRY`, `render_desktop`, `quote_exec`), extracted from `desktop_integration.rs` |
+| `tunebirch-platform/…/login_entry/{mod,xdg,run_key}.rs` (new) | The login entry: its state, enable, disable and refresh, plus `SUPPORTED` and the entry's name (dev or installed) |
+| `tunebirch-platform/…/registry.rs` | Every registry FFI call: string and binary reads beside the DWORD read, plus a set and a delete |
+| `tunebirch-platform/…/session_end.rs` (new, Windows) | The main window's subclass, answering `WM_ENDSESSION` |
+| `tunebirch-views/src/ui/shell/tray_bridge.rs` | `open_window(ui, StartMode)`: either the first show, or the tray-hide state that a hidden start begins in |
+| `tunebirch-views/src/ui/appearance/login_start.rs` (new) | The switch: seeding it, toggling, the re-read on focus, and the failure toast |
+| `tunebirch/src/boot/ui_setup/install.rs` | One Windows step that runs once the window exists: SMTC, the caption polish and the session-end subclass |
+
+Duplication collapsed first:
+- **Argv parsing** gets one home. `single_instance::library_files_from_argv` moves into `launch.rs`.
+- **"After show" work** becomes `winit_window().await`, which works in every start mode. That covers
+  the two Windows `invoke_from_event_loop` sites and the cover retune.
+- **The shipped entry's rendering** is extracted into `desktop_entry.rs` before the login entry
+  becomes its second user.
+- **`updater::INSTALLER_RUNNING`** is deleted in Phase 3. The end-session handler does its job for
+  every installer, not only the in-app updater.
+
+## Prior art
+
+Of the sibling clones, only sonora starts at login and only Strawberry and fooyin have a hidden
+start. None reads back the OS's disable marks.
+
+- **sonora**, `crates/state/src/autostart.rs`.
+  - Taken: the Run value quotes the exe (237-277); StartupApproved is deleted only when the user turns
+    the entry on (279-295); the entry is rewritten at launch so a moved install keeps working
+    (55-79); a failed write reverts the switch and shows a toast (85-106); `$APPIMAGE` comes before
+    the exe path.
+  - Not taken: it treats its own setting as the truth, so a Task Manager disable leaves its switch on.
+    It also uses bare `unsafe` blocks and has no hidden start.
+- **Strawberry**, `src/core/mainwindow.cpp:1062-1104`.
+  - Taken: a hidden start falls back to showing the window when no tray is available or the icon is
+    off.
+  - Not taken: it restores a hidden window from the last session, so a plain launch can open with no
+    window.
+- **fooyin**, `src/gui/mainwindow.cpp:119-136`.
+  - Taken: a hidden start never calls `show()`.
+  - Not taken: it never checks that a tray exists, so the app can be stranded with no way to open it.
+
+## Phase 1: `--hidden`
+
+1. **`launch.rs`.** `Launch::from_argv()` finds `--hidden` anywhere in argv and keeps library files
+   the way `library_files_from_argv` does. `main()` parses it at `main.rs:53`, after the literal-first
+   `--version` and `--logs` branches.
+2. **`single_instance::claim(&Launch)` and `legacy_move::run(&Launch)`.** When the name is taken, a
+   hidden launch with no files returns `Claim::Secondary` without connecting.
+3. **`tray_bridge::open_window`.**
+   - `Shown` calls `ui.show()`.
+   - `Hidden` sets `HIDDEN_TO_TRAY` and calls `set_window_visible(ui, false)`, the state `hide_window`
+     leaves. The first `raise_window` therefore goes through `show_window`, and the visualizer stays
+     off.
+   - `Hidden` then posts the tray check described under Decisions.
+
+   `main.rs:131` calls it, and the anchors in `main_order_tests.rs` follow the change.
+4. **Work that needs the window awaits `winit_window()`.** That is the cover retune's first run
+   (`boot/ui_setup/views.rs:185`, pinned in `ui_setup_tests.rs`), and on Windows SMTC and the caption
+   polish, folded into one step (`install.rs:296-345`).
+   - Geometry needs no change: `open_window` sets it before the window exists (`main.rs:261-267`).
+   - `geometry::reshow()` returns `None` when there is no live reading, so a Wayland first show
+     doesn't rebuild the window.
+5. **Docs.** `desktop-shell.md` gains the hidden start's state under "Tray and media keys", and
+   `launch.rs` joins its `paths:`.
+
+**Grown files:**
+
+| File | Lines now |
+|---|---|
+| `main.rs` | 296 |
+| `tray_bridge.rs` | 359 |
+| `boot/ui_setup/install.rs` | 369 |
+| `views.rs` | 226 |
+| `single_instance.rs` | 344 (shrinks) |
+
+**Edits made blind from Linux:** the Windows step in `install.rs`.
+
+**Hand checks on Linux:**
+- `--hidden` on KDE Plasma, under both Wayland and X11.
+- GNOME without the AppIndicator extension: the window shows.
+- Tray icon switched off: the window shows.
+- While hidden: Show / Hide Window, a second launch, and opening a file.
+- A second `--hidden` launch while running leaves the window hidden.
+- First show on a second monitor and at another scale.
+- The restart a tray-icon change asks for, after a hidden start, comes back shown.
+- MPRIS controls before the first show.
+
+**Hand checks on Windows:**
+- The media overlay and media keys before the first show.
+- The caption colour and icon at first show.
+
+## Phase 2: Start at Login
+
+1. **Extract `desktop_entry.rs`** from `desktop_integration.rs`, and move its tests with it.
+2. **`login_entry`, Linux.**
+   - The entry is `$XDG_CONFIG_HOME/autostart/<name>.desktop`.
+   - It is rendered from the shipped entry with `install_target()`'s path, with ` %F` replaced by
+     `--hidden` and `TryExec=` added.
+   - It reads on when the file is present and has neither `Hidden=true` nor
+     `X-GNOME-Autostart-enabled=false`.
+   - It is written through `atomic_file`, after comparing against what is already on disk.
+3. **`login_entry`, Windows.**
+   - The entry is the Run value under `HKCU\…\CurrentVersion\Run`, holding `"<exe>" --hidden`.
+   - It reads on when the value exists and its twin under `Explorer\StartupApproved\Run` is either
+     absent or has the low bit of its first byte clear. The observed values are `02`/`06` for on and
+     `03` (followed by a timestamp) for off. The format is undocumented, so a test pins the parse.
+   - Enable deletes the twin; disable deletes both values.
+   - No new `windows-sys` feature is needed: `RegSetKeyValueW` and `RegDeleteKeyValueW` sit behind
+     `Win32_System_Registry` alone.
+4. **`login_entry`, everywhere.**
+   - `refresh()` rewrites an entry that is on but differs from what would be written. It runs at boot
+     beside `desktop_integration::refresh_user_install` (`install.rs:274-279`), so a moved AppImage or
+     tarball folder keeps working.
+   - On macOS, `SUPPORTED` is false and the row is hidden.
+5. **The row**, in `window-chrome-section.slint`, after Close to Tray.
+   - Its label and description are declared once and join `has-matches`, the `any-above-*` chain and
+     a divider.
+   - It uses `ToggleSwitch { manual: true }`, with `Settings.start-at-login`, `-supported` and
+     `-changed` added to `settings.slint`.
+   - The description says the window opens instead when no tray is active (`Settings.tray-active`).
+   - The icon is `login`, which needs `scripts/icons.txt`, a re-subset, and a clean
+     `scripts/check-icons.py`.
+6. **`login_start.rs`.**
+   - The write and its read-back run on `spawn_blocking`, and the switch moves only on the read-back.
+   - A failed write logs and shows an `OperationFailed` toast.
+   - `winit_filter::on_focus` re-reads the state.
+7. **`uninstall-linux.sh`** removes `${XDG_CONFIG_HOME:-$HOME/.config}/autostart/<app id>.desktop`.
+8. **Translations:** run `scripts/update-translations.py`, then fill every catalog.
+9. **Docs.**
+   - README: the System integration bullet covers the switch and `--hidden`.
+   - `desktop-shell.md`:
+     - the login entry joins what the Focused arm re-reads;
+     - its names are spelled in `login_entry` and `uninstall-linux.sh` (and `main.wxs` from
+       Phase 3);
+     - the new files join `paths:`.
+   - `unsafe-rust.md`: its table and counts cover the new registry calls.
+   - `ui-patterns.md`: the platform-gated bullet points at the owning module's `*_SUPPORTED`
+     constant, not only `library::playback`'s.
+
+**Grown files:**
+
+| File | Lines now |
+|---|---|
+| `registry.rs` | 44 |
+| `window-chrome-section.slint` | 326 |
+| `settings.slint` | 663 |
+| `winit_filter.rs` | 403 |
+| `appearance/install.rs` | 187 |
+| `uninstall-linux.sh` | 96 |
+| `desktop_integration.rs` | 219 (shrinks) |
+
+**Edits made blind from Linux:** `registry.rs` and `login_entry/run_key.rs`.
+
+**Hand checks:**
+- Switch on, log out, log back in: on KDE Plasma, on GNOME with and without the AppIndicator
+  extension, and on Windows 11.
+- Turn the entry off in KDE's Autostart settings, GNOME Tweaks, Task Manager, and Settings ▸ Apps ▸
+  Startup; then focus Tunebirch and check the switch.
+- Move an AppImage and start it from the new place.
+- Update with the switch on.
+- A dev build's switch leaves the installed app's entry alone.
+- The tarball's uninstall removes the entry.
+
+## Phase 3: Windows closes a copy hidden in the tray for an installer or a session end
+
+1. **Subclass, then log.** `session_end.rs` calls `SetWindowSubclass` on the main `HWND`, from
+   Phase 1's step that runs once the window exists. It logs each `WM_QUERYENDSESSION`,
+   `WM_ENDSESSION` and `WM_CLOSE`, and passes every message on to `DefSubclassProc`.
+   - The `HWND` comes from `win32_hwnd`, in the same step as SMTC.
+   - `muda` 0.21.2 already imports `SetWindowSubclass` from `comctl32` by name, so linking needs no
+     manifest.
+   - It needs `windows-sys`'s `Win32_UI_Shell` and `Win32_UI_WindowsAndMessaging` features. Touching
+     that line moves `windows-sys` to its latest published version.
+2. **Confirm the messages before building on them.** Record which messages reach the main window, and
+   in what order, for an MSI upgrade over a hidden copy: one run by hand and one by the in-app
+   updater.
+   - Microsoft documents `WM_QUERYENDSESSION`, then `WM_ENDSESSION`, both carrying
+     `ENDSESSION_CLOSEAPP`, then `WM_CLOSE` to a copy that is still running
+     ([guidelines for applications](https://learn.microsoft.com/windows/win32/rstmgr/guidelines-for-applications)).
+   - Microsoft's pages disagree on which parameter carries `ENDSESSION_CLOSEAPP`.
+3. **Quit on `WM_ENDSESSION`.** With `wParam` TRUE, the subclass runs the callback boot hands it,
+   which is `slint::quit_event_loop()`. This applies to an installer and a logoff alike (see
+   Decisions).
+4. **Retire `INSTALLER_RUNNING`** once step 2 shows the in-app updater's msiexec reaching the subclass
+   too. That deletes `INSTALLER_RUNNING`, `InstallerRunning` and `installer_running`, the guard at
+   `swap.rs:130`, and the read at `tray_bridge.rs:45`.
+5. **The winit fork.** `thread_event_target_callback` answers `WM_CLOSE` with 0, instead of letting
+   `DefWindowProcW` destroy the window (`winit/src/platform_impl/windows/event_loop.rs:2547`).
+   - Slint's `quit_event_loop` and every `invoke_from_event_loop` post through that window
+     (`i-slint-backend-winit/lib.rs:1012-1021`). If the Restart Manager's `WM_CLOSE` won the race, the
+     quit would be lost, and with it the tray's actions and a second launch's raise.
+   - `winit/README.md` lists the change as the fork's sixth commit and adds it to what retiring the
+     fork needs.
+   - ADR 29's retirement condition names only drag and drop, so that gets raised when this phase
+     lands.
+6. **WiX.** A deferred, impersonated `WixQuietExec` deletes the Run value and its StartupApproved twin.
+   - It runs only when `REMOVE~="ALL" AND NOT UPGRADINGPRODUCTCODE`, with `Return="ignore"`.
+   - Spell it against WiX v4's util docs when writing it.
+   - The `MSIRMSHUTDOWN` comment (`main.wxs:105-110`) stops naming `installer_running`. The property
+     stays, as the backstop for a copy that doesn't answer.
+7. **Docs.**
+   - `unsafe-rust.md`: its table and counts.
+   - `desktop-shell.md`: what a session end does.
+
+**Hand checks on Windows 11:**
+- An MSI upgrade over a hidden copy, by hand and through winget, with Close to Tray on and off.
+- An uninstall from Settings ▸ Apps over a hidden copy, then check Task Manager's Startup apps.
+- The in-app update over a hidden copy.
+- A logoff and a shutdown with Tunebirch hidden; after the next login, the queue position is kept.
+
+## Phase 4: Tests
+
+## Out of scope
+
+- **macOS:** no macOS build ships. Its login item can come with one.
+- **A choice of how a login start opens:** hidden is what #224 asks for.
+- **Flatpak and Snap**, which would go through the desktop's background portal instead of the
+  autostart folder.
+
+## Gates, every phase
+
+- `cargo fmt --all`
+- `cargo clippy --all-targets --locked --workspace -- -D warnings`
+- `cargo test --locked --workspace`, so a test the phase breaks is fixed in that phase
+- The comment audit in `code-style.md`
+- A Windows phase runs the same gates on the Windows machine
