@@ -6,7 +6,6 @@ Status: in progress. Each phase is ticked here in its own change.
 - [ ] Phase 2: hand checks, Linux and Windows
 - [ ] Phase 3: the README screenshots
 - [ ] Phase 4: Discord and GitHub, around the release
-- [ ] Phase 5: Tests
 
 ## What changes for the user
 
@@ -105,6 +104,12 @@ Push the branch for the Windows machine first.
 - The tray on a dark and a light Plasma panel.
 - `assets/icons/logo.svg` opened in Dolphin or Gwenview. They draw through Qt, as Plasma's launcher
   and taskbar do.
+- The swap an upgrade makes. Build the RPM with `packaging/build-rpm.sh --build` and install the file
+  it lists with `sudo dnf install`. A local build's release carries the dist tag (`1.fc45`), which
+  rpm ranks above the released `1`, so this upgrades the installed release and runs its `%post`.
+  Then check the application menu and the taskbar show the leaf. If Plasma still shows the
+  headphones, its own icon cache is stale: note it here, delete `~/.cache/icon-cache.kcache` and
+  log out and back in.
 
 **Windows** (pull the branch, then `cargo mcp`):
 - The titlebar, About's first row, and the welcome card.
@@ -121,14 +126,12 @@ Push the branch for the Windows machine first.
 
 ## Phase 4: Discord and GitHub, around the release
 
-- **Discord Developer Portal:**
-  - `app-icon.png` becomes the App Icon and the art for the keys `tunebirch` and `melodia`, the key
+- **Discord Developer Portal (done, 2026-12-18):**
+  - `app-icon.png` is the App Icon and the art for the keys `tunebirch` and `melodia`, the key
     v0.25.0 and older send.
-  - `cover.png` becomes the Cover Image.
+  - `cover.png` is the Cover Image.
   - The `playing` and `paused` badges stay.
 - **GitHub:** update the repository's social preview if it carries the old mark.
-
-## Phase 5: Tests
 
 ## Gates, every phase
 
