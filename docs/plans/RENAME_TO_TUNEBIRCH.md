@@ -1242,8 +1242,14 @@ detail shot.
   - The launcher icon needs no install of its own. Phase 4's package upgrades proved the names it
     is found by, and 5a changes only the file every packager copies to `tunebirch.svg`, plain
     paths and a rect that any SVG renderer draws.
-  - Still open, on Windows: the tray in a light and a dark taskbar, the MSI's and the exe's
-    icons, and clippy over the Windows-only edits.
+
+  5a's Windows half passed 2026-12-18:
+  - Clippy and the tests over the Windows-only removals.
+  - On a `cargo mcp` build, the tile in the taskbar button, Alt-Tab and Explorer, and in the tray
+    on a dark and a light taskbar, unchanged by a mode switch or a focus gain.
+  - The MSI's icon needs no install of its own. The `ProductICO` a `cargo wix` build embeds is
+    byte for byte `assets/tunebirch.ico`, the icon the exe embeds, and the Start shortcut draws
+    the exe's.
 
   5b passed 2026-12-18 on a `cargo mcp` build over a copied data folder, its colours taken as
   proposed.
