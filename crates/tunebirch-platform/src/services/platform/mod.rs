@@ -17,6 +17,7 @@ pub mod desktop_integration;
 #[cfg(target_os = "windows")]
 pub mod dwm_titlebar;
 pub mod install_kind;
+pub mod launch;
 pub mod logging;
 #[cfg(target_os = "windows")]
 mod registry;

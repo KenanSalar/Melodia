@@ -7,7 +7,6 @@ use slint::ComponentHandle;
 use tunebirch_app::services;
 use tunebirch_app::state::AppState;
 use tunebirch_artwork::media::image;
-use tunebirch_core::error::describe;
 use tunebirch_ui::{AppWindow, Nav};
 use tunebirch_views::ui;
 use tunebirch_views::ui::shell::notifications::NotificationsUi;
@@ -163,7 +162,7 @@ pub fn install_views(
     ui::callbacks::wire_now_playing_favorite(app, state, &mirrors);
     ui::callbacks::wire_now_playing_rating(app, state, &mirrors);
     ui::callbacks::wire_favorite_removals(app, state, undo, &mirrors);
-    // Deferred past `app.show()`: until the window is on a monitor its scale factor reads 1.0, and
+    // Deferred until the event loop builds the window: before then its scale factor reads 1.0, and
     // a `HiDPI` display would get the 1× decode size.
     let (tune_rows, tune_radio) = (cover_thumbs.clone(), radio_ui.clone());
     let weak = app.as_weak();
@@ -182,9 +181,7 @@ pub fn install_views(
     let chrome = app.global::<tunebirch_ui::WindowChrome>();
     chrome.on_display_changed(retune.clone());
     chrome.on_content_panel_resized(retune.clone());
-    if let Err(e) = slint::invoke_from_event_loop(retune) {
-        log::warn!("Failed to schedule cover-cache display tuning: {}", describe(&e));
-    }
+    ui::window_chrome::once_built(app, "cover-cache display tuning", move |_, _| retune());
 
     UiHandles { cover_thumbs, tracks_ui, albums_ui, artists_ui, genres_ui, playlists_ui, radio_ui }
 }

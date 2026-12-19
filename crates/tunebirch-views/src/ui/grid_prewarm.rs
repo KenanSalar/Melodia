@@ -71,8 +71,8 @@ pub fn shrink_covers() {
     }
 }
 
-/// Retunes the tier to the display, after `app.show()` and on every resize. The cap and the size
-/// are two halves of one budget.
+/// Retunes the tier to the display, once the window is built and on every resize. The cap and the
+/// size are two halves of one budget.
 pub fn tune_for_display(app: &AppWindow) {
     let Some(grid_tier) = tier() else { return };
     let size = cover_size_for_content(app);
@@ -246,8 +246,8 @@ fn logical_dim(physical: u32, scale: f64) -> u32 {
     }
 }
 
-/// A grid-cover cap off the window's logical size, each entry costed at `thumb_size`. After
-/// `app.show()`: a zero extent means it ran early, and falls back. The window rather than the
+/// A grid-cover cap off the window's logical size, each entry costed at `thumb_size`. Once the
+/// window is built: a zero extent means it ran early, and falls back. The window rather than the
 /// monitor or the content panel, its surplus over the grid being the headroom.
 pub fn cover_cap_for_window(app: &AppWindow, thumb_size: u32) -> NonZeroUsize {
     let window = app.window();

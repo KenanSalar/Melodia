@@ -10,13 +10,17 @@ fn the_restored_native_pin_waits_for_the_window() {
     let code = strip_line_comments(include_str!("../mod.rs"));
     let seed = block_after(&code, "fn seed_always_on_top(");
     let arm = block_after(seed, ARM);
+    let once_built = block_after(&code, "pub fn once_built(");
 
     assert!(
-        !arm.is_empty(),
-        "no `{ARM}` block in `seed_always_on_top`: the walk is broken, not the code"
+        !arm.is_empty() && !once_built.is_empty(),
+        "no `{ARM}` block in `seed_always_on_top`, or no `once_built`: the walk is broken, not \
+         the code"
     );
     assert!(
-        arm.contains(".winit_window().await") && !arm.contains("with_winit_window("),
+        arm.contains("once_built(")
+            && !arm.contains("with_winit_window(")
+            && once_built.contains(".winit_window().await"),
         "the startup re-apply asks for a window that doesn't exist yet, so the level is \
          dropped:\n{arm}"
     );

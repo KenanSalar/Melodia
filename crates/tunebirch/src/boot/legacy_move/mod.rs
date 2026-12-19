@@ -15,6 +15,7 @@ use tunebirch_core::config::{DATA_DIR_ENV, Paths};
 use tunebirch_core::error::{AppError, AppResult, describe};
 use tunebirch_core::utils::exe::is_dev_build;
 use tunebirch_core::utils::redact::redact_home;
+use tunebirch_platform::services::platform::launch::Launch;
 use tunebirch_platform::services::platform::single_instance::{self, Claim, Instance, Listener};
 
 /// The old app's folders, each beside ours under the same parent.
@@ -69,12 +70,12 @@ enum Stop {
 }
 
 /// Moves the old folder into place, `None` where a running copy has it.
-pub fn run(files: &[PathBuf]) -> AppResult<Option<Boot>> {
+pub fn run(launch: &Launch) -> AppResult<Option<Boot>> {
     let mut warnings = Vec::new();
     if std::env::var_os(OLD_DATA_DIR_ENV).is_some_and(|root| !root.is_empty()) {
         warnings.push(format!("{OLD_DATA_DIR_ENV} is no longer read; {DATA_DIR_ENV} replaces it"));
     }
-    let Some((paths, outcome)) = place(files, &mut warnings)? else {
+    let Some((paths, outcome)) = place(launch, &mut warnings)? else {
         return Ok(None);
     };
     // The installed app's own cache, which a dev build leaves to it. Past the claims, so a launch
@@ -86,7 +87,7 @@ pub fn run(files: &[PathBuf]) -> AppResult<Option<Boot>> {
 }
 
 /// Where this session runs, `None` where a running copy has the old folder.
-fn place(files: &[PathBuf], warnings: &mut Vec<String>) -> AppResult<Option<(Paths, Outcome)>> {
+fn place(launch: &Launch, warnings: &mut Vec<String>) -> AppResult<Option<(Paths, Outcome)>> {
     if let Some(root) = Paths::data_root_override()? {
         return Ok(Some((Paths::rooted_at(root), Outcome::Overridden)));
     }
@@ -102,11 +103,11 @@ fn place(files: &[PathBuf], warnings: &mut Vec<String>) -> AppResult<Option<(Pat
     // Both held through the move. A session deferred onto the old folder holds ours there, so a
     // launch goes to it and a respawn waits for it to quit; the old app's keeps a launch of that
     // app from opening the folder mid-move.
-    let ours = single_instance::claim(&old_root, files);
+    let ours = single_instance::claim(&old_root, launch);
     let ControlFlow::Continue(_ours) = hold(ours, "this app's", warnings) else {
         return Ok(None);
     };
-    let old_app = OLD_INSTANCE.claim(&old_root, files);
+    let old_app = OLD_INSTANCE.claim(&old_root, launch);
     let ControlFlow::Continue(_old_app) = hold(old_app, "the old app's", warnings) else {
         return Ok(None);
     };

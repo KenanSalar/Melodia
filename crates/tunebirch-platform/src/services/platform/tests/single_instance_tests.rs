@@ -9,7 +9,12 @@ use super::{
     CURRENT, Claim, LENGTH_PREFIX_LEN, MAX_PAYLOAD_LEN, RESPAWN_ENV, allow_missing_timeout, claim,
     decode_paths, encode_frame, name_is_taken_on, serve,
 };
+use crate::services::platform::launch::{Launch, StartMode};
 use tunebirch_testkit::{reading_env, with_env_set};
+
+fn shown_launch(files: Vec<PathBuf>) -> Launch {
+    Launch { files, start: StartMode::Shown }
+}
 
 /// Split a frame the way `read_payload` does.
 fn split_frame(frame: &[u8]) -> (u32, &[u8]) {
@@ -160,7 +165,7 @@ fn a_second_launch_hands_its_paths_to_the_first_and_stands_down() {
     let (tx, rx) = mpsc::channel();
 
     reading_env(|| {
-        let Claim::Primary(listener) = claim(data_dir.path(), &[]) else {
+        let Claim::Primary(listener) = claim(data_dir.path(), &shown_launch(Vec::new())) else {
             unreachable!("an unused data directory must be claimable")
         };
         serve(listener, move |paths| {
@@ -169,7 +174,7 @@ fn a_second_launch_hands_its_paths_to_the_first_and_stands_down() {
 
         let opened = PathBuf::from("/music/Album/01 - Track.flac");
         assert!(
-            matches!(claim(data_dir.path(), std::slice::from_ref(&opened)), Claim::Secondary),
+            matches!(claim(data_dir.path(), &shown_launch(vec![opened.clone()])), Claim::Secondary),
             "a claim against a held name must forward rather than bind"
         );
 
@@ -197,7 +202,7 @@ fn a_silent_peer_does_not_cost_the_launch_behind_it() {
     let (tx, rx) = mpsc::channel();
 
     reading_env(|| {
-        let Claim::Primary(listener) = claim(data_dir.path(), &[]) else {
+        let Claim::Primary(listener) = claim(data_dir.path(), &shown_launch(Vec::new())) else {
             unreachable!("an unused data directory must be claimable")
         };
         serve(listener, move |paths| {
@@ -211,7 +216,7 @@ fn a_silent_peer_does_not_cost_the_launch_behind_it() {
 
         let opened = PathBuf::from("/music/Album/02 - Track.flac");
         assert!(
-            matches!(claim(data_dir.path(), std::slice::from_ref(&opened)), Claim::Secondary),
+            matches!(claim(data_dir.path(), &shown_launch(vec![opened.clone()])), Claim::Secondary),
             "a claim against a held name must forward rather than bind"
         );
 
@@ -236,7 +241,7 @@ fn a_restarting_child_waits_for_the_name_rather_than_forwarding() {
     let Ok(data_dir) = tempdir() else { unreachable!("no writable temp directory") };
 
     with_env_set(&[RESPAWN_ENV], &[(RESPAWN_ENV, "1")], || {
-        let Claim::Primary(held) = claim(data_dir.path(), &[]) else {
+        let Claim::Primary(held) = claim(data_dir.path(), &shown_launch(Vec::new())) else {
             unreachable!("an unused data directory must be claimable")
         };
         let parent_exits = std::thread::spawn(move || {
@@ -245,7 +250,7 @@ fn a_restarting_child_waits_for_the_name_rather_than_forwarding() {
         });
 
         assert!(
-            matches!(claim(data_dir.path(), &[]), Claim::Primary(_)),
+            matches!(claim(data_dir.path(), &shown_launch(Vec::new())), Claim::Primary(_)),
             "a restart must come back up on the name the parent released, not forward into it",
         );
         assert!(parent_exits.join().is_ok());

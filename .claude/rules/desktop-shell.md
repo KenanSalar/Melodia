@@ -8,6 +8,7 @@ paths:
   - crates/tunebirch-views/src/ui/callbacks/updater/mod.rs
   - crates/tunebirch-platform/src/services/platform/tray/**/*.rs
   - crates/tunebirch-platform/src/services/platform/registry.rs
+  - crates/tunebirch-platform/src/services/platform/launch.rs
   - crates/tunebirch-integrations/src/services/integrations/media_controls/**/*.rs
   - crates/tunebirch-app/src/services/settings/interface.rs
   - crates/tunebirch-app/src/tasks/device_volume.rs
@@ -37,8 +38,9 @@ not at all, on at least one platform.
   which forward only when a cached flag differs, a flag Wayland never clears
   (`window_chrome::controls`).
 - **Nothing done through `with_winit_window` reaches the OS before the event loop builds the
-  window**, the accessor answering `None`, which a `let _ =` swallows. Await `winit_window()`, as
-  `window_chrome::seed_always_on_top` does, or ride the attributes hook, as maximized does.
+  window**, the accessor answering `None`, which a `let _ =` swallows. Go through
+  `window_chrome::once_built`, never a post timed to the first show, which a hidden start doesn't
+  make; or ride the attributes hook, as maximized does.
 - **A caption style is a chip index in Slint and a name in `settings.json`**
   (`window_settings::{idx_for, style_for}`), each chip group's `options` order being the index.
   `idx_for` is exhaustive, but nothing fails on a new style missing `style_for`'s arm, its chip in
@@ -57,9 +59,10 @@ not at all, on at least one platform.
 
 ## Tray and media keys
 
-- **Hiding and showing go through `tray_bridge::hide_window` and `raise_window`**, the only paths
-  that tell a tray hide from a minimize and rebuild the window a Wayland hide re-creates, and every
-  visibility change through `set_window_visible`, whose shadow stands in for winit's
-  `is_visible()`, `None` on Wayland.
+- **The window opens through `tray_bridge::start_window`, and hides and shows through `hide_window`
+  and `raise_window`**, the only paths that tell a tray hide from a minimize and rebuild the window
+  a Wayland hide re-creates, and every visibility change through `set_window_visible`, whose shadow
+  stands in for winit's `is_visible()`, `None` on Wayland. A hidden start leaves the state a tray
+  hide does.
 - **`player::engine::state::volume_to_amplitude` is the one volume conversion**, which the OS media
   panel and the device's own control both take; never re-roll `/ 100`.

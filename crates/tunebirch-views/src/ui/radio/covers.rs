@@ -27,7 +27,7 @@ pub fn new_tier(paths: Arc<Paths>) -> CoverThumbs {
     )
 }
 
-/// Sizes the logo cache against the display, after `app.show()` and on every resize.
+/// Sizes the logo cache against the display, once the window is built and on every resize.
 pub fn tune_cache_for_display(app: &AppWindow, radio_ui: &RadioUi) {
     let thumb_size = grid_prewarm::cover_size_for_content(app);
     radio_ui.covers.resize(grid_prewarm::cover_cap_for_window(app, thumb_size));

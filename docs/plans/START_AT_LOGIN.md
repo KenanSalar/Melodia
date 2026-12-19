@@ -1,8 +1,8 @@
 # Plan: Start at Login and a hidden start (#224, #225)
 
-Status: proposed. Each phase is ticked here in its own change.
+Status: in progress. Each phase is ticked here in its own change.
 
-- [ ] Phase 1: `--hidden`, a start that goes straight to the tray
+- [x] Phase 1: `--hidden`, a start that goes straight to the tray
 - [ ] Phase 2: the Start at Login switch, Windows and Linux
 - [ ] Phase 3: Windows closes a copy hidden in the tray for an installer or a session end
 - [ ] Phase 4: Tests
@@ -81,14 +81,16 @@ Paths below are under `crates/`, and `…` stands for `src/services/platform/` i
 | `tunebirch-platform/…/login_entry/{mod,xdg,run_key}.rs` (new) | The login entry: its state, enable, disable and refresh, plus `SUPPORTED` and the entry's name (dev or installed) |
 | `tunebirch-platform/…/registry.rs` | Every registry FFI call: string and binary reads beside the DWORD read, plus a set and a delete |
 | `tunebirch-platform/…/session_end.rs` (new, Windows) | The main window's subclass, answering `WM_ENDSESSION` |
-| `tunebirch-views/src/ui/shell/tray_bridge.rs` | `open_window(ui, StartMode)`: either the first show, or the tray-hide state that a hidden start begins in |
+| `tunebirch-views/src/ui/shell/tray_bridge.rs` | `start_window(ui, StartMode)`: either the first show, or the tray-hide state that a hidden start begins in |
+| `tunebirch-views/src/ui/window_chrome/mod.rs` | `once_built`, the one wait for the event loop to build the window |
 | `tunebirch-views/src/ui/appearance/login_start.rs` (new) | The switch: seeding it, toggling, the re-read on focus, and the failure toast |
 | `tunebirch/src/boot/ui_setup/install.rs` | One Windows step that runs once the window exists: SMTC, the caption polish and the session-end subclass |
 
 Duplication collapsed first:
 - **Argv parsing** gets one home. `single_instance::library_files_from_argv` moves into `launch.rs`.
-- **"After show" work** becomes `winit_window().await`, which works in every start mode. That covers
-  the two Windows `invoke_from_event_loop` sites and the cover retune.
+- **"After show" work** goes through `window_chrome::once_built`, which awaits `winit_window()` and
+  works in every start mode. That covers the two Windows `invoke_from_event_loop` sites, the cover
+  retune, and the two sites that awaited by hand (`seed_always_on_top`, the tray's re-maximize).
 - **The shipped entry's rendering** is extracted into `desktop_entry.rs` before the login entry
   becomes its second user.
 - **`updater::INSTALLER_RUNNING`** is deleted in Phase 3. The end-session handler does its job for
@@ -122,32 +124,36 @@ start. None reads back the OS's disable marks.
    `--version` and `--logs` branches.
 2. **`single_instance::claim(&Launch)` and `legacy_move::run(&Launch)`.** When the name is taken, a
    hidden launch with no files returns `Claim::Secondary` without connecting.
-3. **`tray_bridge::open_window`.**
+3. **`tray_bridge::start_window`.** Not `open_window`, which `main.rs` already names for building
+   the window.
    - `Shown` calls `ui.show()`.
    - `Hidden` sets `HIDDEN_TO_TRAY` and calls `set_window_visible(ui, false)`, the state `hide_window`
      leaves. The first `raise_window` therefore goes through `show_window`, and the visualizer stays
      off.
    - `Hidden` then posts the tray check described under Decisions.
 
-   `main.rs:131` calls it, and the anchors in `main_order_tests.rs` follow the change.
-4. **Work that needs the window awaits `winit_window()`.** That is the cover retune's first run
+   `main.rs:131` calls it; the anchors in `main_order_tests.rs` still match.
+4. **Work that needs the window goes through `once_built`.** That is the cover retune's first run
    (`boot/ui_setup/views.rs:185`, pinned in `ui_setup_tests.rs`), and on Windows SMTC and the caption
    polish, folded into one step (`install.rs:296-345`).
-   - Geometry needs no change: `open_window` sets it before the window exists (`main.rs:261-267`).
+   - Geometry needs no change: `main.rs`'s `open_window` sets it before the window exists
+     (`main.rs:261-267`).
    - `geometry::reshow()` returns `None` when there is no live reading, so a Wayland first show
      doesn't rebuild the window.
-5. **Docs.** `desktop-shell.md` gains the hidden start's state under "Tray and media keys", and
-   `launch.rs` joins its `paths:`.
+5. **Docs.** `desktop-shell.md` gains the hidden start's state under "Tray and media keys", its
+   Window chrome bullet points at `once_built`, and `launch.rs` joins its `paths:`.
 
 **Grown files:**
 
-| File | Lines now |
-|---|---|
-| `main.rs` | 296 |
-| `tray_bridge.rs` | 359 |
-| `boot/ui_setup/install.rs` | 369 |
-| `views.rs` | 226 |
-| `single_instance.rs` | 344 (shrinks) |
+| File | Lines before | After Phase 1 |
+|---|---|---|
+| `main.rs` | 296 | 295 |
+| `tray_bridge.rs` | 359 | 386 |
+| `window_chrome/mod.rs` | 242 | 254 |
+| `boot/ui_setup/install.rs` | 369 | 351 |
+| `views.rs` | 226 | 223 |
+| `single_instance.rs` | 344 | 334 |
+| `launch.rs` | new | 54 |
 
 **Edits made blind from Linux:** the Windows step in `install.rs`.
 

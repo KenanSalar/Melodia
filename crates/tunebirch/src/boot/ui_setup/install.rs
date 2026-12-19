@@ -1,4 +1,4 @@
-//! Everything the window needs before `app.show()`, in the order it has to happen.
+//! Everything the window needs before it opens, in the order it has to happen.
 
 use std::rc::Rc;
 use std::sync::Arc;
@@ -294,53 +294,35 @@ fn install_platform_hooks(
     quit_on_console_interrupt(spawner);
 
     #[cfg(target_os = "windows")]
-    {
-        attach_media_controls_after_show(app, state);
-        polish_titlebar_after_show(app);
-    }
+    attach_to_win32_window(app, state);
 }
 
-/// Attaches SMTC on the loop's first pass, once the window is shown: it needs a real `HWND`, and
-/// souvlaki panics on a null one.
+/// The steps that need the window's `HWND`. The caption paint repeats the boot's theme apply, made
+/// with no `HWND` yet; every later palette change reaches DWM through `theme_paint`.
 #[cfg(target_os = "windows")]
-fn attach_media_controls_after_show(app: &AppWindow, state: &AppState) {
-    let Some(mc) = state.media_controls.clone() else { return };
-    let weak = app.as_weak();
-    let player_state = state.player_state.clone();
-    let sinks = state.sinks.clone();
-    if let Err(e) = slint::invoke_from_event_loop(move || {
-        let Some(app) = weak.upgrade() else { return };
-        match ui::window_chrome::win32_hwnd(&app) {
-            Some(hwnd) => {
-                if mc.attach_smtc(hwnd) {
-                    // `sync()` skipped every change while inert, leaving the OS panel empty.
-                    tunebirch_engine::player::engine::state::with_state_emit(
-                        &player_state,
-                        &sinks,
-                        |_| {},
-                    );
-                }
-            }
-            None => {
-                log::warn!("Win32 HWND unavailable after window show; SMTC disabled");
-            }
-        }
-    }) {
-        log::warn!("Failed to schedule Windows SMTC attach: {}", describe(&e));
-    }
+fn attach_to_win32_window(app: &AppWindow, state: &AppState) {
+    let state = state.clone();
+    ui::window_chrome::once_built(app, "Win32 window setup", move |app, _| {
+        attach_media_controls(app, &state);
+        install_window_icon(app);
+        ui::appearance::theme_paint::reapply_from_theme(app);
+    });
 }
 
-/// Repeats the DWM caption paint the boot's theme apply made with no `HWND` yet, and sets the
-/// caption icon. Every later palette change reaches DWM through `theme_paint`.
 #[cfg(target_os = "windows")]
-fn polish_titlebar_after_show(app: &AppWindow) {
-    let weak = app.as_weak();
-    if let Err(e) = slint::invoke_from_event_loop(move || {
-        let Some(app) = weak.upgrade() else { return };
-        install_window_icon(&app);
-        ui::appearance::theme_paint::reapply_from_theme(&app);
-    }) {
-        log::warn!("Failed to schedule Windows titlebar polish: {}", describe(&e));
+fn attach_media_controls(app: &AppWindow, state: &AppState) {
+    let Some(mc) = &state.media_controls else { return };
+    let Some(hwnd) = ui::window_chrome::win32_hwnd(app) else {
+        log::warn!("Win32 HWND unavailable; SMTC disabled");
+        return;
+    };
+    if mc.attach_smtc(hwnd) {
+        // `sync()` skipped every change while inert, leaving the OS panel empty.
+        tunebirch_engine::player::engine::state::with_state_emit(
+            &state.player_state,
+            &state.sinks,
+            |_| {},
+        );
     }
 }
 

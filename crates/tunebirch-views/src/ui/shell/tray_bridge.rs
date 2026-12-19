@@ -1,5 +1,5 @@
 //! The tray's two directions, its actions in and the player's state out, plus the close-to-tray
-//! state a close and the tray's Show/Hide read.
+//! state that a close, the tray's Show/Hide and a hidden start share.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -7,6 +7,7 @@ use slint::ComponentHandle;
 use slint::winit_030::WinitWindowAccessor;
 
 use crate::ui::shell::event_sink::SlintEventSink;
+use crate::ui::window_chrome;
 use crate::ui::window_chrome::geometry::{self, Reshow};
 use tunebirch_app::services::updater;
 use tunebirch_app::state::AppState;
@@ -15,6 +16,7 @@ use tunebirch_core::error::describe;
 use tunebirch_engine::player::engine::event_sink::{EventSink, PlayerEvent};
 use tunebirch_engine::player::engine::state::PlayerViewModel;
 use tunebirch_engine::player::engine::types::PlaybackStatus;
+use tunebirch_platform::services::platform::launch::StartMode;
 use tunebirch_platform::services::platform::tray::{
     self, TRAY_ACTION_CHANNEL_CAP, TrayAction, TraySnapshot,
 };
@@ -29,7 +31,8 @@ static WINDOW_VISIBLE: AtomicBool = AtomicBool::new(true);
 /// Close-to-tray falls back to quitting without a tray, or it would strand a hidden window.
 static TRAY_ACTIVE: AtomicBool = AtomicBool::new(false);
 
-/// Set by a tray hide and taken by the next show, which without it is restoring from a minimize.
+/// Set by a tray hide or a hidden start and taken by the next show, which without it is restoring
+/// from a minimize.
 static HIDDEN_TO_TRAY: AtomicBool = AtomicBool::new(false);
 
 /// How many timer ticks a rebuilt window's size is re-asserted for.
@@ -67,6 +70,40 @@ pub fn set_window_visible(ui: &AppWindow, visible: bool) {
 #[must_use]
 pub fn is_window_visible() -> bool {
     WINDOW_VISIBLE.load(Ordering::Relaxed)
+}
+
+/// Opens the window at boot. [`StartMode::Hidden`] leaves it as a tray hide does instead, so the
+/// first [`raise_window`] shows it.
+pub fn start_window(ui: &AppWindow, start: StartMode) -> Result<(), slint::PlatformError> {
+    match start {
+        StartMode::Shown => ui.show(),
+        StartMode::Hidden => {
+            start_hidden(ui);
+            Ok(())
+        }
+    }
+}
+
+/// With no tray nothing could raise the window, so a hidden start shows it. The check is posted
+/// behind [`install`]'s, which on Windows and macOS creates the tray on the loop's first pass.
+fn start_hidden(ui: &AppWindow) {
+    HIDDEN_TO_TRAY.store(true, Ordering::Relaxed);
+    set_window_visible(ui, false);
+
+    let weak = ui.as_weak();
+    let posted = slint::invoke_from_event_loop(move || {
+        if TRAY_ACTIVE.load(Ordering::Relaxed) {
+            return;
+        }
+        log::info!("tray: not active, so the hidden start shows the window");
+        if let Some(ui) = weak.upgrade() {
+            show_window(&ui);
+        }
+    });
+    if let Err(e) = posted {
+        log::warn!("tray: hidden start can't wait for the tray, showing: {}", describe(&e));
+        show_window(ui);
+    }
 }
 
 /// Hides the window to the tray. A caller inside a winit `WindowEvent` dispatch posts it: there the
@@ -137,22 +174,12 @@ fn rebuild(ui: &AppWindow, reshow: Reshow) {
         }
         Reshow::Maximized { restore_size } => {
             window.set_size(restore_size);
-            maximize_once_built(ui.as_weak());
+            // Through winit: Slint's own `set_maximized` is swallowed, its cached flag still
+            // `true` from before the hide.
+            window_chrome::once_built(ui, "tray: re-maximize", |_, window| {
+                window.set_maximized(true);
+            });
         }
-    }
-}
-
-/// Through winit, once the event loop has built the window: Slint's own `set_maximized` is
-/// swallowed, its cached flag still `true` from before the hide.
-fn maximize_once_built(weak: slint::Weak<AppWindow>) {
-    if let Err(e) = slint::spawn_local(async move {
-        let Some(ui) = weak.upgrade() else { return };
-        match ui.window().winit_window().await {
-            Ok(window) => window.set_maximized(true),
-            Err(e) => log::warn!("tray: re-maximize: {}", describe(&e)),
-        }
-    }) {
-        log::warn!("tray: re-maximize: schedule: {}", describe(&e));
     }
 }
 
@@ -186,7 +213,7 @@ fn reschedule_size_restore(weak: slint::Weak<AppWindow>, size: slint::PhysicalSi
     });
 }
 
-/// Creates the tray and its two tasks, once, before `app.show()`.
+/// Creates the tray and its two tasks, once, before [`start_window`].
 pub fn install(spawner: &TaskSpawner, state: &AppState, ui: &AppWindow) {
     let (tx, rx) = tokio::sync::mpsc::channel::<TrayAction>(TRAY_ACTION_CHANNEL_CAP);
     spawn_action_receiver(spawner, state, ui.as_weak(), rx);

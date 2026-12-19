@@ -28,7 +28,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use slint::ComponentHandle;
 use slint::winit_030::WinitWindowAccessor;
-use slint::winit_030::winit::window::WindowLevel;
+use slint::winit_030::winit::window::{Window as WinitWindow, WindowLevel};
 
 use tunebirch_app::state::AppState;
 use tunebirch_core::error::{AppError, describe};
@@ -109,7 +109,26 @@ pub fn request_respawn_and_quit() {
     }
 }
 
-/// The shown window's Win32 `HWND`, `None` before the first show. Fetched per call, the accessor
+/// Runs `apply` once the event loop has built the window: on its first pass whether shown or not,
+/// except that Wayland builds a hidden window only when it is first shown.
+pub fn once_built(
+    app: &AppWindow,
+    what: &'static str,
+    apply: impl FnOnce(&AppWindow, &WinitWindow) + 'static,
+) {
+    let weak = app.as_weak();
+    if let Err(e) = slint::spawn_local(async move {
+        let Some(ui) = weak.upgrade() else { return };
+        match ui.window().winit_window().await {
+            Ok(window) => apply(&ui, &window),
+            Err(e) => log::warn!("{what}: {}", describe(&e)),
+        }
+    }) {
+        log::warn!("{what}: schedule: {}", describe(&e));
+    }
+}
+
+/// The window's Win32 `HWND`, `None` until the event loop builds it. Fetched per call, the accessor
 /// only borrowing for the closure.
 #[cfg(target_os = "windows")]
 pub fn win32_hwnd(app: &AppWindow) -> Option<*mut std::ffi::c_void> {
@@ -161,16 +180,9 @@ fn seed_always_on_top(app: &AppWindow, state: &AppState, persisted_pinned: bool)
             if !persisted_pinned {
                 return;
             }
-            let weak = app.as_weak();
-            if let Err(e) = slint::spawn_local(async move {
-                let Some(ui) = weak.upgrade() else { return };
-                match ui.window().winit_window().await {
-                    Ok(window) => window.set_window_level(WindowLevel::AlwaysOnTop),
-                    Err(e) => log::warn!("startup always_on_top re-apply: {}", describe(&e)),
-                }
-            }) {
-                log::warn!("startup always_on_top re-apply: schedule: {}", describe(&e));
-            }
+            once_built(app, "startup always_on_top re-apply", |_, window| {
+                window.set_window_level(WindowLevel::AlwaysOnTop);
+            });
         }
         #[cfg(target_os = "linux")]
         AlwaysOnTopMethod::KwinDbus | AlwaysOnTopMethod::GnomeExtension => {

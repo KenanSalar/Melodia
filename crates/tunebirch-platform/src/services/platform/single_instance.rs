@@ -22,8 +22,8 @@ use interprocess::local_socket::{GenericNamespaced, ListenerOptions, Name, Strea
 /// `interprocess` itself.
 pub use interprocess::local_socket::Listener;
 
+use super::launch::Launch;
 use tunebirch_core::error::describe;
-use tunebirch_core::utils::audio_ext::is_library_extension;
 
 /// Checked against the *declared* length before a buffer is sized for it, so a hostile peer gets
 /// no allocation out of asking for more. A thousand paths fit.
@@ -69,19 +69,6 @@ pub enum Claim {
     Unenforced(io::Error),
 }
 
-/// Audio and cue sheet paths from the command line, made absolute against *this* process's working
-/// directory, which the primary doesn't share. The extension filter also drops every flag.
-pub fn library_files_from_argv() -> Vec<PathBuf> {
-    std::env::args_os()
-        .skip(1)
-        .map(PathBuf::from)
-        .filter(|path| {
-            path.extension().and_then(|ext| ext.to_str()).is_some_and(is_library_extension)
-        })
-        .filter_map(|path| std::path::absolute(path).ok())
-        .collect()
-}
-
 /// What an app's launches find each other by: its socket-name prefix and the variable a detached
 /// restart of it sets. The move off the old name also claims the old app's, until #116.
 pub struct Instance {
@@ -91,14 +78,14 @@ pub struct Instance {
 
 const CURRENT: Instance = Instance { slug: tunebirch_core::brand::SLUG, respawn_env: RESPAWN_ENV };
 
-/// Claims `data_dir`, or hands `files` to the process that already holds it.
-pub fn claim(data_dir: &Path, files: &[PathBuf]) -> Claim {
-    CURRENT.claim(data_dir, files)
+/// Claims `data_dir`, or hands `launch` to the process that already holds it.
+pub fn claim(data_dir: &Path, launch: &Launch) -> Claim {
+    CURRENT.claim(data_dir, launch)
 }
 
 impl Instance {
-    /// Claims `data_dir` under this app's socket name, or hands `files` to the copy holding it.
-    pub fn claim(&self, data_dir: &Path, files: &[PathBuf]) -> Claim {
+    /// Claims `data_dir` under this app's socket name, or hands `launch` to the copy holding it.
+    pub fn claim(&self, data_dir: &Path, launch: &Launch) -> Claim {
         let name = match self.socket_name(data_dir) {
             Ok(name) => name,
             Err(e) => return Claim::Unenforced(e),
@@ -114,7 +101,10 @@ impl Instance {
             };
 
             if !restarting {
-                return match forward(name.borrow(), files) {
+                if !launch.forwards() {
+                    return Claim::Secondary;
+                }
+                return match forward(name.borrow(), &launch.files) {
                     Ok(()) => Claim::Secondary,
                     Err(e) => Claim::Held(e),
                 };
