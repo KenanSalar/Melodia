@@ -61,7 +61,7 @@ impl MediaControlsHandle {
 
         #[cfg(target_os = "windows")]
         let panel: Option<Panel> = {
-            log::info!("Windows SMTC init deferred until the OS window is shown");
+            log::info!("Windows SMTC init deferred until the OS window is built");
             None
         };
 

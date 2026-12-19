@@ -192,13 +192,18 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
 - On an X11 session (`XDG_SESSION_TYPE=x11`), with the window pinned on top: a hidden start's first
   show is still pinned.
 
-**Hand checks on Windows:**
-- The media overlay and media keys before the first show.
+**Hand checks on Windows** (done, 2026-12-19):
+- The media overlay and media keys before the first show. Windows 11 draws no overlay for
+  Play/Pause; its media card is in Quick Settings (Win+A), which showed the track.
 - The caption colour and icon at first show.
 - With the window last quit maximized, `--hidden` draws no window, the first Show / Hide brings it
-  up maximized, and un-maximizing returns to the saved size.
+  up maximized, and un-maximizing returns to the saved size. That first show flashes no more than
+  a normal maximized start does at creation.
 - Quit from the tray a hidden start never shown, then launch normally: the window keeps its saved
   size, position and maximized state.
+- Also run on Windows, from the Linux list: the tray icon off; Show / Hide, a second launch and
+  opening a file while hidden; a second `--hidden` launch; the pinned first show; a first show on
+  the second monitor, both monitors at one scale; and the restart after a tray-icon change.
 
 ## Phase 2: Start at Login
 

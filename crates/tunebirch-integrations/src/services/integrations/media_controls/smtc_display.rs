@@ -14,7 +14,7 @@ impl SmtcDisplay {
     /// The display of the controls SMTC keeps for `hwnd`, the ones souvlaki attaches to.
     #[allow(
         unsafe_code,
-        reason = "FFI to ISystemMediaTransportControlsInterop::GetForWindow, the call souvlaki makes itself, on the shown window's HWND."
+        reason = "FFI to ISystemMediaTransportControlsInterop::GetForWindow, the call souvlaki makes itself, on the main window's HWND."
     )]
     pub(super) fn for_window(hwnd: *mut c_void) -> windows::core::Result<Self> {
         let interop = windows::core::factory::<
