@@ -4,8 +4,6 @@
 //! A development build keeps an entry of its own, as it keeps a data folder of its own, so its
 //! switch can't take over the installed app's.
 
-// One entry per platform, each answering to the same names: `SUPPORTED`, `is_enabled`, `enable`,
-// `rewrite` and `disable`.
 cfg_select! {
     target_os = "linux" => {
         mod xdg;

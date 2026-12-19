@@ -17,7 +17,7 @@ const APPROVED_KEY: &str =
     r"Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run";
 
 /// The bit of the twin's first byte that is set while the entry is switched off. Undocumented:
-/// `02` and `06` read on, and `03`, a timestamp following it, off.
+/// `02` and `06` read on, and `01` (Settings) and `03`, each before a timestamp, off.
 const SWITCHED_OFF: u8 = 1;
 
 const VALUE_NAME: &str = tunebirch_core::brand::NAME;
@@ -33,7 +33,7 @@ pub(super) fn is_enabled() -> AppResult<bool> {
     Ok(present && approved(registry::read_user_binary(APPROVED_KEY, name).as_deref()))
 }
 
-/// The twin goes, or a mark Task Manager or Settings left keeps the new entry off.
+/// Clears the twin too: a mark Task Manager or Settings left would keep the new entry off.
 pub(super) fn enable(exe: &Path) -> AppResult<()> {
     rewrite(exe)?;
     registry::delete_user_value(APPROVED_KEY, value_name())

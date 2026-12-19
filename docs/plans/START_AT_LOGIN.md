@@ -223,7 +223,8 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
    - The entry is the Run value under `HKCU\…\CurrentVersion\Run`, holding `"<exe>" --hidden`.
    - It reads on when the value exists and its twin under `Explorer\StartupApproved\Run` is either
      absent or has the low bit of its first byte clear. The observed values are `02`/`06` for on and
-     `03` (followed by a timestamp) for off. The format is undocumented, so Phase 4 pins the parse.
+     `01` (Settings) or `03` (Task Manager), each followed by a timestamp, for off. The format is
+     undocumented, so Phase 4 pins the parse.
    - Enable deletes the twin; disable deletes both values.
    - No new `windows-sys` feature is needed: `RegSetKeyValueW` and `RegDeleteKeyValueW` sit behind
      `Win32_System_Registry` alone.
@@ -296,6 +297,21 @@ and a real logout. The login was checked by running `systemd-xdg-autostart-gener
 folder and starting the unit's command with `systemd-run --user`, and the update by renaming a
 binary over a tarball install.
 
+Done on Windows 11 with the dev build, 2026-12-19:
+- **Login:** run by starting the `Run` value's command with no console and no `wShowWindow`, not
+  through a real logout. With the tray up, no window is drawn. With the tray icon off, the window
+  opens.
+- **Settings ▸ Apps ▸ Startup:** driven through UI Automation, both ways. It writes `01` and a
+  timestamp for off, and shows the entry as "Tunebirch".
+- **Task Manager:** read only. It runs elevated, so a medium-integrity shell can't drive it. Its
+  `03` mark was written by hand; a boot then reads the switch off and leaves the mark in place.
+- **A moved exe:** run on a path whose command passes 128 UTF-16 units, so the read takes the
+  retry. The value follows the exe, and a second start doesn't rewrite it.
+- **The update:** the MSI upgrade was skipped, since its UAC prompt needs someone at the console.
+  A relaunch from the same path leaves the value alone.
+- **The dev build:** it touches only `Tunebirch (development)`. The `Run` key matched its snapshot
+  afterwards.
+
 ## Phase 3: Windows closes a copy hidden in the tray for an installer or a session end
 
 1. **Subclass, then log.** `session_end.rs` calls `SetWindowSubclass` on the main `HWND`, from
@@ -324,6 +340,9 @@ binary over a tarball install.
    - Slint's `quit_event_loop` and every `invoke_from_event_loop` post through that window
      (`i-slint-backend-winit/lib.rs:1012-1021`). If the Restart Manager's `WM_CLOSE` won the race, the
      quit would be lost, and with it the tray's actions and a second launch's raise.
+   - Seen on Windows 11, 2026-12-19, with Close to Tray off: `taskkill` without `/F` on a copy
+     hidden in the tray sends `WM_CLOSE` to that window, the only one it finds visible. The window
+     is destroyed and the copy runs on.
    - `winit/README.md` lists the change as the fork's seventh commit and adds it to what retiring
      the fork needs.
    - ADR 29's retirement condition names only drag and drop, so that gets raised when this phase
