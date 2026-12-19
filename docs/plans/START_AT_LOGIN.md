@@ -147,7 +147,17 @@ start. None reads back the OS's disable marks.
      placement alone (`geometry::snapshot_into`).
    - `geometry::reshow()` returns `None` when there is no live reading, so a Wayland first show
      doesn't rebuild the window.
-5. **Docs.** `desktop-shell.md` gains the hidden start's state under "Tray and media keys", its
+5. **The winit fork's sixth commit: X11 window state before the first map.** winit sets maximized
+   and the window level only through a `_NET_WM_STATE` client message, which EWMH has a window
+   manager act on for a mapped window (`winit/…/x11/window.rs`'s `set_netwm`). Slint creates every
+   window hidden, so a saved maximize was lost on every X11 start, and a hidden start's
+   `once_built` pin re-apply on an X11 session would be too (upstream winit#2360, open).
+   - `change_netwm_state` writes the property while the window is unmapped, which EWMH has the
+     window manager honor at the map, and sends the message otherwise. Maximized and the window
+     level go through it; fullscreen already waits for the window to be visible.
+   - `winit/README.md` and the root `Cargo.toml`'s patch comment list it, with #2360 added to what
+     retiring the fork needs.
+6. **Docs.** `desktop-shell.md` gains the hidden start's state under "Tray and media keys", its
    Window chrome bullet points at `once_built`, and `launch.rs` joins its `paths:`.
 
 **Grown files:**
@@ -175,10 +185,12 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
 - First show on a second monitor and at another scale.
 - The restart a tray-icon change asks for, after a hidden start, comes back shown.
 - MPRIS controls before the first show.
-- On Wayland, with the window last quit maximized, the first show comes up maximized. X11 restores
-  no saved maximize on any start, a normal one included, so it has no such check.
-- On X11, quit from the tray a hidden start never shown: `settings.json` keeps its saved size,
-  position and maximized state.
+- With the window last quit maximized, on Wayland and X11: a normal start and a hidden start's
+  first show both come up maximized, and un-maximizing returns to the saved size.
+- On X11, quit from the tray a hidden start never shown, then launch normally: the window keeps its
+  saved size, position and maximized state.
+- On an X11 session (`XDG_SESSION_TYPE=x11`), with the window pinned on top: a hidden start's first
+  show is still pinned.
 
 **Hand checks on Windows:**
 - The media overlay and media keys before the first show.
@@ -288,8 +300,8 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
    - Slint's `quit_event_loop` and every `invoke_from_event_loop` post through that window
      (`i-slint-backend-winit/lib.rs:1012-1021`). If the Restart Manager's `WM_CLOSE` won the race, the
      quit would be lost, and with it the tray's actions and a second launch's raise.
-   - `winit/README.md` lists the change as the fork's sixth commit and adds it to what retiring the
-     fork needs.
+   - `winit/README.md` lists the change as the fork's seventh commit and adds it to what retiring
+     the fork needs.
    - ADR 29's retirement condition names only drag and drop, so that gets raised when this phase
      lands.
 6. **WiX.** A deferred, impersonated `WixQuietExec` deletes the Run value and its StartupApproved twin.

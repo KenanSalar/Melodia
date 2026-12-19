@@ -670,6 +670,41 @@ impl UnownedWindow {
         )
     }
 
+    /// Adds or removes up to two `_NET_WM_STATE` atoms, a zero standing for none. EWMH has the
+    /// window manager act on the client message for a mapped window and read the property when a
+    /// withdrawn one is mapped, so until the window is mapped the property is written instead.
+    fn change_netwm_state(
+        &self,
+        operation: util::StateOperation,
+        changed: [xproto::Atom; 2],
+    ) -> Result<VoidCookie<'_>, X11Error> {
+        if self.shared_state_lock().visibility != Visibility::No {
+            return self.set_netwm(operation, (changed[0], changed[1], 0, 0));
+        }
+
+        let state_atom = self.xconn.atoms()[_NET_WM_STATE];
+        let atom_type = xproto::Atom::from(xproto::AtomEnum::ATOM);
+        let mut state: Vec<xproto::Atom> =
+            self.xconn.get_property(self.xwindow, state_atom, atom_type).unwrap_or_default();
+        for atom in changed.into_iter().filter(|&atom| atom != 0) {
+            let present = state.contains(&atom);
+            match operation {
+                util::StateOperation::Add if !present => state.push(atom),
+                util::StateOperation::Add => {},
+                util::StateOperation::Remove => state.retain(|&set| set != atom),
+                util::StateOperation::Toggle if present => state.retain(|&set| set != atom),
+                util::StateOperation::Toggle => state.push(atom),
+            }
+        }
+        self.xconn.change_property(
+            self.xwindow,
+            state_atom,
+            atom_type,
+            xproto::PropMode::REPLACE,
+            &state,
+        )
+    }
+
     fn set_fullscreen_hint(&self, fullscreen: bool) -> Result<VoidCookie<'_>, X11Error> {
         let atoms = self.xconn.atoms();
         let fullscreen_atom = atoms[_NET_WM_STATE_FULLSCREEN];
@@ -988,7 +1023,7 @@ impl UnownedWindow {
         let horz_atom = atoms[_NET_WM_STATE_MAXIMIZED_HORZ];
         let vert_atom = atoms[_NET_WM_STATE_MAXIMIZED_VERT];
 
-        self.set_netwm(maximized.into(), (horz_atom, vert_atom, 0, 0))
+        self.change_netwm_state(maximized.into(), [horz_atom, vert_atom])
     }
 
     #[inline]
@@ -1067,7 +1102,7 @@ impl UnownedWindow {
     fn toggle_atom(&self, atom_name: AtomName, enable: bool) -> Result<VoidCookie<'_>, X11Error> {
         let atoms = self.xconn.atoms();
         let atom = atoms[atom_name];
-        self.set_netwm(enable.into(), (atom, 0, 0, 0))
+        self.change_netwm_state(enable.into(), [atom, 0])
     }
 
     fn set_window_level_inner(&self, level: WindowLevel) -> Result<VoidCookie<'_>, X11Error> {

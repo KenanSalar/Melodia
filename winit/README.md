@@ -4,14 +4,17 @@ This directory is a **vendored, trimmed copy** of
 [winit](https://github.com/rust-windowing/winit) at the `v0.30.13` tag plus
 three commits that add Wayland file drag-and-drop support (upstream
 [winit#1881](https://github.com/rust-windowing/winit/issues/1881), unmerged),
-a fourth that reports where a file drag is, and a fifth that lets an X11 window
-ask to be activated as a tray icon would:
+a fourth that reports where a file drag is, a fifth that lets an X11 window
+ask to be activated as a tray icon would, and a sixth that keeps an X11
+window's maximized and stacking state when it is set before the window is
+mapped:
 
 1. `wayland: register drag & drop events` (PR #4009 by PeakKS)
 2. `wayland-dnd: use platform-internal WindowId for v0.30.13`
 3. `wayland-dnd: percent-decode URIs in text/uri-list`
 4. `dnd: positioned drag events on Wayland, X11 and Windows`
 5. `x11: WindowExtX11::activate_for_user`
+6. `x11: write _NET_WM_STATE while the window is unmapped`
 
 The fourth adds `WindowEvent::DragEntered`, `DragMoved`, `DragDropped` and
 `DragLeft`, in the shape `v0.31.0-beta.1` and `beta.2` shipped them (PR #4079):
@@ -34,6 +37,14 @@ gives pagers and other clients acting on a direct user request, where
 focus-stealing prevention. Upstream has no equivalent. `ui::shell::tray_bridge`
 calls it after a tray restore, which on X11 maps a minimized window again
 without focusing it, so retiring the fork needs a replacement there.
+
+The sixth writes the `_NET_WM_STATE` property while a window is unmapped, where
+upstream sends only the client message, which EWMH has a window manager act on
+for a mapped window. Slint creates every window hidden and maps it at its first
+show, so upstream drops a maximize and an always-on-top level set at creation or
+before a hidden start is first shown (upstream
+[winit#2360](https://github.com/rust-windowing/winit/issues/2360), open).
+Retiring the fork needs that fixed upstream.
 
 Tunebirch builds it via the `[patch.crates-io]` block in the repo-root
 `Cargo.toml` — see that comment for the full rationale and the upstream-bump

@@ -392,12 +392,13 @@ useless_vec                 = "warn"
 io_other_error              = "warn"
 
 # winit 0.30.13 has no `wl_data_device` handling (rust-windowing/winit#1881), and on no
-# platform says where an OS file drag is. `winit/` is that tag plus 5 commits: Wayland
+# platform says where an OS file drag is. `winit/` is that tag plus 6 commits: Wayland
 # drag-and-drop, the positioned drag events `ui::window_chrome::winit_filter` routes a drop
-# by on Wayland, X11 and Windows, and the X11 activation request `ui::shell::tray_bridge`
-# sends after a tray restore. In-tree so a fresh clone and every CI runner build
+# by on Wayland, X11 and Windows, the X11 activation request `ui::shell::tray_bridge`
+# sends after a tray restore, and X11 window state kept when set before the first map
+# (rust-windowing/winit#2360). In-tree so a fresh clone and every CI runner build
 # identically. Delete both once a Slint release builds on a winit whose drag-and-drop
-# reports a position, with that request replaced.
+# reports a position, with that request replaced and #2360 fixed.
 [patch.crates-io]
 winit = { path = "winit" }
 
