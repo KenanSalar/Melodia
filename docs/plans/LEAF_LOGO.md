@@ -3,9 +3,9 @@
 Status: in progress. Each phase is ticked here in its own change.
 
 - [x] Phase 1: the leaf becomes `logo.svg`, and every raster is rebuilt from it (Linux)
-- [ ] Phase 2: hand checks, Linux and Windows
+- [x] Phase 2: hand checks, Linux and Windows
 - [ ] Phase 3: the README screenshots
-- [ ] Phase 4: Discord and GitHub, around the release
+- [x] Phase 4: Discord and GitHub, around the release
 
 ## What changes for the user
 
@@ -99,7 +99,7 @@ This plan follows their recipes.
 
 Push the branch for the Windows machine first.
 
-**Linux** (`cargo mcp`):
+**Linux** (done, `cargo mcp`):
 - The titlebar on a dark and a light theme, About's first row, and the welcome card.
 - The tray on a dark and a light Plasma panel.
 - `assets/icons/logo.svg` opened in Dolphin or Gwenview. They draw through Qt, as Plasma's launcher
@@ -111,9 +111,10 @@ Push the branch for the Windows machine first.
   headphones, its own icon cache is stale: note it here, delete `~/.cache/icon-cache.kcache` and
   log out and back in.
 
-**Windows** (pull the branch, then `cargo mcp`):
+**Windows** (done, 2026-12-19, `cargo mcp`):
 - The titlebar, About's first row, and the welcome card.
-- The taskbar, Alt-Tab, and the EXE in Explorer.
+- The taskbar, Alt-Tab, and the EXE in Explorer. Explorer drew the leaf without an icon-cache
+  refresh.
 - The tray on a dark and a light taskbar.
 
 ## Phase 3: the README screenshots
@@ -131,7 +132,7 @@ Push the branch for the Windows machine first.
     v0.25.0 and older send.
   - `cover.png` is the Cover Image.
   - The `playing` and `paused` badges stay.
-- **GitHub:** update the repository's social preview if it carries the old mark.
+- **GitHub (done, 2026-12-19):** nothing there carries the old mark.
 
 ## Gates, every phase
 
