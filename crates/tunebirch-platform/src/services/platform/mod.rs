@@ -24,6 +24,8 @@ pub mod logging;
 pub mod login_entry;
 #[cfg(target_os = "windows")]
 mod registry;
+#[cfg(target_os = "windows")]
+pub mod session_end;
 pub mod single_instance;
 #[cfg(target_os = "linux")]
 pub mod system_theme;

@@ -360,8 +360,8 @@ fn on_close_requested(weak: &slint::Weak<AppWindow>) -> EventResult {
         }) {
             log::warn!("close-to-tray: schedule hide: {}", describe(&e));
         }
-    } else if let Err(e) = slint::quit_event_loop() {
-        log::warn!("close-window: quit_event_loop: {}", describe(&e));
+    } else {
+        super::quit("close-window");
     }
     EventResult::PreventDefault
 }

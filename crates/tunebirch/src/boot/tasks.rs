@@ -158,9 +158,7 @@ async fn answer_console_interrupts() {
         return;
     }
     log::info!("Ctrl+C received; quitting");
-    if let Err(e) = slint::quit_event_loop() {
-        log::warn!("Ctrl+C: quit_event_loop: {}", describe(&e));
-    }
+    ui::window_chrome::quit("Ctrl+C");
     match tokio::signal::ctrl_c().await {
         Ok(()) => {
             // No log flush or temp cleanup: both touch the disk, which may be what hangs.

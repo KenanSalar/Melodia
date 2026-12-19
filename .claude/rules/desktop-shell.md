@@ -11,11 +11,13 @@ paths:
   - crates/tunebirch-platform/src/services/platform/registry.rs
   - crates/tunebirch-platform/src/services/platform/launch.rs
   - crates/tunebirch-platform/src/services/platform/login_entry/**/*.rs
+  - crates/tunebirch-platform/src/services/platform/session_end.rs
   - crates/tunebirch-integrations/src/services/integrations/media_controls/**/*.rs
   - crates/tunebirch-app/src/services/settings/interface.rs
   - crates/tunebirch-app/src/tasks/device_volume.rs
   - crates/tunebirch/src/main.rs
   - crates/tunebirch/src/boot/**/*.rs
+  - crates/tunebirch/wix/main.wxs
   - crates/tunebirch-ui/ui/app-window.slint
   - crates/tunebirch-ui/ui/globals/dialog.slint
   - crates/tunebirch-ui/ui/globals/shell.slint
@@ -67,8 +69,12 @@ not at all, on at least one platform.
   a Wayland hide re-creates, and every visibility change through `set_window_visible`, whose shadow
   stands in for winit's `is_visible()`, `None` on Wayland. A hidden start leaves the state a tray
   hide does.
+- **Every quit goes through `window_chrome::quit`**, `request_respawn_and_quit` aside, **and a
+  Windows session end is one** (`platform::session_end`): an installer's Restart Manager or a
+  logoff quits the copy whatever Close to Tray says, the `WM_CLOSE` it follows up with only hiding
+  it.
 - **Start at Login is the OS's login entry, never a `settings.json` field** (`login_entry`). The
-  autostart file's name is spelled in `login_entry` and `uninstall-linux.sh`, and nothing pins the
-  two together.
+  autostart file's name is spelled in `login_entry` and `uninstall-linux.sh`, the Run value's in
+  `login_entry` and `main.wxs`, and nothing pins either pair together.
 - **`player::engine::state::volume_to_amplitude` is the one volume conversion**, which the OS media
   panel and the device's own control both take; never re-roll `/ 100`.

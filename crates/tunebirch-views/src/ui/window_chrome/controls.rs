@@ -66,9 +66,7 @@ pub(super) fn wire(app: &AppWindow, state: &AppState) {
             }
             // Not `Window::hide()`: on some Wayland compositors hiding the only window doesn't end
             // the loop, leaving a process with no UI.
-            if let Err(e) = slint::quit_event_loop() {
-                log::warn!("close-window: quit_event_loop: {}", describe(&e));
-            }
+            super::quit("close-window");
         });
     }
 

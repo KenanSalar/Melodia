@@ -81,6 +81,13 @@ pub fn respawn_target() -> Option<PathBuf> {
     }
 }
 
+/// Ends the event loop, `main` saving state behind it. `source` names the caller in the log.
+pub fn quit(source: &str) {
+    if let Err(e) = slint::quit_event_loop() {
+        log::warn!("{source}: quit_event_loop: {}", describe(&e));
+    }
+}
+
 /// Arms the post-exit respawn and quits the loop, unless there is no binary to come back to, in
 /// which case the app stays up and says so.
 ///

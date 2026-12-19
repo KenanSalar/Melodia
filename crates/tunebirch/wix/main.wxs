@@ -103,9 +103,9 @@
         <MajorUpgrade Schedule="afterInstallInitialize" DowngradeErrorMessage="A newer version of [ProductName] is already installed. Setup will now exit." />
 
         <!--
-          The Restart Manager ends a copy that doesn't close for it in time:
-          with close to tray on, one whose updater didn't start the install
-          (`updater::installer_running`) hides instead, and its exe would be
+          The Restart Manager ends a copy that doesn't close for it in time.
+          A copy quits on the WM_ENDSESSION it sends (`platform::session_end`),
+          so this is for one that can't answer; left running, its exe would be
           moved aside for a reboot with the copy holding the data folder.
         -->
         <Property Id="MSIRMSHUTDOWN" Value="1" />
@@ -126,8 +126,21 @@
         <Property Id="TUNEBIRCH_RELAUNCH" Secure="yes" />
         <Property Id="MELODIA_RELAUNCH" Secure="yes" />
         <CustomAction Id="RelaunchTunebirch" FileRef="exe0" ExeCommand="" Return="asyncNoWait" />
+
+        <!--
+          Start at Login is a value under the user's Run key plus its
+          StartupApproved twin, which no component owns: left behind, Task
+          Manager lists a dead "Program". A full uninstall deletes both, as
+          the uninstalling user since the action impersonates, and an upgrade
+          keeps them for the new build. `login_entry::run_key` spells the name
+          too. `reg delete` fails on a value already gone, hence the ignore.
+        -->
+        <SetProperty Id="RemoveLoginEntry" Value="&quot;[%ComSpec]&quot; /c reg delete &quot;HKCU\Software\Microsoft\Windows\CurrentVersion\Run&quot; /v Tunebirch /f &amp; reg delete &quot;HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run&quot; /v Tunebirch /f" Before="RemoveLoginEntry" Sequence="execute" />
+        <CustomAction Id="RemoveLoginEntry" BinaryRef="Wix4UtilCA_$(sys.BUILDARCHSHORT)" DllEntry="WixQuietExec" Execute="deferred" Impersonate="yes" Return="ignore" />
+
         <InstallExecuteSequence>
             <Custom Action="RelaunchTunebirch" After="InstallFinalize" Condition="(TUNEBIRCH_RELAUNCH OR MELODIA_RELAUNCH) AND NOT REMOVE" />
+            <Custom Action="RemoveLoginEntry" Before="InstallFinalize" Condition="REMOVE~=&quot;ALL&quot; AND NOT UPGRADINGPRODUCTCODE" />
         </InstallExecuteSequence>
 
         <Media Id="1" Cabinet="media1.cab" EmbedCab="yes" DiskPrompt="CD-ROM #1" />

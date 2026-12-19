@@ -5,9 +5,9 @@ This directory is a **vendored, trimmed copy** of
 three commits that add Wayland file drag-and-drop support (upstream
 [winit#1881](https://github.com/rust-windowing/winit/issues/1881), unmerged),
 a fourth that reports where a file drag is, a fifth that lets an X11 window
-ask to be activated as a tray icon would, and a sixth that keeps an X11
-window's maximized and stacking state when it is set before the window is
-mapped:
+ask to be activated as a tray icon would, a sixth that keeps an X11 window's
+maximized and stacking state when it is set before the window is mapped, and a
+seventh that keeps the Windows event loop's hidden window through a `WM_CLOSE`:
 
 1. `wayland: register drag & drop events` (PR #4009 by PeakKS)
 2. `wayland-dnd: use platform-internal WindowId for v0.30.13`
@@ -15,6 +15,7 @@ mapped:
 4. `dnd: positioned drag events on Wayland, X11 and Windows`
 5. `x11: WindowExtX11::activate_for_user`
 6. `x11: write _NET_WM_STATE while the window is unmapped`
+7. `windows: keep the thread event target through WM_CLOSE`
 
 The fourth adds `WindowEvent::DragEntered`, `DragMoved`, `DragDropped` and
 `DragLeft`, in the shape `v0.31.0-beta.1` and `beta.2` shipped them (PR #4079):
@@ -45,6 +46,15 @@ show, so upstream drops a maximize and an always-on-top level set at creation or
 before a hidden start is first shown (upstream
 [winit#2360](https://github.com/rust-windowing/winit/issues/2360), open).
 Retiring the fork needs that fixed upstream.
+
+The seventh answers `WM_CLOSE` on the thread event target, the hidden top-level
+window every `EventLoopProxy` event and cross-thread closure is posted to, where
+upstream lets `DefWindowProcW` destroy it. Restart Manager and `taskkill` close
+a process's top-level windows, after which Slint's `quit_event_loop` and
+`invoke_from_event_loop` reach nothing and the process runs on (upstream
+[winit#4716](https://github.com/rust-windowing/winit/issues/4716), open; PR
+[#4917](https://github.com/rust-windowing/winit/pull/4917), open). Retiring the
+fork needs that fixed upstream.
 
 Tunebirch builds it via the `[patch.crates-io]` block in the repo-root
 `Cargo.toml`, whose comment says when to delete it, and

@@ -24,9 +24,7 @@ use tunebirch_platform::services::platform::install_kind::install_target;
 pub use check::{Checked, Verdict, check_for_update};
 pub use event::{FailureKind, UpdateFailure, UpdateResult, UpdaterEvent};
 pub use github::RELEASES_BASE;
-pub use install::{
-    InstallOutcome, download_and_install, installed_version, installer_running, prune_stale_staging,
-};
+pub use install::{InstallOutcome, download_and_install, installed_version, prune_stale_staging};
 pub use run::{Finding, PanelPaint, run_check};
 
 /// Whether this build has an in-app updater at all: not a source build, whose `target/` belongs to

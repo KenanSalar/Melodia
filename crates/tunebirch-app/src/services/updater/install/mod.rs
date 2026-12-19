@@ -8,7 +8,6 @@ mod swap;
 mod verify;
 
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use parking_lot::Mutex;
 
@@ -37,10 +36,6 @@ pub(crate) use swap::old_path;
 /// The version an install swapped in this session, which the next launch runs.
 static INSTALLED: Mutex<Option<String>> = Mutex::new(None);
 
-/// Up while Windows Installer replaces this binary. Restart Manager closes the window as a user
-/// would; one hidden to the tray instead is ended at its timeout, losing what it writes at quit.
-static INSTALLER_RUNNING: AtomicBool = AtomicBool::new(false);
-
 /// What an install that didn't fail came to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstallOutcome {
@@ -54,30 +49,6 @@ pub enum InstallOutcome {
 /// check after an install doesn't offer the same release again.
 pub fn installed_version() -> String {
     INSTALLED.lock().clone().unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned())
-}
-
-/// Whether a window close should quit outright, the installer waiting on this process to exit.
-pub fn installer_running() -> bool {
-    INSTALLER_RUNNING.load(Ordering::Acquire)
-}
-
-/// [`INSTALLER_RUNNING`], lowered on every way out of the wait.
-#[cfg(target_os = "windows")]
-struct InstallerRunning;
-
-#[cfg(target_os = "windows")]
-impl InstallerRunning {
-    fn raise() -> Self {
-        INSTALLER_RUNNING.store(true, Ordering::Release);
-        Self
-    }
-}
-
-#[cfg(target_os = "windows")]
-impl Drop for InstallerRunning {
-    fn drop(&mut self) {
-        INSTALLER_RUNNING.store(false, Ordering::Release);
-    }
 }
 
 /// Downloads, verifies and installs `asset`, reporting 0..=100 through `on_progress`.

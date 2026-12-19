@@ -2502,6 +2502,9 @@ unsafe extern "system" fn thread_event_target_callback(
             userdata_removed = true;
             0
         },
+        // Restart Manager and `taskkill` close a process's top-level windows. `DefWindowProcW` would
+        // destroy this one, and every later `EventLoopProxy` event and posted closure with it.
+        WM_CLOSE => 0,
         WM_PAINT => unsafe {
             ValidateRect(window, ptr::null());
             // Default WM_PAINT behaviour. This makes sure modals and popups are shown immediately

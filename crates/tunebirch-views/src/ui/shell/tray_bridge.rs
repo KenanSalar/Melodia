@@ -9,7 +9,6 @@ use slint::winit_030::WinitWindowAccessor;
 use crate::ui::shell::event_sink::SlintEventSink;
 use crate::ui::window_chrome;
 use crate::ui::window_chrome::geometry::{self, Reshow};
-use tunebirch_app::services::updater;
 use tunebirch_app::state::AppState;
 use tunebirch_app::tasks::TaskSpawner;
 use tunebirch_core::error::describe;
@@ -43,9 +42,7 @@ pub fn set_close_to_tray(on: bool) {
 }
 
 pub fn should_hide_to_tray() -> bool {
-    CLOSE_TO_TRAY.load(Ordering::Relaxed)
-        && TRAY_ACTIVE.load(Ordering::Relaxed)
-        && !updater::installer_running()
+    CLOSE_TO_TRAY.load(Ordering::Relaxed) && TRAY_ACTIVE.load(Ordering::Relaxed)
 }
 
 /// Moves the visibility shadow and `Visualizer.window-shown` together, the strip's Timer gating on
@@ -313,11 +310,7 @@ fn dispatch_action(action: TrayAction, sink: &dyn EventSink, ui_weak: &slint::We
             }
         }
         TrayAction::Quit => {
-            if let Err(e) = slint::invoke_from_event_loop(|| {
-                if let Err(e) = slint::quit_event_loop() {
-                    log::warn!("tray: quit_event_loop: {}", describe(&e));
-                }
-            }) {
+            if let Err(e) = slint::invoke_from_event_loop(|| window_chrome::quit("tray")) {
                 log::warn!("tray: quit invoke failed: {}", describe(&e));
             }
         }

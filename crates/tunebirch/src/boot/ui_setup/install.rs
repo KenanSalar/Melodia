@@ -308,19 +308,20 @@ fn install_platform_hooks(
 fn attach_to_win32_window(app: &AppWindow, state: &AppState) {
     let state = state.clone();
     ui::window_chrome::once_built(app, "Win32 window setup", move |app, _| {
-        attach_media_controls(app, &state);
         install_window_icon(app);
         ui::appearance::theme_paint::reapply_from_theme(app);
+        let Some(hwnd) = ui::window_chrome::win32_hwnd(app) else {
+            log::warn!("Win32 HWND unavailable; SMTC and the session-end handler disabled");
+            return;
+        };
+        attach_media_controls(hwnd, &state);
+        platform::session_end::install(hwnd, || ui::window_chrome::quit("session end"));
     });
 }
 
 #[cfg(target_os = "windows")]
-fn attach_media_controls(app: &AppWindow, state: &AppState) {
+fn attach_media_controls(hwnd: *mut std::ffi::c_void, state: &AppState) {
     let Some(mc) = &state.media_controls else { return };
-    let Some(hwnd) = ui::window_chrome::win32_hwnd(app) else {
-        log::warn!("Win32 HWND unavailable; SMTC disabled");
-        return;
-    };
     if mc.attach_smtc(hwnd) {
         // `sync()` skipped every change while inert, leaving the OS panel empty.
         tunebirch_engine::player::engine::state::with_state_emit(

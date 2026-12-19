@@ -3,8 +3,8 @@
 Status: in progress. Each phase is ticked here in its own change.
 
 - [x] Phase 1: `--hidden`, a start that goes straight to the tray
-- [ ] Phase 2: the Start at Login switch, Windows and Linux
-- [ ] Phase 3: Windows closes a copy hidden in the tray for an installer or a session end
+- [x] Phase 2: the Start at Login switch, Windows and Linux
+- [x] Phase 3: Windows closes a copy hidden in the tray for an installer or a session end
 - [ ] Phase 4: Tests
 
 ## What changes for the user
@@ -320,8 +320,9 @@ Done on Windows 11 with the dev build, 2026-12-19:
    - The `HWND` comes from `win32_hwnd`, in the same step as SMTC.
    - `muda` 0.21.2 already imports `SetWindowSubclass` from `comctl32` by name, so linking needs no
      manifest.
-   - It needs `windows-sys`'s `Win32_UI_Shell` and `Win32_UI_WindowsAndMessaging` features. Touching
-     that line moves `windows-sys` to its latest published version.
+   - It needs `windows-sys`'s `Win32_UI_Shell` and `Win32_UI_WindowsAndMessaging` features, which
+     muda and tray-icon already build. The line stays at 0.61.2, the release tokio, mio and tray-icon
+     resolve: the latest, 0.101.0, would be a second copy.
 2. **Confirm the messages before building on them.** Record which messages reach the main window, and
    in what order, for an MSI upgrade over a hidden copy: one run by hand and one by the in-app
    updater.
@@ -329,6 +330,14 @@ Done on Windows 11 with the dev build, 2026-12-19:
      `ENDSESSION_CLOSEAPP`, then `WM_CLOSE` to a copy that is still running
      ([guidelines for applications](https://learn.microsoft.com/windows/win32/rstmgr/guidelines-for-applications)).
    - Microsoft's pages disagree on which parameter carries `ENDSESSION_CLOSEAPP`.
+   - **Recorded on Windows 11, 2026-12-19**, with a 0.25.99 build of step 1 and Close to Tray on,
+     upgraded by the published v0.26.0 MSI. Both runs logged `WM_QUERYENDSESSION` (`lParam` 0x1),
+     `WM_ENDSESSION` (`wParam` 1, `lParam` 0x1), then `WM_CLOSE` about 100 ms later, so
+     `ENDSESSION_CLOSEAPP` rides `lParam`.
+     - By hand, over a copy started with `--hidden` and never shown: it ran on, and the Restart
+       Manager forced it closed 30 s later (events 10006, 10002), without its quit-time save.
+     - In-app, over a shown copy, its Install button needing the window: the `WM_CLOSE` quit it
+       through `INSTALLER_RUNNING`, cleanly.
 3. **Quit on `WM_ENDSESSION`.** With `wParam` TRUE, the subclass runs the callback boot hands it,
    which is `slint::quit_event_loop()`. This applies to an installer and a logoff alike (see
    Decisions).
@@ -361,6 +370,19 @@ Done on Windows 11 with the dev build, 2026-12-19:
 - An uninstall from Settings ▸ Apps over a hidden copy, then check Task Manager's Startup apps.
 - The in-app update over a hidden copy.
 - A logoff and a shutdown with Tunebirch hidden; after the next login, the queue position is kept.
+
+Done on Windows 11, 2026-12-19, with a 0.25.99 build and the published v0.26.0 MSI. Every copy below
+quit on `WM_ENDSESSION`, its shutdown finishing within 30 ms, before any `WM_CLOSE`, with no force
+by the Restart Manager:
+- **By hand**, with the installer's UI over a copy started with `--hidden`, Close to Tray on.
+- **As winget runs an MSI** (`/quiet /norestart`), Close to Tray off. Tunebirch has no winget
+  package, so that was the stand-in.
+- **In-app**, with the window closed to the tray once the install started.
+- **Uninstall**, over a copy hidden in the tray with Start at Login on and an on mark under
+  `StartupApproved`. Run through `msiexec /x`, which Settings ▸ Apps runs for an MSI: the quiet
+  exec deleted both values. Task Manager listed the entry before; it wasn't reopened after.
+
+Not run: the logoff and the shutdown.
 
 ## Phase 4: Tests
 

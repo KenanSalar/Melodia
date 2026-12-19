@@ -127,7 +127,6 @@ pub(super) async fn install_via_msiexec(staged: &Path) -> AppResult<InstallOutco
         .spawn()
         .map_err(|e| AppError::updater("failed to spawn msiexec (Windows Installer)", e))?;
 
-    let _running = super::InstallerRunning::raise();
     let status = child.wait().await.map_err(|e| AppError::updater("waiting on msiexec", e))?;
     let outcome = status.code().and_then(|code| u32::try_from(code).ok()).and_then(msiexec_outcome);
     let Some(outcome) = outcome else {
