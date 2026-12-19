@@ -4448,6 +4448,18 @@ msgid "Available only while the system tray icon is active."
 msgstr "Hanya tersedia saat ikon baki sistem aktif."
 
 #: ui/views/settings/window-chrome-section.slint
+msgid "Start at Login"
+msgstr "Mulai saat Masuk"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch in the system tray when you log in, without opening its window."
+msgstr "Mulai Tunebirch di baki sistem saat Anda masuk, tanpa membuka jendelanya."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch when you log in. With no system tray icon active, its window opens."
+msgstr "Mulai Tunebirch saat Anda masuk. Jika tidak ada ikon baki sistem yang aktif, jendelanya akan terbuka."
+
+#: ui/views/settings/window-chrome-section.slint
 msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
 msgstr "Beralih ke bilah judul bawaan memerlukan mulai ulang Tunebirch. Mulai ulang sekarang?"
 

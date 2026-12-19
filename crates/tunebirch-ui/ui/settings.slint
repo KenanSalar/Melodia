@@ -65,6 +65,12 @@ export global Settings {
     in-out property <bool> close-to-tray: false;
     callback close-to-tray-changed(bool);
 
+    // The OS's login entry as last read back, never written from Slint: the switch is `manual`, so
+    // a write that failed leaves it where it was.
+    in property <bool> start-at-login-supported;
+    in property <bool> start-at-login;
+    callback start-at-login-changed(bool /* requested */);
+
     in-out property <bool> gapless-playback: true;
     callback gapless-playback-changed(bool);
 

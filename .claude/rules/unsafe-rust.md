@@ -26,8 +26,8 @@ effect would be to move every allow into a `build.rs`-shaped workaround.
 ## The one sanctioned category: platform FFI
 
 Every `unsafe` in production is a call into an OS the type system can't reach. There is
-no other kind, and the list is short enough to keep here. **Twenty-six calls, in twenty-two
-`unsafe` blocks, across ten files, under sixteen `#[allow(unsafe_code)]` attributes.** Say
+no other kind, and the list is short enough to keep here. **Twenty-eight calls, in twenty-four
+`unsafe` blocks, across ten files, under eighteen `#[allow(unsafe_code)]` attributes.** Say
 which of the four you mean when you quote a number, and re-derive it the same way: they
 differ, and none of them is the count of rows below. (The attributes fall six short of the blocks
 because `dwm_titlebar.rs`'s first `#[allow]` sits on a function holding two of them, and
@@ -38,7 +38,7 @@ because `dwm_titlebar.rs`'s first `#[allow]` sits on a function holding two of t
 | `crates/tunebirch/src/main.rs` | `env::set_var` for `PIPEWIRE_ALSA` |
 | `crates/tunebirch-platform/…/allocator.rs` | `libc::mallopt` ×3 (the glibc arena / mmap / trim knobs), `libc::malloc_trim`, `GetProcessHeap` and `HeapSetInformation` (Windows' trim) |
 | `crates/tunebirch-platform/…/dwm_titlebar.rs` | `DwmSetWindowAttribute` ×3 |
-| `crates/tunebirch-platform/…/registry.rs` | `RegGetValueW` (the DWM accent a window border takes, and the Windows app mode) |
+| `crates/tunebirch-platform/…/registry.rs` | `RegGetValueW` (the DWM accent a window border takes, the Windows app mode, and the login entry and its `StartupApproved` mark), `RegSetKeyValueW` and `RegDeleteKeyValueW` (the login entry) |
 | `crates/tunebirch-platform/…/background_priority.rs` | `GetCurrentThread` and `SetThreadPriority` (the loudness pass's threads, lowered to background mode for CPU and I/O together) |
 | `crates/tunebirch-app/…/settings/data.rs` | `GetUserDefaultLocaleName` |
 | `crates/tunebirch-playback/…/output/mmcss.rs` | `AvSetMmThreadCharacteristicsW` and `AvRevertMmThreadCharacteristics` (the exclusive writer's MMCSS registration, reverted on the same thread) |

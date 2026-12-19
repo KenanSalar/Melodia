@@ -4509,6 +4509,18 @@ msgid "Available only while the system tray icon is active."
 msgstr "Nur verfügbar, solange das Systembereich-Symbol aktiv ist."
 
 #: ui/views/settings/window-chrome-section.slint
+msgid "Start at Login"
+msgstr "Beim Anmelden starten"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch in the system tray when you log in, without opening its window."
+msgstr "Tunebirch beim Anmelden im Systembereich starten, ohne das Fenster zu öffnen."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch when you log in. With no system tray icon active, its window opens."
+msgstr "Tunebirch beim Anmelden starten. Ist kein Systembereich-Symbol aktiv, öffnet sich das Fenster."
+
+#: ui/views/settings/window-chrome-section.slint
 msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
 msgstr "Der Wechsel zur nativen Titelleiste erfordert einen Neustart von Tunebirch. Jetzt neu starten?"
 

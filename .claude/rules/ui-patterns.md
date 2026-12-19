@@ -134,8 +134,8 @@ Paths are under `crates/tunebirch-ui/ui/components/` unless stated.
 - **Audio installers seed through `ui::settings_bind::read_or_default`**; `playback_settings`,
   `file_watching`, `updater_settings` and `diagnostics` keep `if let Ok(s)` so Slint's defaults
   survive a failed read.
-- **A platform-gated control reads `library::playback`'s `*_SUPPORTED` constants**, never a
-  `cfg!(target_os)` of its own.
+- **A platform-gated control reads the owning module's `*_SUPPORTED` constant**
+  (`library::playback`'s, `login_entry::SUPPORTED`), never a `cfg!(target_os)` of its own.
 - **A `runtime.spawn` whose answer is awaited on the UI thread goes through
   `ui::landing::spawn_landing`**, never a `JoinHandle` awaited inside a `spawn_local` of its own.
 

@@ -215,6 +215,7 @@ Sixteen locales (English, German, French, Spanish, Turkish, Greek, Italian, Braz
 - **Discord Rich Presence** (off by default): title, artist, album, and optionally a cover looked up on Deezer, or on iTunes when Deezer has none, sent to your running Discord client. Nothing leaves the machine while it is off
 - OS media controls (MPRIS2 on Linux, SMTC on Windows) and media keys
 - A system-tray icon with playback controls, on by default, and an optional close-to-tray; both under Settings ▸ Window
+- Start at Login (off by default, under Settings ▸ Window, on Linux and Windows) starts Tunebirch hidden in the tray, or with its window open where there is no tray; `tunebirch --hidden` starts it the same way by hand
 - A daily update check, named on first run and switchable under Settings ▸ Updates. It asks GitHub for a signed manifest and nothing else; package-managed installs skip it entirely
 - Set Tunebirch as your default player and double-click a track; it runs as a single instance, so files open in the window you already have
 - Always-on-top on Windows, on any X11 desktop, and on Wayland under KDE, or GNOME with the Window Calls extension

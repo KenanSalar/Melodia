@@ -5,10 +5,12 @@ paths:
   - crates/tunebirch-views/src/ui/appearance/theme_paint.rs
   - crates/tunebirch-views/src/ui/appearance/window_border.rs
   - crates/tunebirch-views/src/ui/appearance/window_settings.rs
+  - crates/tunebirch-views/src/ui/appearance/login_start.rs
   - crates/tunebirch-views/src/ui/callbacks/updater/mod.rs
   - crates/tunebirch-platform/src/services/platform/tray/**/*.rs
   - crates/tunebirch-platform/src/services/platform/registry.rs
   - crates/tunebirch-platform/src/services/platform/launch.rs
+  - crates/tunebirch-platform/src/services/platform/login_entry/**/*.rs
   - crates/tunebirch-integrations/src/services/integrations/media_controls/**/*.rs
   - crates/tunebirch-app/src/services/settings/interface.rs
   - crates/tunebirch-app/src/tasks/device_volume.rs
@@ -51,8 +53,9 @@ not at all, on at least one platform.
   `window_chrome::controls`' `restart_toggle`.
 - **Every respawn goes through `window_chrome::request_respawn_and_quit`**, which can refuse and
   argues why the check sits before the exit.
-- **What the OS changes unannounced is re-read in the winit `Focused` arm**: the Windows app mode
-  and the accent a window border takes. A new OS-owned colour joins that arm.
+- **What the OS changes unannounced is re-read in the winit `Focused` arm**: the Windows app mode,
+  the accent a window border takes and the login entry. A new OS-owned colour or switch joins that
+  arm.
 - **The unfocused tint is one brush, `WindowChrome.mantle`**, which argues its terms, and every
   surface the chrome shows through reads it. One spelling the ternary, or `Theme.mantle`, stays
   dark on an unfocused KDE window.
@@ -64,5 +67,8 @@ not at all, on at least one platform.
   a Wayland hide re-creates, and every visibility change through `set_window_visible`, whose shadow
   stands in for winit's `is_visible()`, `None` on Wayland. A hidden start leaves the state a tray
   hide does.
+- **Start at Login is the OS's login entry, never a `settings.json` field** (`login_entry`). The
+  autostart file's name is spelled in `login_entry` and `uninstall-linux.sh`, and nothing pins the
+  two together.
 - **`player::engine::state::volume_to_amplitude` is the one volume conversion**, which the OS media
   panel and the device's own control both take; never re-roll `/ 100`.

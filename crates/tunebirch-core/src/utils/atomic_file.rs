@@ -89,6 +89,15 @@ pub fn write_text_sync(path: &Path, text: &str) -> AppResult<()> {
     write_with_sync(path, |writer| Ok(writer.write_all(text.as_bytes())?))
 }
 
+/// Writes only when the bytes on disk differ, answering whether it did.
+pub fn write_if_changed(path: &Path, payload: &[u8]) -> AppResult<bool> {
+    if std::fs::read(path).is_ok_and(|existing| existing == payload) {
+        return Ok(false);
+    }
+    write_with_sync(path, |writer| Ok(writer.write_all(payload)?))?;
+    Ok(true)
+}
+
 /// [`write_text_sync`] on the blocking pool.
 pub async fn write_text(path: PathBuf, text: String) -> AppResult<()> {
     tokio::task::spawn_blocking(move || write_text_sync(&path, &text))

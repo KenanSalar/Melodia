@@ -9,7 +9,7 @@ use tokio::sync::watch;
 
 use super::repaint::{apply_settings, repaint_from_settings};
 use super::{
-    AppearanceHandles, PersistedAccent, accent_picker, material_you_sync,
+    AppearanceHandles, PersistedAccent, accent_picker, login_start, material_you_sync,
     read_initial_system_state, seed_theme_registry, system_watcher, theme_picker, window_border,
     window_settings,
 };
@@ -183,5 +183,6 @@ fn wire_window_rows(ui: &AppWindow, state: &AppState) {
     window_settings::wire_mini_player_button_style_changed(ui, state);
     window_settings::wire_overflow_buttons_changed(ui, state);
     window_settings::wire_close_to_tray_changed(ui, state);
+    login_start::install(ui, state);
     window_border::wire(ui, state);
 }

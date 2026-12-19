@@ -213,6 +213,53 @@ fn a_write_replaces_the_file_already_there() -> Result<(), AppError> {
     Ok(())
 }
 
+#[test]
+fn write_if_changed_writes_when_missing() -> Result<(), AppError> {
+    let dir = tempfile::tempdir()?;
+    let target = dir.path().join("nested").join("tunebirch.desktop");
+    assert!(!target.exists());
+
+    let payload = b"hello world";
+    let wrote = write_if_changed(&target, payload)?;
+
+    assert!(wrote, "should write when destination is missing");
+    assert_eq!(std::fs::read(&target)?, payload);
+    Ok(())
+}
+
+#[test]
+fn write_if_changed_writes_when_content_differs() -> Result<(), AppError> {
+    let dir = tempfile::tempdir()?;
+    let target = dir.path().join("tunebirch.desktop");
+    std::fs::write(&target, b"v0.1.0 desktop entry")?;
+
+    let new_payload = b"v0.2.0 desktop entry -- new MIME types added";
+    let wrote = write_if_changed(&target, new_payload)?;
+
+    assert!(wrote, "should write when content differs");
+    assert_eq!(std::fs::read(&target)?, new_payload);
+    Ok(())
+}
+
+#[test]
+fn write_if_changed_skips_when_content_matches() -> Result<(), AppError> {
+    let dir = tempfile::tempdir()?;
+    let target = dir.path().join("tunebirch.desktop");
+    let payload = b"identical bytes";
+    std::fs::write(&target, payload)?;
+    let mtime_before = std::fs::metadata(&target)?.modified()?;
+
+    // Long enough that an "always write" bug moves the mtime measurably.
+    std::thread::sleep(std::time::Duration::from_millis(50));
+
+    let wrote = write_if_changed(&target, payload)?;
+
+    assert!(!wrote, "should skip when on-disk bytes match payload");
+    let mtime_after = std::fs::metadata(&target)?.modified()?;
+    assert_eq!(mtime_before, mtime_after, "skip path must not touch the file at all");
+    Ok(())
+}
+
 /// A zip goes back over each entry's header once it knows the entry's size.
 #[test]
 fn the_writer_can_go_back_over_what_it_wrote() -> Result<(), AppError> {

@@ -4510,6 +4510,18 @@ msgid "Available only while the system tray icon is active."
 msgstr "Csak akkor érhető el, ha a rendszertálca-ikon aktív."
 
 #: ui/views/settings/window-chrome-section.slint
+msgid "Start at Login"
+msgstr "Indítás bejelentkezéskor"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch in the system tray when you log in, without opening its window."
+msgstr "Bejelentkezéskor a Tunebirch a rendszertálcán indul, az ablaka megnyitása nélkül."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch when you log in. With no system tray icon active, its window opens."
+msgstr "Bejelentkezéskor a Tunebirch elindul. Aktív rendszertálca-ikon nélkül megnyílik az ablaka."
+
+#: ui/views/settings/window-chrome-section.slint
 msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
 msgstr "A natív címsorra váltáshoz újra kell indítani a Tunebirch alkalmazást. Újraindítod most?"
 

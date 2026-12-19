@@ -159,7 +159,7 @@ pub(super) fn install(app: &AppWindow, state: &AppState, targets: PressTargets) 
                 parked_loop::pump();
                 EventResult::Propagate
             }
-            WindowEvent::Focused(focused) => on_focus(&weak, *focused),
+            WindowEvent::Focused(focused) => on_focus(&weak, &state, *focused),
             // Re-read by `ui::appearance` rather than taken from the event, whose theme folds in
             // high contrast.
             #[cfg(target_os = "windows")]
@@ -300,17 +300,19 @@ fn on_resized(w: &slint::Window, weak: &slint::Weak<AppWindow>) -> EventResult {
     EventResult::Propagate
 }
 
-fn on_focus(weak: &slint::Weak<AppWindow>, focused: bool) -> EventResult {
+fn on_focus(weak: &slint::Weak<AppWindow>, state: &AppState, focused: bool) -> EventResult {
     // Only while the shadow says the window is up: a tray hide and our minimize button lower it
     // first, and on X11 the probe is a round trip on the UI thread.
     if !focused && crate::ui::shell::tray_bridge::is_window_visible() {
         schedule_minimize_probe(weak.clone());
     }
+    let state = state.clone();
     let _ = weak.upgrade_in_event_loop(move |ui| {
         ui.global::<Theme>().set_window_focused(focused);
         // A taskbar restore un-minimizes through none of our callbacks.
         if focused {
             crate::ui::shell::tray_bridge::set_window_visible(&ui, true);
+            crate::ui::appearance::login_start::reread(&ui, &state);
             // The theme first: its repaint moves the palette the border's neutral is mixed from.
             #[cfg(target_os = "windows")]
             {

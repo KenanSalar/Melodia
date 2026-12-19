@@ -4448,6 +4448,18 @@ msgid "Available only while the system tray icon is active."
 msgstr "Chỉ khả dụng khi biểu tượng khay hệ thống đang bật."
 
 #: ui/views/settings/window-chrome-section.slint
+msgid "Start at Login"
+msgstr "Khởi động khi đăng nhập"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch in the system tray when you log in, without opening its window."
+msgstr "Khởi động Tunebirch trong khay hệ thống khi bạn đăng nhập, không mở cửa sổ."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch when you log in. With no system tray icon active, its window opens."
+msgstr "Khởi động Tunebirch khi bạn đăng nhập. Nếu không có biểu tượng khay hệ thống nào đang bật, cửa sổ sẽ mở ra."
+
+#: ui/views/settings/window-chrome-section.slint
 msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
 msgstr "Chuyển sang thanh tiêu đề gốc cần khởi động lại Tunebirch. Khởi động lại ngay?"
 

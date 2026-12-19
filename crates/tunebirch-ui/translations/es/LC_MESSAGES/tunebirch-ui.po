@@ -4508,6 +4508,18 @@ msgid "Available only while the system tray icon is active."
 msgstr "Disponible solo mientras el icono de la bandeja del sistema esté activo."
 
 #: ui/views/settings/window-chrome-section.slint
+msgid "Start at Login"
+msgstr "Iniciar al iniciar sesión"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch in the system tray when you log in, without opening its window."
+msgstr "Iniciar Tunebirch en la bandeja del sistema al iniciar sesión, sin abrir su ventana."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch when you log in. With no system tray icon active, its window opens."
+msgstr "Iniciar Tunebirch al iniciar sesión. Si no hay un icono de la bandeja del sistema activo, se abre su ventana."
+
+#: ui/views/settings/window-chrome-section.slint
 msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
 msgstr "Cambiar a la barra de título nativa requiere reiniciar Tunebirch. ¿Reiniciar ahora?"
 

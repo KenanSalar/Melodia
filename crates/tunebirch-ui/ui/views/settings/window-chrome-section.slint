@@ -30,7 +30,7 @@ export component WindowChromeSection inherits Rectangle {
                                         SettingsPage.search-query);
     }
 
-    // Three descriptions swap with live state, so the haystack holds whichever form is on screen.
+    // Descriptions that swap with live state put whichever form is on screen in the haystack.
     property <string> os-managed-desc: @tr("Managed by the operating system");
     property <string> native-titlebar-label: @tr("Native Title Bar");
     property <string> native-titlebar-desc: @tr("Use the operating system's native title bar instead of the custom one. Restart required to apply.");
@@ -64,6 +64,10 @@ export component WindowChromeSection inherits Rectangle {
     property <string> close-to-tray-desc: Settings.tray-active
         ? @tr("Keep Tunebirch running in the system tray when you close the window, instead of quitting.")
         : @tr("Available only while the system tray icon is active.");
+    property <string> start-at-login-label: @tr("Start at Login");
+    property <string> start-at-login-desc: Settings.tray-active
+        ? @tr("Start Tunebirch in the system tray when you log in, without opening its window.")
+        : @tr("Start Tunebirch when you log in. With no system tray icon active, its window opens.");
     // The three OS-managed rows share one description, blank unless the native bar is on.
     property <string> os-managed-when-native: root.native-titlebar ? os-managed-desc : "";
 
@@ -80,12 +84,14 @@ export component WindowChromeSection inherits Rectangle {
     property <bool> show-titlebar-button-side: row-visible(tb-side-label, os-managed-when-native);
     property <bool> show-tray-icon: row-visible(tray-icon-label, tray-icon-desc);
     property <bool> show-close-to-tray: row-visible(close-to-tray-label, close-to-tray-desc);
+    property <bool> show-start-at-login: Settings.start-at-login-supported
+        && row-visible(start-at-login-label, start-at-login-desc);
 
     out property <bool> has-matches:
         show-native-titlebar || show-match-unfocused || show-corner-radius
             || show-window-border || show-border-system || show-border-tint || show-border-color
             || show-titlebar-button-style || show-titlebar-button-side
-            || show-tray-icon || show-close-to-tray;
+            || show-tray-icon || show-close-to-tray || show-start-at-login;
 
     property <bool> any-above-match: show-native-titlebar;
     property <bool> any-above-corner: any-above-match || show-match-unfocused;
@@ -97,6 +103,7 @@ export component WindowChromeSection inherits Rectangle {
     property <bool> any-above-tb-side: any-above-tb-style || show-titlebar-button-style;
     property <bool> any-above-tray-icon: any-above-tb-side || show-titlebar-button-side;
     property <bool> any-above-close-to-tray: any-above-tray-icon || show-tray-icon;
+    property <bool> any-above-start-at-login: any-above-close-to-tray || show-close-to-tray;
 
     // Square=0, KDE=6, Windows 11=8, macOS=10, GNOME=15. Presets only, no manual
     // stepper: a radius in 1..=5 falls under femtovg's visible-arc threshold at
@@ -320,6 +327,19 @@ export component WindowChromeSection inherits Rectangle {
             ToggleSwitch {
                 checked <=> Settings.close-to-tray;
                 toggled(v) => { Settings.close-to-tray-changed(v); }
+            }
+        }
+
+        if root.any-above-start-at-login && root.show-start-at-login: SectionDivider {}
+
+        if root.show-start-at-login: SettingRow {
+            icon: "login";
+            label: root.start-at-login-label;
+            description: root.start-at-login-desc;
+            ToggleSwitch {
+                checked: Settings.start-at-login;
+                manual: true;
+                toggled(new-value) => { Settings.start-at-login-changed(new-value); }
             }
         }
     }

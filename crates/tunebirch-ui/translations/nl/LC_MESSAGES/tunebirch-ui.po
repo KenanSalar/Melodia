@@ -4508,6 +4508,18 @@ msgid "Available only while the system tray icon is active."
 msgstr "Alleen beschikbaar zolang het pictogram in het systeemvak actief is."
 
 #: ui/views/settings/window-chrome-section.slint
+msgid "Start at Login"
+msgstr "Starten bij aanmelden"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch in the system tray when you log in, without opening its window."
+msgstr "Start Tunebirch in het systeemvak wanneer je je aanmeldt, zonder het venster te openen."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch when you log in. With no system tray icon active, its window opens."
+msgstr "Start Tunebirch wanneer je je aanmeldt. Zonder actief pictogram in het systeemvak opent het venster."
+
+#: ui/views/settings/window-chrome-section.slint
 msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
 msgstr "Overschakelen naar de systeemtitelbalk vereist dat Tunebirch opnieuw start. Nu opnieuw starten?"
 

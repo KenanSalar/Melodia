@@ -6,22 +6,15 @@
 //!
 //! Skipped on RPM/DEB, where user-scoped copies diverging from the package's would leave which one
 //! wins to `XDG_DATA_DIRS` order, on an `AppImage`, and on a development build, whose `Exec=` would
-//! hijack the installed entry. The entry is the one every package ships, its `Exec=` taking the
-//! binary's absolute path, a tarball install not being on `$PATH`.
+//! hijack the installed entry.
 
-use std::io::Write;
 use std::path::Path;
 
 use tunebirch_core::error::{AppError, AppResult, describe};
 use tunebirch_core::utils::atomic_file;
 
+use super::desktop_entry;
 use super::install_kind::{install_target, linux_pkg};
-
-const DESKTOP_ENTRY: &str =
-    include_str!(concat!("../../../../../packaging/", tunebirch_core::brand_app_id!(), ".desktop"));
-
-/// The command a package puts on `$PATH`, which [`render_desktop`] swaps for the binary's path.
-const PACKAGED_EXEC: &str = concat!("Exec=", tunebirch_core::brand_slug!(), " ");
 
 const ICON_SVG: &[u8] = include_bytes!("../../../../../assets/icons/logo.svg");
 
@@ -87,11 +80,11 @@ pub fn refresh_user_install() -> AppResult<()> {
     let metainfo_path =
         data_home.join("metainfo").join(concat!(tunebirch_core::brand_app_id!(), ".metainfo.xml"));
 
-    let desktop_body = render_desktop(DESKTOP_ENTRY, &exec_path);
+    let desktop_body = desktop_entry::for_launcher(&exec_path);
 
     // `None` is a failed write, `Some(changed)` a successful one.
     let write = |path: &Path, payload: &[u8]| -> Option<bool> {
-        match write_if_changed(path, payload) {
+        match atomic_file::write_if_changed(path, payload) {
             Ok(changed) => Some(changed),
             Err(e) => {
                 log::warn!(
@@ -141,53 +134,6 @@ fn remove_legacy_files(data_home: &Path) {
     }
 }
 
-pub(crate) fn render_desktop(entry: &str, exec: &Path) -> String {
-    let command = quote_exec(&exec.display().to_string());
-    entry.replace(PACKAGED_EXEC, &format!("Exec={command} "))
-}
-
-/// `Exec=` is parsed with shell-like quoting, so a home directory with a space would split in two.
-/// Quoted only when needed, an unquoted command being what the packaged entry ships;
-/// `install-linux.sh` makes the same call.
-fn quote_exec(command: &str) -> String {
-    const RESERVED: &[char] = &[
-        ' ', '\t', '\n', '"', '\'', '\\', '>', '<', '~', '|', '&', ';', '$', '*', '?', '#', '(',
-        ')', '`',
-    ];
-
-    if !command.contains(RESERVED) {
-        return command.to_owned();
-    }
-
-    let mut quoted = String::with_capacity(command.len() + 2);
-    quoted.push('"');
-    for ch in command.chars() {
-        match ch {
-            // Two layers unescape this, the desktop-entry string type before the shell-like
-            // quoting, so a literal backslash owes an escape to each and lands as four.
-            '\\' => quoted.push_str(r"\\\\"),
-            '"' | '$' | '`' => {
-                quoted.push('\\');
-                quoted.push(ch);
-            }
-            _ => quoted.push(ch),
-        }
-    }
-    quoted.push('"');
-    quoted
-}
-
-/// Writes only when the on-disk bytes differ, returning whether it did.
-fn write_if_changed(path: &Path, payload: &[u8]) -> AppResult<bool> {
-    if let Ok(existing) = std::fs::read(path)
-        && existing == payload
-    {
-        return Ok(false);
-    }
-    atomic_file::write_with_sync(path, |writer| Ok(writer.write_all(payload)?))?;
-    Ok(true)
-}
-
 /// So the files appear without a logout. Silent on failure: either binary may be missing, the
 /// writes already landed, and the next session picks them up.
 fn refresh_caches(data_home: &Path) {
@@ -204,16 +150,3 @@ fn refresh_caches(data_home: &Path) {
 #[cfg(test)]
 #[path = "tests/desktop_integration_tests.rs"]
 mod tests;
-
-/// The bundled payloads, reachable by tests without the runtime probe gating.
-#[cfg(test)]
-pub(crate) const TEST_DESKTOP_ENTRY: &str = DESKTOP_ENTRY;
-#[cfg(test)]
-pub(crate) const TEST_ICON_SVG: &[u8] = ICON_SVG;
-#[cfg(test)]
-pub(crate) const TEST_METAINFO: &str = METAINFO_XML;
-
-#[cfg(test)]
-pub(crate) fn test_write_if_changed(path: &Path, payload: &[u8]) -> AppResult<bool> {
-    write_if_changed(path, payload)
-}

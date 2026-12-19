@@ -277,6 +277,11 @@ fn install_platform_hooks(
             log::warn!("desktop_integration: refresh failed: {}", describe(&e));
         }
     });
+    state.runtime.spawn_blocking(|| {
+        if let Err(e) = platform::login_entry::refresh() {
+            log::warn!("login_entry: refresh failed: {}", describe(&e));
+        }
+    });
 
     // The one gate, the setting being restart-gated: off, there is no tray connection, thread or
     // task at all.

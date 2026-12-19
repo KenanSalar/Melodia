@@ -54,6 +54,7 @@ info
 library_add
 library_music
 link
+login
 looks_one
 lyrics
 minimize

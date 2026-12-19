@@ -4568,6 +4568,18 @@ msgid "Available only while the system tray icon is active."
 msgstr "Доступно, лише поки ввімкнено значок у системному лотку."
 
 #: ui/views/settings/window-chrome-section.slint
+msgid "Start at Login"
+msgstr "Запускати під час входу в систему"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch in the system tray when you log in, without opening its window."
+msgstr "Запускати Tunebirch у системному лотку під час входу в систему, не відкриваючи вікно."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch when you log in. With no system tray icon active, its window opens."
+msgstr "Запускати Tunebirch під час входу в систему. Якщо значок у системному лотку не ввімкнено, відкриється вікно."
+
+#: ui/views/settings/window-chrome-section.slint
 msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
 msgstr "Щоб перейти на системний заголовок вікна, потрібно перезапустити Tunebirch. Перезапустити зараз?"
 

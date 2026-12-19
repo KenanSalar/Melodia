@@ -4521,6 +4521,18 @@ msgid "Available only while the system tray icon is active."
 msgstr "Yalnızca sistem tepsisi simgesi etkinken kullanılabilir."
 
 #: ui/views/settings/window-chrome-section.slint
+msgid "Start at Login"
+msgstr "Oturum Açılışında Başlat"
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch in the system tray when you log in, without opening its window."
+msgstr "Oturum açtığınızda Tunebirch uygulamasını penceresini açmadan sistem tepsisinde başlat."
+
+#: ui/views/settings/window-chrome-section.slint
+msgid "Start Tunebirch when you log in. With no system tray icon active, its window opens."
+msgstr "Oturum açtığınızda Tunebirch uygulamasını başlat. Etkin bir sistem tepsisi simgesi yoksa penceresi açılır."
+
+#: ui/views/settings/window-chrome-section.slint
 msgid "Switching to the native title bar requires restarting Tunebirch. Restart now?"
 msgstr "Yerel başlık çubuğuna geçmek Tunebirch uygulamasının yeniden başlatılmasını gerektirir. Şimdi yeniden başlatılsın mı?"
 

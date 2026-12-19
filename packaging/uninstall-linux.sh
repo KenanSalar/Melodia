@@ -9,10 +9,12 @@
 # Environment overrides:
 #   TUNEBIRCH_INSTALL_DIR: install dir (default: ~/.local/share/Tunebirch)
 #   XDG_DATA_HOME:         base for ~/.local/share
+#   XDG_CONFIG_HOME:       base for ~/.config
 
 set -euo pipefail
 
 DATA_HOME="${XDG_DATA_HOME:-$HOME/.local/share}"
+CONFIG_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 INSTALL_DIR="${TUNEBIRCH_INSTALL_DIR:-$DATA_HOME/Tunebirch}"
 APPS_DIR="$DATA_HOME/applications"
 ICONS_DIR="$DATA_HOME/icons/hicolor/scalable/apps"
@@ -53,6 +55,8 @@ remove_dir "$INSTALL_DIR/licenses"
 [[ -d "$INSTALL_DIR" ]] && rmdir --ignore-fail-on-non-empty "$INSTALL_DIR" 2>/dev/null || true
 
 remove "$APPS_DIR/io.github.kenansalar.Tunebirch.desktop"
+# The login entry Settings ▸ Window ▸ Start at Login writes.
+remove "$CONFIG_HOME/autostart/io.github.kenansalar.Tunebirch.desktop"
 # AppStream MetaInfo, which Tunebirch self-deploys to the per-user
 # metainfo dir on first launch (see desktop_integration.rs).
 remove "$DATA_HOME/metainfo/io.github.kenansalar.Tunebirch.metainfo.xml"

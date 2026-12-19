@@ -3,6 +3,7 @@
 
 mod accent_picker;
 mod install;
+pub(crate) mod login_start;
 mod material_you_sync;
 mod repaint;
 pub mod rgb;

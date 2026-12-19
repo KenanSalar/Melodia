@@ -77,9 +77,10 @@ Paths below are under `crates/`, and `…` stands for `src/services/platform/` i
 | File | Owns |
 |---|---|
 | `tunebirch-platform/…/launch.rs` (new) | `Launch { files, start }` and `StartMode::{Shown, Hidden}`, parsed from argv. Also the one spelling of `--hidden`, which the login entry also writes |
-| `tunebirch-platform/…/desktop_entry.rs` (new) | The shipped `.desktop` file rendered with a binary's path (`DESKTOP_ENTRY`, `render_desktop`, `quote_exec`), extracted from `desktop_integration.rs` |
-| `tunebirch-platform/…/login_entry/{mod,xdg,run_key}.rs` (new) | The login entry: its state, enable, disable and refresh, plus `SUPPORTED` and the entry's name (dev or installed) |
-| `tunebirch-platform/…/registry.rs` | Every registry FFI call: string and binary reads beside the DWORD read, plus a set and a delete |
+| `tunebirch-platform/…/desktop_entry.rs` (new) | The shipped `.desktop` file rendered with a binary's path, for the launcher (`for_launcher`) and the login entry (`for_login`), extracted from `desktop_integration.rs` with `quote_exec` |
+| `tunebirch-core/src/utils/atomic_file.rs` | `write_if_changed`, moved from `desktop_integration.rs` for its second user, the login entry |
+| `tunebirch-platform/…/login_entry/{mod,xdg,run_key,unsupported}.rs` (new) | The login entry: its state, enable, disable and refresh, plus `SUPPORTED` and the entry's name (dev or installed) |
+| `tunebirch-platform/…/registry.rs` | Every registry FFI call: one read the DWORD, string and binary reads share, plus a set and a delete |
 | `tunebirch-platform/…/session_end.rs` (new, Windows) | The main window's subclass, answering `WM_ENDSESSION` |
 | `tunebirch-views/src/ui/shell/tray_bridge.rs` | `start_window(ui, StartMode)`: either the first show, or the tray-hide state that a hidden start begins in |
 | `tunebirch-views/src/ui/window_chrome/mod.rs` | `once_built`, the one wait for the event loop to build the window |
@@ -208,6 +209,7 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
 ## Phase 2: Start at Login
 
 1. **Extract `desktop_entry.rs`** from `desktop_integration.rs`, and move its tests with it.
+   `write_if_changed` moves to `atomic_file`, its tests with it.
 2. **`login_entry`, Linux.**
    - The entry is `$XDG_CONFIG_HOME/autostart/<name>.desktop`.
    - It is rendered from the shipped entry with `install_target()`'s path, with ` %F` replaced by
@@ -219,7 +221,7 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
    - The entry is the Run value under `HKCU\…\CurrentVersion\Run`, holding `"<exe>" --hidden`.
    - It reads on when the value exists and its twin under `Explorer\StartupApproved\Run` is either
      absent or has the low bit of its first byte clear. The observed values are `02`/`06` for on and
-     `03` (followed by a timestamp) for off. The format is undocumented, so a test pins the parse.
+     `03` (followed by a timestamp) for off. The format is undocumented, so Phase 4 pins the parse.
    - Enable deletes the twin; disable deletes both values.
    - No new `windows-sys` feature is needed: `RegSetKeyValueW` and `RegDeleteKeyValueW` sit behind
      `Win32_System_Registry` alone.
@@ -255,26 +257,34 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
 
 **Grown files:**
 
-| File | Lines now |
-|---|---|
-| `registry.rs` | 44 |
-| `window-chrome-section.slint` | 326 |
-| `settings.slint` | 663 |
-| `winit_filter.rs` | 403 |
-| `appearance/install.rs` | 187 |
-| `uninstall-linux.sh` | 96 |
-| `desktop_integration.rs` | 219 (shrinks) |
+| File | Lines before | After Phase 2 |
+|---|---|---|
+| `registry.rs` | 44 | 132 |
+| `window-chrome-section.slint` | 326 | 346 |
+| `settings.slint` | 663 | 669 |
+| `winit_filter.rs` | 403 | 405 |
+| `appearance/install.rs` | 187 | 188 |
+| `boot/ui_setup/install.rs` | 351 | 356 |
+| `atomic_file.rs` | 263 | 272 |
+| `uninstall-linux.sh` | 96 | 100 |
+| `desktop_integration.rs` | 219 | 152 |
+| `desktop_entry.rs` | new | 65 |
+| `login_entry/` (four files) | new | 216 |
+| `login_start.rs` | new | 77 |
 
 **Edits made blind from Linux:** `registry.rs` and `login_entry/run_key.rs`.
 
 **Hand checks:**
 - Switch on, log out, log back in: on KDE Plasma, on GNOME with and without the AppIndicator
-  extension, and on Windows 11.
-- Turn the entry off in KDE's Autostart settings, GNOME Tweaks, Task Manager, and Settings ▸ Apps ▸
-  Startup; then focus Tunebirch and check the switch.
-- Move an AppImage and start it from the new place.
+  extension, and on Windows 11. The window stays hidden where a tray is up and opens where none is.
+- Turn the entry off elsewhere, then focus Tunebirch and check the switch reads off: Remove in KDE's
+  Autostart settings (Plasma has no disable toggle, KDE bug 274920), GNOME Settings ▸ Apps ▸
+  Tunebirch ▸ Autostart, Task Manager's Startup apps, and Windows Settings ▸ Apps ▸ Startup. Switch
+  it back on from Tunebirch and check the other tool reads it on.
+- Move an AppImage and start it from the new place: the entry's `Exec=` and `TryExec=` follow.
 - Update with the switch on.
-- A dev build's switch leaves the installed app's entry alone.
+- A dev build's switch writes `<app id>.Devel.desktop` or `Tunebirch (development)` and leaves the
+  installed app's entry alone.
 - The tarball's uninstall removes the entry.
 
 ## Phase 3: Windows closes a copy hidden in the tray for an installer or a session end
