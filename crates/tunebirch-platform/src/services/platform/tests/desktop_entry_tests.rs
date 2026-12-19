@@ -24,8 +24,7 @@ fn for_launcher_preserves_mime_block() {
     assert!(rendered.contains("audio/mpeg"));
     assert!(rendered.contains("audio/mp4"));
     assert!(rendered.contains("audio/ogg"));
-    // Same single-key invariant the spec mandates; mirrors the
-    // assertion in `the_desktop_entry_declares_every_audio_type_once`.
+    // The spec allows a key once per group.
     let mime_keys = rendered.match_indices("\nMimeType=").count();
     assert_eq!(
         mime_keys, 1,
@@ -54,9 +53,6 @@ fn for_launcher_leaves_an_ordinary_path_unquoted() {
     assert!(!rendered.contains('"'), "no quoting was called for; got:\n{rendered}");
 }
 
-/// The odd-looking count, pinned so it can't be "simplified" back to two: the
-/// desktop-entry `string` unescape halves it before the shell-like quoting sees
-/// it, so each layer needs its own.
 #[test]
 fn for_launcher_escapes_a_backslash_for_both_unescaping_layers() {
     let exec = PathBuf::from(r"/home/od\d/Tunebirch");
@@ -104,9 +100,8 @@ fn the_desktop_entry_declares_every_audio_type_once() {
         "every Linux format offers Tunebirch for exactly the types this line lists"
     );
 
-    // A key may appear at most once per group, and a copy-paste duplicating the
-    // whole MIME line has shipped once. Anchored at a line start so a mention in
-    // a header comment can't count.
+    // A key may appear once per group, anchored at a line start so a mention in a header comment
+    // can't count.
     let mime_keys = DESKTOP_ENTRY.match_indices("\nMimeType=").count();
     assert_eq!(
         mime_keys, 1,
@@ -136,9 +131,8 @@ fn the_desktop_entry_carries_the_keys_launchers_read() {
     }
 }
 
-/// `install-linux.sh` seds the `Exec=` of the *same file* every package ships, to
-/// make the command absolute. Anchored at `.*` it ate the field code too, so `%F`
-/// lived in the packages and died in the tarball with nothing able to tell.
+/// `install-linux.sh` seds the `Exec=` of the file every package ships to make its command
+/// absolute, and the `%F` after the command has to survive it.
 #[test]
 fn the_tarball_installer_rewrite_keeps_the_field_code() {
     const INSTALLER: &str = include_str!("../../../../../../packaging/install-linux.sh");

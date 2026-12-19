@@ -28,7 +28,7 @@ use super::install_kind::install_target;
 /// Whether this platform has a login entry at all, for a control to hide by.
 pub const SUPPORTED: bool = os::SUPPORTED;
 
-/// Whether the entry exists with nothing switching it off.
+/// Whether Tunebirch's own entry exists with nothing switching it off.
 pub fn is_enabled() -> AppResult<bool> {
     os::is_enabled()
 }

@@ -183,6 +183,6 @@ fn wire_window_rows(ui: &AppWindow, state: &AppState) {
     window_settings::wire_mini_player_button_style_changed(ui, state);
     window_settings::wire_overflow_buttons_changed(ui, state);
     window_settings::wire_close_to_tray_changed(ui, state);
-    login_start::install(ui, state);
+    login_start::wire(ui, state);
     window_border::wire(ui, state);
 }

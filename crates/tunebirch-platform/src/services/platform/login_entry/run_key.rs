@@ -23,6 +23,10 @@ const SWITCHED_OFF: u8 = 1;
 const VALUE_NAME: &str = tunebirch_core::brand::NAME;
 const DEV_VALUE_NAME: &str = concat!(tunebirch_core::brand_name!(), " (development)");
 
+#[expect(
+    clippy::unnecessary_wraps,
+    reason = "Every platform's entry answers to one signature, and the autostart file's read can fail."
+)]
 pub(super) fn is_enabled() -> AppResult<bool> {
     let name = value_name();
     let present = registry::read_user_string(RUN_KEY, name).is_some();

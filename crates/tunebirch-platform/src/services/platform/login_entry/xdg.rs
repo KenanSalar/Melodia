@@ -9,6 +9,7 @@ use tunebirch_core::utils::atomic_file;
 use tunebirch_core::utils::exe::is_dev_build;
 
 use crate::services::platform::desktop_entry;
+use crate::services::platform::launch::HIDDEN_FLAG;
 
 pub(super) const SUPPORTED: bool = true;
 
@@ -19,7 +20,7 @@ const DEV_FILE_NAME: &str = concat!(tunebirch_core::brand_app_id!(), ".Devel.des
 pub(super) fn is_enabled() -> AppResult<bool> {
     let path = entry_path()?;
     match std::fs::read_to_string(&path) {
-        Ok(entry) => Ok(!is_disabled(&entry)),
+        Ok(entry) => Ok(starts_hidden(&entry) && !is_disabled(&entry)),
         Err(e) if e.kind() == ErrorKind::NotFound => Ok(false),
         Err(e) => Err(AppError::io(format!("read {}", path.display()), e)),
     }
@@ -54,23 +55,28 @@ fn entry_path() -> AppResult<PathBuf> {
     Ok(config.join("autostart").join(name))
 }
 
-/// `Hidden=true` is the autostart spec's off and `X-GNOME-Autostart-enabled=false` GNOME's, each
-/// read in `[Desktop Entry]` alone, as the session reads them.
+/// The desktop's own autostart settings copy the launcher in under this same file name, and that
+/// copy opens the window: only an entry that starts hidden is ours to report or repoint.
+fn starts_hidden(entry: &str) -> bool {
+    main_group(entry)
+        .any(|(key, value)| key == "Exec" && value.split_whitespace().any(|arg| arg == HIDDEN_FLAG))
+}
+
+/// `Hidden=true`, the autostart spec's off. Not `X-GNOME-Autostart-enabled=false`: systemd's
+/// autostart generator ignores it, so the entry would still start at login while reading off.
 fn is_disabled(entry: &str) -> bool {
+    main_group(entry).any(|pair| pair == ("Hidden", "true"))
+}
+
+/// The keys of `[Desktop Entry]`, the one group the session reads them in.
+fn main_group(entry: &str) -> impl Iterator<Item = (&str, &str)> {
     let mut in_main_group = false;
-    for line in entry.lines().map(str::trim) {
+    entry.lines().map(str::trim).filter_map(move |line| {
         if line.starts_with('[') {
             in_main_group = line == "[Desktop Entry]";
-            continue;
+            return None;
         }
-        let Some((key, value)) = line.split_once('=') else { continue };
-        let mark = matches!(
-            (key.trim(), value.trim()),
-            ("Hidden", "true") | ("X-GNOME-Autostart-enabled", "false")
-        );
-        if in_main_group && mark {
-            return true;
-        }
-    }
-    false
+        let (key, value) = line.split_once('=')?;
+        in_main_group.then(|| (key.trim(), value.trim()))
+    })
 }

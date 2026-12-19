@@ -4,6 +4,7 @@
 use std::cell::Cell;
 
 use slint::ComponentHandle;
+use tokio::runtime::Handle;
 
 use tunebirch_app::state::AppState;
 use tunebirch_core::error::{AppError, AppResult, describe};
@@ -22,18 +23,18 @@ thread_local! {
     static SHOWN: Cell<u64> = const { Cell::new(0) };
 }
 
-pub(super) fn install(ui: &AppWindow, state: &AppState) {
+pub(super) fn wire(ui: &AppWindow, state: &AppState) {
     ui.global::<Settings>().set_start_at_login_supported(login_entry::SUPPORTED);
     if !login_entry::SUPPORTED {
         return;
     }
     let weak = ui.as_weak();
-    let s = state.clone();
+    let runtime = state.runtime.clone();
     ui.global::<Settings>().on_start_at_login_changed(move |on| {
         let Some(ui) = weak.upgrade() else { return };
         let write: fn() -> AppResult<()> =
             if on { login_entry::enable } else { login_entry::disable };
-        land_read_back(&ui, &s, move || {
+        land_read_back(&ui, &runtime, move || {
             if let Err(e) = write() {
                 log::warn!("login_entry: write failed: {}", describe(&e));
                 toast::notify(ToastKind::OperationFailed, describe(&e));
@@ -41,20 +42,20 @@ pub(super) fn install(ui: &AppWindow, state: &AppState) {
             login_entry::is_enabled()
         });
     });
-    reread(ui, state);
+    reread(ui, &state.runtime);
 }
 
 /// For the focus arm, so an entry another tool switched shows without a restart.
-pub(crate) fn reread(ui: &AppWindow, state: &AppState) {
+pub(crate) fn reread(ui: &AppWindow, runtime: &Handle) {
     if login_entry::SUPPORTED {
-        land_read_back(ui, state, login_entry::is_enabled);
+        land_read_back(ui, runtime, login_entry::is_enabled);
     }
 }
 
 /// Runs `read` off the UI thread and moves the switch to its answer.
 fn land_read_back(
     ui: &AppWindow,
-    state: &AppState,
+    runtime: &Handle,
     read: impl FnOnce() -> AppResult<bool> + Send + 'static,
 ) {
     let work = async move {
@@ -67,7 +68,7 @@ fn land_read_back(
         .map_err(|e| AppError::io("login entry task", e))
     };
     let weak = ui.as_weak();
-    spawn_landing(&state.runtime, "login entry", work, move |answer| {
+    spawn_landing(runtime, "login entry", work, move |answer| {
         let (number, read) = match answer {
             Some(Ok(numbered)) => numbered,
             Some(Err(e)) => {

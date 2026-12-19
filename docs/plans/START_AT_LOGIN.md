@@ -214,8 +214,10 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
    - The entry is `$XDG_CONFIG_HOME/autostart/<name>.desktop`.
    - It is rendered from the shipped entry with `install_target()`'s path, with ` %F` replaced by
      `--hidden` and `TryExec=` added.
-   - It reads on when the file is present and has neither `Hidden=true` nor
-     `X-GNOME-Autostart-enabled=false`.
+   - It reads on when the file is present, its `Exec=` carries `--hidden`, and it has no
+     `Hidden=true`. `X-GNOME-Autostart-enabled=false` doesn't count: systemd's autostart generator,
+     which starts the entry under Plasma's systemd boot, ignores it. A launcher that the desktop's
+     own autostart settings copied in shares the file name, so it reads off and boot leaves it alone.
    - It is written through `atomic_file`, after comparing against what is already on disk.
 3. **`login_entry`, Windows.**
    - The entry is the Run value under `HKCU\…\CurrentVersion\Run`, holding `"<exe>" --hidden`.
@@ -262,15 +264,15 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
 | `registry.rs` | 44 | 132 |
 | `window-chrome-section.slint` | 326 | 346 |
 | `settings.slint` | 663 | 669 |
-| `winit_filter.rs` | 403 | 405 |
+| `winit_filter.rs` | 403 | 406 |
 | `appearance/install.rs` | 187 | 188 |
 | `boot/ui_setup/install.rs` | 351 | 356 |
 | `atomic_file.rs` | 263 | 272 |
 | `uninstall-linux.sh` | 96 | 100 |
 | `desktop_integration.rs` | 219 | 152 |
-| `desktop_entry.rs` | new | 65 |
-| `login_entry/` (four files) | new | 216 |
-| `login_start.rs` | new | 77 |
+| `desktop_entry.rs` | new | 64 |
+| `login_entry/` (four files) | new | 229 |
+| `login_start.rs` | new | 91 |
 
 **Edits made blind from Linux:** `registry.rs` and `login_entry/run_key.rs`.
 
@@ -281,11 +283,18 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
   Autostart settings (Plasma has no disable toggle, KDE bug 274920), GNOME Settings ▸ Apps ▸
   Tunebirch ▸ Autostart, Task Manager's Startup apps, and Windows Settings ▸ Apps ▸ Startup. Switch
   it back on from Tunebirch and check the other tool reads it on.
+- Add Tunebirch in KDE's Autostart settings, then start it: the switch reads off, and the copied
+  file is byte-identical after the boot refresh. Switching on replaces it with the hidden entry.
 - Move an AppImage and start it from the new place: the entry's `Exec=` and `TryExec=` follow.
 - Update with the switch on.
 - A dev build's switch writes `<app id>.Devel.desktop` or `Tunebirch (development)` and leaves the
   installed app's entry alone.
 - The tarball's uninstall removes the entry.
+
+Done on Linux (KDE Plasma 6.8, Wayland, systemd boot), 2026-12-19: every check above except GNOME
+and a real logout. The login was checked by running `systemd-xdg-autostart-generator` into a scratch
+folder and starting the unit's command with `systemd-run --user`, and the update by renaming a
+binary over a tarball install.
 
 ## Phase 3: Windows closes a copy hidden in the tray for an installer or a session end
 
@@ -309,7 +318,7 @@ owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
    Decisions).
 4. **Retire `INSTALLER_RUNNING`** once step 2 shows the in-app updater's msiexec reaching the subclass
    too. That deletes `INSTALLER_RUNNING`, `InstallerRunning` and `installer_running`, the guard at
-   `swap.rs:130`, and the read at `tray_bridge.rs:45`.
+   `swap.rs:130`, and the read at `tray_bridge.rs:48`.
 5. **The winit fork.** `thread_event_target_callback` answers `WM_CLOSE` with 0, instead of letting
    `DefWindowProcW` destroy the window (`winit/src/platform_impl/windows/event_loop.rs:2547`).
    - Slint's `quit_event_loop` and every `invoke_from_event_loop` post through that window
