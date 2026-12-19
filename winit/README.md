@@ -47,15 +47,16 @@ before a hidden start is first shown (upstream
 Retiring the fork needs that fixed upstream.
 
 Tunebirch builds it via the `[patch.crates-io]` block in the repo-root
-`Cargo.toml` — see that comment for the full rationale and the upstream-bump
-procedure. The tree has been trimmed to only what's needed to compile the
-crate: upstream `examples/`, `tests/`, `docs/`, tooling configs and project
-docs were removed. `src/` is intact — including its `changelog` module, which
-is a real `pub mod` and part of the compiled crate.
+`Cargo.toml`, whose comment says when to delete it, and
+[ADR 29](../docs/adr/0029-vendored-winit-fork.md) argues why it is checked in.
+The tree has been trimmed to only what's needed to compile the crate: upstream
+`examples/`, `tests/`, `docs/`, tooling configs and project docs were removed.
+`src/` is intact, including its `changelog` module, which is a real `pub mod`
+and part of the compiled crate.
 
-winit's `dpi` sub-crate is **not** vendored — it's unmodified upstream, so
+winit's `dpi` sub-crate is **not** vendored. It's unmodified upstream, so
 `Cargo.toml` here pulls it from crates.io (`dpi = "0.1.1"`). Vendoring it as a
 path crate would create a second, un-unifiable `dpi` instance that clashes
 with the `dpi` `muda` pulls from the registry on Windows.
 
-Licensed under Apache-2.0 — see [`LICENSE`](LICENSE).
+Licensed under Apache-2.0: see [`LICENSE`](LICENSE).

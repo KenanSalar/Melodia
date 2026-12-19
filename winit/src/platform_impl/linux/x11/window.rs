@@ -672,7 +672,7 @@ impl UnownedWindow {
 
     /// Adds or removes up to two `_NET_WM_STATE` atoms, a zero standing for none. EWMH has the
     /// window manager act on the client message for a mapped window and read the property when a
-    /// withdrawn one is mapped, so until the window is mapped the property is written instead.
+    /// withdrawn one is mapped, so while the window is unmapped the property is written instead.
     fn change_netwm_state(
         &self,
         operation: util::StateOperation,

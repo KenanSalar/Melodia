@@ -421,10 +421,10 @@ than inside it, so a schema migration still on a branch can't leave an installed
 open its database, and the two can run at once. `TUNEBIRCH_DATA_DIR` points either build at a
 directory of your choosing.
 
-`winit/` is a checked-in copy of winit 0.30.13 plus an unmerged Wayland file drag-and-drop fix
-([winit#1881]) and drag events that say where the pointer is, which is how a dropped file finds
-the queue or the open playlist. It is wired by `Cargo.toml`'s `[patch.crates-io]`, so a fresh clone
-builds with no setup.
+`winit/` is a checked-in copy of winit 0.30.13 plus the patches `winit/README.md` lists, among them
+an unmerged Wayland file drag-and-drop fix ([winit#1881]) and drag events that say where the
+pointer is, which is how a dropped file finds the queue or the open playlist. It is wired by
+`Cargo.toml`'s `[patch.crates-io]`, so a fresh clone builds with no setup.
 
 Last.fm scrobbling needs an [API application](https://www.last.fm/api/account/create)'s key and
 shared secret, which identify the app rather than any account. They are read at compile time from
