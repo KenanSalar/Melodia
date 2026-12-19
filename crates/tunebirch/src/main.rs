@@ -115,7 +115,7 @@ fn main() -> AppResult<()> {
 
     boot::tasks::spawn_resume_watching(&spawner, &state);
 
-    let app = open_window(startup_settings.as_ref())?;
+    let app = open_window(startup_settings.as_ref(), launch.start)?;
     boot::ui_setup::install_ui(
         &app,
         &state,
@@ -246,14 +246,22 @@ fn build_runtime() -> AppResult<tokio::runtime::Runtime> {
 }
 
 /// The main window on the winit backend, at the persisted geometry and not yet shown.
-fn open_window(settings: Option<&SettingsData>) -> AppResult<AppWindow> {
+fn open_window(
+    settings: Option<&SettingsData>,
+    start: platform::launch::StartMode,
+) -> AppResult<AppWindow> {
     // Maximized rides the attributes hook, Slint having no API for it, so the window is created
-    // maximized with no flash.
+    // maximized with no flash where the start allows it, and owes it to the first show otherwise.
     let geometry = settings.map_or_else(
         ui::window_chrome::geometry::PersistedGeometry::fallback,
         ui::window_chrome::geometry::PersistedGeometry::from_settings,
     );
-    select_backend(geometry.maximized)?;
+    let create_maximized =
+        geometry.maximized && ui::shell::tray_bridge::may_create_maximized(start);
+    select_backend(create_maximized)?;
+    if geometry.maximized && !create_maximized {
+        ui::window_chrome::geometry::owe_maximize();
+    }
 
     let app = AppWindow::new().map_err(|e| AppError::io("main window", e))?;
 

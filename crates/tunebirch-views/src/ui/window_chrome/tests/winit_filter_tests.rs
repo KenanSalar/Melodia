@@ -82,7 +82,7 @@ fn the_resize_press_arm_keeps_the_press_from_slint() {
 }
 
 /// Every cover tier sizes its capacity and its decode size against the window, and both are read
-/// once after `app.show()`. This arm is the only thing that re-derives them, so without the
+/// once the window is built. This arm is the only thing that re-derives them, so without the
 /// signal a window maximized after launch mounts more cards than its tier can hold and the
 /// overflow paints placeholders until something else moves the visible set. A source walk
 /// because the handler at the other end needs a live window and all seven view handles.

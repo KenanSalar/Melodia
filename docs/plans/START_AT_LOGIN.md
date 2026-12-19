@@ -132,12 +132,19 @@ start. None reads back the OS's disable marks.
      off.
    - `Hidden` then posts the tray check described under Decisions.
 
-   `main.rs:131` calls it; the anchors in `main_order_tests.rs` still match.
+   `main.rs:129` calls it; the anchors in `main_order_tests.rs` still match.
 4. **Work that needs the window goes through `once_built`.** That is the cover retune's first run
    (`boot/ui_setup/views.rs:185`, pinned in `ui_setup_tests.rs`), and on Windows SMTC and the caption
    polish, folded into one step (`install.rs:296-345`).
-   - Geometry needs no change: `main.rs`'s `open_window` sets it before the window exists
-     (`main.rs:261-267`).
+   - Size and position need no change: `main.rs`'s `open_window` sets them before the window
+     exists (`main.rs:269-273`).
+   - Maximized does, on Windows. winit maximizes a window created maximized through
+     `ShowWindow(SW_MAXIMIZE)` whatever its visibility (`winit/…/windows/window_state.rs:362-368`)
+     and only then hides it again (`:392-395`), so a hidden start's window would be shown and
+     activated for a moment. So there `tray_bridge::may_create_maximized` keeps it out of the
+     attributes hook and `geometry` records the maximize as owed: the first show maximizes through
+     winit ahead of Slint's show, and a session that never shows the window leaves the saved
+     placement alone (`geometry::snapshot_into`).
    - `geometry::reshow()` returns `None` when there is no live reading, so a Wayland first show
      doesn't rebuild the window.
 5. **Docs.** `desktop-shell.md` gains the hidden start's state under "Tray and media keys", its
@@ -147,15 +154,17 @@ start. None reads back the OS's disable marks.
 
 | File | Lines before | After Phase 1 |
 |---|---|---|
-| `main.rs` | 296 | 295 |
-| `tray_bridge.rs` | 359 | 386 |
+| `main.rs` | 296 | 303 |
+| `tray_bridge.rs` | 359 | 405 |
 | `window_chrome/mod.rs` | 242 | 254 |
+| `window_chrome/geometry.rs` | 574 | 591 |
 | `boot/ui_setup/install.rs` | 369 | 351 |
 | `views.rs` | 226 | 223 |
-| `single_instance.rs` | 344 | 334 |
+| `single_instance.rs` | 344 | 335 |
 | `launch.rs` | new | 54 |
 
-**Edits made blind from Linux:** the Windows step in `install.rs`.
+**Edits made blind from Linux:** the Windows step in `install.rs`, and the maximize a hidden start
+owes its first show (`main.rs`, `tray_bridge.rs`, `geometry.rs`).
 
 **Hand checks on Linux:**
 - `--hidden` on KDE Plasma, under both Wayland and X11.
@@ -166,10 +175,18 @@ start. None reads back the OS's disable marks.
 - First show on a second monitor and at another scale.
 - The restart a tray-icon change asks for, after a hidden start, comes back shown.
 - MPRIS controls before the first show.
+- On Wayland, with the window last quit maximized, the first show comes up maximized. X11 restores
+  no saved maximize on any start, a normal one included, so it has no such check.
+- On X11, quit from the tray a hidden start never shown: `settings.json` keeps its saved size,
+  position and maximized state.
 
 **Hand checks on Windows:**
 - The media overlay and media keys before the first show.
 - The caption colour and icon at first show.
+- With the window last quit maximized, `--hidden` draws no window, the first Show / Hide brings it
+  up maximized, and un-maximizing returns to the saved size.
+- Quit from the tray a hidden start never shown, then launch normally: the window keeps its saved
+  size, position and maximized state.
 
 ## Phase 2: Start at Login
 

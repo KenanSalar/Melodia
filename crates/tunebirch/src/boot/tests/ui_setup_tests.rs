@@ -141,7 +141,7 @@ fn the_launch_fetches_songs_only_when_it_shows_them() {
 /// The retune has to be **registered as well as scheduled**, and the two are one closure so
 /// nothing warns when only half of it survives.
 ///
-/// The call once the window is built answers the tiers' first read, at which point its scale
+/// The call made once the window is built answers the tiers' first read, at which point its scale
 /// factor is real. Every later answer comes off `WindowChrome.display-changed`, fired by the winit
 /// `Resized` filter — without that registration a cap sized for the launch window stands for the
 /// session, and a maximize afterwards mounts more cards than the tier holds. The failure is silent:

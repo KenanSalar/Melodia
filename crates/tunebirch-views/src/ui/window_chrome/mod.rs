@@ -109,8 +109,8 @@ pub fn request_respawn_and_quit() {
     }
 }
 
-/// Runs `apply` once the event loop has built the window: on its first pass whether shown or not,
-/// except that Wayland builds a hidden window only when it is first shown.
+/// Runs `apply` once the event loop has built the window, shown or not; Wayland builds a hidden one
+/// only at its first show.
 pub fn once_built(
     app: &AppWindow,
     what: &'static str,

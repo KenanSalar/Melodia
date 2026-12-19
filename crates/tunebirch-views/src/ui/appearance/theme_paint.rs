@@ -236,7 +236,7 @@ fn write(ui: &AppWindow, painted: &Painted) {
     // `danger` / `danger-text` are Slint bindings over red and accent-text, so they follow.
 
     // The OS caption in the same mantle, so it blends into the chrome below. There is no window
-    // to paint until it is shown, which boot's post-show one-shot covers.
+    // to paint until the event loop builds it, which boot's `once_built` step covers.
     #[cfg(target_os = "windows")]
     if let Some(hwnd) = crate::ui::window_chrome::win32_hwnd(ui) {
         tunebirch_platform::services::platform::dwm_titlebar::apply(hwnd, p.mantle);
@@ -245,7 +245,7 @@ fn write(ui: &AppWindow, painted: &Painted) {
 
 /// Repaint the OS caption from the palette `Theme` is settling on.
 ///
-/// Called once at startup after the window is shown, the boot-time paint having had no `HWND` to
+/// Called once the event loop builds the window, the boot-time paint having had no `HWND` to
 /// reach; every later paint drives the DWM call from [`write`] directly.
 #[cfg(target_os = "windows")]
 pub fn reapply_from_theme(app: &AppWindow) {

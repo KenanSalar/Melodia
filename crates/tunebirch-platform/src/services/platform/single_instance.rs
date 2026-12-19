@@ -59,7 +59,7 @@ const RESPAWN_POLL: Duration = Duration::from_millis(50);
 pub enum Claim {
     /// Hand the listener to [`serve`] once there is a window to raise.
     Primary(Listener),
-    /// A live instance took the paths; return without booting.
+    /// A live instance took the launch, or this one had nothing to hand it; return without booting.
     Secondary,
     /// A live instance holds the name but took no launch: the forward failed, or a restart's wait
     /// ran out. `main()` boots anyway, as for [`Self::Unenforced`]; the directory is open there.
@@ -129,7 +129,8 @@ impl Instance {
 /// ways. Unix `bind` says `EADDRINUSE`; a Windows named pipe under `FILE_FLAG_FIRST_PIPE_INSTANCE`
 /// fails its second instance with `ERROR_ACCESS_DENIED`, `PermissionDenied` to std. Reading only
 /// the first leaves every Windows launch [`Claim::Unenforced`]. A real ACL denial takes the same
-/// arm and fails at the connect, landing on [`Claim::Held`]: a pipe that exists has a live holder.
+/// arm, a pipe that exists having a live holder: a forward fails at the connect, landing on
+/// [`Claim::Held`], and a launch with nothing to forward stands down.
 fn name_is_taken(e: &io::Error) -> bool {
     name_is_taken_on(e, cfg!(windows))
 }

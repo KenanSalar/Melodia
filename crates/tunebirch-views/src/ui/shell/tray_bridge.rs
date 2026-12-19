@@ -72,7 +72,13 @@ pub fn is_window_visible() -> bool {
     WINDOW_VISIBLE.load(Ordering::Relaxed)
 }
 
-/// Opens the window at boot. [`StartMode::Hidden`] leaves it as a tray hide does instead, so the
+/// Whether the window may be created maximized. A hidden start on Windows may not: winit's
+/// `ShowWindow(SW_MAXIMIZE)` shows and activates it for a moment, so its first show maximizes.
+pub fn may_create_maximized(start: StartMode) -> bool {
+    start == StartMode::Shown || !cfg!(target_os = "windows")
+}
+
+/// Shows the window, or for [`StartMode::Hidden`] leaves it hidden as a tray hide does, so the
 /// first [`raise_window`] shows it.
 pub fn start_window(ui: &AppWindow, start: StartMode) -> Result<(), slint::PlatformError> {
     match start {
@@ -135,6 +141,7 @@ fn show_window(ui: &AppWindow) {
 
     let recreated = window.with_winit_window(|_| ()).is_none();
     let reshow = if recreated { geometry::reshow() } else { None };
+    apply_owed_maximize(ui);
     if let Err(e) = window.show() {
         log::warn!("tray: failed to show the window: {}", describe(&e));
         return;
@@ -148,6 +155,18 @@ fn show_window(ui: &AppWindow) {
     }
 
     set_window_visible(ui, true);
+}
+
+/// Ahead of the show, in the order a window created maximized takes, or once built if it isn't yet.
+fn apply_owed_maximize(ui: &AppWindow) {
+    if !geometry::take_owed_maximize() {
+        return;
+    }
+    if ui.window().with_winit_window(|window| window.set_maximized(true)).is_none() {
+        window_chrome::once_built(ui, "tray: owed maximize", |_, window| {
+            window.set_maximized(true);
+        });
+    }
 }
 
 /// On X11 a window manager focuses only what is new or what asks, and a minimized window mapped

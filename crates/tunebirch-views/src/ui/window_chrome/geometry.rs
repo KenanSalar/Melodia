@@ -5,7 +5,8 @@
 //! `set_size` sets the backend's `has_explicit_size`, which stops Slint snapping the window to its
 //! preferred size at first show, and `with_inner_size` doesn't. Both land before the winit window
 //! exists, so a KDE window rule still wins. Maximized has no `slint::Window` API, so `main.rs`'s
-//! attributes hook applies it. Wayland ignores `set_position`.
+//! attributes hook applies it, or the first show where a start can't ([`owe_maximize`]). Wayland
+//! ignores `set_position`.
 //!
 //! The window is gone by `shutdown::save_state_on_exit`, so the winit filter feeds [`record`] a
 //! mirror for [`snapshot_into`] to read.
@@ -13,6 +14,7 @@
 //! The miniplayer is a window size, so the full player's placement is held across it
 //! ([`hold_full_player`], [`restore_full_player`]) and persisted beside a close from it.
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Once, OnceLock};
 use std::time::{Duration, Instant};
 
@@ -203,6 +205,18 @@ static LAUNCH_SIZE: OnceLock<Mutex<Option<LogicalSize>>> = OnceLock::new();
 
 fn launch_size() -> &'static Mutex<Option<LogicalSize>> {
     LAUNCH_SIZE.get_or_init(|| Mutex::new(None))
+}
+
+/// Set while a window that couldn't be created maximized waits for its first show to be. Until
+/// then the user has placed nothing, so [`snapshot_into`] leaves the persisted placement standing.
+static MAXIMIZE_OWED: AtomicBool = AtomicBool::new(false);
+
+pub fn owe_maximize() {
+    MAXIMIZE_OWED.store(true, Ordering::Relaxed);
+}
+
+pub fn take_owed_maximize() -> bool {
+    MAXIMIZE_OWED.swap(false, Ordering::Relaxed)
 }
 
 /// The full player's placement while the miniplayer is up, `None` otherwise.
@@ -540,10 +554,13 @@ pub fn ensure_on_screen(w: &WinitWindow, reading: WindowReading) {
     log::info!("restored window was off-screen; re-centered to ({cx}, {cy})");
 }
 
-/// Writes the live mirror into `settings`, untouched if no reading ever arrived. A close from the
-/// miniplayer persists it as the window and the held full player beside it, which is where the
-/// next launch's restore button goes.
+/// Writes the live mirror into `settings`, untouched if no reading ever arrived or a maximize is
+/// still owed. A close from the miniplayer persists it as the window and the held full player
+/// beside it, which is where the next launch's restore button goes.
 pub fn snapshot_into(settings: &mut SettingsData) {
+    if MAXIMIZE_OWED.load(Ordering::Relaxed) {
+        return;
+    }
     let Some(mirror) = *live().lock() else {
         return;
     };
